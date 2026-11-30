@@ -149,8 +149,7 @@ reason to run it.
 
 A document whose text did not reach Geni — `geni` answered an error, timed out, or is not there — keeps its
 diff: its state is not patched, so the next plan still shows it. One such document makes the command exit 1,
-naming it, and so does an id `--ids` names that the plan does not change; a state patch that fails after the
-texts reached Geni exits 2. Run it again once Geni answers: the texts already set are posted no more.
+naming it, and so does an id `--ids` names that the plan does not change; a state patch that fails exits 2. Run it again once Geni answers: the texts already set are posted no more.
 
 ## A renamed record
 
@@ -214,7 +213,8 @@ verso apply-converge --village Степанчиково
 `_plan.json`, and runs the gate:
 
 - `document_replace` alone — it runs `verso document-sync`, then plans and checks again; a sync that fails
-  (exit 1 or 2) stops the loop with the reason, rather than syncing the same documents round after round;
+  (any exit but 0) stops the loop with the reason and that exit code, rather than syncing the same documents
+  round after round;
 - any other kind of the gate — it stops: that needs a person. It never passes `--allow-erasure`;
 - any other apply error (a 429, a 5xx, a blocked request, a timeout …) — another round. Such an apply
   may have landed its write all the same: the next plan says so;
@@ -244,7 +244,8 @@ check one of them. It exits 1 when anything differs; a corpus's CI runs it. It g
 and `--fail-on-conflicts`, and it needs Terraform for `terraform fmt`: a check that cannot run — a DSL file
 that does not import, a fold conflict left unpinned, no Terraform, a DSL file that does not export its
 CSVs — says why (the generator's exit code and its last lines, or the file and its error) and exits 1, and
-the other checks still run.
+the other checks still run. A DSL file that does not export stops the CSV check whole: no CSV is compared
+until it does.
 
 ```
 verso drift Степанчиково/terraform/geni

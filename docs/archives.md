@@ -44,8 +44,9 @@ verso echz get 51-119
 - `notes` reads the name of every scan into `notes.json` (`--workers`, 12) and prints the folio index: the
   range, the folios missing, the spreads, the lettered folios («51а»), and the scans that are no folio (a
   cover, the inner inventory, the certifying leaf). Run it for the whole picture. Where the names carry no
-  folio numbers, only `get all` downloads the case. Names that carry the folio alone (`001.jpg` beside
-  `002об-003.jpg`) read as folios when a quarter of the names or more are so written.
+  folio numbers, only `get all` downloads the case. A bare number (`001.jpg`) reads as a folio when at least a quarter of
+  the names with no page prefix show a verso or a spread (`002об-003.jpg`); otherwise it is a scan's
+  number. A `notes.json` a session left half done is still read as complete: run `notes` again.
 
 A scan that could not be downloaded is listed as `NOT downloaded` with a word on 302 and 402 — the session
 or the hour ran out — and `get` exits 1. Renew the token or the access and run the same command again: what
