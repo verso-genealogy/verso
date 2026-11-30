@@ -145,8 +145,6 @@ class Report(unittest.TestCase):
         self.assertIn("would join", fixes.format_report(results, dry_run=True))
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 FRACTIONS = src('''
@@ -196,3 +194,22 @@ class FixFractions(unittest.TestCase):
             self.assertEqual((0, 3, True), (done.joined, done.fractions, done.changed))
             self.assertIn('groom_age="20¾"', path.read_text(encoding="utf-8"))
             self.assertIn("rewrote 3 age(s) with a fraction in 1 file(s)", fixes.format_report([done]))
+
+    def test_a_crlf_file_keeps_its_line_endings(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "deaths.py"
+            path.write_bytes(FRACTIONS.replace("\n", "\r\n").encode("utf-8"))
+            fixes.fix_file(path)
+            written = path.read_bytes().decode("utf-8")
+            self.assertEqual(written.count("\r\n"), FRACTIONS.count("\n"))
+            self.assertIn('age="½")\r\n', written)
+
+    def test_an_unparseable_file_is_said_once(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "broken.py"
+            path.write_text("def (\n", encoding="utf-8")
+            self.assertEqual(1, len(fixes.fix_file(path).skipped))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -11,7 +11,8 @@ pure whitespace edit with no judgement in it at all. It has been done by hand
 and by throwaway scripts more than once; here it is, in the linter that reports
 it.
 
-**Safety.** A join is applied only when the file re-parses to an IDENTICAL AST.
+**Safety.** A fraction's rewrite is applied only when the file re-parses to the old
+tree with just those ages changed. A join only when it re-parses to an IDENTICAL AST.
 That is the whole guarantee: whitespace inside a call has no meaning, so if the
 tree is unchanged the edit cannot have changed the records — and if anything
 about the join is wrong, the comparison catches it and the file is left alone.
@@ -148,12 +149,16 @@ def fix_fractions(source: str) -> tuple[str, int, list[str]]:
 
 
 def fix_file(path: Path, *, dry_run: bool = False) -> FixResult:
-    source = path.read_text(encoding="utf-8")
+    # The file's own line endings, read and written as they are: a fix rewrites the lines it fixes, no other.
+    with path.open(encoding="utf-8", newline="") as f:
+        source = f.read()
     joined_source, joined, skipped = fix_source(source)
     new_source, fractions, fraction_skips = fix_fractions(joined_source)
     if (joined or fractions) and not dry_run:
-        path.write_text(new_source, encoding="utf-8")
-    return FixResult(path=path, joined=joined, skipped=tuple(skipped + fraction_skips), fractions=fractions)
+        with path.open("w", encoding="utf-8", newline="") as f:
+            f.write(new_source)
+    skips = skipped + [s for s in fraction_skips if s not in skipped]    # an unparseable file, said once
+    return FixResult(path=path, joined=joined, skipped=tuple(skips), fractions=fractions)
 
 
 def run(paths: list[Path], *, dry_run: bool = False) -> tuple[list[FixResult], int]:

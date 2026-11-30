@@ -569,7 +569,7 @@ do since the same day.
 Warning: residence / census member origin/destination not among the corpus's places
 (`corpus/places.toml`, `verso.core.places`); the message says so in Russian since 0.1.0.
 
-## `single_line_calls` — and the only auto-fix
+## `single_line_calls` — and the auto-fixes
 
 Every `person(...)` on one line, plus "use the constant, not the string literal" and
 "this kwarg repeats RecordDefaults". The multi-line half is the one DSL finding whose
@@ -584,6 +584,11 @@ the whole safety argument: whitespace inside a call carries no meaning, so an un
 tree means an unchanged record, and any join that would change one is discarded instead.
 A call carrying a `#` comment is skipped and reported — joining would swallow the rest of
 the line, and comments are not in the AST, so the comparison could not catch it.
+
+The second rule `--fix` applies is AGE002 `fraction` (`fix_fractions`): an age whose fractions alone keep it
+from being read («20 ¾», «20 1/2», «1/2») is written as it is read («20¾», «20½», «½»), and the file is
+rewritten only if it re-parses to the same tree but for those string constants. The age is the one
+`joined_fractions` reads — no judgement left in it.
 
 The constant/redundant-kwarg halves keep their `replace_kwarg` / `remove_kwarg` fix dicts
 for the IDE extensions; `--fix` deliberately does not apply those, because choosing a
