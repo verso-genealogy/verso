@@ -9,6 +9,7 @@ import sys
 import tomllib
 from importlib import resources
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -279,7 +280,7 @@ def test_metric_marking_pinned():
 
 
 #: sha256 of a roll's marking prompt and schema: a leaf of a revision or confession list marked by household.
-ROLL_MARKING_HASH = "070ae2bf0dd79180f079ee9494484729ba01dd9a4e287cf4021e4e6b1913e076"
+ROLL_MARKING_HASH = "ef3b71e2f998662438f43943b3384c5dd03067a1c91add318b9a719b0b0ed89b"
 
 
 def test_roll_marking_pinned():
@@ -295,8 +296,12 @@ def test_marking_kinds():
     assert marking.METRIC_KINDS == ("birth", "marriage", "death")
     assert marking.system_prompt("metric") == marking.system_prompt()
     assert marking.output_schema("metric") == marking.output_schema()
+    assert marking.BOOKS == ("metric", "roll")
+    bad: Any = "census"
     with pytest.raises(ValueError, match="unknown book"):
-        marking.system_prompt("census")
+        marking.system_prompt(bad)
+    with pytest.raises(ValueError, match="unknown book"):
+        marking.output_schema(bad)
 
 
 def test_roll_marking_schema():
@@ -311,7 +316,8 @@ def test_roll_marking_schema():
 def test_roll_marking_prompt():
     text = marking.system_prompt("roll")
     assert text != marking.system_prompt()
-    for words in ("разворот", "одна рамка через обе страницы", "«Число людей»", "не номер двора",
+    for words in ("разворот ревизской сказки", "одна рамка через обе страницы", "не переходит через сгиб",
+                  "внизу страницы", "«Число людей»", "не номер двора",
                   "`continues`", "`continued`", "`household`", "`doubtful`"):
         assert words in text, words
 

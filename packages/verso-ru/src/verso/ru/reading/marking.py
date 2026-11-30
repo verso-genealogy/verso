@@ -10,7 +10,8 @@ confession list) by its households. The metric prompt and schema are pinned by h
 """
 from __future__ import annotations
 
-from typing import Any
+from collections.abc import Mapping
+from typing import Any, Literal
 
 from verso.ru.reading.task import closed, prompt_text
 
@@ -21,18 +22,20 @@ METRIC_KINDS = ("birth", "marriage", "death")
 ROLL_KINDS = ("household",)
 #: Every kind a marked box may carry, whatever the book.
 KINDS = (*METRIC_KINDS, *ROLL_KINDS)
-#: The books a leaf is marked for, with the prompt file of each.
-BOOKS = ("metric", "roll")
-_PROMPTS = {"metric": "marking.md", "roll": "marking_census.md"}
+Book = Literal["metric", "roll"]
+#: The prompt file of each book a leaf is marked for.
+_PROMPTS: Mapping[Book, str] = {"metric": "marking.md", "roll": "marking_census.md"}
+#: The books a leaf is marked for; any other `book` is a `ValueError`.
+BOOKS: tuple[Book, ...] = tuple(_PROMPTS)
 
 
-def _book(book: str) -> str:
+def _book(book: Book) -> Book:
     if book not in BOOKS:
         raise ValueError(f"unknown book {book!r}: one of {', '.join(BOOKS)}")
     return book
 
 
-def output_schema(book: str = "metric") -> dict[str, Any]:
+def output_schema(book: Book = "metric") -> dict[str, Any]:
     """The answer's closed schema. A roll's box has no `gender`: a household holds both sexes."""
     box = {"type": "array", "items": {"type": "integer"}, "minItems": 4, "maxItems": 4}
     number = {"anyOf": [{"type": "string"}, {"type": "null"}]}
@@ -57,5 +60,5 @@ def output_schema(book: str = "metric") -> dict[str, Any]:
                    "doubtful": {"type": "array", "items": {"type": "string"}}})
 
 
-def system_prompt(book: str = "metric") -> str:
+def system_prompt(book: Book = "metric") -> str:
     return prompt_text(_PROMPTS[_book(book)]).strip() + "\n"
