@@ -20,8 +20,8 @@ its AGENTS.md; an agent that finds none there writes by these. The calls and the
   person the entry names. What another record tells you — a father's patronymic, a mother's maiden name —
   goes into that person's `comment=`, with the record it came from; the people are joined later, by the
   corpus's consolidation, where it is a claim with its evidence.
-- **What the record implies is not typed.** A newborn's patronymic and surname come from the father, a
-  wife's surname from her husband, a status from the book's `RecordDefaults`; a value typed equal to its
+- **What the record implies is not typed.** A newborn's patronymic and surname come from the father (with
+  no father named, the surname from the mother), a wife's surname from her husband, a status from the book's `RecordDefaults`; a value typed equal to its
   derivation is a finding (BRD, CRD, VSR).
 
 ## Doubt goes into a comment

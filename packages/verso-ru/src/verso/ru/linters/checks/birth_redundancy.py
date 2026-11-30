@@ -8,6 +8,8 @@ identical value.
   - son     → father.last_name_modern  (un-feminized)
   - daughter→ mother's surname else feminize_surname(father.last_name_modern),
               stored as birth_last_name_modern (Geni maiden_name)
+  - with no father named: a son → masculinize_surname(mother's surname), a
+              daughter → the mother's surname
 
 So when a DSL author writes that same surname together with
 `last_name_in_book=False`, the explicit surname is redundant — the generator
@@ -41,7 +43,7 @@ import sys
 from pathlib import Path
 
 from verso.ru.linters.checks.census_redundancy import _char_col
-from verso.ru.naming import feminize_surname, modernize_orthography
+from verso.ru.naming import feminize_surname, masculinize_surname, modernize_orthography
 from verso.ru.linters.issue import as_dict, issue as finding, line_text, says
 from verso.core.i18n import Message
 from verso.ru.messages import t
@@ -89,6 +91,17 @@ def _person_node(kwargs: dict[str, ast.keyword], role: str) -> ast.Call | None:
     if _call_func_name(kw.value) != "person":
         return None
     return kw.value
+
+
+def _names_no_father(birth_node: ast.Call) -> bool:
+    """Whether the birth names no father: no `father=` at all, or `father=None`. A father given by position
+    (the eighth argument) or a call with `*args` / `**kwargs` may name one: not known, so False."""
+    if len(birth_node.args) > 7 or any(isinstance(a, ast.Starred) for a in birth_node.args):
+        return False
+    if any(kw.arg is None for kw in birth_node.keywords):
+        return False
+    kw = _kwargs(birth_node).get("father")
+    return kw is None or (isinstance(kw.value, ast.Constant) and kw.value.value is None)
 
 
 def _effective_modern(person_node: ast.Call) -> str | None:
@@ -230,6 +243,15 @@ def _collect(tree: ast.AST, lines: list[str]) -> list[dict[str, object]]:
                     mother_surname = _effective_modern(mother) if mother else None
                     derived = mother_surname or feminize_surname(f)
                     issues += _redundancy_issues(child, derived, "daughter", lines)
+        # --- no father: the child's surname is the mother's ---
+        elif _names_no_father(node) and mother is not None and child is not None:
+            m = _effective_modern(mother)
+            if m:
+                gender = _record_gender(node)
+                if gender == "MALE":
+                    issues += _redundancy_issues(child, masculinize_surname(m), "son", lines)
+                elif gender == "FEMALE":
+                    issues += _redundancy_issues(child, m, "daughter", lines)
 
         # --- residence rules: pure value equality, independent of surnames ---
         father_res = _residence_value(father) if father is not None else None

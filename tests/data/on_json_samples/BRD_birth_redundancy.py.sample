@@ -1,7 +1,8 @@
 # Invented: a birth's person writing what the record derives (BRD001-BRD006) — a residence the family already has
 # (the mother at the father's, the child at the father's, else at the mother's), and a surname written beside
 # last_name_in_book=False that the father's gives (the mother's feminized, a son's, a daughter's from her mother's
-# else the father's feminized). The written-by-position forms (BRD002, BRD004) are the same findings by keyword
+# else the father's feminized), or with no father the mother's (a son's in its masculine form, a daughter's as the
+# mother writes it). The written-by-position forms (BRD002, BRD004) are the same findings by keyword
 # on JSON. The quiet cases: a surname that is in the book, a residence of another village, a father without a
 # surname, a christening, a daughter whose mother has a surname of her own.
 from verso.ru.dsl import Gender, birth, birth_records, christening, person
@@ -47,4 +48,17 @@ births = birth_records(
     # 9: quiet — a christening is no birth to this check
     christening(9, Gender.MALE, 19,
                 child=person("Иванъ", residence="Ротозеево", last_name_orig="Образцовъ", last_name_in_book=False),
-                father=person("Петръ", "Лукинъ", "Образцовъ", residence="Ротозеево")))
+                father=person("Петръ", "Лукинъ", "Образцовъ", residence="Ротозеево")),
+    # 10: no father — the son's surname is his mother's in its masculine form (BRD003)
+    birth(10, Gender.MALE, 21, 22,
+          child=person("Семенъ", last_name_orig="Ярыжкинъ", last_name_in_book=False),
+          mother=person("Марія", last_name_orig="Ярыжкина")),
+    # 11: no father — the daughter's modern surname is her mother's as written (BRD005)
+    birth(11, Gender.FEMALE, 23, 24,
+          child=person("Анна", last_name_modern_orth="Ярыжкина", last_name_in_book=False),
+          father=None,
+          mother=person("Марія", last_name_orig="Ярыжкина")),
+    # 12: quiet — no father, and the mother's adjectival surname gives the son none
+    birth(12, Gender.MALE, 25, 26,
+          child=person("Семенъ", last_name_orig="Кривой", last_name_in_book=False),
+          mother=person("Марія", last_name_orig="Кривая")))

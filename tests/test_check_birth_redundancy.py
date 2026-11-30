@@ -40,6 +40,54 @@ class TestCheckBirthRedundancy(unittest.TestCase):
 
     # ---- positive (flag) cases -------------------------------------------
 
+    def test_fatherless_son_surname_from_mother_flagged(self):
+        # No father: the son's surname is his mother's in its masculine form.
+        src = _birth(
+            'b = birth(1, Gender.MALE, 1, 2,\n'
+            '          child=person("Иван", last_name_orig="Ярыжкинъ", last_name_in_book=False),\n'
+            '          mother=person("Мария", last_name_orig="Ярыжкина"))'
+        )
+        issues = self._structured(src)
+        self.assertEqual(len(issues), 1, issues)
+        self.assertIn("redundant last_name_orig=", str(issues[0]["message"]))  # BRD003
+
+    def test_fatherless_daughter_surname_from_mother_flagged(self):
+        src = _birth(
+            'b = birth(1, Gender.FEMALE, 1, 2,\n'
+            '          child=person("Анна", last_name_modern_orth="Ярыжкина", last_name_in_book=False),\n'
+            '          father=None,\n'
+            '          mother=person("Мария", last_name_orig="Ярыжкина"))'
+        )
+        issues = self._structured(src)
+        self.assertEqual(len(issues), 1, issues)
+        self.assertIn("redundant last_name_modern_orth=", str(issues[0]["message"]))  # BRD005
+
+    def test_fatherless_son_with_ambiguous_mother_surname_quiet(self):
+        src = _birth(
+            'b = birth(1, Gender.MALE, 1, 2,\n'
+            '          child=person("Иван", last_name_orig="Кривой", last_name_in_book=False),\n'
+            '          mother=person("Мария", last_name_orig="Кривая"))'
+        )
+        self.assertEqual(self._structured(src), [])
+
+    def test_positional_father_is_not_read_as_no_father(self):
+        # The eighth argument is the father: the check cannot see him, so it says nothing.
+        src = _birth(
+            'b = birth(1, Gender.MALE, 1, 2, None, None,\n'
+            '          person("Иван", last_name_orig="Ярыжкинъ", last_name_in_book=False),\n'
+            '          person("Петр"),\n'
+            '          mother=person("Мария", last_name_orig="Ярыжкина"))'
+        )
+        self.assertEqual(self._structured(src), [])
+
+    def test_splatted_birth_is_not_read_as_no_father(self):
+        src = _birth(
+            'b = birth(1, Gender.MALE, 1, 2,\n'
+            '          child=person("Иван", last_name_orig="Ярыжкинъ", last_name_in_book=False),\n'
+            '          mother=person("Мария", last_name_orig="Ярыжкина"), **parents)'
+        )
+        self.assertEqual(self._structured(src), [])
+
     def test_mother_surname_redundant_flagged(self):
         src = _birth(
             'b = birth(1, Gender.MALE, 1, 2,\n'

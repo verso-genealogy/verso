@@ -152,6 +152,72 @@ class TestDeathSurnameInheritance(unittest.TestCase):
         self.assertIsNone(d.deceased.birth_last_name_modern)
 
 
+class TestDeathSurnameFromMother(unittest.TestCase):
+    """A deceased with no father and no husband among the relatives takes the mother's surname (the births.py
+    rule): a son its masculine form, a daughter hers as her maiden name."""
+
+    def test_deceased_son_takes_mothers_surname_in_masculine_form(self):
+        d = death(1, Gender.MALE, deceased=person("Петр"),
+                  relatives=[relative(person("Марья", "Иванова", "Ярыжкина"), Relationship.MOTHER)])
+        self.assertEqual(d.deceased.last_name_modern, "Ярыжкин")
+        self.assertIsNone(d.deceased.last_name)
+        self.assertIsNone(d.deceased.birth_last_name_modern)
+
+    def test_deceased_daughter_takes_mothers_surname_as_maiden_name(self):
+        d = death(1, Gender.FEMALE, deceased=person("Анна"),
+                  relatives=[relative(person("Марья", "Иванова", "Ярыжкина"), Relationship.MOTHER)])
+        self.assertEqual(d.deceased.birth_last_name_modern, "Ярыжкина")
+        self.assertIsNone(d.deceased.last_name_modern)
+
+    def test_written_surname_wins(self):
+        d = death(1, Gender.MALE, deceased=person("Петр", last_name_orig="Прорехин"),
+                  relatives=[relative(person("Марья", "Иванова", "Ярыжкина"), Relationship.MOTHER)])
+        self.assertEqual(d.deceased.last_name_modern, "Прорехин")
+
+    def test_father_without_surname_gives_none(self):
+        d = death(1, Gender.MALE, deceased=person("Петр"),
+                  relatives=[relative(person("Семен", "Васильев"), Relationship.FATHER),
+                             relative(person("Марья", "Иванова", "Ярыжкина"), Relationship.MOTHER)])
+        self.assertIsNone(d.deceased.last_name_modern)
+
+    def test_father_with_surname_wins_over_mother(self):
+        d = death(1, Gender.MALE, deceased=person("Петр"),
+                  relatives=[relative(person("Марья", "Иванова", "Ярыжкина"), Relationship.MOTHER),
+                             relative(person("Семен", "Васильев", "Мижуев"), Relationship.FATHER)])
+        self.assertEqual(d.deceased.last_name_modern, "Мижуев")
+
+    def test_husband_without_surname_gives_none(self):
+        d = death(1, Gender.FEMALE, deceased=person("Анна"),
+                  relatives=[relative(person("Иван", "Петров"), Relationship.HUSBAND),
+                             relative(person("Марья", "Иванова", "Ярыжкина"), Relationship.MOTHER)])
+        self.assertIsNone(d.deceased.last_name_modern)
+        self.assertIsNone(d.deceased.birth_last_name_modern)
+
+    def test_stepfather_or_foster_father_gives_none(self):
+        # The mother's surname may be his: the deceased's is not known.
+        for kin in (Relationship.STEP_FATHER, Relationship.FOSTER_FATHER):
+            d = death(1, Gender.MALE, deceased=person("Петр"),
+                      relatives=[relative(person("Марья", "Иванова", "Ярыжкина"), Relationship.MOTHER),
+                                 relative(person("Семен", "Васильев", "Мижуев"), kin)])
+            self.assertIsNone(d.deceased.last_name_modern, kin)
+
+    def test_relative_of_no_stated_relationship_gives_none(self):
+        d = death(1, Gender.MALE, deceased=person("Петр"),
+                  relatives=[relative(person("Марья", "Иванова", "Ярыжкина"), Relationship.MOTHER),
+                             relative(person("Семен", "Васильев"), None)])
+        self.assertIsNone(d.deceased.last_name_modern)
+
+    def test_mother_of_another_party_gives_none(self):
+        d = death(1, Gender.MALE, deceased=person("Петр"),
+                  relatives=[relative(person("Марья", "Иванова", "Ярыжкина"), Relationship.MOTHER, "свидетеля")])
+        self.assertIsNone(d.deceased.last_name_modern)
+
+    def test_ambiguous_adjectival_surname_gives_son_none(self):
+        d = death(1, Gender.MALE, deceased=person("Петр"),
+                  relatives=[relative(person("Марья", "Иванова", "Кривая"), Relationship.MOTHER)])
+        self.assertIsNone(d.deceased.last_name_modern)
+
+
 class TestDeathDSLHelpers(unittest.TestCase):
     def test_death_dsl_helper(self):
         """Test death() factory function."""

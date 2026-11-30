@@ -91,7 +91,9 @@ and differ from the checks where the checks read the syntax:
   the call wrote, because the object holds the book's residence and the father's, and a child at the book's village
   says nothing of its family. `Birth.__init__` derives a daughter's surname from her mother's when the mother wrote
   one, else from the father's: the mother's written surname is what the walk compares, not the one the object
-  inherited. A roll member's source (CRD) is read as the generator had it when it reached the member: its own written
+  inherited. A birth with no father persona gives the child the mother's written surname, a son's in its masculine
+  form (`masculinize_surname`); the check reads a father by position (or a `*`/`**` call) as one it cannot see and
+  says nothing there, where the walk, which sees no father persona, answers. A roll member's source (CRD) is read as the generator had it when it reached the member: its own written
   surname, or the one it derived (a son's from his father's, so a grandson's chains through him) only when it is
   listed BEFORE the member (`CensusHousehold.__init__` makes one pass in member order) and does not itself rest on the
   member (a grandson naming the son who names him: the son's surname is what the grandson derived from, and
@@ -144,7 +146,7 @@ from verso.ru.linters.on_json.walk import (
     personas, slot_of, status_name)
 from verso.ru.messages import t
 from verso.ru.naming import (
-    derive_old_patronymic, derive_patronymic, feminize_surname, modernize_orthography)
+    derive_old_patronymic, derive_patronymic, feminize_surname, masculinize_surname, modernize_orthography)
 from verso.ru.relationship import Relationship, gender_from_relationship
 
 __all__ = ["RULES"]
@@ -524,6 +526,12 @@ def _births(view: FileView) -> Iterator[Finding]:
                 elif gender == "female":
                     derived = (_eff_modern(mother) if mother is not None else None) or feminize_surname(family)
                     yield from _surname_findings(rid, child, derived, "daughter")
+        elif father is None and mother is not None and child is not None and (own := _eff_modern(mother)):
+            gender = as_text(view.written("birth", record).get("gender"))
+            if gender == "male":
+                yield from _surname_findings(rid, child, masculinize_surname(own) or "", "son")
+            elif gender == "female":
+                yield from _surname_findings(rid, child, own, "daughter")
         father_res = as_text(father.get("residence")) if father is not None else None
         mother_res = as_text(mother.get("residence")) if mother is not None else None
         if mother is not None and father_res:

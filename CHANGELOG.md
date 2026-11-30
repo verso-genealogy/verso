@@ -5,6 +5,38 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## Unreleased (0.1.59.dev0)
 
+A record that names no father gives the child the mother's surname: a newborn son, and a deceased with no father and
+no husband among the relatives, take it in its masculine form, a deceased woman as her maiden name (a newborn
+daughter took her mother's already). A surname written for the child, in any form, still wins; a father named
+without a surname still gives a son none, and a deceased with a stepfather, a foster father or a relative of no
+stated relationship takes no surname from the mother. A corpus's output moves: the child's surname enters its Terraform profile
+and its `res_name`, so such a profile, and a deceased son's death document, change address — the document's title
+and text name him with the surname (a `geni_document` force-replace on an applied corpus unless its text is synced
+first). A consolidation entry naming the old `res_name` matches no record (CST001/CST002) until re-pointed. The
+records JSON gains the surname on those personas, and the facts may move with it. A deceased son's death CSV row
+gains it in «Фамилия»; birth CSVs carry no child's surname and do not move. A DSL that writes such a child's surname
+beside `last_name_in_book=False` gets a BRD finding. Measured on a corpus of six villages: 46 newborn sons and 51
+deceased gain a surname; 19 rows of 16 death CSVs move; of the published records, 11 profiles and 4 death documents
+change address and 3 deceased women gain a maiden name; no dsllint finding moves.
+
+### Added
+
+- verso-ru, `verso.ru.naming.masculinize_surname`: a woman's surname in its masculine form (-ова/-ева/-ёва →
+  -ов/-ев/-ёв, -ина/-ына → -ин/-ын, -ская/-цкая → -ский/-цкий); any other surname is returned unchanged (masculine
+  already, or the same for both sexes), an adjectival -ая/-яя gives `None` (Белая may be Белый or Белой). A surname
+  the same for both sexes that ends in one of those endings (Щербина) is changed too.
+
+### Changed
+
+- verso-ru, `birth()`: a birth with no father gives a son his mother's surname in its masculine form, as
+  `last_name_modern`; `last_name` stays empty (the book wrote none).
+- verso-ru, `death()`: a deceased with no FATHER, HUSBAND, STEP_FATHER or FOSTER_FATHER relative and none of no stated
+  relationship takes the surname of a MOTHER relative of their own (one without `relationship_ref`): a man's in its
+  masculine form, a woman's as `birth_last_name_modern`.
+- verso-ru, dsllint and its records-JSON mirror, BRD003/BRD005/BRD006: on a birth with no father, a child's surname
+  written beside `last_name_in_book=False` equal to the one the mother gives is redundant. The DSL check reads a
+  father given by position, or a call with `*`/`**`, as one it cannot see and says nothing there.
+
 ## 0.1.58 — 2026-11-30
 
 A leaf of a revision or confession list can be marked by household (`book="roll"`), with a prompt and schema of its own;

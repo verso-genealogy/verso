@@ -3,7 +3,7 @@ from unittest.mock import patch
 from verso.ru.gender import Gender
 from verso.ru.naming import names_registry
 from verso.ru.naming.lexicon import IGNORE_LIST, Layer, NameEntry, PatronymicEntry
-from verso.ru.naming import modernize_orthography, canonicalize_name, canonicalize_patronymic, derive_patronymic, get_gender_from_name, get_gender_from_old_patronymic, validate_first_name, validate_old_patronymic, _find_name_in_table, name_from_genitive, degenitivize_patronymic, degenitivize_surname, feminize_surname, find_old_patronymic_by_modern, derive_old_patronymic
+from verso.ru.naming import modernize_orthography, canonicalize_name, canonicalize_patronymic, derive_patronymic, get_gender_from_name, get_gender_from_old_patronymic, validate_first_name, validate_old_patronymic, _find_name_in_table, name_from_genitive, degenitivize_patronymic, degenitivize_surname, feminize_surname, masculinize_surname, find_old_patronymic_by_modern, derive_old_patronymic
 
 def with_ignored(names=None, patronymics=()):
     """The tests' lexicon with a layer on top that lists these names (name → sex) and
@@ -538,6 +538,39 @@ class TestDeriveOldPatronymic(unittest.TestCase):
 
     def test_question_mark(self):
         self.assertEqual(derive_old_patronymic("Иван?", Gender.MALE), "")
+
+
+class TestMasculinizeSurname(unittest.TestCase):
+    """A woman's surname in its masculine form: what a son takes from his mother when the record names no
+    father."""
+
+    def test_ova_eva_ina_yna_endings(self):
+        self.assertEqual(masculinize_surname("Обмишулина"), "Обмишулин")
+        self.assertEqual(masculinize_surname("Лавочникова"), "Лавочников")
+        self.assertEqual(masculinize_surname("Сергеева"), "Сергеев")
+        self.assertEqual(masculinize_surname("Тарабарыцына"), "Тарабарыцын")
+        self.assertEqual(masculinize_surname("Чепухёва"), "Чепухёв")
+
+    def test_skaya_tskaya_endings(self):
+        self.assertEqual(masculinize_surname("Заплатинская"), "Заплатинский")
+        self.assertEqual(masculinize_surname("Бродецкая"), "Бродецкий")
+
+    def test_inverts_feminize(self):
+        for masculine in ("Иванов", "Яковлев", "Никчемушкин", "Достоевский", "Бродецкий"):
+            self.assertEqual(masculinize_surname(feminize_surname(masculine)), masculine)
+
+    def test_masculine_or_indeclinable_surname_is_unchanged(self):
+        self.assertEqual(masculinize_surname("Обмишулин"), "Обмишулин")
+        self.assertEqual(masculinize_surname("Коробочка"), "Коробочка")
+        self.assertEqual(masculinize_surname("Шевчук"), "Шевчук")
+
+    def test_ambiguous_adjectival_surname_gives_none(self):
+        # Кривая may be Кривой or Кривый: no guess.
+        self.assertIsNone(masculinize_surname("Кривая"))
+        self.assertIsNone(masculinize_surname("Синяя"))
+
+    def test_empty_gives_none(self):
+        self.assertIsNone(masculinize_surname(""))
 
 
 class TestFeminizeSurname(unittest.TestCase):

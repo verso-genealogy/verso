@@ -14,7 +14,7 @@ from verso.ru.naming.orthography import (
     canonicalize_name, canonicalize_patronymic, modernize_orthography)
 from verso.ru.naming.patronymics import (
     degenitivize_patronymic, derive_old_patronymic, derive_patronymic)
-from verso.ru.naming.surnames import degenitivize_surname, feminize_surname
+from verso.ru.naming.surnames import degenitivize_surname, feminize_surname, masculinize_surname
 from verso.ru.naming.validation import validate_first_name, validate_old_patronymic
 
 __all__ = [
@@ -34,6 +34,7 @@ __all__ = [
     "genitive_person_name",
     "get_gender_from_name",
     "get_gender_from_old_patronymic",
+    "masculinize_surname",
     "matching_base",
     "modernize_orthography",
     "name_from_genitive",
