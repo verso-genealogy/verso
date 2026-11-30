@@ -7,8 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ### Fixed
 
-- verso-ru, `verso.ru.domain.statuses.catalog()`: the module's names are copied before they are read, so another
-  thread setting one no longer stops it with «dictionary changed size during iteration» (a flaky CI run on 3.14).
+- verso-ru, `verso.ru.domain.statuses.catalog()`: the module's names are copied before they are read, so a name
+  added to the module meanwhile — on 3.14 the interpreter adds `__annotations__` on its first access (PEP 649) —
+  no longer stops it with «dictionary changed size during iteration» (a flaky CI run on 3.14).
 
 ## 0.1.57 — 2026-11-28
 

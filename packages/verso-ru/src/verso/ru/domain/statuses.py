@@ -494,8 +494,9 @@ def statuses_toml(module: CorpusStatuses) -> str:
 def catalog() -> Mapping[str, Status]:
     """Every status constant, by name, in the catalog's order: the library's, and the
     workspace's corpus's (in its `__all__`'s order) before `LANDLORD`."""
-    # A copy of the module's names first: another thread setting one of them while this reads them stopped the
-    # iteration with «dictionary changed size during iteration» (CI, Python 3.14).
+    # A copy of the module's names first: a name added to the module while this reads them — on 3.14 the
+    # interpreter adds `__annotations__` on its first access (PEP 649), from any thread — stopped the iteration
+    # with «dictionary changed size during iteration» (CI, Python 3.14).
     own = [(k, v) for k, v in list(globals().items()) if k.isupper() and isinstance(v, Status)]
     module = corpus_statuses()
     theirs = [(k, getattr(module, k)) for k in _corpus_names(module)] if module is not None else []
