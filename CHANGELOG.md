@@ -3,6 +3,8 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [compatibility](docs/compatibility.md) — while 0.x, a minor version may break compatibility.
 
+## Unreleased (0.1.59.dev0)
+
 ## 0.1.58 — 2026-11-30
 
 A leaf of a revision or confession list can be marked by household (`book="roll"`), with a prompt and schema of its own;
