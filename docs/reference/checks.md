@@ -2,6 +2,8 @@
 
 # Checks
 
+**English** · [Русский](checks.ru.md)
+
 `verso facts --village V --check CHECK` asks one check of a village's reviewed records and exits 1 on a finding (`identity`, on a broken invariant); a finding a record's note stands down is counted apart and is none. A check one record answers alone is also asked of one record by `verso.ru.pipeline.signals.signals_on_json` (see records JSON); the field named stands a finding down. The guide is [the checks](../checks.md).
 
 

@@ -1,10 +1,14 @@
 """The library's reference, written from the code: docs/reference/.
 
-Five pages, each what one part of the code declares, so the reference cannot drift from it:
+Five pages, each what one part of the code declares, so the reference cannot drift from it, and each in
+English and in Russian (`X.ru.md`):
 the commands of `verso` (the core's and each installed plugin's), the keys of `verso.toml`,
 `village.toml` and the corpus's files, the DSL linters and their codes, the DSL's facade v1, the checks
 over the records and their thresholds.
-`tests/test_reference.py` and CI (`make reference check=1`) fail when a page is stale.
+`tests/test_reference.py` and CI (`make reference check=1`) fail when a page is stale. A sentence the code
+says in English — a command's summary, a check's, a threshold's comment — has its Russian in
+`tools/reference_ru.toml`, beside the English it translates: a sentence the code changed is a stale
+translation, and the check says so.
 
     python -m tools.reference           # make reference: write the pages
     python -m tools.reference --check   # make reference check=1: what is stale; exit 1
@@ -17,7 +21,9 @@ import importlib.util
 import json
 import re
 import sys
+import tomllib
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -25,6 +31,84 @@ OUT = ROOT / "docs" / "reference"
 CHECKS = ROOT / "packages" / "verso-ru" / "src" / "verso" / "ru" / "linters" / "checks"
 API = ROOT / "packages" / "verso-ru" / "src" / "verso" / "ru" / "dsl" / "api-v1.json"
 HEAD = "<!-- Written by tools/reference.py from the code — do not edit; `make reference`. -->\n\n"
+HEAD_RU = "<!-- Написано tools/reference.py по коду — не правьте; `make reference`. -->\n\n"
+TRANSLATIONS = ROOT / "tools" / "reference_ru.toml"
+
+
+@dataclass
+class Lang:
+    """The language a page is written in: its fixed prose (`say`), and the sentences the code says in English
+    (`row`), translated from `tools/reference_ru.toml` — a missing or stale one is kept in `problems` and written
+    in English."""
+    code: str
+    table: dict[str, dict[str, dict[str, str]]] = field(default_factory=dict)
+    problems: list[str] = field(default_factory=list)
+    asked: set[tuple[str, str]] = field(default_factory=set)
+
+    @property
+    def ru(self) -> bool:
+        return self.code == "ru"
+
+    def say(self, en: str, ru: str) -> str:
+        return ru if self.ru else en
+
+    def row(self, table: str, key: str, en: str) -> str:
+        if not self.ru:
+            return en
+        self.asked.add((table, key))
+        entry = self.table.get(table, {}).get(key)
+        if entry is None:
+            self.problems.append(f"{TRANSLATIONS.name}: [{table}.\"{key}\"] нет перевода: «{en}»")
+            return en
+        if entry.get("en") != en:
+            self.problems.append(f"{TRANSLATIONS.name}: [{table}.\"{key}\"] перевод устарел, английский теперь: «{en}»")
+            return en
+        return entry["ru"]
+
+    def head(self, page: str, title: str) -> str:
+        """The page's comment, its title and the way to the other language."""
+        stem = page.removesuffix(".md")
+        other = f"[English]({stem}.md) · **Русский**" if self.ru else f"**English** · [Русский]({stem}.ru.md)"
+        return (HEAD_RU if self.ru else HEAD) + f"# {title}\n\n{other}\n"
+
+    def page(self, guide: str) -> str:
+        """A page of docs/ (`page.md#anchor`) in this language: a translation's section is the one at the same
+        place among its headings."""
+        if not self.ru:
+            return guide
+        page, _, anchor = guide.partition("#")
+        ru = page.removesuffix(".md") + ".ru.md"
+        if not anchor:
+            return ru
+        en_anchors = _ordered_anchors((ROOT / "docs" / page).read_text(encoding="utf-8"))
+        ru_anchors = _ordered_anchors((ROOT / "docs" / ru).read_text(encoding="utf-8"))
+        if anchor not in en_anchors or len(ru_anchors) != len(en_anchors):
+            raise SystemExit(f"reference: {guide} — нет такого раздела, или у {ru} другие заголовки")
+        return f"{ru}#{ru_anchors[en_anchors.index(anchor)]}"
+
+
+def _ordered_anchors(text: str) -> list[str]:
+    """GitHub's anchors of a Markdown text's ATX headings, in order (code blocks left out); a repeated one gets
+    `-1`, `-2`, … as on GitHub."""
+    seen: dict[str, int] = {}
+    out: list[str] = []
+    fence = False
+    for line in text.splitlines():
+        if re.match(r"\s*(`{3,}|~{3,})", line):
+            fence = not fence
+            continue
+        m = None if fence else re.match(r" {0,3}#{1,6}\s+(.*?)\s*#*\s*$", line)
+        if m:
+            heading = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", m.group(1)).replace("`", "")
+            slug = re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
+            n = seen.get(slug, 0)
+            seen[slug] = n + 1
+            out.append(slug if n == 0 else f"{slug}-{n}")
+    return out
+
+
+def _translations() -> dict[str, dict[str, dict[str, str]]]:
+    return tomllib.loads(TRANSLATIONS.read_text(encoding="utf-8")) if TRANSLATIONS.is_file() else {}
 
 
 def _docline(source: str) -> str:
@@ -83,58 +167,67 @@ GUIDES: dict[str, str] = {
 }
 
 
-def _command_cell(name: str) -> str:
+def _command_cell(name: str, lang: Lang) -> str:
     guide = GUIDES.get(name)
-    return f"[`verso {name}`](../{guide})" if guide else f"`verso {name}`"
+    return f"[`verso {name}`](../{lang.page(guide)})" if guide else f"`verso {name}`"
 
 
-def render_commands() -> str:
+def render_commands(lang: Lang) -> str:
     """Every command of `verso`: the core's, then each installed plugin's, with its module; a command with a
     guide links to it."""
     from verso.core import cli, plugins
 
-    groups: list[tuple[str, Mapping[str, str]]] = [("The core", cli.COMMANDS)]
-    groups += [(f"Plugin `{name}`", plugin.commands) for name, plugin in sorted(plugins.installed().items())]
-    lines = [HEAD + "# Commands\n", "`verso <command> [args]` runs the command's module as a program; "
-             "`verso --help` lists them. `--workspace DIR` names the workspace for that command. A command "
-             "whose name is a link has a guide.\n"]
+    groups: list[tuple[str, Mapping[str, str]]] = [(lang.say("The core", "Ядро"), cli.COMMANDS)]
+    groups += [(lang.say(f"Plugin `{name}`", f"Плагин `{name}`"), plugin.commands)
+               for name, plugin in sorted(plugins.installed().items())]
+    lines = [lang.head("commands.md", lang.say("Commands", "Команды")), lang.say(
+        "`verso <command> [args]` runs the command's module as a program; `verso --help` lists them. "
+        "`--workspace DIR` names the workspace for that command. A command whose name is a link has a guide.\n",
+        "`verso <command> [args]` запускает модуль команды как программу; `verso --help` их перечисляет. "
+        "`--workspace DIR` называет рабочее пространство для этой команды. У команды, чьё имя — ссылка, есть "
+        "руководство.\n")]
     for title, commands in groups:
-        lines += [f"\n## {title}\n", "| Command | Module | What it does |", "|---|---|---|"]
+        lines += [f"\n## {title}\n", lang.say("| Command | Module | What it does |", "| Команда | Модуль | Что делает |"),
+                  "|---|---|---|"]
         for name in sorted(commands):
             module = commands[name]
-            lines.append(f"| {_command_cell(name)} | `{module}` | {_docline(_module_source(module))} |")
+            said = lang.row("commands", name, _docline(_module_source(module)))
+            lines.append(f"| {_command_cell(name, lang)} | `{module}` | {said} |")
     return "\n".join(lines) + "\n"
 
 
-def _key_table(title: str, keys: Mapping[str, frozenset[str]]) -> list[str]:
-    lines = [f"\n## `{title}`\n", "| Table | Keys |", "|---|---|"]
+def _key_table(title: str, keys: Mapping[str, frozenset[str]], lang: Lang) -> list[str]:
+    lines = [f"\n## `{title}`\n", lang.say("| Table | Keys |", "| Таблица | Ключи |"), "|---|---|"]
+    top = lang.say("(top level)", "(верхний уровень)")
     for table in sorted(keys):
-        lines.append(f"| `{table or '(top level)'}` | {', '.join(f'`{k}`' for k in sorted(keys[table]))} |")
+        lines.append(f"| `{table or top}` | {', '.join(f'`{k}`' for k in sorted(keys[table]))} |")
     return lines
 
 
-def render_workspace_keys() -> str:
+def render_workspace_keys(lang: Lang) -> str:
     """The keys of verso.toml, village.toml and the corpus's files — what their readers accept."""
     from verso.core import corpus_data, places, workspace
     from verso.ru import corpus_data as ru_data
     from verso.ru.plugin import PLUGIN
 
-    lines = [HEAD + "# Workspace keys\n",
-             f"An unknown key or table is refused, naming the file and the key. `verso.toml` is of "
-             f"schema {workspace.SCHEMA} (a newer schema than the code's is refused).\n"]
-    lines += _key_table("verso.toml", workspace._KEYS)  # pyright: ignore[reportPrivateUsage]
+    lines = [lang.head("workspace-keys.md", lang.say("Workspace keys", "Ключи рабочего пространства")), lang.say(
+        f"An unknown key or table is refused, naming the file and the key. `verso.toml` is of "
+        f"schema {workspace.SCHEMA} (a newer schema than the code's is refused).\n",
+        f"Неизвестный ключ или таблица отклоняются с именем файла и ключа. `verso.toml` — схемы "
+        f"{workspace.SCHEMA} (схема новее, чем у кода, отклоняется).\n")]
+    lines += _key_table("verso.toml", workspace._KEYS, lang)  # pyright: ignore[reportPrivateUsage]
     # village.toml: the core's `[geni]` and the tables the ru plugin reads, as one file.
     village = {**corpus_data.VILLAGE_KEYS, **ru_data.VILLAGE_KEYS,
                "": corpus_data.VILLAGE_KEYS[""] | frozenset(ru_data.TABLES)}
-    lines += _key_table("<village>/village.toml", village)
-    lines += _key_table("<corpus>/estates.toml", ru_data._ESTATES_KEYS)  # pyright: ignore[reportPrivateUsage]
-    lines += _key_table("<corpus>/timeline.toml", ru_data._TIMELINE_KEYS)  # pyright: ignore[reportPrivateUsage]
+    lines += _key_table("<village>/village.toml", village, lang)
+    lines += _key_table("<corpus>/estates.toml", ru_data._ESTATES_KEYS, lang)  # pyright: ignore[reportPrivateUsage]
+    lines += _key_table("<corpus>/timeline.toml", ru_data._TIMELINE_KEYS, lang)  # pyright: ignore[reportPrivateUsage]
     lines += _key_table("<corpus>/places.toml",  # the core's keys and ru's attributes
-                        {"[\"<place>\"]": places._PLACE_KEYS | frozenset(PLUGIN.place_attributes)})  # pyright: ignore[reportPrivateUsage]
+                        {"[\"<place>\"]": places._PLACE_KEYS | frozenset(PLUGIN.place_attributes)}, lang)  # pyright: ignore[reportPrivateUsage]
     return "\n".join(lines) + "\n"
 
 
-def render_linters() -> str:
+def render_linters(lang: Lang) -> str:
     """Each DSL check: its module's first sentence and its codes — `verso.ru.linters.codes.LINTER_CODES`,
     each linter's under the module it runs from."""
     from verso.ru.linters.codes import COMMON_CODES, LINTER_CODES
@@ -148,23 +241,40 @@ def render_linters() -> str:
     for name in checks:  # a check dsllint does not run (the names layers' own) owns the codes of its name
         if name not in owned and name in LINTER_CODES:
             owned[name] = set(LINTER_CODES[name])
-    lines = [HEAD + "# Linters\n", "`dsllint` runs every check over DSL files (`--json` for tools). "
-             "A code is hard (fails at once) or advisory (held by the baseline ratchet).\n",
-             "`dsllint --json` prints, per file and linter, its findings: `level`, `line`, `message`, "
-             "then `code`, `params` (what the DSL wrote; a part said in words is `{key, params}`) and "
-             "`token` (what the finding is about, or `null`), then `col`/`end_col` and `fix` where the "
-             "check has them. A finding is its code and params, in no language; its message is the "
-             "catalog's text in the interface's language.\n",
-             "The baseline ratchet (`dsllint --baseline FILE`) keeps a row per advisory finding: "
-             "`CODE <tab> KEY <tab> FILE <tab> excerpt`, `KEY = sha256(file, code, params as JSON with "
-             "sorted keys, nth)[:16]` — `nth` its occurrence among identical ones — under the line "
-             "`# baseline v2`; only CODE and KEY are matched. A file without that line (v1, keyed by "
-             "the message) is refused, and `--update-baseline` writes it anew.\n",
-             "| Module | Codes | What it checks |", "|---|---|---|"]
+    lines = [lang.head("linters.md", lang.say("Linters", "Линтеры")), lang.say(
+        "`dsllint` runs every check over DSL files (`--json` for tools). "
+        "A code is hard (fails at once) or advisory (held by the baseline ratchet).\n",
+        "`dsllint` прогоняет каждую проверку по DSL-файлам (`--json` — для инструментов). "
+        "Код бывает жёстким (падает сразу) или рекомендательным (его держит храповик базы, `--baseline`).\n"), lang.say(
+        "`dsllint --json` prints, per file and linter, its findings: `level`, `line`, `message`, "
+        "then `code`, `params` (what the DSL wrote; a part said in words is `{key, params}`) and "
+        "`token` (what the finding is about, or `null`), then `col`/`end_col` and `fix` where the "
+        "check has them. A finding is its code and params, in no language; its message is the "
+        "catalog's text in the interface's language.\n",
+        "`dsllint --json` печатает по файлу и линтеру его находки: `level`, `line`, `message`, "
+        "затем `code`, `params` (что написал DSL; часть, сказанная словами, — `{key, params}`) и "
+        "`token` (о чём находка, или `null`), затем `col`/`end_col` и `fix`, где они есть у проверки. "
+        "Находка — это её код и параметры, ни на каком языке; её сообщение — текст каталога на языке "
+        "интерфейса.\n"), lang.say(
+        "The baseline ratchet (`dsllint --baseline FILE`) keeps a row per advisory finding: "
+        "`CODE <tab> KEY <tab> FILE <tab> excerpt`, `KEY = sha256(file, code, params as JSON with "
+        "sorted keys, nth)[:16]` — `nth` its occurrence among identical ones — under the line "
+        "`# baseline v2`; only CODE and KEY are matched. A file without that line (v1, keyed by "
+        "the message) is refused, and `--update-baseline` writes it anew.\n",
+        "Храповик базы (`dsllint --baseline FILE`) держит по строке на рекомендательную находку: "
+        "`CODE <tab> KEY <tab> FILE <tab> excerpt`, `KEY = sha256(file, code, params as JSON with "
+        "sorted keys, nth)[:16]` (`nth` — её номер среди одинаковых) под строкой "
+        "`# baseline v2`; сравниваются только CODE и KEY. Файл без этой строки (v1, с ключом по "
+        "сообщению) отклоняется, а `--update-baseline` пишет его заново.\n"),
+        lang.say("| Module | Codes | What it checks |", "| Модуль | Коды | Что проверяет |"), "|---|---|---|"]
     for name, source in checks.items():
-        lines.append(f"| `{name}` | {', '.join(sorted(owned.get(name, ()))) or '—'} | {_docline(source)} |")
-    lines += ["", f"Any linter: {', '.join(COMMON_CODES)} — a file that does not parse (`SyntaxError`, "
-              "`parse error`), a check that crashed."]
+        said = lang.row("linters", name, _docline(source))
+        lines.append(f"| `{name}` | {', '.join(sorted(owned.get(name, ()))) or '—'} | {said} |")
+    lines += ["", lang.say(
+        f"Any linter: {', '.join(COMMON_CODES)} — a file that does not parse (`SyntaxError`, "
+        "`parse error`), a check that crashed.",
+        f"Любой линтер: {', '.join(COMMON_CODES)} — файл, который не разбирается (`SyntaxError`, "
+        "`parse error`), проверка, которая упала.")]
     return "\n".join(lines) + "\n"
 
 
@@ -180,12 +290,15 @@ def _params(params: Sequence[Sequence[object]]) -> str:
     return ", ".join(out)
 
 
-def render_dsl_api() -> str:
+def render_dsl_api(lang: Lang) -> str:
     """The DSL's facade v1 (`verso.ru.dsl` and its catalogs), from api-v1.json."""
     api = json.loads(API.read_text(encoding="utf-8"))
-    lines = [HEAD + f"# DSL API v{api['api']}\n",
-             "What a DSL file may import (IMP001 refuses anything else). `DSL_API` rises only when a "
-             "name goes or is renamed; a new keyword with a default, or a parameter that gains a default, is compatible.\n"]
+    lines = [lang.head("dsl-api.md", lang.say(f"DSL API v{api['api']}", f"API DSL v{api['api']}")), lang.say(
+        "What a DSL file may import (IMP001 refuses anything else). `DSL_API` rises only when a "
+        "name goes or is renamed; a new keyword with a default, or a parameter that gains a default, is compatible.\n",
+        "Что DSL-файл может импортировать (IMP001 отклоняет всё остальное). `DSL_API` растёт, только когда "
+        "имя уходит или переименовывается; новый именованный аргумент со значением по умолчанию или параметр, "
+        "получивший значение по умолчанию, совместимы.\n")]
     for module, names in api["modules"].items():
         lines.append(f"\n## `{module}`\n")
         for name, entry in names.items():
@@ -193,9 +306,10 @@ def render_dsl_api() -> str:
             if kind == "function":
                 lines.append(f"- `{name}({_params(entry['params'])})`")
             elif kind == "enum":
-                lines.append(f"- `{name}` (enum): {', '.join(f'`{m}`' for m in entry['members'])}")
+                lines.append(f"- `{name}` ({lang.say('enum', 'перечисление')}): "
+                             f"{', '.join(f'`{m}`' for m in entry['members'])}")
             elif kind == "class":
-                lines.append(f"- `{name}` (class)")
+                lines.append(f"- `{name}` ({lang.say('class', 'класс')})")
             else:
                 lines.append(f"- `{name}` = `{entry['value'] or '\"\"'}`")
     return "\n".join(lines) + "\n"
@@ -239,29 +353,39 @@ def _thresholds(path: Path) -> list[tuple[str, str, str]]:
     return out
 
 
-def render_checks() -> str:
+def render_checks(lang: Lang) -> str:
     """The checks over the records: what `verso facts --check` asks, which of them one record answers alone and
     the field that answers each, and the thresholds the checks hold — each a number of the code."""
     from verso.ru.facts.checks import FACTS_CHECKS
     from verso.ru.facts.signals import CHECKS, IN_PART, STAND_DOWN
 
-    lines = [HEAD + "# Checks\n",
-             "`verso facts --village V --check CHECK` asks one check of a village's reviewed records and exits 1 "
-             "on a finding (`identity`, on a broken invariant); a finding a record's note stands down is counted "
-             "apart and is none. A check one record answers alone is also asked of one record by "
-             "`verso.ru.pipeline.signals.signals_on_json` (see records JSON); the field named stands a finding "
-             "down. The guide is [the checks](../checks.md).\n",
-             "\n## `verso facts --check`\n", "| Check | One record | Stood down by |", "|---|---|---|"]
+    lines = [lang.head("checks.md", lang.say("Checks", "Проверки")), lang.say(
+        "`verso facts --village V --check CHECK` asks one check of a village's reviewed records and exits 1 "
+        "on a finding (`identity`, on a broken invariant); a finding a record's note stands down is counted "
+        "apart and is none. A check one record answers alone is also asked of one record by "
+        "`verso.ru.pipeline.signals.signals_on_json` (see records JSON); the field named stands a finding "
+        "down. The guide is [the checks](../checks.md).\n",
+        "`verso facts --village V --check CHECK` задаёт одну проверку вычитанным записям села и завершается с кодом 1 "
+        "при находке (`identity` — при нарушенном инварианте); находка, которую снимает заметка записи, "
+        "считается отдельно и находкой не является. Проверку, на которую отвечает одна запись, задаёт одной "
+        "записи и `verso.ru.pipeline.signals.signals_on_json` (см. JSON записей); названное поле снимает "
+        "находку. Руководство — [проверки](../checks.ru.md).\n"),
+        "\n## `verso facts --check`\n",
+        lang.say("| Check | One record | Stood down by |", "| Проверка | Одна запись | Снимается полем |"), "|---|---|---|"]
+    yes = lang.say("yes", "да")
     for name in FACTS_CHECKS:
         alone = name in CHECKS
-        said = IN_PART.get(name, "yes")
+        said = lang.row("one_record", name, IN_PART[name]) if name in IN_PART else yes
         lines.append(f"| `{name}` | {said if alone else '—'} | {f'`{STAND_DOWN[name]}=`' if alone else '—'} |")
-    lines += ["\n## Thresholds\n", "Each a number a check holds, as Python prints it, with the first sentence of its comment in the code.\n",
-              "| Module | Name | Value | What it is |", "|---|---|---|---|"]
+    lines += [lang.say("\n## Thresholds\n", "\n## Пороги\n"), lang.say(
+        "Each a number a check holds, as Python prints it, with the first sentence of its comment in the code.\n",
+        "Каждый — число, которое держит проверка, как его печатает Python, с первым предложением его "
+        "комментария в коде.\n"),
+        lang.say("| Module | Name | Value | What it is |", "| Модуль | Имя | Значение | Что это |"), "|---|---|---|---|"]
     for path in THRESHOLDS:
         module = path.relative_to(ROOT / "packages" / "verso-ru" / "src").with_suffix("").as_posix().replace("/", ".")
         for name, value, said in _thresholds(path):
-            lines.append(f"| `{module}` | `{name}` | `{value}` | {said} |")
+            lines.append(f"| `{module}` | `{name}` | `{value}` | {lang.row('thresholds', f'{module}.{name}', said)} |")
     return "\n".join(lines) + "\n"
 
 
@@ -269,23 +393,43 @@ PAGES = {"commands.md": render_commands, "workspace-keys.md": render_workspace_k
          "linters.md": render_linters, "dsl-api.md": render_dsl_api, "checks.md": render_checks}
 
 
+def pages() -> tuple[dict[str, str], list[str]]:
+    """Every page by its file name — each in English and in Russian —, and the translations missing or stale."""
+    table = _translations()
+    out: dict[str, str] = {}
+    problems: list[str] = []
+    for code in ("en", "ru"):
+        lang = Lang(code, table)
+        for name, render in PAGES.items():
+            out[name if code == "en" else name.removesuffix(".md") + ".ru.md"] = render(lang)
+        problems += lang.problems
+        if lang.ru:
+            problems += [f"{TRANSLATIONS.name}: [{t}.\"{k}\"] не нужен — код этого больше не говорит"
+                         for t in sorted(table) for k in sorted(table[t]) if (t, k) not in lang.asked]
+    return out, problems
+
+
 def write(out: Path = OUT) -> list[Path]:
     out.mkdir(parents=True, exist_ok=True)
     written = []
-    for name, render in PAGES.items():
-        (out / name).write_text(render(), encoding="utf-8")
+    texts, problems = pages()
+    for name, text in texts.items():
+        (out / name).write_text(text, encoding="utf-8")
         written.append(out / name)
+    for problem in problems:
+        print(problem, file=sys.stderr)
     return written
 
 
 def check(out: Path = OUT) -> list[str]:
-    """A page missing or not what the code says now."""
+    """A page missing or not what the code says now, and a translation missing or stale."""
     stale = []
-    for name, render in PAGES.items():
+    texts, problems = pages()
+    for name, text in texts.items():
         path = out / name
-        if not path.is_file() or path.read_text(encoding="utf-8") != render():
+        if not path.is_file() or path.read_text(encoding="utf-8") != text:
             stale.append(f"{path.relative_to(ROOT).as_posix()}: устарела — make reference")
-    return stale
+    return stale + problems
 
 
 def main(argv: Sequence[str] | None = None) -> int:

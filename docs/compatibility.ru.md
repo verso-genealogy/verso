@@ -8,15 +8,15 @@
 
 | Поверхность | Где зафиксирована |
 |---|---|
-| фасад DSL — `verso.ru.dsl` и три его каталога | `packages/verso-ru/src/verso/ru/dsl/api-v1.json`, `DSL_API` ([справочник](reference/dsl-api.md)) |
+| фасад DSL — `verso.ru.dsl` и три его каталога | `packages/verso-ru/src/verso/ru/dsl/api-v1.json`, `DSL_API` ([справочник](reference/dsl-api.ru.md)) |
 | статусы корпуса как `<the corpus directory>.statuses` | [рабочее пространство](workspace.ru.md) |
 | схема JSON записей и её правило идентификаторов `r1` | `records-v1.json` ([JSON записей](records-json.ru.md)) |
 | схема страницы вычитки и ключи её подписей (`ui.*` в каталогах `verso.ru`) | `ui-v1.json` ([JSON записей](records-json.ru.md#схема-интерфейса)) |
-| команды `verso`, их флаги и коды выхода | [справочник](reference/commands.md) |
-| ключи `verso.toml` и `village.toml` | [справочник](reference/workspace-keys.md) |
+| команды `verso`, их флаги и коды выхода | [справочник](reference/commands.ru.md) |
+| ключи `verso.toml` и `village.toml` | [справочник](reference/workspace-keys.ru.md) |
 | язык интерфейса: `[i18n]`, `--lang`, `VERSO_LANG`, группа точек входа `verso.locales`, ключи каталогов и их параметры | [язык интерфейса](i18n.ru.md) |
-| коды линтеров и формат `dsllint --json` (`code`, `params`, `token` каждой находки) | [справочник](reference/linters.md) |
-| строка базы рекомендательных находок (baseline) (v2: `# baseline v2`, ключ — файл, код, параметры) | [справочник](reference/linters.md) |
+| коды линтеров и формат `dsllint --json` (`code`, `params`, `token` каждой находки) | [справочник](reference/linters.ru.md) |
+| строка базы рекомендательных находок (baseline) (v2: `# baseline v2`, ключ — файл, код, параметры) | [справочник](reference/linters.ru.md) |
 | строка списка храповика вычитки | [храповик вычитки](review-ratchet.ru.md) |
 | адреса сайта села: страница книги и якорь записи, составленные из её идентификатора | [сайт села](site.ru.md#страницы-и-их-адреса) |
 | инструменты сканов: `verso scans` и его подкоманды, их флаги, выход и коды выхода; имена из `__all__` модулей `verso.core.scans.*` и `verso.ru.scans.*` — и модулей под `cli`: модуль подкоманды публичен своими `HELP`, `add_arguments` и `run` и тем, что добавляет [таблица](scans.ru.md#в-python), —; `Plugin.scans` | [инструменты сканов](scans.ru.md) |
@@ -41,7 +41,7 @@
 ## Схема рабочего пространства
 
 `verso.toml` называет свою схему, и файл любой более старой схемы читается так же, как раньше: каждая
-схема только добавляет ключи (их перечисляет [справочник](reference/workspace-keys.md)). Схема 6
+схема только добавляет ключи (их перечисляет [справочник](reference/workspace-keys.ru.md)). Схема 6
 меняет настройку словаря имён:
 
 - **схема ≤ 5** — `[names] dir` называет старые таблицы (`names.csv`, `names_ignore.csv`,

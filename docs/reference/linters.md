@@ -2,6 +2,8 @@
 
 # Linters
 
+**English** · [Русский](linters.ru.md)
+
 `dsllint` runs every check over DSL files (`--json` for tools). A code is hard (fails at once) or advisory (held by the baseline ratchet).
 
 `dsllint --json` prints, per file and linter, its findings: `level`, `line`, `message`, then `code`, `params` (what the DSL wrote; a part said in words is `{key, params}`) and `token` (what the finding is about, or `null`), then `col`/`end_col` and `fix` where the check has them. A finding is its code and params, in no language; its message is the catalog's text in the interface's language.
@@ -37,7 +39,7 @@ The baseline ratchet (`dsllint --baseline FILE`) keeps a row per advisory findin
 | `newborn_status` | — | Which written parent status a newborn's сословие rests on. |
 | `parent_member` | PM001, PM002 | AST-based linter for `parent_member` misuse on census `member()` / `CensusMember(...)` calls. |
 | `parent_status` | PSA001, PSA002, PSA003, PSA004 | AST-based linter (PSA001–PSA003) checking that a parent and their child share one сословие across birth, marriage and death records. |
-| `patronymic_form` | PAF001 | AST-based advisory linter (PAF001) for the *form* of a patronymic vs. |
+| `patronymic_form` | PAF001 | AST-based advisory linter (PAF001) for the *form* of a patronymic against the person's social status. |
 | `relationship_ref` | REL001, REL002 | AST-based linter to validate `relationship_ref` strings on `relative()` calls inside DSL records (birth/marriage/death) against a fixed allowlist. |
 | `relative_attachment` | RLA001, RLA002, RLA003 | RLA001–RLA003 — AST linter for how a ``relative()`` attaches to its subject inside a birth / marriage / death record. |
 | `residence_title` | RTV001, RTV002 | AST-based linter: a person's status against the village they live in. |

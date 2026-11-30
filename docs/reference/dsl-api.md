@@ -2,6 +2,8 @@
 
 # DSL API v1
 
+**English** · [Русский](dsl-api.ru.md)
+
 What a DSL file may import (IMP001 refuses anything else). `DSL_API` rises only when a name goes or is renamed; a new keyword with a default, or a parameter that gains a default, is compatible.
 
 

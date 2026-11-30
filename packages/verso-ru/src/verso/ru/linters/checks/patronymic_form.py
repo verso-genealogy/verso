@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AST-based advisory linter (PAF001) for the *form* of a patronymic vs. the
+"""AST-based advisory linter (PAF001) for the *form* of a patronymic against the
 person's social status.
 
 The full «-ович/-евич» patronymic (and feminine «-овна/-евна/-ична») was, before
