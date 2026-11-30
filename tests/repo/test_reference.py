@@ -49,3 +49,27 @@ def test_the_checks_page_lists_what_the_cli_asks():
     from verso.ru.facts.checks import FACTS_CHECKS
     page = (reference.OUT / "checks.md").read_text(encoding="utf-8")
     assert all(f"| `{name}` |" in page for name in FACTS_CHECKS)
+
+
+
+def test_a_guide_exists_and_names_its_command():
+    """Each command's guide (`reference.GUIDES`) is a page of docs/ with that section, and it names the
+    command — so a guide renamed or a section retitled breaks here, not in a reader's browser."""
+    from tests.repo.test_public_texts import _anchors  # pyright: ignore[reportPrivateUsage]
+
+    docs = reference.ROOT / "docs"
+    wrong = []
+    for name, guide in sorted(reference.GUIDES.items()):
+        page, _, anchor = guide.partition("#")
+        path = docs / page
+        if name not in cli.commands():
+            wrong.append(f"{name}: no such command")
+        elif not path.is_file():
+            wrong.append(f"{name}: no page {page}")
+        else:
+            text = path.read_text(encoding="utf-8")
+            if anchor and anchor not in _anchors(text):
+                wrong.append(f"{name}: no section #{anchor} in {page}")
+            if not re.search(rf"verso {re.escape(name)}(?![\w-])", text):
+                wrong.append(f"{name}: {page} does not name `verso {name}`")
+    assert wrong == []

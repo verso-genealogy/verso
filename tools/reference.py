@@ -48,27 +48,61 @@ def _module_source(module: str) -> str:
     return Path(spec.origin).read_text(encoding="utf-8")
 
 
-#: A command whose output a hand-written page of docs/reference describes: its row links the page (title, file).
-GUIDES: Mapping[str, tuple[str, str]] = {
-    "verso.ru.cli.all_persons": ("village.db", "village-db.md"),
-    "verso.ru.cli.find_person": ("village.db", "village-db.md"),
+#: A command's guide: the page of docs/ (and its section) that tells how to use it. The command's name in
+#: the reference links there; `tests/repo/test_reference.py` holds every page and section to exist and to
+#: name the command.
+GUIDES: dict[str, str] = {
+    "age-conflicts": "checks.md#across-records-after-consolidation",
+    "all-persons": "reference/village-db.md",
+    "apply-converge": "geni.md#applying-until-nothing-is-left",
+    "date-order": "checks.md#across-records-after-consolidation",
+    "death-age": "checks.md#across-records-before-consolidation",
+    "document-sync": "geni.md#documents-before-the-plan",
+    "drift": "geni.md#drift-and-stale",
+    "estate-conflicts": "checks.md#across-records-after-consolidation",
+    "export-records": "records-json.md",
+    "facts": "checks.md",
+    "facts-snapshot": "checks.md#in-a-corpuss-ci",
+    "find-person": "reference/village-db.md",
+    "generate-tf": "geni.md#writing-the-tree",
+    "moved-blocks": "geni.md#a-renamed-record",
+    "names": "workspace.md#the-names-lexicon",
+    "records-schema": "records-json.md",
+    "review-ratchet": "review-ratchet.md",
+    "scans": "scans.md",
+    "sibling-spacing": "checks.md#across-records-before-consolidation",
+    "site": "site.md",
+    "stale": "geni.md#drift-and-stale",
+    "stale-claims": "checks.md#across-records-before-consolidation",
+    "stale-moved": "geni.md#folds-that-have-landed",
+    "statuses-toml": "workspace.md#the-corpuss-data",
+    "translit": "workspace.md#the-transliterations-rules",
+    "tree-conflicts": "geni.md#tree-conflicts",
+    "upgrade-dsl": "dsl.md#files-of-an-older-dsl",
+    "verify-plan": "geni.md#the-gate",
 }
 
 
+def _command_cell(name: str) -> str:
+    guide = GUIDES.get(name)
+    return f"[`verso {name}`](../{guide})" if guide else f"`verso {name}`"
+
+
 def render_commands() -> str:
-    """Every command of `verso`: the core's, then each installed plugin's, with its module."""
+    """Every command of `verso`: the core's, then each installed plugin's, with its module; a command with a
+    guide links to it."""
     from verso.core import cli, plugins
 
     groups: list[tuple[str, Mapping[str, str]]] = [("The core", cli.COMMANDS)]
     groups += [(f"Plugin `{name}`", plugin.commands) for name, plugin in sorted(plugins.installed().items())]
     lines = [HEAD + "# Commands\n", "`verso <command> [args]` runs the command's module as a program; "
-             "`verso --help` lists them. `--workspace DIR` names the workspace for that command.\n"]
+             "`verso --help` lists them. `--workspace DIR` names the workspace for that command. A command "
+             "whose name is a link has a guide.\n"]
     for title, commands in groups:
         lines += [f"\n## {title}\n", "| Command | Module | What it does |", "|---|---|---|"]
         for name in sorted(commands):
             module = commands[name]
-            guide = f" See [{GUIDES[module][0]}]({GUIDES[module][1]})." if module in GUIDES else ""
-            lines.append(f"| `verso {name}` | `{module}` | {_docline(_module_source(module))}{guide} |")
+            lines.append(f"| {_command_cell(name)} | `{module}` | {_docline(_module_source(module))} |")
     return "\n".join(lines) + "\n"
 
 
