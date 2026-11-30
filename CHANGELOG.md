@@ -3,7 +3,16 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [compatibility](docs/compatibility.md) — while 0.x, a minor version may break compatibility.
 
-## Unreleased (0.1.58.dev0)
+## 0.1.58 — 2026-11-30
+
+A leaf of a revision or confession list can be marked by household (`book="roll"`), with a prompt and schema of its own;
+a metric book's marking prompt and schema have not changed by a byte. Two facts checks read an age written with a
+fraction as exact: `wedding-ages` no longer finds «17½» under age (as before 0.1.55; «17¼» is still a finding), and
+`household-ages` lets an exact father's age reach the gap's upper end, which moves no finding on a corpus of six
+villages. `statuses.catalog()` no longer fails now and then on Python 3.14. The `heic` extra takes pillow-heif 1.9.0. A
+corpus's CSVs, Terraform, records JSON and dsllint findings do not move. Of the facts, only `wedding-ages` can, where a
+groom's or bride's age is written exactly half a year short of the minimum («17½», «15½»): its report and its row in
+`facts_findings.tsv` lose that finding.
 
 ### Added
 
@@ -33,7 +42,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 - verso-ru, `verso facts --check wedding-ages`: an age written with a fraction is exact (0.1.55), so «17½» stands
   on the half-year short of 18 the books allowed, and is no finding; it was one, read as an interval ending there.
   «17¼» is still one, and a whole age («17», [17, 18)) is read as before. On a corpus whose books write such ages
-  the under-age findings return to what they were before fractions were read.
+  the under-age finding on an age half a year short of the limit is gone again, as before fractions were read.
 
 ## 0.1.57 — 2026-11-28
 
