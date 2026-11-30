@@ -3,21 +3,27 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [compatibility](docs/compatibility.md) — while 0.x, a minor version may break compatibility.
 
-## Unreleased (0.1.59.dev0)
+## 0.1.59 — 2026-11-30
 
-A record that names no father gives the child the mother's surname: a newborn son, and a deceased with no father and
-no husband among the relatives, take it in its masculine form, a deceased woman as her maiden name (a newborn
-daughter took her mother's already). A surname written for the child, in any form, still wins; a father named
-without a surname still gives a son none, and a deceased with a stepfather, a foster father or a relative of no
-stated relationship takes no surname from the mother. A corpus's output moves: the child's surname enters its Terraform profile
-and its `res_name`, so such a profile, and a deceased son's death document, change address — the document's title
-and text name him with the surname (a `geni_document` force-replace on an applied corpus unless its text is synced
-first). A consolidation entry naming the old `res_name` matches no record (CST001/CST002) until re-pointed. The
-records JSON gains the surname on those personas, and the facts may move with it. A deceased son's death CSV row
-gains it in «Фамилия»; birth CSVs carry no child's surname and do not move. A DSL that writes such a child's surname
-beside `last_name_in_book=False` gets a BRD finding. Measured on a corpus of six villages: 46 newborn sons and 51
-deceased gain a surname; 19 rows of 16 death CSVs move; of the published records, 11 profiles and 4 death documents
-change address and 3 deceased women gain a maiden name; no dsllint finding moves.
+A record that names no father gives the child the mother's surname: a newborn son, and a deceased with no father and no
+husband among the relatives, take it in its masculine form, a deceased woman as her maiden name (a newborn daughter took
+her mother's already). A surname written for the child, in any form, still wins; a father named without a surname still
+gives a son none, and a deceased with a stepfather, a foster father or a relative of no stated relationship takes no
+surname from the mother. A corpus's output moves: the child's surname enters its Terraform profile and its `res_name`,
+so such a profile, and a deceased man's death document, change address — the document's title and text name him with the
+surname (a `geni_document` force-replace on an applied corpus unless its text is synced first). On an applied corpus
+those profiles are deleted and created anew in the plan, which the data's apply gate refuses, until each is given a
+`moved` block. A consolidation entry naming the old `res_name` matches no record (CST001/CST002) until re-pointed. The
+records JSON gains the surname on those personas, and with it the facts, the site (a newborn son with no father is
+listed under the mother's surname, not his patronymic), `village.db` and the candidates of consolidation; a timeline's
+family label may change. A deceased man's death CSV row gains it in «Фамилия», and the Familio справочник's deaths with
+it; birth CSVs carry no child's surname and do not move. A DSL that writes such a child's surname beside
+`last_name_in_book=False` gets a BRD finding. Measured on a corpus of six villages: 46 newborn sons and 51 deceased gain
+a surname; 19 rows of 16 death CSVs move; of the published records, 11 profiles and 4 death documents change address and
+3 deceased women gain a maiden name; no dsllint finding moves. The facts snapshot, the consolidation reports and the
+timeline were not measured. The plugin `verso-reading`'s skills `metric-books` and `census` keep a compact core with the
+rare cases and the evidence in files beside it, and its agent `dsl-writer` is shortened (measured A/B against the long
+text); `village.db`, the search index of `verso all-persons`, has a reference page in English and Russian.
 
 ### Added
 
@@ -36,6 +42,14 @@ change address and 3 deceased women gain a maiden name; no dsllint finding moves
 
 ### Changed
 
+- verso-reading (the plugin): the skills `metric-books` and `census` keep a compact core (the order of work and the hard
+  rules); the rare cases (frames, windows, registers, confession lists, screen photos, ЗАГС books, delegating, the
+  release) are files beside each skill, read when the core says so, and the measurements behind the rules an
+  `EVIDENCE.md` beside each. The agent `dsl-writer` is shortened in place, and it, the `scan-reader` agent and the
+  `transcription` skill keep their rules without the benchmark's figures. Measured A/B against the long text (silent
+  errors per 100 name fields 6.05 → 5.46, within the non-inferiority margin; `claude plugin eval` passes every item); a
+  review afterwards put back into the cores the checks after a year, cutting census windows and never back-computing an
+  age. A test holds a skill's pointers to its own directory.
 - verso-ru, `birth()`: a birth with no father gives a son his mother's surname in its masculine form, as
   `last_name_modern`; `last_name` stays empty (the book wrote none).
 - verso-ru, `death()`: a deceased with no FATHER, HUSBAND, STEP_FATHER or FOSTER_FATHER relative and none of no stated
