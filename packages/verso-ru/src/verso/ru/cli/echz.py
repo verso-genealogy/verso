@@ -3,8 +3,8 @@
 
 One CLI for every archive on the platform — pick it with `--archive`:
 
-    python3 -m verso.ru.cli.echz --archive gavo meta 590 5 67   # ГАВО (vladimir.kaisa.ru)
-    python3 -m verso.ru.cli.echz --archive gato meta 12 1 475   # ГАТО (kaisa.tambovarchiv.ru)
+    python3 -m verso.ru.cli.echz --archive gavo meta 777 3 41   # ГАВО (vladimir.kaisa.ru)
+    python3 -m verso.ru.cli.echz --archive gato meta 418 2 95   # ГАТО (kaisa.tambovarchiv.ru)
 
 Three steps, each resumable, all writing into the current directory:
 
