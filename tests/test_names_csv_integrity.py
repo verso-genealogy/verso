@@ -125,3 +125,17 @@ class TestSeverity(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+def test_the_command_is_deprecated_and_still_checks(tmp_path, monkeypatch):
+    """`verso names-csv` goes in 0.2 with the old table: until then it warns and checks as before."""
+    import pytest
+
+    from verso.ru.linters import names_csv
+
+    table = tmp_path / 'names.csv'
+    table.write_text(','.join(COLUMNS) + '\n' + ','.join(row(gender='Ж', name='Ефросиния').values()) + '\n',
+                     encoding='utf-8')
+    monkeypatch.setattr('sys.argv', ['names-csv', str(table)])
+    with pytest.warns(DeprecationWarning, match='0.2'):
+        assert names_csv.main() == 0

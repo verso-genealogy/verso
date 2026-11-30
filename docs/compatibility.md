@@ -56,6 +56,10 @@ names lexicon is configured:
 layer is three TSV files alone; `verso names layer-diff` writes them from the old table
 ([the workspace](workspace.md#the-names-lexicon)).
 
+**`verso names-csv` and `verso remove-duplicates` — until 0.2.** The old table's check and its
+deduplication warn (`DeprecationWarning`) and go in 0.2 with `names.csv`. A workspace of schema 6 checks its
+layers with `verso names check` and edits them with `verso names`.
+
 ## The DSL's version
 
 `DSL_API` rises only when a name of the facade goes or is renamed; a new keyword argument with a

@@ -61,9 +61,9 @@
 | [`verso moved-blocks`](../geni.md#a-renamed-record) | `verso.ru.consolidation.moved_blocks` | Turn a plan's rename-induced destroy+create pairs into `moved {}` blocks. |
 | [`verso name-variants`](../consolidating.md#finding-people-to-join) | `verso.ru.consolidation.name_variants` | Flag a loose record whose SURNAME the canonical of that name already carries. |
 | [`verso names`](../workspace.md#the-names-lexicon) | `verso.ru.cli.names` | Add, remove, check and explain a name in the names layers; `layer-diff` writes a layer from the old tables. |
-| [`verso names-csv`](../workspace.md#from-the-old-table-to-a-layer) | `verso.ru.linters.names_csv` | Integrity check for `names.csv` itself — the table, not the DSL that reads it. |
+| [`verso names-csv`](../workspace.md#from-the-old-table-to-a-layer) | `verso.ru.linters.names_csv` | Integrity check for `names.csv` itself — the table, not the DSL that reads it; deprecated, removed in 0.2. |
 | [`verso reconcile`](../consolidating.md#finding-people-to-join) | `verso.ru.consolidation.reconcile` | Find the canonical a name-list entry or an external card is a duplicate of. |
-| [`verso remove-duplicates`](../workspace.md#from-the-old-table-to-a-layer) | `verso.ru.cli.remove_duplicates` | Remove duplicate records from names.csv using smart deduplication. |
+| [`verso remove-duplicates`](../workspace.md#from-the-old-table-to-a-layer) | `verso.ru.cli.remove_duplicates` | Remove duplicate records from names.csv using smart deduplication; deprecated, removed in 0.2. |
 | [`verso review-ratchet`](../review-ratchet.md) | `verso.ru.cli.review_ratchet` | The review ratchet: `<village>/unreviewed_on_geni.tsv` (`verso.core.ratchet`). |
 | [`verso show-record`](../archives.md#a-record-in-its-dsl-file) | `verso.ru.cli.show_record` | Show the original source record for a given village/year/type/record number. |
 | [`verso sibling-spacing`](../checks.md#across-records-before-consolidation) | `verso.ru.consolidation.sibling_spacing` | Flag two children of one couple born impossibly close together. |

@@ -224,9 +224,10 @@ rules give one patronymic, which the old tables answer with nothing a pin could 
 other exit 1: the conflict is said and no layer is written. An answer the oracle's notation cannot
 hold is a third.
 
-A workspace that still reads the old table (schema ≤ 5) has two commands for it: `verso names-csv [FILE]` checks the table itself — NCSV001–NCSV006: a base form the table does not
+A workspace that still reads the old table (schema ≤ 5) has two commands for it: `verso names-csv [FILE]`, deprecated and going in 0.2 with the table
+([compatibility](compatibility.md#the-workspaces-schema)), checks the table itself — NCSV001–NCSV006: a base form the table does not
 hold, repeats the name, or holds only as a variant, a row repeated, a sex other than `М` or `Ж`, an empty
-name — and exits 1 on any but the advisory NCSV003; `verso remove-duplicates` merges the rows that repeat
+name — and exits 1 on any but the advisory NCSV003; `verso remove-duplicates`, deprecated alike, merges the rows that repeat
 one name, sex, base form and patronymics (`--dry-run`; a backup beside the file unless `--no-backup`). A
 workspace of schema 6 has no `names.csv`: both refuse unless given a file (`FILE`, `--csv`).
 

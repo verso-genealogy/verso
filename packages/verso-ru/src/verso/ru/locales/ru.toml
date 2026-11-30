@@ -1060,6 +1060,9 @@ unpin_help = "убрать закрепку отчества из записыв
 unpin_description = """Удалить строку patronymics.tsv ключа из записываемого слоя. Закрепку нижнего слоя (базы) так не убрать: она не этого слоя."""
 unpinned = "{layer}/patronymics.tsv: {sex} {form} — удалена"
 pin_still_held = "нижний слой тоже закрепляет «{form}» ({sex}): форма читается по его строке"
+[cli.remove_duplicates]
+deprecated = "verso remove-duplicates устарела и уйдёт в 0.2 вместе с names.csv: рабочее пространство схемы 6 держит имена в слоях (verso names)"
+
 [cli.review_ratchet]
 seeded_already = "{path} уже есть — список засевается один раз, дальше только убывает"
 seeded = "{village}: не вычитано {unreviewed}; на Geni (документ в state) {listed} → {list_name}; держится {held}"
@@ -1433,6 +1436,7 @@ two_villages = "таблицу «{site}» называют две деревни
 format = "{path}: «sheets.format» — один из {formats}"
 
 [linters.names_csv]
+deprecated = "verso names-csv устарела и уйдёт в 0.2 вместе с names.csv: рабочее пространство схемы 6 держит имена в слоях (verso names check)"
 empty_spelling = "пустое написание"
 in_the_table = "«{value}» уже есть в справочнике — исключение перевернуло бы род всех, кто носит это имя; добавьте строку в names.csv"
 listed_already = "«{value}» уже есть в {file}"

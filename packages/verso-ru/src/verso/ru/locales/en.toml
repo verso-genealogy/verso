@@ -1278,6 +1278,9 @@ unpin_help = "take a patronymic's pin out of the writable names layer"
 unpin_description = """Delete the key's row of patronymics.tsv from the writable layer. A pin of a layer below (the base) is not removed so: it is not this layer's."""
 unpinned = "{layer}/patronymics.tsv: {sex} {form} — deleted"
 pin_still_held = "a layer below pins «{form}» ({sex}) too: the form is read by its row"
+[cli.remove_duplicates]
+deprecated = "verso remove-duplicates is deprecated and goes in 0.2, with names.csv: a workspace of schema 6 holds its names as layers (verso names)"
+
 [cli.review_ratchet]
 seeded_already = "{path} exists already — the list is seeded once and only shrinks after"
 seeded = "{village}: unreviewed {unreviewed}; on Geni (a document in state) {listed} → {list_name}; held {held}"
@@ -1651,6 +1654,7 @@ two_villages = "two villages name the sheet «{site}»: {villages} — keep one"
 format = "{path}: «sheets.format» — one of {formats}"
 
 [linters.names_csv]
+deprecated = "verso names-csv is deprecated and goes in 0.2, with names.csv: a workspace of schema 6 holds its names as layers (verso names check)"
 empty_spelling = "an empty spelling"
 in_the_table = "«{value}» is in the table already — an exception would turn the gender of everyone bearing the name; add a row to names.csv"
 listed_already = "«{value}» is in {file} already"
