@@ -58,14 +58,11 @@ When the user requests transcription:
    - Write the final transcription to `transcriptions/<image_stem>.txt` next to the source image (create the
      subdirectory if the images live elsewhere; follow the existing layout of the year directory).
 
-4. **Parallelize across pages with subagents** (measured on a reading benchmark). Only when the
-   `.txt` itself is the product (a reviewable text, a whole year digitised for several readers): when the goal is
-   the DSL, writing it straight from the scan made a third fewer errors than a transcription extracted afterwards.
-   For multi-page batches, spawn `verso-reading:scan-reader` subagents (Opus at effort high) —
-   **about ten records' worth per agent**, never one image each (every agent pays its context before its first
-   image, ~17k in a large repository) and not fifty (a big batch flags less, so its errors go silent). For a large
-   batch, run them from outside the repository, where an agent starts with no project context at all (the
-   AGENTS.md проекта says whether the project has a launcher for that). Write the shared instructions once to a scratchpad file (transcription rules below +
+4. **Parallelize across pages with subagents** — only when the `.txt` itself is the product (a reviewable text, a
+   whole year digitised for several readers); when the goal is the DSL, writing it straight from the scan made a third
+   fewer errors. Spawn `verso-reading:scan-reader` subagents (Opus at effort high), **about ten records' worth per
+   agent** — not one image each (each pays its context first) and not fifty (a big batch flags less). For a large
+   batch, run them from outside the repository (the AGENTS.md проекта says whether the project has a launcher). Write the shared instructions once to a scratchpad file (transcription rules below +
    regional context digest + crop paths), give each agent a short prompt pointing at it, and ask it to read all
    its crops in parallel, in one turn. Launch in waves of 2–4. Require the two-pass protocol and a brief report:
    sheet number, record type (births/marriages/deaths), record number range, months, count of remaining `?` marks.
@@ -95,9 +92,8 @@ AGENTS.md проекта: it names the file for each village.
 
 Distill the relevant parts (parish, estates vocabulary for the year, frequent surnames, clergy roster, neighboring
 villages) into the shared instructions you give transcription subagents — full rule files are too long to repeat per
-agent. The parish's surnames help a little, as measured (all errors −3.4 per 100 names, silent errors unchanged), and
-the model also writes a frequent parish surname over what is written: call the list a reading aid and ask for «?»
-where the page does not show the name.
+agent. The parish's surnames help a little, and a model also writes a frequent parish surname over what is written:
+call the list a reading aid and ask for «?» where the page does not show the name.
 
 ---
 
