@@ -30,11 +30,45 @@ import argparse
 import re
 import subprocess
 import sys
+import traceback
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from verso.core.tools import ToolNotFound
 from verso.core.workspace import child_env
 from verso.core.targets.geni.fmt import terraform_fmt
+
+
+class StaleCheckError(Exception):
+    """A check that could not run — a generator that failed, a DSL file that does not load, no terraform — and why,
+    said on stderr in place of a traceback."""
+
+
+#: How much of a failed generator's output the reason quotes: its last lines, where the error is.
+REASON_LINES = 15
+
+
+def _generate(cmd: list[str], what: str) -> None:
+    """Run a generator; a failure is a `StaleCheckError` with its exit code and the tail of what it said."""
+    res = subprocess.run(cmd, capture_output=True, text=True, env=child_env())
+    if res.returncode != 0:
+        # Both streams: a generator may warn on one and fail on the other.
+        said = "\n".join(x.strip() for x in (res.stdout, res.stderr) if x and x.strip()).splitlines()[-REASON_LINES:]
+        raise StaleCheckError("\n".join([f"{what} failed (exit {res.returncode}):", *(said or ["(it printed nothing)"])]))
+
+
+def _fmt(directory: Path) -> None:
+    """`terraform fmt` of the fresh tree, which the committed one is compared with; no terraform, or one that
+    fails, is a `StaleCheckError`."""
+    try:
+        terraform_fmt(directory, check=True)
+    except ToolNotFound as e:
+        raise StaleCheckError(f"terraform is needed to compare the tree: {e}") from None
+    except subprocess.CalledProcessError as e:
+        said = (e.stderr or e.stdout or "").strip().splitlines()[-REASON_LINES:]
+        raise StaleCheckError("\n".join([f"terraform fmt failed (exit {e.returncode}):", *said])) from None
+    except OSError as e:
+        raise StaleCheckError(f"terraform could not run: {e}") from None
 
 # Filenames the generator OWNS. Anything else committed in terraform/geni/ is
 # hand-maintained (main.tf, projects.tf, managed.tf, _moved_manual_*.tf,
@@ -159,12 +193,9 @@ def check_tf(village: str, py: str = sys.executable) -> list[str]:
         return []  # not a TF village
     with TemporaryDirectory() as td:
         fresh = Path(td)
-        subprocess.run(
-            [py, "-m", "verso.ru.cli.generate_tf", "--village", village,
-             "--strict", "--fail-on-conflicts", "--output-dir", str(fresh)],
-            check=True, capture_output=True, text=True, env=child_env(),
-        )
-        terraform_fmt(fresh, check=True)
+        _generate([py, "-m", "verso.ru.cli.generate_tf", "--village", village,
+                   "--strict", "--fail-on-conflicts", "--output-dir", str(fresh)], "verso generate-tf")
+        _fmt(fresh)
         return tf_stale(village, tf_dir, fresh)
 
 
@@ -192,12 +223,9 @@ def check_familio(village: str, py: str = sys.executable) -> list[str]:
         return []  # not a familio village
     with TemporaryDirectory() as td:
         fresh = Path(td)
-        subprocess.run(
-            [py, "-m", "verso.ru.cli.generate_familio_tf", "--village", village,
-             "--strict", "--output-dir", str(fresh)],
-            check=True, capture_output=True, text=True, env=child_env(),
-        )
-        terraform_fmt(fresh, check=True)
+        _generate([py, "-m", "verso.ru.cli.generate_familio_tf", "--village", village,
+                   "--strict", "--output-dir", str(fresh)], "verso generate-familio-tf")
+        _fmt(fresh)
         msgs: list[str] = []
         fresh_names = {p.name for p in fresh.glob("*.tf")}
         # git's index, not the glob — same reasoning as `committed_tf_names`.
@@ -290,13 +318,24 @@ def check_csv(village: str) -> list[str]:
     — some census files exported into whatever directory they inherited. `export-csv`
     writes where it is told and reads the files in place, so nothing is copied and no
     directory changes."""
-    from verso.ru.cli.export_csv import export_village
+    from verso.ru.cli.export_csv import export_file, village_files
     village_dir = Path(village).resolve()
     if not any(d.is_dir() and YEAR_DIR.match(d.name) for d in village_dir.iterdir()):
         return []
     with TemporaryDirectory() as td:
         mirror = Path(td)
-        export_village(village_dir, mirror)
+        broken: list[str] = []
+        for path in village_files(village_dir):
+            # A DSL file is Python: what it raises is whatever its code raises. Say which file, what, and where it
+            # was raised — the DSL file's line, or the exporter's when the fault is the library's.
+            try:
+                export_file(path, mirror / path.parent.name)
+            except Exception as e:      # any error of one file is that file's line in the reason; the rest go on
+                rel = path.relative_to(village_dir).as_posix()
+                frame = traceback.extract_tb(e.__traceback__)[-1]
+                broken.append(f"{rel} does not export: {type(e).__name__}: {e} (at {frame.filename}:{frame.lineno})")
+        if broken:
+            raise StaleCheckError("\n".join(broken))
         return csv_stale(str(village_dir), mirror)
 
 
@@ -313,12 +352,19 @@ def main(argv: list[str] | None = None) -> int:
 
     both = not (args.tf or args.csv or args.familio)
     msgs: list[str] = []
-    if args.tf or both:
-        msgs += check_tf(args.village)
-    if args.csv or both:
-        msgs += check_csv(args.village)
-    if args.familio or both:
-        msgs += check_familio(args.village)
+    failed: list[tuple[str, StaleCheckError]] = []
+    for asked, what, check in ((args.tf, "the terraform tree", check_tf), (args.csv, "the CSVs", check_csv),
+                               (args.familio, "the familio module", check_familio)):
+        if asked or both:
+            try:
+                msgs += check(args.village)
+            except StaleCheckError as e:
+                failed.append((what, e))
+
+    for what, e in failed:
+        print(f"{args.village}: cannot check {what} — {e}", file=sys.stderr)
+    if failed and not msgs:
+        return 1
 
     if not msgs:
         print(f"{args.village}: generated output is up to date.")
@@ -330,8 +376,8 @@ def main(argv: list[str] | None = None) -> int:
     print("\nThe DSL is the source of truth — regenerate and commit:", file=sys.stderr)
     print(f'  verso generate-tf --village "{args.village}"'
           "                    # terraform tree", file=sys.stderr)
-    print(f'  make generate_csv village="{args.village}" year=YYYY'
-          "        # CSVs", file=sys.stderr)
+    print(f'  verso export-csv --village "{args.village}"'
+          "                     # CSVs", file=sys.stderr)
     print(f'  verso generate-familio-tf --village "{args.village}"'
           "            # familio module", file=sys.stderr)
     print("  git add -A && git commit", file=sys.stderr)

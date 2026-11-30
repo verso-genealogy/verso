@@ -407,5 +407,100 @@ class CommittedMeansGitIndexTest(unittest.TestCase):
         self.assertIn("missing from the working tree", msgs[0])
 
 
+
+
+class ACheckThatCannotRunTest(unittest.TestCase):
+    """A check that cannot run says why, in a line, and the command exits 1 — no traceback: a generator that
+    fails (a DSL that does not import, a fold conflict left unattached), no terraform, a DSL file that does not
+    export."""
+
+    def _village(self) -> Path:
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        village = Path(tmp.name) / "Маниловка"
+        (village / "terraform" / "geni").mkdir(parents=True)
+        return village
+
+    def _run(self, *args: str) -> tuple[int, str]:
+        import contextlib
+        import io
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            code = stale.main(list(args))
+        return code, err.getvalue()
+
+    def _generator_says(self, code: int, stderr: str):
+        from unittest import mock
+        done = subprocess.CompletedProcess([], code, "", stderr)
+        return mock.patch.object(stale.subprocess, "run", return_value=done)
+
+    def test_a_dsl_that_does_not_import(self):
+        village = self._village()
+        with self._generator_says(1, "Traceback …\n  File \"1862/b.py\", line 3\nSyntaxError: invalid syntax"):
+            code, err = self._run("--village", str(village), "--tf")
+        self.assertEqual(code, 1)
+        self.assertIn("cannot check the terraform tree — verso generate-tf failed (exit 1):", err)
+        self.assertIn("SyntaxError: invalid syntax", err)
+
+    def test_an_unattached_fold_conflict(self):
+        village = self._village()
+        with self._generator_says(2, "ERROR: 1 consolidation conflict(s) not attached to a preference"):
+            code, err = self._run("--village", str(village), "--tf")
+        self.assertEqual(code, 1)
+        self.assertIn("verso generate-tf failed (exit 2):", err)
+        self.assertIn("consolidation conflict", err)
+
+    def test_no_terraform(self):
+        from unittest import mock
+        from verso.core.tools import ToolNotFound
+        village = self._village()
+
+        def no_terraform(directory: Path, **kw: object) -> None:
+            raise ToolNotFound("terraform: not on PATH")
+        with self._generator_says(0, ""), mock.patch.object(stale, "terraform_fmt", no_terraform):
+            code, err = self._run("--village", str(village), "--tf")
+        self.assertEqual(code, 1)
+        self.assertIn("cannot check the terraform tree — terraform is needed to compare the tree:", err)
+
+    def test_a_dsl_file_that_does_not_export(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        village = village_fixture.root(Path(tmp.name)) / "Маниловка"
+        broken = village / "1862" / "manilovka_births_1862.py"
+        broken.parent.mkdir(parents=True, exist_ok=True)
+        broken.write_text("raise ValueError('Unrecognized first name')\n", encoding="utf-8")
+        with self.assertRaises(stale.StaleCheckError) as caught:
+            stale.check_csv(str(village))
+        reason = str(caught.exception)
+        self.assertIn("1862/manilovka_births_1862.py does not export: ValueError: Unrecognized first name", reason)
+        self.assertIn("manilovka_births_1862.py:1)", reason)                   # where it was raised
+
+    def test_a_failed_check_beside_a_stale_one_still_reports_both(self):
+        from unittest import mock
+        village = self._village()
+        with mock.patch.object(stale, "check_tf", return_value=["Маниловка: mk_1862_birth.tf differs"]), \
+                mock.patch.object(stale, "check_csv", side_effect=stale.StaleCheckError("1862/b.py does not export")), \
+                mock.patch.object(stale, "check_familio", return_value=[]):
+            code, err = self._run("--village", str(village))
+        self.assertEqual(code, 1)
+        self.assertIn("cannot check the CSVs — 1862/b.py does not export", err)
+        self.assertIn("mk_1862_birth.tf differs", err)
+
+
+class GeneratorOutputTest(unittest.TestCase):
+    def test_the_reason_reads_both_streams_and_says_when_there_is_none(self):
+        from unittest import mock
+        with mock.patch.object(stale.subprocess, "run",
+                               return_value=subprocess.CompletedProcess([], 1, "ERROR: on stdout", "warning: stderr")):
+            with self.assertRaises(stale.StaleCheckError) as caught:
+                stale._generate(["gen"], "verso generate-tf")  # pyright: ignore[reportPrivateUsage]
+        self.assertIn("ERROR: on stdout", str(caught.exception))
+        self.assertIn("warning: stderr", str(caught.exception))
+        with mock.patch.object(stale.subprocess, "run", return_value=subprocess.CompletedProcess([], -9, "", "")):
+            with self.assertRaises(stale.StaleCheckError) as caught:
+                stale._generate(["gen"], "verso generate-tf")  # pyright: ignore[reportPrivateUsage]
+        self.assertEqual(str(caught.exception), "verso generate-tf failed (exit -9):\n(it printed nothing)")
+
+
 if __name__ == "__main__":
     unittest.main()
