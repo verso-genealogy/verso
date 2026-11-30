@@ -790,6 +790,61 @@ class TestMotherSurnameInheritance(unittest.TestCase):
 
 
 
+class TestChildSurnameWithoutFather(unittest.TestCase):
+    """A birth that names no father gives the child the mother's surname: a son its masculine form, a daughter
+    hers as she writes it. A surname written for the child wins."""
+
+    def test_son_takes_mothers_surname_in_masculine_form(self):
+        b = birth(1, Gender.MALE, child=person("Иван"), mother=person("Мария", last_name_orig="Ярыжкина"))
+        self.assertEqual(b.child.last_name_modern, "Ярыжкин")
+        # The book wrote no surname for the child.
+        self.assertIsNone(b.child.last_name)
+        self.assertIsNone(b.child.birth_last_name_modern)
+
+    def test_son_takes_mothers_modern_surname(self):
+        b = birth(1, Gender.MALE, child=person("Иван"),
+                  mother=person("Мария", last_name_orig="Ярыжкинѣ", last_name_modern_orth="Ярыжкина"))
+        self.assertEqual(b.child.last_name_modern, "Ярыжкин")
+
+    def test_daughter_takes_mothers_surname_as_maiden_name(self):
+        b = birth(1, Gender.FEMALE, child=person("Анна"), mother=person("Мария", last_name_orig="Ярыжкина"))
+        self.assertEqual(b.child.birth_last_name_modern, "Ярыжкина")
+        self.assertIsNone(b.child.last_name_modern)
+
+    def test_written_surname_of_son_wins(self):
+        b = birth(1, Gender.MALE, child=person("Иван", last_name_orig="Прорехинъ"),
+                  mother=person("Мария", last_name_orig="Ярыжкина"))
+        self.assertEqual(b.child.last_name_modern, "Прорехин")
+
+    def test_modern_surname_of_son_wins(self):
+        b = birth(1, Gender.MALE, child=person("Иван", last_name_modern_orth="Прорехин"),
+                  mother=person("Мария", last_name_orig="Ярыжкина"))
+        self.assertEqual(b.child.last_name_modern, "Прорехин")
+
+    def test_father_without_surname_gives_son_none(self):
+        # A father is named: the son's surname is his, and he writes none.
+        b = birth(1, Gender.MALE, child=person("Иван"), father=person("Петр"),
+                  mother=person("Мария", last_name_orig="Ярыжкина"))
+        self.assertIsNone(b.child.last_name_modern)
+
+    def test_father_with_surname_still_wins(self):
+        b = birth(1, Gender.MALE, child=person("Иван"), father=person("Петр", last_name_orig="Сидоров"),
+                  mother=person("Мария", last_name_orig="Ярыжкина"))
+        self.assertEqual(b.child.last_name_modern, "Сидоров")
+
+    def test_mother_without_surname_gives_son_none(self):
+        b = birth(1, Gender.MALE, child=person("Иван"), mother=person("Мария"))
+        self.assertIsNone(b.child.last_name_modern)
+
+    def test_ambiguous_adjectival_surname_gives_son_none(self):
+        b = birth(1, Gender.MALE, child=person("Иван"), mother=person("Мария", last_name_orig="Кривая"))
+        self.assertIsNone(b.child.last_name_modern)
+
+    def test_no_patronymic_is_derived(self):
+        b = birth(1, Gender.MALE, child=person("Иван"), mother=person("Мария", last_name_orig="Ярыжкина"))
+        self.assertFalse(b.child.patr_modern)
+
+
 class TestGodparentSurnameFromRelative(unittest.TestCase):
     """A godparent with no surname inherits from the father or husband named
     as their relative — the deaths.py rule, applied to births."""

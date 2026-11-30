@@ -8,7 +8,8 @@ from verso.ru.domain import Person, Gender, RecordDefaults, _set_clergy_status
 from verso.ru.domain.record_defaults import apply_parish_to_clergy
 from verso.ru.domain.statuses import child_status_for
 from verso.ru.dsl.records.reviewed import resolve_reviewed
-from verso.ru.naming import derive_old_patronymic, derive_patronymic, feminize_surname, get_gender_from_name
+from verso.ru.naming import (
+    derive_old_patronymic, derive_patronymic, feminize_surname, get_gender_from_name, masculinize_surname)
 from verso.ru.relationship import Relative, relative  # noqa: F401 (re-exported for backward compat)
 from verso.ru.relationship import Relationship, gender_from_relationship
 from verso.core.written import captures_written, shadow, written_of
@@ -227,6 +228,12 @@ class Birth:
         # Daughters route to `birth_last_name_modern` so Geni renders the
         # inherited surname as `maiden_name` rather than `last_name` (a
         # newborn girl has no current/married surname).
+        #
+        # A record that names no father (an illegitimate child, a soldier's
+        # wife's) gives the child the mother's surname: a daughter already
+        # takes hers, a son takes its masculine form (`masculinize_surname`;
+        # none for an ambiguous adjectival one). A surname the DSL writes for
+        # the child, in any form, still wins.
         if (self.child and not self.child.last_name and not self.child.last_name_modern
                 and not self.child.birth_last_name_modern):
             inherited_modern: str | None = None
@@ -239,6 +246,10 @@ class Birth:
                     self.child.birth_last_name_modern = inherited_modern
             elif self.father and self.father.last_name_modern:
                 self.child.last_name_modern = self.father.last_name_modern
+            elif self.father is None and self.mother and self.mother.last_name_modern:
+                inherited_modern = masculinize_surname(self.mother.last_name_modern)
+                if inherited_modern:
+                    self.child.last_name_modern = inherited_modern
 
         # Child patronymic from the father, in both forms — the rule Death.__init__
         # applies to a deceased child (deaths.py). A birth record writes the

@@ -54,7 +54,8 @@ def _facts_from_birth(birth: Any, village: str, source_file: str, entry: int,
     # The child: named, born, christened, resident.
     child_ref: Persona | None = None
     if birth.child is not None:
-        # A child's residence and surname are filled in from the father by
+        # A child's residence and surname are filled in from the father (the
+        # surname from the mother when the record names no father) by
         # `Birth.__init__`, in place and without a breadcrumb.
         #
         # So is the newborn's status, and it asserts nothing at all: the record

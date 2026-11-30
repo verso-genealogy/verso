@@ -36,6 +36,41 @@ def feminize_surname(name: str) -> str:
     return name
 
 
+def masculinize_surname(name: str) -> str | None:
+    """The masculine form of a woman's Russian surname — what a son takes from a
+    mother when the record names no father (`Birth.__init__`, `Death.__init__`).
+
+    Standard suffix transforms (`feminize_surname` the other way):
+      -ова / -ева / -ёва → -ов / -ев / -ёв
+      -ина / -ына        → -ин / -ын
+      -ская / -цкая      → -ский / -цкий
+
+    A surname with none of these endings is returned unchanged: it is
+    masculine already, or the same for both sexes (Шевчук, Дурново). An
+    adjectival -ая or -яя other than -ская/-цкая gives None: Белая may be
+    Белый or Белой, and a son is given no surname rather than a guessed one.
+    The endings are read as the feminine ones they mostly are, so a surname
+    the same for both sexes that happens to end in one (Щербина, Голова) is
+    changed too; a son's surname written in the DSL is the way to keep it.
+    """
+    if not name:
+        return None
+    for fem, masc in (
+        ("ская", "ский"),
+        ("цкая", "цкий"),
+        ("ова", "ов"),
+        ("ева", "ев"),
+        ("ёва", "ёв"),
+        ("ина", "ин"),
+        ("ына", "ын"),
+    ):
+        if name.endswith(fem):
+            return name[:-len(fem)] + masc
+    if name.endswith(("ая", "яя")):
+        return None
+    return name
+
+
 def degenitivize_surname(genitive_surname: str) -> str:
     """Convert a genitive-case surname to nominative.
     'Индюшева' -> 'Индюшев', 'Ляпкина' -> 'Ляпкин'.

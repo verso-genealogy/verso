@@ -8,12 +8,19 @@ from verso.ru.domain import Gender, Person, RecordDefaults, _set_clergy_status
 from verso.ru.domain.record_defaults import apply_parish_to_clergy
 from verso.ru.dsl.records.reviewed import resolve_reviewed
 from verso.ru.domain.statuses import child_status_for
-from verso.ru.naming import get_gender_from_name, derive_patronymic, derive_old_patronymic, feminize_surname
+from verso.ru.naming import (
+    derive_old_patronymic, derive_patronymic, feminize_surname, get_gender_from_name, masculinize_surname)
 from verso.ru.relationship import Relationship, Relative, gender_from_relationship
 from verso.core.written import captures_written, shadow
 
 if TYPE_CHECKING:
     from verso.ru.exporters.base import RecordsExporter
+
+
+# Relatives whose presence leaves a deceased's surname other than the mother's: a father's or a husband's, and the
+# man whose surname the mother may carry.
+_NOT_MOTHERS_SURNAME = frozenset({Relationship.FATHER, Relationship.HUSBAND, Relationship.STEP_FATHER,
+                                  Relationship.FOSTER_FATHER})
 
 
 class Death:
@@ -196,6 +203,25 @@ class Death:
                         rel.person.last_name_modern)
                     self.deceased.last_name_in_book = False
                     break
+            # No father and no husband among the relatives (an illegitimate
+            # child, a soldier's wife's): the surname is the mother's, as in
+            # births.py — a woman's maiden name as the mother writes it, a
+            # son's in its masculine form (none for an ambiguous adjectival
+            # one). Only a mother of the deceased herself, not of another party.
+            # A stepfather or a foster father, or a relative of no stated
+            # relationship (who may be the father), leaves the surname
+            # unknown: the mother's may be his.
+            if not any(rel.relationship in _NOT_MOTHERS_SURNAME or rel.relationship is None
+                       for rel in self.relatives):
+                mother_surname = next((rel.person.last_name_modern for rel in self.relatives
+                                       if rel.relationship == Relationship.MOTHER
+                                       and rel.relationship_ref is None
+                                       and rel.person and rel.person.last_name_modern), None)
+                if mother_surname:
+                    if self.deceased.gender == Gender.FEMALE:
+                        self.deceased.birth_last_name_modern = mother_surname
+                    else:
+                        self.deceased.last_name_modern = masculinize_surname(mother_surname)
 
         # Residence: everyone named in a death entry belongs to ONE household —
         # the deceased and the kin named as their relative. The metric book
