@@ -5,6 +5,112 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.60 — 2026-11-30
+
+dsllint's age findings say how an age with a fraction is written — one sign, ½, ¼, ¾, ⅓ or ⅔, with no space after its
+number («20¾», «5½ мес», a half alone «½») — and where only its fractions keep an age from being read («20 ¾», «20 1/2»,
+«1/2») the new variant `AGE002.fraction` names the age to write, the editors offer it as a quick fix and `dsllint --fix`
+writes it; AGE001 no longer says that a whole-year string doubles its unit in the death document, which it has not done
+since the document's age went through `format_age`. verso.ru's Russian catalog has no English left: the other 153
+messages it printed in English — the DSL linters, the scan tools, the census and birth parts the linters' texts are made
+of — have a Russian text. `verso document-sync` keeps the diff of a document whose text did not reach Geni and exits 1
+(2 when only the state patch failed), where it exited 0 always — 1 also when `--ids` names a document the plan does not
+change — and `verso apply-converge` stops with that code where it synced the same documents round after round;
+`verso stale` says why a check cannot run and exits 1, where it stopped with a traceback; `verso echz get` exits 1 when
+a page did not download; `verso fetch-record` finds a marriage of a familio-extended sheet by its year; `verso echz`
+reads a дело that names its scans by лист alone. New guides cover the way from the DSL to Geni, consolidating, Familio,
+the святцы and the archives' tools, and the command reference has a Russian translation; `verso names-csv` and
+`verso remove-duplicates` are deprecated: they warn and go in 0.2 with `names.csv`. A corpus's CSVs, Terraform, records
+JSON and facts do not move, until `dsllint --fix` writes such an age. dsllint findings keep their codes and params, but
+their text changes: AGE001 and AGE002 in either language, and in a Russian workspace every finding that printed in
+English, where two findings of one line may also change places; `verso scans` prints its notes and help in Russian there
+too. An age that only its fractions keep from being read is now `AGE002.fraction`, with a parameter `fixed`, so a
+dsllint baseline's row for it no longer matches.
+
+### Added
+
+- verso-ru, dsllint, `AGE002.fraction`: an age that only its fractions keep from being read — a sign apart from its
+  number («20 ¾») or a slash («20 1/2», «1/2») — names the age to write: `groom_age='20 ¾'` → «write
+  `groom_age='20¾'`» (params `kwarg`, `literal`, `fixed`), with a `replace_kwarg` quick fix where the literal is the
+  plain quoted value. `verso.ru.linters.checks.ages.joined_fractions` gives the age, `fractions_of` the fixes of a
+  source.
+- verso-ru, `dsllint --fix` (`verso.ru.linters.fixes.fix_fractions`): writes each such age as it is read; the file is
+  rewritten only when it parses to the same tree but for those ages. `FixResult.fractions` counts them.
+- Docs: [archives and sources](docs/archives.md) — `verso echz` (a case's scans from a КАИСА reading room),
+  `verso show-record` and `verso fetch-record`.
+- Docs: [consolidating](docs/consolidating.md) — the config (`profiles_to_consolidate`, its keys, `preference`
+  against `override`, `additional_info` and `ignore`, state continuity), `verso lint-config` and its codes,
+  `verso stale-stubs`, `verso strip-dead-overrides`; the channels that find people to join and folds gone too
+  far; `verso detector`, `verso triage-unions`, `verso audit-unions`, `verso audit-matches`; `verso merge-plan`
+  and `verso conflict-capture`. [The workspace](docs/workspace.md#from-the-old-table-to-a-layer) names
+  `verso names-csv` and `verso remove-duplicates`, the old table's commands.
+- Docs: [from the DSL to Geni](docs/geni.md) — `verso generate-tf`, the plan the tools read, the gate
+  `verso verify-plan` and each kind it refuses, `verso document-sync`, `verso moved-blocks`, `verso stale-moved`,
+  `verso apply-converge`, `verso drift` beside `verso stale`, and `verso tree-conflicts`. In the
+  [reference](docs/reference/commands.md) a command with a guide links to it.
+- Docs: [Familio](docs/familio.md) — a справочник with `verso familio-spravochnik` (its years, records, cases, the two
+  numbers, `location` and `about`), and a family tree with `familio_kin.py` and `verso generate-familio-tf`.
+- Docs: the [reference](docs/reference/commands.md) in Russian beside the English, written from the code by the
+  same generator (`docs/reference/*.ru.md`); the Russian of a sentence the code says in English is in
+  `tools/reference_ru.toml`, and `make reference check=1` names a translation missing or stale. The test of the
+  translations covers the whole reference, and a Russian text links the Russian pages.
+- Docs: [the святцы](docs/svyatcy.md) — `verso svyatcy near`, `dates` and `coverage` while reading a scan, and how
+  `verso svyatcy import` rebuilds the 1906 table.
+
+### Changed
+
+- verso-ru, dsllint, `AGE002.unrecognized`: the text says how an age is written — whole years as a number, else
+  numbers with units or an idiom — and names the fraction signs and how they are written. `AGE002.*` and `AGE001.*`
+  have a Russian text; they spoke English in Russian before.
+- verso-ru, dsllint, `AGE001.unit_death`: no longer says that the death document renders «… 1 год лет»; its text is
+  `AGE001.unit`'s.
+- verso-ru, `verso echz --help`: its two examples name invented cases.
+- Docs: [from the DSL to Geni](docs/geni.md) and [archives and sources](docs/archives.md) say what
+  `verso document-sync`, `verso apply-converge`, `verso stale` and `verso echz` do since their fixes: a document Geni
+  did not get keeps its diff and the command exits 1, a check `verso stale` cannot run says why, and `echz` keeps its
+  archive and notes to their case.
+- verso-ru, the Russian catalog: every key has its Russian text. A test refuses a key left untranslated without a
+  reason and a translation that loses or adds a placeholder.
+- verso-ru, dsllint: a check that lists the findings of one line in the order of their text (status, census and birth
+  redundancy, relatives, witnesses' sides, retractions, `reviewed=`, the civil registry) orders them by the text in
+  English (`verso.ru.linters.issue.in_order`), so a finding's place is the same in every language: the one it had in
+  English. In a Russian workspace two findings of one line may change places.
+
+### Deprecated
+
+- verso-ru: `verso names-csv`, the check of the old names table, and `verso remove-duplicates`, its
+  deduplication, warn (`DeprecationWarning`) and go in 0.2 with `names.csv`
+  ([compatibility](docs/compatibility.md#the-workspaces-schema)); a workspace of schema 6 checks its layers
+  with `verso names check`. What they do has not changed.
+
+### Fixed
+
+- verso-ru, `verso document-sync`: a document whose text did not reach Geni — `geni` answered an error, timed out,
+  or is not there — keeps its diff: its state is not patched, so the next plan still shows it instead of «no
+  changes» over a text Geni holds the old way. One such document makes the command exit 1, naming them, and so
+  does an id `--ids` names that the plan does not change; a state patch that fails after the texts reached Geni
+  exits 2. It exited 0 always. `verso apply-converge` stops on a failed sync with the reason, where it synced the
+  same documents again round after round, exiting with its code.
+- verso-ru, `verso stale`: a check that cannot run says why and the command exits 1, where it stopped with a
+  traceback — a generator that fails (a DSL file that does not import, a fold conflict left unattached: its exit
+  code and the last lines it printed on either stream), no terraform to format the fresh tree with, the DSL files
+  that do not export their CSVs (each one's path, the error and the line it was raised at). The other checks still
+  run and report what is stale. Its hint for the CSVs names `verso export-csv`, where it named a Makefile target the
+  library has not. `verso.ru.cli.export_csv` gains `village_files`, the village's files that write CSVs.
+- verso-ru, `verso fetch-record`: a marriage is looked for by its year in column 13 of a familio-extended sheet, as
+  `verso validate-import` reads it, where it read column 14 — the groom's residence — and found none. The year
+  columns are the site's `year_col_map` over the defaults (`verso.ru.importers.validation.YEAR_COLS`), so a village
+  that overrides one tab's keeps the others'.
+- verso-ru, `verso echz get` with a complete notes.json: a дело that names its scans by лист alone (`001.jpg` beside
+  `002об-003.jpg`) is read as the binary search reads it — a bare `001.jpg` is лист 1 — where the листы such names
+  hold were lost (`pages_for('1-4', …)` gave two pages of four). `verso.ru.archives.kaisa` gains `bare_folios` and
+  `BARE_SHARE`, and `pages_for` and `folio_index` take `bare_is_folio`, read off the notes when it is not given: a
+  quarter of the names without a page prefix must be a лист's own, so one odd spread among scan numbers reads none
+  of them as a лист. The folio report of `echz notes` reads them the same way.
+- verso-ru, `verso echz`: `meta` removes a notes.json of another дело (the same дело keeps its harvest); the archive
+  is saved in echz_meta.json, and `notes` and `get` use it — an `--archive` naming another is refused; `get` exits 1
+  when a page did not download; a missing echz_token.txt is a line, not a traceback.
+
 ## 0.1.59 — 2026-11-30
 
 A record that names no father gives the child the mother's surname: a newborn son, and a deceased with no father and no

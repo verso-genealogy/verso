@@ -1,1 +1,0 @@
-- verso-ru, `verso echz --help`: its two examples name invented cases.
