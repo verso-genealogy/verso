@@ -1,14 +1,17 @@
 """Tests for check_ages.py — DSL linter for age/groom_age/bride_age literals."""
 
 import inspect
+from collections.abc import Callable
 import tempfile
 import unittest
 from pathlib import Path
 
 from verso.ru.ages import AGE_KWARGS
 from verso.ru.dsl.records import deaths, external_sources, marriages
+from verso.core import i18n
 from verso.ru.linters.checks.ages import (
-    AGE_POSITIONS, check_file, check_file_structured, _integer_age_for, is_valid_age_string)
+    AGE_POSITIONS, check_file, check_file_structured, _integer_age_for, is_valid_age_string, joined_fractions,
+    said_age001, said_unknown)
 
 
 class TestIsValidAgeString(unittest.TestCase):
@@ -270,8 +273,8 @@ class TestAge001(unittest.TestCase):
             self.assertEqual(len(errors), 1)
             self.assertIn("[AGE001]", errors[0])
             self.assertIn("age=1", errors[0])
-            # death() is where the doubled unit actually renders
-            self.assertIn("1 год лет", errors[0])
+            # The death document renders the age through format_age: no doubled unit to warn of.
+            self.assertNotIn("1 год лет", errors[0])
         finally:
             p.unlink()
 
@@ -385,10 +388,125 @@ class TestPositionalAges(unittest.TestCase):
     def test_a_positional_marriage_age_is_read(self):
         issues = self._structured('marriage(1, 7, None, person("Лука"), person("Дарья"), None, None, 20, "много")\n')
         self.assertEqual(len(issues), 1, issues)
-        self.assertIn("bride_age='много' is not a recognized age", str(issues[0]["message"]))
+        self.assertIn("bride_age='много' — не возраст", str(issues[0]["message"]))
 
     def test_a_positional_argument_of_another_call_is_no_age(self):
         self.assertEqual(self._structured('criminal_record(person("Лука"), "70")\n'), [])
+
+
+class TestJoinedFractions(unittest.TestCase):
+    """The age a fraction written apart or with a slash means, as the parser reads it."""
+
+    def test_a_sign_apart_from_its_number_is_joined(self):
+        self.assertEqual(joined_fractions("20 ¾"), "20¾")
+        self.assertEqual(joined_fractions("20\u00a0¾"), "20¾")
+        self.assertEqual(joined_fractions("3 ½ мес"), "3½ мес")
+        self.assertEqual(joined_fractions("20 ½ лет 6 мес"), "20½ лет 6 мес")
+
+    def test_a_slash_fraction_becomes_its_sign(self):
+        self.assertEqual(joined_fractions("20 1/2"), "20½")
+        self.assertEqual(joined_fractions("5 1/4 мес"), "5¼ мес")
+        self.assertEqual(joined_fractions("2/3"), "⅔")
+
+    def test_nothing_to_join_gives_none(self):
+        self.assertIsNone(joined_fractions("20¾"))        # already as the parser reads it
+        self.assertIsNone(joined_fractions("много"))
+        self.assertIsNone(joined_fractions("20,5"))
+
+    def test_a_slash_inside_a_longer_number_is_not_guessed(self):
+        self.assertIsNone(joined_fractions("11/2"))      # 1½ or 11 halves: not said
+        self.assertIsNone(joined_fractions("1/22"))
+        self.assertIsNone(joined_fractions("1 / 2"))      # spaced: may be a range
+
+    def test_a_fraction_the_parser_has_no_sign_for_gives_none(self):
+        self.assertIsNone(joined_fractions("20 1/5"))
+
+    def test_the_rest_must_be_an_age(self):
+        self.assertIsNone(joined_fractions("20 ¾ вершка"))
+
+
+class TestAgeMessages(unittest.TestCase):
+    """The text of AGE001 and AGE002, in both languages."""
+
+    def _text(self, lang: str, said: Callable[[], dict[str, object]]) -> str:
+        with i18n.use(lang):       # the text is put together when the finding is made
+            return str(said()["message"])
+
+    def test_a_fraction_apart_names_the_age_to_write(self):
+        def said() -> dict[str, object]:
+            return said_unknown("groom_age", "20 ¾")
+        self.assertEqual(self._text("en", said),
+                         "groom_age='20 ¾': a fraction is one sign (½, ¼, ¾, ⅓, ⅔) with no space after its number — "
+                         "write groom_age='20¾'.")
+        self.assertEqual(self._text("ru", said),
+                         "groom_age='20 ¾': дробь — один знак (½, ¼, ¾, ⅓, ⅔) без пробела после числа. "
+                         "Пишите groom_age='20¾'.")
+
+    def test_an_unknown_age_says_how_fractions_are_written(self):
+        def said() -> dict[str, object]:
+            return said_unknown("bride_age", "много")
+        en, ru = self._text("en", said), self._text("ru", said)
+        self.assertTrue(en.startswith("bride_age='много' is not an age."), en)
+        self.assertIn('A fraction is one sign, ½, ¼, ¾, ⅓ or ⅔, with no space after its number: "20¾"', en)
+        self.assertTrue(ru.startswith("bride_age='много' — не возраст."), ru)
+        self.assertIn('Дробь — один знак, ½, ¼, ¾, ⅓ или ⅔, без пробела после числа: "20¾"', ru)
+
+    def test_age001_reads_in_russian(self):
+        self.assertEqual(self._text("ru", lambda: said_age001("age", "70", "70", "death")),
+                         '[AGE001] age="70" — число в кавычках: пишите age=70. Целые годы в DSL пишутся числом, '
+                         'вывод от этого не меняется.')
+        self.assertEqual(self._text("ru", lambda: said_age001("age", "1 год", "1", "death")),
+                         '[AGE001] age="1 год" — целые годы строкой: пишите age=1. '
+                         'split_age() даёт тот же набор (Лет, Месяцев, Недель, Дней).')
+
+    def test_a_fraction_apart_carries_its_quick_fix(self):
+        f = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")
+        try:
+            f.write("marriage(1, 7, None, person(\"Лука\"), person(\"Дарья\"), groom_age='20 1/2', bride_age=\"1/2\")\n")
+            f.close()
+            issues = check_file_structured(Path(f.name))
+        finally:
+            Path(f.name).unlink()
+        fixes = sorted((i["fix"]["old"], i["fix"]["new"]) for i in issues)  # pyright: ignore[reportIndexIssue]
+        self.assertEqual(fixes, [('"1/2"', '"½"'), ("'20 1/2'", "'20½'")])
+
+    def test_an_unknown_age_carries_no_quick_fix(self):
+        f = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")
+        try:
+            f.write('marriage(1, 7, None, person("Лука"), person("Дарья"), groom_age="много")\n')
+            f.close()
+            issues = check_file_structured(Path(f.name))
+        finally:
+            Path(f.name).unlink()
+        self.assertEqual(len(issues), 1, issues)
+        self.assertNotIn("fix", issues[0])
+
+    def test_a_literal_the_fix_cannot_rewrite_in_place_carries_none(self):
+        # An escaped or prefixed literal is not the plain quoted value: the finding stays, the fix does not.
+        for literal in ('"20\\u0020¾"', 'r"20 ¾"', '"""20 ¾"""'):
+            f = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")
+            try:
+                f.write(f'marriage(1, 7, None, person("Лука"), person("Дарья"), groom_age={literal})\n')
+                f.close()
+                issues = check_file_structured(Path(f.name))
+            finally:
+                Path(f.name).unlink()
+            self.assertEqual(len(issues), 1, (literal, issues))
+            self.assertEqual(getattr(issues[0]["message"], "variant", None), "fraction", literal)
+            self.assertNotIn("fix", issues[0], literal)
+
+    def test_a_fraction_apart_is_found_in_a_file(self):
+        f = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")
+        try:
+            f.write('marriage(1, 7, None, person("Лука"), person("Дарья"), groom_age="20 ¾")\n')
+            f.close()
+            with i18n.use("ru"):
+                issues = check_file_structured(Path(f.name))
+        finally:
+            Path(f.name).unlink()
+        self.assertEqual(len(issues), 1, issues)
+        self.assertEqual(getattr(issues[0]["message"], "variant", None), "fraction")
+        self.assertIn("Пишите groom_age='20¾'", str(issues[0]["message"]))
 
 
 if __name__ == "__main__":

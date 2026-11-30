@@ -1508,7 +1508,7 @@
      },
      "level": "error",
      "line": 1,
-     "message": "[AGE001] age=\"1 год\" spells a whole number of years as a string — write age=1. split_age() yields the same (Лет, Месяцев, Недель, Дней) tuple. The string form also makes the death document render «Умерший: … 1 год лет»."
+     "message": "[AGE001] age=\"1 год\" — целые годы строкой: пишите age=1. split_age() даёт тот же набор (Лет, Месяцев, Недель, Дней)."
     }
    ]
   },
@@ -1526,7 +1526,7 @@
   },
   "text": {
    "ages": [
-    "<file>:1: [AGE001] age=\"1 год\" spells a whole number of years as a string — write age=1. split_age() yields the same (Лет, Месяцев, Недель, Дней) tuple. The string form also makes the death document render «Умерший: … 1 год лет»."
+    "<file>:1: [AGE001] age=\"1 год\" — целые годы строкой: пишите age=1. split_age() даёт тот же набор (Лет, Месяцев, Недель, Дней)."
    ]
   }
  },
@@ -2708,7 +2708,7 @@
     {
      "level": "error",
      "line": 1,
-     "message": "age='abc' is not a recognized age; use an integer (years) or a string like \"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\"."
+     "message": "age='abc' — не возраст. Целые годы — числом: age=19. Остальное — строкой: числа с единицами (\"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\") или \"полгода\", \"полтора года\". Дробь — один знак, ½, ¼, ¾, ⅓ или ⅔, без пробела после числа: \"20¾\", \"5½ мес\", половина отдельно — \"½\"; не \"20 ¾\" и не \"1/2\"."
     }
    ],
    "names": [
@@ -2747,7 +2747,7 @@
   },
   "text": {
    "ages": [
-    "<file>:1: age='abc' is not a recognized age; use an integer (years) or a string like \"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\"."
+    "<file>:1: age='abc' — не возраст. Целые годы — числом: age=19. Остальное — строкой: числа с единицами (\"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\") или \"полгода\", \"полтора года\". Дробь — один знак, ½, ¼, ¾, ⅓ или ⅔, без пробела после числа: \"20¾\", \"5½ мес\", половина отдельно — \"½\"; не \"20 ¾\" и не \"1/2\"."
    ],
    "names": [
     "<file>:1: Unknown first name 'X' (from 'X')",
@@ -4319,7 +4319,7 @@
     {
      "level": "error",
      "line": 1,
-     "message": "age='19 yr' is not a recognized age; use an integer (years) or a string like \"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\"."
+     "message": "age='19 yr' — не возраст. Целые годы — числом: age=19. Остальное — строкой: числа с единицами (\"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\") или \"полгода\", \"полтора года\". Дробь — один знак, ½, ¼, ¾, ⅓ или ⅔, без пробела после числа: \"20¾\", \"5½ мес\", половина отдельно — \"½\"; не \"20 ¾\" и не \"1/2\"."
     }
    ],
    "names": [
@@ -4358,7 +4358,7 @@
   },
   "text": {
    "ages": [
-    "<file>:1: age='19 yr' is not a recognized age; use an integer (years) or a string like \"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\"."
+    "<file>:1: age='19 yr' — не возраст. Целые годы — числом: age=19. Остальное — строкой: числа с единицами (\"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\") или \"полгода\", \"полтора года\". Дробь — один знак, ½, ¼, ¾, ⅓ или ⅔, без пробела после числа: \"20¾\", \"5½ мес\", половина отдельно — \"½\"; не \"20 ¾\" и не \"1/2\"."
    ],
    "names": [
     "<file>:1: Unknown first name 'X' (from 'X')",
@@ -5038,12 +5038,12 @@
     {
      "level": "error",
      "line": 1,
-     "message": "age='abc' is not a recognized age; use an integer (years) or a string like \"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\"."
+     "message": "age='abc' — не возраст. Целые годы — числом: age=19. Остальное — строкой: числа с единицами (\"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\") или \"полгода\", \"полтора года\". Дробь — один знак, ½, ¼, ¾, ⅓ или ⅔, без пробела после числа: \"20¾\", \"5½ мес\", половина отдельно — \"½\"; не \"20 ¾\" и не \"1/2\"."
     },
     {
      "level": "error",
      "line": 2,
-     "message": "age='-5' is not a recognized age; use an integer (years) or a string like \"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\"."
+     "message": "age='-5' — не возраст. Целые годы — числом: age=19. Остальное — строкой: числа с единицами (\"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\") или \"полгода\", \"полтора года\". Дробь — один знак, ½, ¼, ¾, ⅓ или ⅔, без пробела после числа: \"20¾\", \"5½ мес\", половина отдельно — \"½\"; не \"20 ¾\" и не \"1/2\"."
     }
    ],
    "external_sources": [
@@ -5131,8 +5131,8 @@
   },
   "text": {
    "ages": [
-    "<file>:1: age='abc' is not a recognized age; use an integer (years) or a string like \"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\".",
-    "<file>:2: age='-5' is not a recognized age; use an integer (years) or a string like \"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\"."
+    "<file>:1: age='abc' — не возраст. Целые годы — числом: age=19. Остальное — строкой: числа с единицами (\"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\") или \"полгода\", \"полтора года\". Дробь — один знак, ½, ¼, ¾, ⅓ или ⅔, без пробела после числа: \"20¾\", \"5½ мес\", половина отдельно — \"½\"; не \"20 ¾\" и не \"1/2\".",
+    "<file>:2: age='-5' — не возраст. Целые годы — числом: age=19. Остальное — строкой: числа с единицами (\"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\") или \"полгода\", \"полтора года\". Дробь — один знак, ½, ¼, ¾, ⅓ или ⅔, без пробела после числа: \"20¾\", \"5½ мес\", половина отдельно — \"½\"; не \"20 ¾\" и не \"1/2\"."
    ],
    "external_sources": [
     "<file>:1: ESC001 source_url host should contain 'familio.org/catalogs/vss' or 'viewer.rsl.ru' for criminal_record(); got 'u'",
@@ -5985,7 +5985,7 @@
      },
      "level": "error",
      "line": 1,
-     "message": "[AGE001] age=\"1 год\" spells a whole number of years as a string — write age=1. split_age() yields the same (Лет, Месяцев, Недель, Дней) tuple. The string form also makes the death document render «Умерший: … 1 год лет»."
+     "message": "[AGE001] age=\"1 год\" — целые годы строкой: пишите age=1. split_age() даёт тот же набор (Лет, Месяцев, Недель, Дней)."
     }
    ],
    "names": [
@@ -6027,7 +6027,7 @@
   },
   "text": {
    "ages": [
-    "<file>:1: [AGE001] age=\"1 год\" spells a whole number of years as a string — write age=1. split_age() yields the same (Лет, Месяцев, Недель, Дней) tuple. The string form also makes the death document render «Умерший: … 1 год лет»."
+    "<file>:1: [AGE001] age=\"1 год\" — целые годы строкой: пишите age=1. split_age() даёт тот же набор (Лет, Месяцев, Недель, Дней)."
    ],
    "names": [
     "<file>:1: Unknown first name 'X' (from 'X')",
@@ -6899,7 +6899,7 @@
      },
      "level": "error",
      "line": 1,
-     "message": "[AGE001] age=\"70\" is a number in quotes — write age=70. The integer is the DSL form for a whole-year age; the output is identical either way."
+     "message": "[AGE001] age=\"70\" — число в кавычках: пишите age=70. Целые годы в DSL пишутся числом, вывод от этого не меняется."
     }
    ],
    "names": [
@@ -6941,7 +6941,7 @@
   },
   "text": {
    "ages": [
-    "<file>:1: [AGE001] age=\"70\" is a number in quotes — write age=70. The integer is the DSL form for a whole-year age; the output is identical either way."
+    "<file>:1: [AGE001] age=\"70\" — число в кавычках: пишите age=70. Целые годы в DSL пишутся числом, вывод от этого не меняется."
    ],
    "names": [
     "<file>:1: Unknown first name 'X' (from 'X')",
@@ -7512,7 +7512,7 @@
     {
      "level": "error",
      "line": 1,
-     "message": "groom_age='True' is not a recognized age; use an integer (years) or a string like \"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\"."
+     "message": "groom_age='True' — не возраст. Целые годы — числом: groom_age=19. Остальное — строкой: числа с единицами (\"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\") или \"полгода\", \"полтора года\". Дробь — один знак, ½, ¼, ¾, ⅓ или ⅔, без пробела после числа: \"20¾\", \"5½ мес\", половина отдельно — \"½\"; не \"20 ¾\" и не \"1/2\"."
     }
    ],
    "names": [
@@ -7571,7 +7571,7 @@
   },
   "text": {
    "ages": [
-    "<file>:1: groom_age='True' is not a recognized age; use an integer (years) or a string like \"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\"."
+    "<file>:1: groom_age='True' — не возраст. Целые годы — числом: groom_age=19. Остальное — строкой: числа с единицами (\"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\") или \"полгода\", \"полтора года\". Дробь — один знак, ½, ¼, ¾, ⅓ или ⅔, без пробела после числа: \"20¾\", \"5½ мес\", половина отдельно — \"½\"; не \"20 ¾\" и не \"1/2\"."
    ],
    "names": [
     "<file>:1: Unknown first name 'X' (from 'X')",
@@ -9603,7 +9603,7 @@
      },
      "level": "error",
      "line": 1,
-     "message": "[AGE001] groom_age=\"20 лет\" spells a whole number of years as a string — write groom_age=20. split_age() yields the same (Лет, Месяцев, Недель, Дней) tuple."
+     "message": "[AGE001] groom_age=\"20 лет\" — целые годы строкой: пишите groom_age=20. split_age() даёт тот же набор (Лет, Месяцев, Недель, Дней)."
     },
     {
      "col": 45,
@@ -9616,7 +9616,7 @@
      },
      "level": "error",
      "line": 1,
-     "message": "[AGE001] bride_age=\"18 лет\" spells a whole number of years as a string — write bride_age=18. split_age() yields the same (Лет, Месяцев, Недель, Дней) tuple."
+     "message": "[AGE001] bride_age=\"18 лет\" — целые годы строкой: пишите bride_age=18. split_age() даёт тот же набор (Лет, Месяцев, Недель, Дней)."
     },
     {
      "col": 18,
@@ -9629,7 +9629,7 @@
      },
      "level": "error",
      "line": 2,
-     "message": "[AGE001] age=\"26 лет\" spells a whole number of years as a string — write age=26. split_age() yields the same (Лет, Месяцев, Недель, Дней) tuple."
+     "message": "[AGE001] age=\"26 лет\" — целые годы строкой: пишите age=26. split_age() даёт тот же набор (Лет, Месяцев, Недель, Дней)."
     },
     {
      "col": 19,
@@ -9642,7 +9642,7 @@
      },
      "level": "error",
      "line": 3,
-     "message": "[AGE001] age=\"30 лет\" spells a whole number of years as a string — write age=30. split_age() yields the same (Лет, Месяцев, Недель, Дней) tuple."
+     "message": "[AGE001] age=\"30 лет\" — целые годы строкой: пишите age=30. split_age() даёт тот же набор (Лет, Месяцев, Недель, Дней)."
     }
    ]
   },
@@ -9684,10 +9684,10 @@
   },
   "text": {
    "ages": [
-    "<file>:1: [AGE001] groom_age=\"20 лет\" spells a whole number of years as a string — write groom_age=20. split_age() yields the same (Лет, Месяцев, Недель, Дней) tuple.",
-    "<file>:1: [AGE001] bride_age=\"18 лет\" spells a whole number of years as a string — write bride_age=18. split_age() yields the same (Лет, Месяцев, Недель, Дней) tuple.",
-    "<file>:2: [AGE001] age=\"26 лет\" spells a whole number of years as a string — write age=26. split_age() yields the same (Лет, Месяцев, Недель, Дней) tuple.",
-    "<file>:3: [AGE001] age=\"30 лет\" spells a whole number of years as a string — write age=30. split_age() yields the same (Лет, Месяцев, Недель, Дней) tuple."
+    "<file>:1: [AGE001] groom_age=\"20 лет\" — целые годы строкой: пишите groom_age=20. split_age() даёт тот же набор (Лет, Месяцев, Недель, Дней).",
+    "<file>:1: [AGE001] bride_age=\"18 лет\" — целые годы строкой: пишите bride_age=18. split_age() даёт тот же набор (Лет, Месяцев, Недель, Дней).",
+    "<file>:2: [AGE001] age=\"26 лет\" — целые годы строкой: пишите age=26. split_age() даёт тот же набор (Лет, Месяцев, Недель, Дней).",
+    "<file>:3: [AGE001] age=\"30 лет\" — целые годы строкой: пишите age=30. split_age() даёт тот же набор (Лет, Месяцев, Недель, Дней)."
    ]
   }
  },
@@ -10419,7 +10419,7 @@
     {
      "level": "error",
      "line": 1,
-     "message": "age='-3' is not a recognized age; use an integer (years) or a string like \"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\"."
+     "message": "age='-3' — не возраст. Целые годы — числом: age=19. Остальное — строкой: числа с единицами (\"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\") или \"полгода\", \"полтора года\". Дробь — один знак, ½, ¼, ¾, ⅓ или ⅔, без пробела после числа: \"20¾\", \"5½ мес\", половина отдельно — \"½\"; не \"20 ¾\" и не \"1/2\"."
     }
    ],
    "names": [
@@ -10458,7 +10458,7 @@
   },
   "text": {
    "ages": [
-    "<file>:1: age='-3' is not a recognized age; use an integer (years) or a string like \"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\"."
+    "<file>:1: age='-3' — не возраст. Целые годы — числом: age=19. Остальное — строкой: числа с единицами (\"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\") или \"полгода\", \"полтора года\". Дробь — один знак, ½, ¼, ¾, ⅓ или ⅔, без пробела после числа: \"20¾\", \"5½ мес\", половина отдельно — \"½\"; не \"20 ¾\" и не \"1/2\"."
    ],
    "names": [
     "<file>:1: Unknown first name 'X' (from 'X')",

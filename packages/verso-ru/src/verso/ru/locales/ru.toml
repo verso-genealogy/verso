@@ -140,10 +140,6 @@ untranslated = [
     "GND001.mismatch",
     "REL001.suggest",
     "REL002.allowed",
-    "AGE002.unrecognized",
-    "AGE001.quoted_number",
-    "AGE001.unit",
-    "AGE001.unit_death",
     "SLC001.spans",
     "SLC002.constant",
     "SLC003.default",
@@ -367,6 +363,15 @@ census_village = "село переписи"
 book_default = "по умолчанию книги"
 written = "указано в записи"
 like = "как у {role}"
+
+[AGE002]
+unrecognized = "{kwarg}={literal} — не возраст. Целые годы — числом: {kwarg}=19. Остальное — строкой: числа с единицами (\"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\") или \"полгода\", \"полтора года\". Дробь — один знак, ½, ¼, ¾, ⅓ или ⅔, без пробела после числа: \"20¾\", \"5½ мес\", половина отдельно — \"½\"; не \"20 ¾\" и не \"1/2\"."
+fraction = "{kwarg}={literal}: дробь — один знак (½, ¼, ¾, ⅓, ⅔) без пробела после числа. Пишите {kwarg}={fixed}."
+
+[AGE001]
+quoted_number = "{kwarg}=\"{literal}\" — число в кавычках: пишите {kwarg}={digits}. Целые годы в DSL пишутся числом, вывод от этого не меняется."
+unit = "{kwarg}=\"{literal}\" — целые годы строкой: пишите {kwarg}={digits}. split_age() даёт тот же набор (Лет, Месяцев, Недель, Дней)."
+unit_death = "{kwarg}=\"{literal}\" — целые годы строкой: пишите {kwarg}={digits}. split_age() даёт тот же набор (Лет, Месяцев, Недель, Дней)."
 
 [CPL012]
 patronymic = "Член двора {number} ({name}): отчество «{patronymic}» не от имени «{father}», а {kw}={ref} называет отцом его. Сверьте отчество со сканом или исправьте {kw}."

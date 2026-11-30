@@ -291,12 +291,13 @@ suggest = "relationship_ref=\"{ref}\" is not allowed; did you mean \"{suggestion
 allowed = "relationship_ref=\"{ref}\" is not allowed; use one of: {allowed}, or \"восприемника №N\""
 
 [AGE002]
-unrecognized = "{kwarg}={literal} is not a recognized age; use an integer (years) or a string like \"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\"."
+unrecognized = "{kwarg}={literal} is not an age. Whole years are a number: {kwarg}=19. Anything else is a string: numbers with units (\"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\") or \"полгода\", \"полтора года\". A fraction is one sign, ½, ¼, ¾, ⅓ or ⅔, with no space after its number: \"20¾\", \"5½ мес\", a half alone \"½\" — not \"20 ¾\", not \"1/2\"."
+fraction = "{kwarg}={literal}: a fraction is one sign (½, ¼, ¾, ⅓, ⅔) with no space after its number — write {kwarg}={fixed}."
 
 [AGE001]
 quoted_number = "{kwarg}=\"{literal}\" is a number in quotes — write {kwarg}={digits}. The integer is the DSL form for a whole-year age; the output is identical either way."
 unit = "{kwarg}=\"{literal}\" spells a whole number of years as a string — write {kwarg}={digits}. split_age() yields the same (Лет, Месяцев, Недель, Дней) tuple."
-unit_death = "{kwarg}=\"{literal}\" spells a whole number of years as a string — write {kwarg}={digits}. split_age() yields the same (Лет, Месяцев, Недель, Дней) tuple. The string form also makes the death document render «Умерший: … {literal} лет»."
+unit_death = "{kwarg}=\"{literal}\" spells a whole number of years as a string — write {kwarg}={digits}. split_age() yields the same (Лет, Месяцев, Недель, Дней) tuple."
 
 [SLC001]
 spans = "{func}() spans lines {start}-{end}"

@@ -17,13 +17,11 @@ is the only signal authors get that the data won't be properly tabulated.
 
 AGE001 covers the opposite failure: an age that *parses* but spells a WHOLE
 number of years as a string — `age="1 год"`, `age="5 лет"`, `age="70"` — where
-the integer form is meant. It is not cosmetic. The generator appends `" лет"` to
-the death document's *Умерший* line unless the age ends in a recognised SUB-year
-unit (мес/нед/дн), so a whole-year string emits the unit twice:
-«Умерший: … Феодора Николаевна 1 год лет». `split_age()` returns the identical
-(Лет, Месяцев, Недель, Дней) tuple for `1` and `"1 год"`, so writing the integer
-costs nothing and reads correctly. Idioms (`"полгода"`, `"полтора года"`),
-sub-year units and compound ages are deliberately NOT flagged — the integer
+the integer form is meant. `split_age()` returns the identical (Лет, Месяцев,
+Недель, Дней) tuple for `1` and `"1 год"`, so writing the integer costs nothing.
+(The death document's *Умерший* line once doubled the unit of such a string,
+«1 год лет»; it goes through `format_age` now, which does not.) Idioms
+(`"полгода"`, `"полтора года"`), sub-year units and compound ages are deliberately NOT flagged — the integer
 cannot express them.
 """
 
@@ -97,7 +95,28 @@ def is_valid_age_string(s: str) -> bool:
     return not s[pos:].strip()
 
 
+# A fraction the parser does not read, and the sign it does: «1/2» → «½». Not inside a longer
+# number («11/2» says nothing of which was meant), nor spaced («1 / 2» may be a range).
+_SLASH_FRACTIONS = {"1/2": "½", "1/4": "¼", "3/4": "¾", "1/3": "⅓", "2/3": "⅔"}
+_SLASH_RE = re.compile(r"(?<![\d/])(\d)/(\d)(?![\d/])")
+# A fraction sign set apart from its number: «20 ¾» → «20¾».
+_SPACED_RE = re.compile(r"(\d)\s+([½¼¾⅓⅔])")
+
+
+def joined_fractions(literal: str) -> str | None:
+    """`literal` with its fractions written as `verso.ru.ages` reads them — a sign joined to its number
+    («20 ¾» → «20¾», «5 1/2 мес» → «5½ мес», «1/2» → «½») — when that makes it a valid age, else None."""
+    fixed = _SLASH_RE.sub(lambda m: _SLASH_FRACTIONS.get(f"{m[1]}/{m[2]}", m[0]), literal)
+    fixed = _SPACED_RE.sub(r"\1\2", fixed)
+    return fixed if fixed != literal and is_valid_age_string(fixed) else None
+
+
 def said_unknown(kwarg: str, literal: str) -> dict[str, object]:
+    """AGE002: the age is not one `split_age()` reads. When only its fractions are written otherwise
+    than the parser reads them, the finding names the age as it should be written (`fraction`)."""
+    fixed = joined_fractions(literal)
+    if fixed is not None:
+        return says("AGE002", "fraction", kwarg=kwarg, literal=repr(literal), fixed=repr(fixed))
     return says("AGE002", "unrecognized", kwarg=kwarg, literal=repr(literal))
 
 
@@ -114,8 +133,7 @@ def _integer_age_for(s: str) -> str | None:
 def said_age001(kwarg: str, literal: str, digits: str, func: str) -> dict[str, object]:
     if _BARE_DIGITS_RE.match(literal):
         return says("AGE001", "quoted_number", kwarg=kwarg, literal=literal, digits=digits)
-    # The doubled-unit rendering is specific to the death document's
-    # `Умерший:` line, so only claim it where it actually happens.
+    # `unit_death` was the death's own text while its document doubled the unit; it says what `unit` says now.
     return says("AGE001", "unit_death" if func == "death" else "unit", kwarg=kwarg, literal=literal, digits=digits)
 
 
@@ -136,6 +154,17 @@ class _Age001(NamedTuple):
     col: int | None
 
 
+class Fraction(NamedTuple):
+    """An age that only its fractions keep from being read (AGE002 `fraction`), where the source says it: the
+    literal as written (`src`, quotes and all) at character column `col` of `line`, the node's own place
+    (`lineno`, `col_offset`, the AST's), and the literal to write instead (`new`, in the same quotes)."""
+    line: int
+    col: int
+    src: str
+    new: str
+    col_offset: int
+
+
 class AgeChecker(shared_ast.Visitor):
     """Walk a DSL file and validate the ages on every death()/marriage()
     call, by keyword or in their positional place. Violations stored as (line, kwarg, literal_repr); AGE001 findings —
@@ -147,6 +176,8 @@ class AgeChecker(shared_ast.Visitor):
         self.lines = lines
         self.violations: list[tuple[int, str, str]] = []
         self.normalizable: list[_Age001] = []
+        # A violation whose fractions alone are written otherwise, by its index in `violations`.
+        self.fractions: dict[int, Fraction] = {}
 
     def visit_Call(self, node: ast.Call) -> None:
         func_name = getattr(node.func, "id", None) or getattr(node.func, "attr", None)
@@ -179,6 +210,9 @@ class AgeChecker(shared_ast.Visitor):
                 return
             if isinstance(value, str):
                 if not is_valid_age_string(value):
+                    fraction = self._fraction(v, value)
+                    if fraction is not None:
+                        self.fractions[len(self.violations)] = fraction
                     self.violations.append((v.lineno, arg, value))
                     return
                 digits = _integer_age_for(value)
@@ -196,6 +230,18 @@ class AgeChecker(shared_ast.Visitor):
             self.violations.append((v.lineno, arg, f"-{v.operand.value}"))
             return
         # Anything non-literal (variables, expressions) — leave alone.
+
+    def _fraction(self, v: ast.Constant, value: str) -> Fraction | None:
+        """The fix of an age whose fractions alone are written otherwise: the literal rewritten in its own quotes.
+        None where the source is not the plain quoted value (a prefix, an escape, triple quotes, several lines)."""
+        fixed = joined_fractions(value)
+        if fixed is None:
+            return None
+        src, col = self._literal_source(v)
+        if src is None or col is None or len(src) < 2 or src[0] not in "\"'" or src[-1] != src[0] \
+                or src[1:-1] != value or src[0] in fixed:
+            return None
+        return Fraction(v.lineno, col, src, src[0] + fixed + src[-1], v.col_offset)
 
     def _literal_source(self, v: ast.Constant) -> tuple[str | None, int | None]:
         """The verbatim source text of a string literal and its char column.
@@ -249,14 +295,15 @@ def check_file_structured(filepath: Path) -> list[dict[str, object]]:
     except SyntaxError as e:
         return [as_dict(finding("SYN001", "detail", e.lineno or 1, level="error", detail=e.msg))]
 
-    issues: list[dict[str, object]] = [
-        {
-            "level": "error",
-            "line": line,
-            **said_unknown(kwarg, literal),
-        }
-        for line, kwarg, literal in checker.violations
-    ]
+    issues: list[dict[str, object]] = []
+    for index, (line, kwarg, literal) in enumerate(checker.violations):
+        unknown: dict[str, object] = {"level": "error", "line": line, **said_unknown(kwarg, literal)}
+        fraction = checker.fractions.get(index)
+        if fraction is not None:      # the age to write is known: the quick fix writes it
+            unknown["col"] = fraction.col
+            unknown["end_col"] = fraction.col + len(fraction.src)
+            unknown["fix"] = {"type": "replace_kwarg", "old": fraction.src, "new": fraction.new, "col": fraction.col}
+        issues.append(unknown)
     for n in checker.normalizable:
         issue: dict[str, object] = {
             "level": "error",
@@ -282,6 +329,14 @@ def check_file_structured(filepath: Path) -> list[dict[str, object]]:
 
     issues.sort(key=_line_of)
     return issues
+
+
+def fractions_of(source: str) -> list[Fraction]:
+    """The ages of `source` whose fractions alone are written otherwise than they are read, each with its fix
+    (`dsllint --fix`, `verso.ru.linters.fixes`). Raises SyntaxError on a source that does not parse."""
+    checker = AgeChecker(Path("<source>"), source.splitlines())
+    checker.visit(shared_ast.parse(source))
+    return list(checker.fractions.values())
 
 
 def main() -> int:

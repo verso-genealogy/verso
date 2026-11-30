@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
 """In-place fixes for the mechanical DSL findings.
 
-Today this is one rule, and it is the one that costs a session every time a new
+Two rules. An age whose fractions alone keep it from being read (AGE002 `fraction`:
+«20 ¾», «20 1/2», «1/2») is written as it is read («20¾», «20½», «½»); the file
+re-parses to the same tree but for those string constants, each now the age it
+should be. The other is the one that costs a session every time a new
 year is written: `single_line_calls` requires every `person(...)` to sit on one
 line, an editor's auto-wrap breaks a dozen of them at once, and the repair is a
 pure whitespace edit with no judgement in it at all. It has been done by hand
 and by throwaway scripts more than once; here it is, in the linter that reports
 it.
 
-**Safety.** A join is applied only when the file re-parses to an IDENTICAL AST.
+**Safety.** A fraction's rewrite is applied only when the file re-parses to the old
+tree with just those ages changed. A join only when it re-parses to an IDENTICAL AST.
 That is the whole guarantee: whitespace inside a call has no meaning, so if the
 tree is unchanged the edit cannot have changed the records — and if anything
 about the join is wrong, the comparison catches it and the file is left alone.
@@ -23,6 +27,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+import verso.ru.linters.checks.ages as ages
 import verso.ru.linters.checks.single_line_calls as single_line_calls
 
 # Whitespace that a join leaves behind on either side of a bracket or comma.
@@ -41,10 +46,11 @@ class FixResult:
     path: Path
     joined: int
     skipped: tuple[str, ...]
+    fractions: int = 0          # ages written with their fractions as they are read
 
     @property
     def changed(self) -> bool:
-        return self.joined > 0
+        return self.joined > 0 or self.fractions > 0
 
 
 def _multiline_calls(source: str) -> list[tuple[int, int, str]]:
@@ -103,12 +109,56 @@ def fix_source(source: str) -> tuple[str, int, list[str]]:
     return candidate, joined, skipped
 
 
+class _Rewritten(ast.NodeTransformer):
+    """The tree with each string constant at the given places holding its new value."""
+
+    def __init__(self, values: dict[tuple[int, int], str]):
+        self.values = values
+
+    def visit_Constant(self, node: ast.Constant) -> ast.Constant:
+        value = self.values.get((node.lineno, node.col_offset))
+        if value is not None and isinstance(node.value, str):
+            return ast.copy_location(ast.Constant(value=value), node)
+        return node
+
+
+def fix_fractions(source: str) -> tuple[str, int, list[str]]:
+    """Write every age whose fractions alone keep it from being read as it is read («20 ¾» → «20¾»). Returns (new
+    source, rewritten, skipped). The new source must parse to the old tree with just those ages changed."""
+    try:
+        found = ages.fractions_of(source)
+    except SyntaxError:
+        return source, 0, ["SyntaxError — nothing rewritten"]
+    if not found:
+        return source, 0, []
+    lines = source.splitlines(keepends=True)
+    # Right to left on a line, so a rewrite never moves the column of the next one.
+    for f in sorted(found, key=lambda f: (f.line, f.col), reverse=True):
+        text = lines[f.line - 1]
+        if text[f.col:f.col + len(f.src)] != f.src:
+            return source, 0, [f"line {f.line}: the age is not where the check found it — nothing rewritten"]
+        lines[f.line - 1] = text[:f.col] + f.new + text[f.col + len(f.src):]
+    candidate = "".join(lines)
+    expected = {(f.line, f.col_offset): ast.literal_eval(f.new) for f in found}
+    try:
+        if ast.dump(ast.parse(candidate)) != ast.dump(_Rewritten(expected).visit(ast.parse(source))):
+            return source, 0, ["a fraction's rewrite changed the parse tree — nothing rewritten"]
+    except SyntaxError:
+        return source, 0, ["a fraction's rewrite produced invalid Python — nothing rewritten"]
+    return candidate, len(found), []
+
+
 def fix_file(path: Path, *, dry_run: bool = False) -> FixResult:
-    source = path.read_text(encoding="utf-8")
-    new_source, joined, skipped = fix_source(source)
-    if joined and not dry_run:
-        path.write_text(new_source, encoding="utf-8")
-    return FixResult(path=path, joined=joined, skipped=tuple(skipped))
+    # The file's own line endings, read and written as they are: a fix rewrites the lines it fixes, no other.
+    with path.open(encoding="utf-8", newline="") as f:
+        source = f.read()
+    joined_source, joined, skipped = fix_source(source)
+    new_source, fractions, fraction_skips = fix_fractions(joined_source)
+    if (joined or fractions) and not dry_run:
+        with path.open("w", encoding="utf-8", newline="") as f:
+            f.write(new_source)
+    skips = skipped + [s for s in fraction_skips if s not in skipped]    # an unparseable file, said once
+    return FixResult(path=path, joined=joined, skipped=tuple(skips), fractions=fractions)
 
 
 def run(paths: list[Path], *, dry_run: bool = False) -> tuple[list[FixResult], int]:
@@ -120,15 +170,24 @@ def run(paths: list[Path], *, dry_run: bool = False) -> tuple[list[FixResult], i
 
 def format_report(results: list[FixResult], *, dry_run: bool = False) -> str:
     verb = "would join" if dry_run else "joined"
+    rewrite = "would rewrite" if dry_run else "rewrote"
     changed = [r for r in results if r.changed]
     lines = []
     for r in changed:
-        lines.append(f"{r.path}: {verb} {r.joined} wrapped call(s)")
+        if r.joined:
+            lines.append(f"{r.path}: {verb} {r.joined} wrapped call(s)")
+        if r.fractions:
+            lines.append(f"{r.path}: {rewrite} {r.fractions} age(s) with a fraction")
     for r in results:
         for reason in r.skipped:
             lines.append(f"{r.path}: SKIPPED {reason}")
     if not lines:
-        return "dsllint --fix: nothing to join."
-    total = sum(r.joined for r in changed)
-    lines.append(f"\ndsllint --fix: {verb} {total} call(s) in {len(changed)} file(s).")
+        return "dsllint --fix: nothing to join, no fraction to rewrite."
+    joined = [r for r in changed if r.joined]
+    if joined:
+        lines.append(f"\ndsllint --fix: {verb} {sum(r.joined for r in joined)} call(s) in {len(joined)} file(s).")
+    fractions = [r for r in changed if r.fractions]
+    if fractions:
+        lines.append(f"{'' if joined else chr(10)}dsllint --fix: {rewrite} {sum(r.fractions for r in fractions)} "
+                     f"age(s) with a fraction in {len(fractions)} file(s).")
     return "\n".join(lines)
