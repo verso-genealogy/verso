@@ -1,10 +1,10 @@
 """Tests for the two classifiers that make `apply_converge` terminate.
 
-The loop itself is not unit-tested (it shells out to terraform against live Geni);
-what is testable — and what actually decides whether the loop halts, retries or
-mutates — is the pair of classifiers.
+The loop itself shells out to terraform against live Geni; what decides whether it halts, retries or
+mutates is the pair of classifiers — and, scripted, what it does after a document_sync.
 """
 
+import json
 import unittest
 
 from verso.ru.consolidation.apply_converge import (
@@ -102,6 +102,45 @@ class TestClassifyApplyOutput(unittest.TestCase):
     def test_case_insensitive(self):
         _t, permanent = classify_apply_output("│ #1: Access Denied")
         self.assertEqual(len(permanent), 1)
+
+
+
+
+def _scripted(monkeypatch, tmp_path, sync_rc):
+    """`converge` over a plan that only replaces a document, its `_stream` answering from a script."""
+    from verso.ru.consolidation import apply_converge
+    (tmp_path / "terraform" / "geni").mkdir(parents=True)
+    ran: list[str] = []
+
+    def stream(cmd, log):
+        joined = " ".join(cmd)
+        ran.append(joined)
+        if " plan " in f" {joined} ":
+            return 0, "Plan: 0 to add, 1 to change, 0 to destroy."
+        if " show " in f" {joined} ":
+            return 0, "{}"
+        if "verso.ru.consolidation.verify_plan" in joined:
+            return 0, json.dumps([violation("document_replace")])
+        if "verso.ru.consolidation.document_sync" in joined:
+            return sync_rc, ""
+        return 0, ""
+    monkeypatch.setattr(apply_converge, "_stream", stream)
+    monkeypatch.setattr(apply_converge, "tool", str)
+    return apply_converge, ran
+
+
+def test_a_failed_document_sync_stops_the_loop(monkeypatch, tmp_path):
+    """A document whose text did not reach Geni keeps its diff: the loop stops rather than sync it again."""
+    apply_converge, ran = _scripted(monkeypatch, tmp_path, sync_rc=1)
+    assert apply_converge.converge(str(tmp_path), max_rounds=3) == 1
+    assert sum("verso.ru.consolidation.document_sync" in r for r in ran) == 1
+    assert not any(" apply " in f" {r} " for r in ran)
+
+
+def test_a_document_sync_that_succeeds_replans(monkeypatch, tmp_path):
+    apply_converge, ran = _scripted(monkeypatch, tmp_path, sync_rc=0)
+    assert apply_converge.converge(str(tmp_path), max_rounds=2) == 1        # the script's plan never converges
+    assert sum("verso.ru.consolidation.document_sync" in r for r in ran) == 2
 
 
 if __name__ == "__main__":

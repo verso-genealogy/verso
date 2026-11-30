@@ -177,12 +177,16 @@ def converge(village: str, max_rounds: int = 5, log_dir: Path | None = None) -> 
         if decision == "sync":
             print(f"\n… {len(violations)} document replace(s) — running document_sync "
                   f"before applying.", flush=True)
-            _stream([sys.executable, "-m", "verso.ru.consolidation.document_sync",
-                     "--village", village], log)
-            # document_sync's exit code is meaningless (main() returns None even when
-            # individual documents time out), so re-plan and re-verify instead of
-            # trusting it.
-            continue
+            rc, _ = _stream([sys.executable, "-m", "verso.ru.consolidation.document_sync",
+                             "--village", village], log)
+            if rc != 0:
+                # A document whose text did not reach Geni keeps its diff (its state is not patched): another
+                # round would plan the same replace and sync it again. Stop and say so.
+                print(f"\n⛔ {village}: document_sync failed (rc={rc}: 1 — a text did not reach Geni, 2 — the texts\n"
+                      f"   did and the state patch did not, else — it stopped) — see its errors above; re-run it\n"
+                      f"   when geni and terraform answer.", file=sys.stderr)
+                return rc
+            continue  # re-plan and re-verify: the synced documents no longer show a replace
 
         rc, apply_out = _stream([tf, f"-chdir={tf_dir}", "apply", ".plan"], log)
         transient, permanent = classify_apply_output(apply_out)

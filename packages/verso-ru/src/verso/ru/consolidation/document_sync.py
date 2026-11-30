@@ -34,7 +34,7 @@ import subprocess
 import sys
 from pathlib import Path
 from verso.ru.consolidation.plan import plan_paths
-from verso.core.tools import tool
+from verso.core.tools import ToolNotFound, tool
 
 
 
@@ -89,6 +89,8 @@ def update_one(tf_id, text):
         )
     except subprocess.TimeoutExpired:
         return {"verdict": "error", "error": "timeout after 120s"}
+    except (ToolNotFound, OSError) as e:          # no geni, or one that cannot run
+        return {"verdict": "error", "error": str(e)[:200]}
 
     if res.returncode != 0:
         return {"verdict": "error", "error": (res.stderr or res.stdout)[:200].strip()}
@@ -96,6 +98,8 @@ def update_one(tf_id, text):
         out = json.loads(res.stdout)
     except json.JSONDecodeError:
         return {"verdict": "error", "error": f"non-JSON output: {res.stdout[:200]!r}"}
+    if not isinstance(out, dict):
+        return {"verdict": "error", "error": f"unexpected output: {res.stdout[:200]!r}"}
 
     status = out.get("status")
     if status == "updated":
@@ -138,7 +142,17 @@ def patch_state(docs, tf_dir):
     return patched
 
 
-def main():
+#: The exit codes: a text Geni did not get (its state left unpatched), an id `--ids` names that the plan does not
+#: change; the state patch that failed after the texts reached Geni.
+TEXT_FAILED = 1
+STATE_FAILED = 2
+
+
+def main(argv: list[str] | None = None) -> int:
+    """0 when every document's text reached Geni (or none was asked to) and the state took the patch;
+    `TEXT_FAILED` when a text did not reach Geni — its state is then left unpatched, so the next plan still
+    shows it rather than hiding a text Geni never got — or `--ids` names a document the plan does not change;
+    `STATE_FAILED` when the texts did and the state patch did not."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--plan", default=None, help="terraform plan JSON path")
     ap.add_argument("--limit", type=int, help="process only the first N documents")
@@ -147,19 +161,24 @@ def main():
                     help="skip Geni text updates (state patch only)")
     ap.add_argument("--no-state", action="store_true", help="skip state patch")
     ap.add_argument("--village", default=None, help="village dir (default: cwd)")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     paths = plan_paths(Path(args.village).resolve() if args.village else Path.cwd())
     docs = changed_documents(args.plan or str(paths.plan_json))
+    unknown: set[str] = set()
     if args.ids:
         wanted = set(args.ids.split(","))
+        unknown = wanted - {d["tf_id"] for d in docs}
         docs = [d for d in docs if d["tf_id"] in wanted]
+        if unknown:
+            log(f"not a changed document of the plan: {', '.join(sorted(unknown))}")
     if args.limit:
         docs = docs[:args.limit]
     log(f"{len(docs)} geni_document(s) to process")
     if not docs:
-        return
+        return TEXT_FAILED if unknown else 0
 
+    failed: set[str] = set()
     if not args.no_update:
         with_text = [d for d in docs if d["text"] is not None]
         counts = {}
@@ -167,15 +186,29 @@ def main():
             r = update_one(d["tf_id"], d["text"])
             counts[r["verdict"]] = counts.get(r["verdict"], 0) + 1
             if r["verdict"] == "error":
+                failed.add(d["tf_id"])
                 log(f"  {d['tf_id']} error: {r.get('error')}")
             if i % 10 == 0 or i == len(with_text):
                 log(f"  {i}/{len(with_text)}  {counts}")
         log(f"update summary: {counts}")
 
     if not args.no_state:
-        n = patch_state(docs, str(paths.tf_dir))
+        # A document whose text did not reach Geni keeps its diff: patching its state would make the next plan
+        # say «no changes» over a text Geni still holds the old way.
+        synced = [d for d in docs if d["tf_id"] not in failed]
+        try:
+            n = patch_state(synced, str(paths.tf_dir)) if synced else 0
+        except (subprocess.CalledProcessError, ToolNotFound, OSError, ValueError) as e:
+            # The texts are on Geni; only the state did not take them — the next plan shows them again, and a
+            # re-run (`unchanged` for each) patches it.
+            log(f"state patch failed: {e}")
+            return STATE_FAILED
         log(f"patched state (text + projects) for {n} document instance(s)")
+    if failed:
+        log(f"{len(failed)} document(s) failed and keep their diff: {', '.join(sorted(failed))}")
+        return TEXT_FAILED
+    return TEXT_FAILED if unknown else 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
