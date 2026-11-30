@@ -21,13 +21,13 @@ catalogue before activating it. The session's token goes into `echz_token.txt` i
 copied from the signed-in browser session of the reading room as the reading room stores it: for `gavo`
 with its `Bearer ` in front, for `gato` the bare JWT.
 
-Every step works in the current directory — keep one directory per case: `get` reads the `notes.json` it
-finds there, whichever case it was written for — and each can be run again. `--archive` is not
-remembered: give it to every step.
+Every step works in the current directory, one case at a time, and each can be run again. `meta` saves the
+archive in `echz_meta.json`, and `notes` and `get` use it: `--archive` is given to `meta`, and naming another
+archive to a later step is refused. A `meta` of another case removes the `notes.json` of the one before.
 
 ```
 verso echz --archive gavo meta 100 2 345
-verso echz --archive gavo get 51-119
+verso echz get 51-119
 ```
 
 - `meta FUND INVENTORY CASE` finds the case and writes `echz_meta.json`: its title, dates, its folio count
@@ -44,13 +44,14 @@ verso echz --archive gavo get 51-119
 - `notes` reads the name of every scan into `notes.json` (`--workers`, 12) and prints the folio index: the
   range, the folios missing, the spreads, the lettered folios («51а»), and the scans that are no folio (a
   cover, the inner inventory, the certifying leaf). Run it for the whole picture. Where the names carry no
-  folio numbers, only `get all` downloads the case. Where they carry the folio alone (`002об-003.jpg`),
-  the index misses folios the search finds: leave `notes.json` out of that case's directory before `get`.
+  folio numbers, only `get all` downloads the case. A bare number (`001.jpg`) reads as a folio when at least a quarter of
+  the names with no page prefix show a verso or a spread (`002об-003.jpg`); otherwise it is a scan's
+  number. A `notes.json` a session left half done is still read as complete: run `notes` again.
 
-A scan that could not be downloaded is listed as `NOT downloaded` with a word on 302 and 402: the session
-or the hour ran out — the command still exits 0. Renew the token or the access and run the same command
-again: what is on disk is skipped. A session that runs out while `get` searches shows as names that carry
-no folio number.
+A scan that could not be downloaded is listed as `NOT downloaded` with a word on 302 and 402 — the session
+or the hour ran out — and `get` exits 1. Renew the token or the access and run the same command again: what
+is on disk is skipped. A session that runs out while `get` searches shows as names that carry no folio
+number. Without `echz_token.txt` a step says so and stops.
 
 ## A record in its DSL file
 

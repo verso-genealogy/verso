@@ -147,9 +147,9 @@ patches the state; `--ids` and `--limit` restrict it to some documents; `--no-st
 alone. A changed rendering of a document's text — a new release that writes ages otherwise — is the usual
 reason to run it.
 
-Read its output, not its exit code, which is 0 whatever happened. A document whose text could not be set
-(a line `error:`, counted in `update summary`) has its state patched all the same: the next plan shows
-no change while Geni keeps the old text. Set those again with `--ids` and `--no-state`.
+A document whose text did not reach Geni — `geni` answered an error, timed out, or is not there — keeps its
+diff: its state is not patched, so the next plan still shows it. One such document makes the command exit 1,
+naming it, and so does an id `--ids` names that the plan does not change; a state patch that fails exits 2. Run it again once Geni answers: the texts already set are posted no more.
 
 ## A renamed record
 
@@ -212,7 +212,9 @@ verso apply-converge --village Степанчиково
 `verso apply-converge` runs that loop, at most `--max-rounds` times (5). Each round it plans, exports
 `_plan.json`, and runs the gate:
 
-- `document_replace` alone — it runs `verso document-sync`, then plans and checks again;
+- `document_replace` alone — it runs `verso document-sync`, then plans and checks again; a sync that fails
+  (any exit but 0) stops the loop with the reason and that exit code, rather than syncing the same documents
+  round after round;
 - any other kind of the gate — it stops: that needs a person. It never passes `--allow-erasure`;
 - any other apply error (a 429, a 5xx, a blocked request, a timeout …) — another round. Such an apply
   may have landed its write all the same: the next plan says so;
@@ -239,8 +241,11 @@ verso stale --village Степанчиково
 files git tracks (which files is git's index: a file not added is not in CI either); it does the same for
 the CSVs committed in the year directories and for `terraform/familio/`. `--tf`, `--csv`, `--familio`
 check one of them. It exits 1 when anything differs; a corpus's CI runs it. It generates with `--strict`
-and `--fail-on-conflicts`, so a village whose generation fails that way fails here too, with the
-generator's error rather than a report, and it needs Terraform for `terraform fmt`.
+and `--fail-on-conflicts`, and it needs Terraform for `terraform fmt`: a check that cannot run — a DSL file
+that does not import, a fold conflict left unpinned, no Terraform, a DSL file that does not export its
+CSVs — says why (the generator's exit code and its last lines, or the file and its error) and exits 1, and
+the other checks still run. A DSL file that does not export stops the CSV check whole: no CSV is compared
+until it does.
 
 ```
 verso drift Степанчиково/terraform/geni
