@@ -10,6 +10,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 - verso-ru, `verso.ru.domain.statuses.catalog()`: the module's names are copied before they are read, so a name
   added to the module meanwhile — on 3.14 the interpreter adds `__annotations__` on its first access (PEP 649) —
   no longer stops it with «dictionary changed size during iteration» (a flaky CI run on 3.14).
+- verso-ru, `verso facts --check wedding-ages`: an age written with a fraction is exact (0.1.55), so «17½» stands
+  on the half-year short of 18 the books allowed, and is no finding; it was one, read as an interval ending there.
+  «17¼» is still one, and a whole age («17», [17, 18)) is read as before. On a corpus whose books write such ages
+  the under-age findings return to what they were before fractions were read.
 
 ## 0.1.57 — 2026-11-28
 
