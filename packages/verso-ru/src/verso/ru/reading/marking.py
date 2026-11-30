@@ -2,6 +2,11 @@
 
 The answer is the frame of every record (`box_2d`, `[ymin, xmin, ymax, xmax]` in thousandths of
 the leaf), its number, its kind and whether it runs over a leaf's edge.
+
+The prompt is chosen by the book: a metric book's leaf (`book="metric"`, the default) is marked
+by its records — births, marriages, deaths; a roll's leaf (`book="roll"`: a revision or a
+confession list) by its households. The metric prompt and schema are pinned by hash in
+`tests/ru/reading`; the roll's are their own and move none of the metric bytes.
 """
 from __future__ import annotations
 
@@ -10,21 +15,47 @@ from typing import Any
 from verso.ru.reading.task import closed, prompt_text
 
 MARK_LINE = "Найди на листе все записи и верни их рамки в JSON по схеме."
-KINDS = ("birth", "marriage", "death")
+#: The kinds a metric book's marking answers: the enum of its schema.
+METRIC_KINDS = ("birth", "marriage", "death")
+#: The kinds a roll's marking answers: a revision or confession list is marked by household.
+ROLL_KINDS = ("household",)
+#: Every kind a marked box may carry, whatever the book.
+KINDS = (*METRIC_KINDS, *ROLL_KINDS)
+#: The books a leaf is marked for, with the prompt file of each.
+BOOKS = ("metric", "roll")
+_PROMPTS = {"metric": "marking.md", "roll": "marking_census.md"}
 
 
-def output_schema() -> dict[str, Any]:
-    record = closed({
-        "number": {"anyOf": [{"type": "string"}, {"type": "null"}]},
-        "kind": {"type": "string", "enum": list(KINDS)},
-        "gender": {"anyOf": [{"type": "string", "enum": ["male", "female"]}, {"type": "null"}]},
-        "box_2d": {"type": "array", "items": {"type": "integer"}, "minItems": 4, "maxItems": 4},
-        "continues": {"type": "boolean"},
-        "continued": {"type": "boolean"},
-    })
+def _book(book: str) -> str:
+    if book not in BOOKS:
+        raise ValueError(f"unknown book {book!r}: one of {', '.join(BOOKS)}")
+    return book
+
+
+def output_schema(book: str = "metric") -> dict[str, Any]:
+    """The answer's closed schema. A roll's box has no `gender`: a household holds both sexes."""
+    box = {"type": "array", "items": {"type": "integer"}, "minItems": 4, "maxItems": 4}
+    number = {"anyOf": [{"type": "string"}, {"type": "null"}]}
+    if _book(book) == "metric":
+        record = closed({
+            "number": number,
+            "kind": {"type": "string", "enum": list(METRIC_KINDS)},
+            "gender": {"anyOf": [{"type": "string", "enum": ["male", "female"]}, {"type": "null"}]},
+            "box_2d": box,
+            "continues": {"type": "boolean"},
+            "continued": {"type": "boolean"},
+        })
+    else:
+        record = closed({
+            "number": number,
+            "kind": {"type": "string", "enum": list(ROLL_KINDS)},
+            "box_2d": box,
+            "continues": {"type": "boolean"},
+            "continued": {"type": "boolean"},
+        })
     return closed({"records": {"type": "array", "items": record},
                    "doubtful": {"type": "array", "items": {"type": "string"}}})
 
 
-def system_prompt() -> str:
-    return prompt_text("marking.md").strip() + "\n"
+def system_prompt(book: str = "metric") -> str:
+    return prompt_text(_PROMPTS[_book(book)]).strip() + "\n"
