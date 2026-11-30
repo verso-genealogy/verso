@@ -42,7 +42,7 @@ NOT_FRAGMENTS = frozenset({"README.md"})
 _FRAGMENT = re.compile(r"(?P<name>[a-z0-9][a-z0-9_-]*)\.(?P<section>[a-z]+)\.md")
 _VERSION_HEADING = re.compile(r"^## \d", re.M)
 #: The section the changelog kept before the fragments, in any case and at any level.
-UNRELEASED = re.compile(r"^#+ *unreleased\b", re.M | re.I)
+UNRELEASED = re.compile(r"^#+ *\[?unreleased\b", re.M | re.I)
 
 
 def stamp(version: str, root: Path = REPO) -> list[Path]:

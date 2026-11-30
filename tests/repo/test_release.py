@@ -129,6 +129,7 @@ def test_changelog_refuses_a_fragment_of_another_shape_and_writes_nothing(tmp_pa
     ("0.1.2", None, _PREAMBLE + _OLDER, {}, "ни одного фрагмента"),
     ("0.1.2", "2020-13-45", _PREAMBLE + _OLDER, {"x.added.md": "- x\n"}, "дата 2020-13-45"),
     ("0.1.2", None, _PREAMBLE + "### unreleased\n\n" + _OLDER, {"x.added.md": "- x\n"}, "Unreleased"),
+    ("0.1.2", None, _PREAMBLE + "## [Unreleased]\n\n" + _OLDER, {"x.added.md": "- x\n"}, "Unreleased"),
 ])
 def test_changelog_refuses_before_writing(tmp_path: Path, version: str, date: str | None, text: str,
                                           fragments: dict[str, str], said: str):
