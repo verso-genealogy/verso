@@ -3,6 +3,8 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [compatibility](docs/compatibility.md) — while 0.x, a minor version may break compatibility.
 
+## Unreleased (0.1.60.dev0)
+
 ## 0.1.59 — 2026-11-30
 
 A record that names no father gives the child the mother's surname: a newborn son, and a deceased with no father and no
