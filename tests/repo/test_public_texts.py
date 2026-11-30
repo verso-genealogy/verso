@@ -162,7 +162,7 @@ def test_changelog_links_no_pr_number():
 def test_changelog_entries_are_fragments():
     """A change writes its entry in changelog.d/, never in CHANGELOG.md: two PRs never meet there. The
     fragments have their names and shapes (tools/release.py); the release gathers them."""
-    assert re.search(r"^## Unreleased\b", _text("CHANGELOG.md"), re.M) is None, \
+    assert release.UNRELEASED.search(_text("CHANGELOG.md")) is None, \
         "an entry goes in changelog.d/<name>.<section>.md (changelog.d/README.md), not in «## Unreleased»"
     assert release.fragments(ROOT)[1] == []
 
@@ -319,3 +319,8 @@ def test_the_translation_checks_read_markdown_as_github_does():
     assert _anchors(text) == {"a", "одна-запись", "одна-запись-1", "setext", "see-dsl-x"}
     assert _targets('[a](x.md "t") [b](<y.md>) [c](z_(1).md) `[d](no.md)`\n\n[e]: w.md\n') == ["x.md", "y.md", "z_(1).md", "w.md"]
     assert _typed("```sh\n  pip install a   # the comment\n```\npython is prose\n") == ({"pip install a"}, set())
+
+
+def test_the_fragments_directory_names_every_section():
+    readme = (ROOT / release.FRAGMENTS / "README.md").read_text(encoding="utf-8")
+    assert all(f"`{section}`" in readme for section in release.SECTIONS)

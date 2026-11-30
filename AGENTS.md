@@ -159,7 +159,9 @@ moves its entry from `## Unreleased` into a fragment.
 ## Releasing
 
 1. `make changelog v=X.Y.Z` writes the fragments into `CHANGELOG.md` as the version's entry and removes them;
-   edit it there — what changed, and whether a corpus's output moves.
+   edit it there — what changed, and whether a corpus's output moves. A fragment that reaches `main` after it, before
+   the release merges, would wait for the next version unnoticed: rebase the release branch and write it in by hand,
+   removing its file (`ls changelog.d` holds only `README.md` in a release commit).
 2. `make premerge`, `make stamp v=X.Y.Z`, commit «Release X.Y.Z», tag `vX.Y.Z` (tags `v*` are protected: never
    moved, never deleted), push. CI runs on the commit's push to main, not on the tag. The tag runs
    `publish.yml`: it refuses a tag that does not name the stamped version, builds both distributions, publishes

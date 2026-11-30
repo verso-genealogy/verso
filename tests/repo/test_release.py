@@ -108,6 +108,7 @@ def test_changelog_with_no_version_yet_takes_the_first(tmp_path: Path):
     ("x.added.md", "An item not in a list.\n", "список Markdown"),
     ("x.summary.md", "- a list\n", "не список"),
     ("x.added.md", "- x\n\n### Added\n", "без заголовков"),
+    ("x.added.md", "  - one\n  - two\n", "с отступом"),
 ])
 def test_changelog_refuses_a_fragment_of_another_shape_and_writes_nothing(tmp_path: Path, name: str, body: str,
                                                                           said: str):
@@ -126,6 +127,8 @@ def test_changelog_refuses_a_fragment_of_another_shape_and_writes_nothing(tmp_pa
     ("0.1.1", None, _PREAMBLE + _OLDER, {"x.added.md": "- x\n"}, "версия 0.1.1 в нём уже есть"),
     ("0.1.2", None, _PREAMBLE + "## Unreleased (0.1.2.dev0)\n\n" + _OLDER, {"x.added.md": "- x\n"}, "Unreleased"),
     ("0.1.2", None, _PREAMBLE + _OLDER, {}, "ни одного фрагмента"),
+    ("0.1.2", "2020-13-45", _PREAMBLE + _OLDER, {"x.added.md": "- x\n"}, "дата 2020-13-45"),
+    ("0.1.2", None, _PREAMBLE + "### unreleased\n\n" + _OLDER, {"x.added.md": "- x\n"}, "Unreleased"),
 ])
 def test_changelog_refuses_before_writing(tmp_path: Path, version: str, date: str | None, text: str,
                                           fragments: dict[str, str], said: str):
@@ -136,6 +139,20 @@ def test_changelog_refuses_before_writing(tmp_path: Path, version: str, date: st
     assert sorted(p.name for p in (root / release.FRAGMENTS).iterdir()) == sorted(["README.md", *fragments])
 
 
-def test_the_repository_fragments_directory_is_described():
-    readme = (REPO / release.FRAGMENTS / "README.md").read_text(encoding="utf-8")
-    assert all(f"`{section}`" in readme for section in release.SECTIONS)
+
+def test_changelog_refuses_a_symlink_and_a_missing_changelog(tmp_path: Path):
+    root = _changelog(tmp_path, {"x.added.md": "- x\n"})
+    (root / release.FRAGMENTS / "y.added.md").symlink_to(root / release.FRAGMENTS / "x.added.md")
+    assert release.fragments(root)[1] == ["changelog.d/y.added.md: ссылка — фрагмент пишется файлом"]
+    (root / release.FRAGMENTS / "y.added.md").unlink()
+    (root / release.CHANGELOG).unlink()
+    with pytest.raises(SystemExit, match="нет файла"):
+        release.gather("0.1.2", None, root)
+
+
+def test_changelog_puts_the_version_above_the_newest_version_not_another_heading(tmp_path: Path):
+    preamble = _PREAMBLE + "## How to read it\n\nProse.\n\n"
+    root = _changelog(tmp_path, {"x.fixed.md": "- x\n"}, text=preamble + _OLDER)
+    release.gather("0.1.2", "2020-02-03", root)
+    assert (root / release.CHANGELOG).read_text(encoding="utf-8") == \
+        preamble + "## 0.1.2 — 2020-02-03\n\n### Fixed\n\n- x\n\n" + _OLDER

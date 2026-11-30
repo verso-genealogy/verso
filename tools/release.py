@@ -40,8 +40,9 @@ SECTIONS: dict[str, str | None] = {"summary": None, "added": "Added", "changed":
 #: What `changelog.d/` holds besides the fragments.
 NOT_FRAGMENTS = frozenset({"README.md"})
 _FRAGMENT = re.compile(r"(?P<name>[a-z0-9][a-z0-9_-]*)\.(?P<section>[a-z]+)\.md")
-_VERSION_HEADING = re.compile(r"^## ", re.M)
-_UNRELEASED = re.compile(r"^## Unreleased\b", re.M)
+_VERSION_HEADING = re.compile(r"^## \d", re.M)
+#: The section the changelog kept before the fragments, in any case and at any level.
+UNRELEASED = re.compile(r"^#+ *unreleased\b", re.M | re.I)
 
 
 def stamp(version: str, root: Path = REPO) -> list[Path]:
@@ -68,7 +69,8 @@ class Fragment:
     section: str
 
     def text(self) -> str:
-        return self.path.read_text(encoding="utf-8").strip()
+        """The fragment as written, its blank lines before and its trailing white space dropped."""
+        return self.path.read_text(encoding="utf-8").lstrip("\r\n").rstrip()
 
 
 def fragments(root: Path = REPO) -> tuple[list[Fragment], list[str]]:
@@ -83,6 +85,9 @@ def fragments(root: Path = REPO) -> tuple[list[Fragment], list[str]]:
         if path.name in NOT_FRAGMENTS or path.name.startswith("."):
             continue
         m = _FRAGMENT.fullmatch(path.name)
+        if path.is_symlink():
+            wrong.append(f"{rel}: ссылка — фрагмент пишется файлом")
+            continue
         if not path.is_file() or not m:
             wrong.append(f"{rel}: ждём <имя>.<раздел>.md (имя — строчные буквы, цифры, - и _)")
             continue
@@ -93,6 +98,8 @@ def fragments(root: Path = REPO) -> tuple[list[Fragment], list[str]]:
         text = fragment.text()
         if not text:
             wrong.append(f"{rel}: пустой")
+        elif text[0].isspace():
+            wrong.append(f"{rel}: первая строка с отступом — пункт списка пишется с начала строки")
         elif fragment.section == "summary" and text.startswith("- "):
             wrong.append(f"{rel}: summary — абзац о версии, не список")
         elif fragment.section != "summary" and not text.startswith("- "):
@@ -124,13 +131,19 @@ def gather(version: str, date: str | None = None, root: Path = REPO) -> list[Pat
     if not re.fullmatch(r"\d+\.\d+\.\d+(?:rc\d+)?", version):
         raise SystemExit(f"версия {version}: ждём X.Y.Z[rcN] — в журнал пишется выпуск, не .dev")
     when = date or datetime.date.today().isoformat()
+    try:
+        datetime.date.fromisoformat(when)
+    except ValueError:
+        raise SystemExit(f"дата {when}: ждём ГГГГ-ММ-ДД") from None
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", when):
         raise SystemExit(f"дата {when}: ждём ГГГГ-ММ-ДД")
     path = root / CHANGELOG
+    if not path.is_file():
+        raise SystemExit(f"{CHANGELOG}: нет файла")
     text = path.read_text(encoding="utf-8")
     if re.search(rf"^## {re.escape(version)}\b", text, re.M):
         raise SystemExit(f"{CHANGELOG}: версия {version} в нём уже есть")
-    if _UNRELEASED.search(text):
+    if UNRELEASED.search(text):
         raise SystemExit(f"{CHANGELOG}: раздел Unreleased — его записи переносятся во фрагменты {FRAGMENTS}/")
     found, wrong = fragments(root)
     if wrong:
