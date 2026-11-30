@@ -59,6 +59,13 @@ SC=/tmp/rs1834                         # scratchpad, never the project tree nor 
 verso scans check $FR                  # is the дело whole?
 ```
 
+Cut every window with `zoom --box` (fractions of the leaf), never ad-hoc PIL, and always `--out` a file outside the
+frames' directory — anything written beside the frames renumbers them:
+
+```bash
+verso scans zoom $FR --folio 27 --part 1 --box 0.12 0.61 0.94 0.84 --scale 1 --out $SC/rs1834_d54.jpg
+```
+
 ⚠ **A reading is not a finding until the person who knows the hand agrees.** A misread letter propagates into the
 DSL, the fold and the tree. Cut the window, show it, ask.
 
@@ -106,8 +113,11 @@ the project's confession-list rules — same roles and `ref_member`, always the 
 - **`reviewed=False`** while any reading is open (`census_records(reviewed=False)` for the file,
   `household(reviewed=…)` per двор); an unreviewed household emits no profiles, document or union.
 - **A fraction is part of the age.** «20½» goes in as written, `age="20½"` (and `previous_age="20½"`), not rounded
-  and not as a decimal: the library reads ½ ¼ ¾ as the number they are.
-- **Never fill a gap from arithmetic**: an illegible figure is omitted, with why in `comment=`.
+  and not as a decimal: the library reads ½ ¼ ¾ as the number they are (verso-ru 0.1.55 and later).
+- **Never fill a gap from arithmetic**: an illegible figure is omitted, with why in `comment=` — never back-computed
+  from the other revision's column, which turns a transcription into an assertion.
+- **Count the people of each двор against the page** before writing, and write a name settled from context rather
+  than plainly from the scan with «?» after it.
 - **Record contested readings in `comment=`** rather than picking silently («имя при повторном чтении разобрано как
   Матвей», «цифра возраста в скане не читается»).
 

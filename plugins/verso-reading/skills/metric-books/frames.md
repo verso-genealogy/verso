@@ -68,7 +68,8 @@ enhance = 1.7
   leaf from its half (the `--part` columns are the leaf's), `spread` stacks the halves, `zoom`/`rows` find either
   leaf; `--frames` reads frames by position, whole. Safe on mixed albums: a page whose facing side has its own file is
   left alone, and so is a frame that STANDS (taller than wide, after its tag and `rotate`) — `standing_frames`.
-- **`top`/`bottom`** make `zoom --row N OF` land: the writing area starts at a different height in every дело.
+- **`top`/`bottom`** make `zoom --row N OF` land: the writing area starts at a different height in every дело, and a
+  page whose last third is signatures divides into rows that are all too tall.
 - **`rotate`** turns every frame that many degrees counter-clockwise on top of its tag;
   **`rotate_frames = { "кадр1" = 0, "кадр7" = 270 }`** gives one frame its own turn, keyed by the label `--folio`
   names, and REPLACES `rotate` (`0` = the phone got it right). Every window is in fractions of the TURNED frame, so a

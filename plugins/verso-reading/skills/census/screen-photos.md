@@ -13,6 +13,7 @@ Part of the `census` skill.
   ```bash
   verso scans descreen page.png 0.19,0.22,0.66,0.60 1.5     # band of rows, 1.5x, de-screened
   verso scans descreen photo.jpg - 0.4 raw 90               # whole page, rotated, no filter
+  verso scans descreen page.png - 1.5 horizontal             # stripes running horizontally
   ```
 
 - **The useful zoom is lower**: ~1.5–2× over a band of 6–10 rows beats 4–5× over one word; 3–4× only for one

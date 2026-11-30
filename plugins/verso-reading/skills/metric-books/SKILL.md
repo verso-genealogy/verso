@@ -15,7 +15,7 @@ compatibility: >
 ---
 
 A year is ~36 листов = ~72 pages. Reading them whole costs several times what it needs and gets surnames wrong.
-Four mechanical steps are `verso scans`; the rest is reading. This text — about 8 thousand characters — is read
+Four mechanical steps are `verso scans`; the rest is reading. This text — about 10 thousand characters — is read
 once when the skill is used. Why each rule holds, with the measurements: `EVIDENCE.md` beside this file.
 
 Other skills are named bare (`census`, `transcription`); in the Claude Code plugin they are `verso-reading:census`,
@@ -97,7 +97,7 @@ verso scans spread $FR --folio 64об --band 0.41 0.63 --out $SC/spread_64об.j
 - **An age in ч. 3 is a per-дело convention and can change between years** (a bare number meaning years in one year,
   months in another). Never carry it across a year unchecked; a child born and buried inside one book proves it.
 - **A fraction is part of the age.** «2½», «17½», «4¾ мѣс» go into the DSL as written, with the sign ½ ¼ ¾
-  (`age="2½"`, `groom_age="17½"`, `age="4¾ мес"`): the library reads them as the number they are. Rounding
+  (`age="2½"`, `groom_age="17½"`, `age="4¾ мес"`): the library reads them as the number they are (verso-ru 0.1.55 and later). Rounding
   «17½» to `17`, or writing the fraction in `comment=` alone, loses it.
 - **Cross-check the year against itself and what is read**: an age in a later year points at a birth to look for.
 
@@ -115,18 +115,36 @@ verso scans zoom $FR --folio 47об --box 0.18 0.44 0.60 0.97 --scale 9 --angle 
   one column across the дело: open `frames.md` beside this file.
 - **Handing the reading to subagents, or giving a reader the village's people**: open `delegating.md`.
 - **A book of the civil registry** (ЗАГС, from 1918): open `zags.md`.
-- **Once the DSL is written and builds** (steps 1–3 below), open `after-reading.md` for the checks to ask and the
-  record of the year's composition.
 
 ## After the reading
 
 1. Write the DSL under `<village>/YYYY/` by the project's extraction rules (the AGENTS.md проекта names them per
    kind). With none, by the library's rules of a record: names as written; an unwritten patronymic is `None`, never
    recovered from another record; what another record tells (a father's patronymic, a maiden name) goes into that
-   person's `comment=`; a doubt into `comment=` with «?» in the name; all of it `reviewed=False`.
+   person's `comment=`, not into `father=`/`mother=`; a doubt into `comment=` with «?» in the name; all of it `reviewed=False`.
+   Count the record's people against the scan before writing (both godparents, every surety); a name settled from
+   context rather than plainly from the scan is written with «?» after it.
 2. `verso dsllint <village>/YYYY/*.py` — no error. It imports nothing: a file it passes may still not load.
 3. `verso export-csv --village <village> --year YYYY` exits 0. A file that does not import fails here; every check
    after would skip it and say «OK — 0 findings».
+4. The checks — each finding a reason to look at the scan again, never a correction:
+
+   | It finds | Ask | When the scan says the record is right |
+   |---|---|---|
+   | a name no saint near the birth supports | `verso facts --village <village> --check name-days` | `calendar_note=` |
+   | a wedding in a fast or on a day the Church did not marry | `… --check wedding-calendar` | `calendar_note=` |
+   | a christening or a burial long after | `… --check baptism-lag`, `… --check burial-lag` | `lag_note=` |
+   | an age under the marriage minimum of its date | `… --check wedding-ages` | `age_note=` |
+   | a burial age the birth record disproves — often the unit | `verso death-age --village <village>` | `namesake=` (the age is right and is another child's) |
+   | two children of one couple too close: a birth year derived from a burial age | `verso sibling-spacing --village <village>` | — |
+   | a comment's «самая ранняя запись» an earlier record now overturns | `verso stale-claims --village <village>` | edit the comment |
+
+   When the scan shows the BOOK is wrong, the record declares it: `source_date_error=` (a christening before the
+   birth, a burial before the death) or `source_age_error=`; these withdraw the value. When the reading was wrong, fix
+   the reading. All but `verso stale-claims` read reviewed records only, so a `reviewed=False` year answers them once
+   read back against the scan. Then the project's own post-reading checks and generators (the AGENTS.md проекта).
+5. Record the year's composition (part boundaries, inserted leaves, frame range) where the project keeps the record of
+   the дело — the next year's `check --first/--last` depends on it.
 
 ## Limits
 

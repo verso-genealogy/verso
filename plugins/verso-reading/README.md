@@ -42,7 +42,7 @@ pip install 'verso-core[scans]>=0.1.43' 'verso-ru>=0.1.43'
 
 - **Always in context**: the descriptions of the five skills and two agents — about 4 thousand characters
   together. Nothing else of the plugin is read until a skill is used.
-- **A skill, when used**: its core, once — `metric-books` about 8 thousand characters and `census` about 7 (each
+- **A skill, when used**: its core, once — `metric-books` about 10 thousand characters and `census` about 7 (each
   says its own size), the others 8–11 thousand; a skill's other files (rare cases, the checks after a year) are read
   when the core says so. `dsl-writer`'s prompt is about 8 thousand, and it reads the project's rules itself;
   `scan-reader`'s about 2. The measurements behind the rules of `metric-books` and `census` are in an `EVIDENCE.md`

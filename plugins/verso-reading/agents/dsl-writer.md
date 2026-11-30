@@ -50,7 +50,7 @@ The library's rules of a record, for a project with none of its own:
   that person's `comment=`, not into `father=`/`mother=` or a name field;
 - an age is an integer of years or a string of units (`"2 мес"`, `"1 г 6 мес"`, `"3 нед"`, `"4 дн"`); a fraction
   the book writes stays the book's ½ ¼ ¾ (`age="2½"`, `groom_age="17½"`, `age="5½ мес"`), never rounded, never a
-  decimal, never moved into the comment;
+  decimal, never moved into the comment (verso-ru 0.1.55 and later reads them);
 - dates as the book writes them, Julian until 1918; a christening in the next year needs `k_year=`;
 - part 1 runs two series of numbers, boys and girls: `(number, Gender)` says which «№ 4»;
 - a civil-registry book is `civil=True`, its second date the day of registration; a civil birth act's parents' ages

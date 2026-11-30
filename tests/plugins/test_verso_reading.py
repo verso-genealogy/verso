@@ -331,3 +331,20 @@ def test_a_skill_says_its_own_size_truly():
             body = text.split("\n---\n", 1)[1]
             assert abs(int(m.group(1)) * 1000 - len(body)) <= 1500, (path.relative_to(ROOT), len(body))
     assert said >= 2
+
+
+def test_a_skill_points_only_at_files_of_its_own_directory():
+    """A skill's sibling files are named bare (`frames.md`): harnesses that install skill directories alone (skills.sh)
+    ship nothing else, so every `.md` a skill's files name resolves inside that skill's own directory."""
+    wrong: list[str] = []
+    for skill in sorted((PLUGIN / "skills").iterdir()):
+        own = {p.name for p in skill.glob("*.md")}
+        for path in sorted(skill.glob("*.md")):
+            for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+                for m in _MD.finditer(line):
+                    name = m.group(0)
+                    if name == "AGENTS.md" and _PROJECT_AGENTS.search(line):
+                        continue
+                    if name not in own:
+                        wrong.append(f"{path.relative_to(ROOT).as_posix()}:{n}: {name}")
+    assert wrong == [], "\n".join(wrong)
