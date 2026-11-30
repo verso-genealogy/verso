@@ -30,29 +30,49 @@ import argparse
 import json
 import os
 import sys
+from typing import Any
 
 from verso.ru.archives.kaisa import (
-    INSTANCES, Client, Delo, KaisaError, folio_index, folio_span, pages_for)
+    BARE_SHARE, INSTANCES, Client, Delo, KaisaError, bare_folios, folio_index, folio_span, pages_for)
 from verso.ru.messages import t
 
 META = "echz_meta.json"
 NOTES = "notes.json"
+#: The archive a run names none for: the one `meta` is run against when `--archive` is left out.
+DEFAULT_ARCHIVE = "gavo"
 
 
 def _client(archive: str) -> Client:
     inst = INSTANCES.get(archive)
     if inst is None:
         sys.exit(str(t("cli.echz.unknown_archive", archive=repr(archive), known=", ".join(sorted(INSTANCES)))))
-    return Client.from_token_file(inst)
+    try:
+        return Client.from_token_file(inst)
+    except KaisaError as err:                   # no echz_token.txt: say so, not a traceback
+        sys.exit(str(err))
 
 
-def _load_meta() -> Delo:
+def _raw_meta() -> dict[str, Any]:
     if not os.path.exists(META):
         sys.exit(str(t("cli.echz.no_meta", meta=META)))
     with open(META) as fh:
-        raw = json.load(fh)
+        return json.load(fh)
+
+
+def _load_meta() -> Delo:
+    raw = _raw_meta()
     return Delo(code=raw["code"], object_id=raw["objectId"], title=raw.get("title"),
                 dates=raw.get("dates"), folios=raw.get("folios"), urls=raw["urls"])
+
+
+def _archive_of_meta(asked: str | None) -> str:
+    """The archive `notes` and `get` read from: the one `meta` saved in echz_meta.json; `--archive` naming another
+    is refused — its pages would be asked of the wrong reading room. A meta written before it was saved takes
+    `--archive`, else the default."""
+    saved = _raw_meta().get("archive")
+    if asked is not None and saved is not None and asked != saved:
+        sys.exit(str(t("cli.echz.archive_mismatch", asked=asked, saved=saved, meta=META)))
+    return asked or saved or DEFAULT_ARCHIVE
 
 
 def _load_notes() -> dict[int, str]:
@@ -73,9 +93,20 @@ def cmd_meta(archive: str, fund: str, opis: str, delo: str) -> None:
         sys.exit(str(t("cli.echz.not_in_reading_room", fund=fund, opis=opis, delo=delo)))
     if not found.urls:
         sys.exit(str(t("cli.echz.no_pages", code=found.code)))
+    # notes.json names the scans of ONE дело: a meta of another leaves it the previous дело's, and `get` would
+    # read its листы off the wrong file names. The same дело again keeps it — a harvest is worth keeping. A meta
+    # written before the archive was saved was the default's.
+    previous = None
+    if os.path.exists(META):
+        with open(META) as fh:
+            previous = json.load(fh)
+    if os.path.exists(NOTES) and (previous is None or previous.get("code") != found.code
+                                  or previous.get("archive", DEFAULT_ARCHIVE) != archive):
+        os.remove(NOTES)
+        print(t("cli.echz.notes_reset", notes=NOTES, code=(previous or {}).get("code", "?")))
     with open(META, "w") as fh:
         json.dump({"code": found.code, "objectId": found.object_id, "title": found.title,
-                   "dates": found.dates, "folios": found.folios,
+                   "dates": found.dates, "folios": found.folios, "archive": archive,
                    "dir": f"{fund}-{opis}-{delo}", "totalPages": found.total_pages,
                    "urls": found.urls}, fh, ensure_ascii=False)
     print(f"{found.code}: {found.title}")
@@ -94,7 +125,8 @@ def cmd_notes(archive: str, workers: int) -> None:
 
 
 def _report(notes: dict[int, str]) -> None:
-    idx = folio_index(notes)
+    bare = bare_folios(notes.values(), BARE_SHARE)
+    idx = folio_index(notes, bare_is_folio=bare)
     plain = sorted(int(f) for f in idx if f.isdigit())
     if not plain:
         print(t("cli.echz.no_folio_names"))
@@ -102,8 +134,8 @@ def _report(notes: dict[int, str]) -> None:
     gaps = [n for n in range(plain[0], plain[-1] + 1) if str(n) not in idx]
     letters = sorted(f for f in idx if not f.isdigit())
     spreads = sum(1 for v in notes.values()
-                  if (sp := folio_span(v)) and sp[0][0] != sp[1][0])
-    other = sorted(v for v in notes.values() if not folio_span(v))
+                  if (sp := folio_span(v, bare_is_folio=bare)) and sp[0][0] != sp[1][0])
+    other = sorted(v for v in notes.values() if not folio_span(v, bare_is_folio=bare))
     print(t("cli.echz.folio_range", first=plain[0], last=plain[-1], count=len(plain)))
     print(t("cli.echz.folios_missing", missing=gaps or '—'))
     print(t("cli.echz.spreads", spreads=spreads))
@@ -111,7 +143,8 @@ def _report(notes: dict[int, str]) -> None:
     print(t("cli.echz.not_folios", other=other[:6], more=' …' if len(other) > 6 else ''))
 
 
-def cmd_get(archive: str, spec: str, workers: int, outdir: str | None) -> None:
+def cmd_get(archive: str, spec: str, workers: int, outdir: str | None) -> int:
+    """0 when every page is on disk; 1 when some did not download (they are named, and a re-run fetches them)."""
     client, delo = _client(archive), _load_meta()
     notes = _load_notes()
     try:
@@ -129,12 +162,14 @@ def cmd_get(archive: str, spec: str, workers: int, outdir: str | None) -> None:
           + (str(t("cli.echz.not_downloaded", failed=failed)) if failed else ""))
     if failed:
         print(t("cli.echz.session_expired"))
+        return 1
+    return 0
 
 
-def main(argv: list[str] | None = None) -> None:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--archive", default="gavo", choices=sorted(INSTANCES),
+    ap.add_argument("--archive", default=None, choices=sorted(INSTANCES),
                     help=str(t("cli.echz.help_archive")))
     sub = ap.add_subparsers(dest="cmd", required=True)
     m = sub.add_parser("meta", help=str(t("cli.echz.help_meta")))
@@ -149,12 +184,13 @@ def main(argv: list[str] | None = None) -> None:
     g.add_argument("--out", help=str(t("cli.echz.help_out")))
     args = ap.parse_args(argv)
     if args.cmd == "meta":
-        cmd_meta(args.archive, args.fund, args.opis, args.delo)
-    elif args.cmd == "notes":
-        cmd_notes(args.archive, args.workers)
-    else:
-        cmd_get(args.archive, args.folios, args.workers, args.out)
+        cmd_meta(args.archive or DEFAULT_ARCHIVE, args.fund, args.opis, args.delo)
+        return 0
+    if args.cmd == "notes":
+        cmd_notes(_archive_of_meta(args.archive), args.workers)
+        return 0
+    return cmd_get(_archive_of_meta(args.archive), args.folios, args.workers, args.out)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
