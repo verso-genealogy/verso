@@ -48,15 +48,16 @@ village's files. The tree is every check's: **no check changes a node**, or the 
 
 Beyond malformed age literals, AGE001 flags an age that PARSES but spells a whole number
 of years as a string — `age="1 год"`, `"5 лет"`, or a quoted bare number `age="70"` —
-where the integer is meant. Not cosmetic: the generator appends `" лет"` to the death
-doc's `Умерший:` line unless the age ends in a SUB-year unit (мес/нед/дн), so a whole-year
-string doubles it — «… Мария Петровна 1 год лет». `split_age()` returns the same
-(Лет, Мес, Нед, Дней) tuple for `1` and `"1 год"`, so the integer costs nothing.
+where the integer is meant. `split_age()` returns the same (Лет, Мес, Нед, Дней) tuple
+for `1` and `"1 год"`, so the integer costs nothing. (The death doc's `Умерший:` line once
+doubled the unit of such a string, «1 год лет»; it renders the age through `format_age` now.)
 
 Idioms (`"полгода"`, `"полтора года"` — they carry a MONTHS component), sub-year units and
-compound ages are never flagged. Carries a `replace_kwarg` quick fix. NB the same
-missing-year-unit branch still renders «полгода лет» — AGE001 cannot fix that, only the
-generator can.
+compound ages are never flagged. Carries a `replace_kwarg` quick fix.
+
+AGE002 is an age `split_age()` cannot read. Where only its fractions keep it from being read
+(«20 ¾», «20 1/2», «1/2»), the variant `fraction` names the age to write («20¾», «20½», «½»):
+`joined_fractions`.
 
 ## `parent_status` — PSA001–PSA004
 

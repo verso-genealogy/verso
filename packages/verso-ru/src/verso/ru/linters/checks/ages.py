@@ -17,13 +17,11 @@ is the only signal authors get that the data won't be properly tabulated.
 
 AGE001 covers the opposite failure: an age that *parses* but spells a WHOLE
 number of years as a string — `age="1 год"`, `age="5 лет"`, `age="70"` — where
-the integer form is meant. It is not cosmetic. The generator appends `" лет"` to
-the death document's *Умерший* line unless the age ends in a recognised SUB-year
-unit (мес/нед/дн), so a whole-year string emits the unit twice:
-«Умерший: … Феодора Николаевна 1 год лет». `split_age()` returns the identical
-(Лет, Месяцев, Недель, Дней) tuple for `1` and `"1 год"`, so writing the integer
-costs nothing and reads correctly. Idioms (`"полгода"`, `"полтора года"`),
-sub-year units and compound ages are deliberately NOT flagged — the integer
+the integer form is meant. `split_age()` returns the identical (Лет, Месяцев,
+Недель, Дней) tuple for `1` and `"1 год"`, so writing the integer costs nothing.
+(The death document's *Умерший* line once doubled the unit of such a string,
+«1 год лет»; it goes through `format_age` now, which does not.) Idioms
+(`"полгода"`, `"полтора года"`), sub-year units and compound ages are deliberately NOT flagged — the integer
 cannot express them.
 """
 
@@ -98,9 +96,9 @@ def is_valid_age_string(s: str) -> bool:
 
 
 # A fraction the parser does not read, and the sign it does: «1/2» → «½». Not inside a longer
-# number («11/2» says nothing of which was meant).
+# number («11/2» says nothing of which was meant), nor spaced («1 / 2» may be a range).
 _SLASH_FRACTIONS = {"1/2": "½", "1/4": "¼", "3/4": "¾", "1/3": "⅓", "2/3": "⅔"}
-_SLASH_RE = re.compile(r"(?<![\d/])(\d)\s*/\s*(\d)(?![\d/])")
+_SLASH_RE = re.compile(r"(?<![\d/])(\d)/(\d)(?![\d/])")
 # A fraction sign set apart from its number: «20 ¾» → «20¾».
 _SPACED_RE = re.compile(r"(\d)\s+([½¼¾⅓⅔])")
 
@@ -135,8 +133,7 @@ def _integer_age_for(s: str) -> str | None:
 def said_age001(kwarg: str, literal: str, digits: str, func: str) -> dict[str, object]:
     if _BARE_DIGITS_RE.match(literal):
         return says("AGE001", "quoted_number", kwarg=kwarg, literal=literal, digits=digits)
-    # The doubled-unit rendering is specific to the death document's
-    # `Умерший:` line, so only claim it where it actually happens.
+    # `unit_death` was the death's own text while its document doubled the unit; it says what `unit` says now.
     return says("AGE001", "unit_death" if func == "death" else "unit", kwarg=kwarg, literal=literal, digits=digits)
 
 
