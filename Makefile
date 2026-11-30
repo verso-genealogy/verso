@@ -11,7 +11,7 @@ SRC_PATH := $(CURDIR)/packages/verso-core/src:$(CURDIR)/packages/verso-ru/src
 # The tests import the code from the two src/ and this directory (`tests`, `tools`), never an installed copy.
 export PYTHONPATH := $(SRC_PATH):$(CURDIR)
 
-.PHONY: bootstrap ci premerge test test-core lint ruff pyright ui-ratchet layering reference reference-check dsl-surface records-schema ui-schema standalone secrets-check build stamp
+.PHONY: bootstrap ci premerge test test-core lint ruff pyright ui-ratchet layering reference reference-check dsl-surface records-schema ui-schema standalone secrets-check build stamp changelog
 
 bootstrap:
 	@if command -v uv >/dev/null 2>&1; then \
@@ -88,3 +88,9 @@ build:
 stamp:
 	$(if $(v),,$(error make stamp v=X.Y.Z))
 	$(PY) tools/release.py stamp "$(v)"
+
+# The fragments of changelog.d/ into CHANGELOG.md as version v's entry, and removed (tools/release.py);
+# `date=YYYY-MM-DD` for another day than today.
+changelog:
+	$(if $(v),,$(error make changelog v=X.Y.Z))
+	$(PY) tools/release.py changelog "$(v)" $(if $(date),--date "$(date)")
