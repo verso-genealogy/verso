@@ -21,24 +21,24 @@
 
 | Команда | Модуль | Что делает |
 |---|---|---|
-| [`verso age-conflicts`](../checks.ru.md#между-записями-после-консолидации) | `verso.ru.consolidation.age_conflicts` | Отмечает сведённого родителя, чей возраст при рождении ребёнка неправдоподобен. |
+| [`verso age-conflicts`](../consolidating.ru.md#свод-зашедший-слишком-далеко) | `verso.ru.consolidation.age_conflicts` | Отмечает сведённого родителя, чей возраст при рождении ребёнка неправдоподобен. |
 | [`verso all-persons`](../reference/village-db.ru.md) | `verso.ru.cli.all_persons` | Собирает всех людей из файлов записей по годам в каталоге села в village.db. |
 | [`verso apply-converge`](../geni.ru.md#apply-пока-ничего-не-останется) | `verso.ru.consolidation.apply_converge` | Доводит Terraform-дерево села до сходимости: план → гейт → apply → снова. |
-| `verso audit-matches` | `verso.ru.consolidation.batches.audit_matches` | Проверка перед apply: показывает ожидающие на Geni совпадения (по дереву, записям, умные), которые касаются профилей этого проекта Terraform. |
-| `verso audit-unions` | `verso.ru.consolidation.batches.audit_unions` | Проверка перед apply: для каждого союза, который план хочет создать, спрашивает Geni, нет ли там уже союза той же пары. |
-| `verso candidates` | `verso.ru.consolidation.candidates` | Заранее находит кандидатов на сведение — для людей одного вида записей одного года (`--tf-file terraform/geni/mk_1840_birth.tf` или `--year 1840 --type birth`) или для всего села (`--sweep`, `verso candidates --sweep`). |
+| [`verso audit-matches`](../consolidating.ru.md#по-плану) | `verso.ru.consolidation.batches.audit_matches` | Проверка перед apply: показывает ожидающие на Geni совпадения (по дереву, записям, умные), которые касаются профилей этого проекта Terraform. |
+| [`verso audit-unions`](../consolidating.ru.md#по-плану) | `verso.ru.consolidation.batches.audit_unions` | Проверка перед apply: для каждого союза, который план хочет создать, спрашивает Geni, нет ли там уже союза той же пары. |
+| [`verso candidates`](../consolidating.ru.md#кого-соединить) | `verso.ru.consolidation.candidates` | Заранее находит кандидатов на сведение — для людей одного вида записей одного года (`--tf-file terraform/geni/mk_1840_birth.tf` или `--year 1840 --type birth`) или для всего села (`--sweep`, `verso candidates --sweep`). |
 | `verso canonicalize-legacy-tf` | `verso.ru.cli.canonicalize_legacy_tf` | Приводит старые Terraform-файлы к виду, который пишет транслятор. |
-| `verso conflict-capture` | `verso.ru.consolidation.conflict_capture` | Смотрит конфликты данных после слияний на Geni и сохраняет данные сторонних участников. |
+| [`verso conflict-capture`](../consolidating.ru.md#сторона-geni) | `verso.ru.consolidation.conflict_capture` | Смотрит конфликты данных после слияний на Geni и сохраняет данные сторонних участников. |
 | [`verso date-order`](../checks.ru.md#между-записями-после-консолидации) | `verso.ru.consolidation.date_order` | внутри одной записи |
 | `verso dead-code` | `verso.ru.linters.dead_code` | То, что объявлено и ни разу не прочитано. |
 | [`verso death-age`](../checks.ru.md#между-записями-до-консолидации) | `verso.ru.consolidation.death_age` | Отмечает запись о смерти, где указанный возраст расходится с записью о рождении того же ребёнка в том же селе. |
-| `verso detector` | `verso.ru.consolidation.detector` | Находит дубли профилей Geni в плане Terraform и предлагает записи сведения для `generate_config_names.py`. |
+| [`verso detector`](../consolidating.ru.md#по-плану) | `verso.ru.consolidation.detector` | Находит дубли профилей Geni в плане Terraform и предлагает записи сведения для `generate_config_names.py`. |
 | [`verso document-sync`](../geni.ru.md#документы-до-плана) | `verso.ru.consolidation.document_sync` | Применяет ожидающие изменения geni_document, которыми OAuth API Geni управлять не может. |
 | [`verso drift`](../geni.ru.md#дрейф-и-устаревание) | `verso.ru.consolidation.drift` | Раскладывает по классам внешний дрейф Geni из сохранённого плана Terraform. |
 | `verso dsl-surface` | `verso.ru.dsl.surface` | Поверхность DSL, записанная: каждое имя, которое дают фасад и его каталоги. |
 | `verso dsllint` | `verso.ru.linters.dsllint` | Общая обёртка линтеров DSL — запускает все линтеры DSL и выводит единый JSON. |
 | [`verso echz`](../archives.ru.md#сканы-из-читального-зала) | `verso.ru.cli.echz` | Скачивает сканы из электронного читального зала (ЭЧЗ) КАИСА. |
-| [`verso estate-conflicts`](../checks.ru.md#между-записями-после-консолидации) | `verso.ru.consolidation.estate_conflicts` | Отмечает сведённый профиль, чьи исходные записи расходятся в его СОСЛОВИИ. |
+| [`verso estate-conflicts`](../consolidating.ru.md#свод-зашедший-слишком-далеко) | `verso.ru.consolidation.estate_conflicts` | Отмечает сведённый профиль, чьи исходные записи расходятся в его СОСЛОВИИ. |
 | `verso export-csv` | `verso.ru.cli.export_csv` | `verso export-csv` — CSV села, написанные из его DSL-файлов. |
 | [`verso export-records`](../records-json.ru.md) | `verso.ru.cli.export_records` | export-records: наборы записей села в виде JSON records-v1. |
 | [`verso facts`](../checks.ru.md) | `verso.ru.cli.facts` | Извлекает утверждения из записей села и проверяет их одним правилом. |
@@ -53,34 +53,34 @@
 | [`verso generate-tf`](../geni.ru.md#как-пишется-дерево) | `verso.ru.cli.generate_tf` | Пишет Terraform-файлы `.tf` села из его записей на Python-DSL. |
 | `verso generate-timeline` | `verso.ru.cli.generate_timeline` | Рисует кровных родственников села как генеалогическую хронологию — одна HTML-страница. |
 | `verso import-sheets` | `verso.ru.importers.google_sheets` | Импортирует лист рождений, браков или смертей Google-таблицы как DSL-файл года (форматы `familio-extended` и `familio-standard`). |
-| `verso lint-config` | `verso.ru.consolidation.lint_config` | Статический линтер generate_config_names.py села. |
+| [`verso lint-config`](../consolidating.ru.md#проверка-конфига) | `verso.ru.consolidation.lint_config` | Статический линтер generate_config_names.py села. |
 | [`verso lint-kin`](../familio.ru.md#семейное-дерево-на-familio) | `verso.ru.familio.lint_kin` | Статический линтер реестра KIN в ``familio_kin.py`` села. |
-| `verso merge-plan` | `verso.ru.consolidation.merge_plan` | Работа на стороне Geni, которой требует apply сведения, — по сохранённому плану. |
+| [`verso merge-plan`](../consolidating.ru.md#сторона-geni) | `verso.ru.consolidation.merge_plan` | Работа на стороне Geni, которой требует apply сведения, — по сохранённому плану. |
 | `verso migrate-soldier-statuses` | `verso.ru.cli.migrate_soldier_statuses` | Переписывает свободный текст статуса солдата в его константу каталога (DSL v1). |
 | `verso migrate-statuses` | `verso.ru.cli.migrate_statuses` | Переводит DSL-файлы на константы статусов. |
 | [`verso moved-blocks`](../geni.ru.md#переименованная-запись) | `verso.ru.consolidation.moved_blocks` | Превращает пары удаление+создание, вызванные переименованием, в блоки `moved {}`. |
-| `verso name-variants` | `verso.ru.consolidation.name_variants` | Отмечает несведённую запись, чью ФАМИЛИЮ уже носит сведённый человек с этим именем. |
+| [`verso name-variants`](../consolidating.ru.md#кого-соединить) | `verso.ru.consolidation.name_variants` | Отмечает несведённую запись, чью ФАМИЛИЮ уже носит сведённый человек с этим именем. |
 | [`verso names`](../workspace.ru.md#словарь-имён) | `verso.ru.cli.names` | Добавляет, удаляет, проверяет и объясняет имя в слоях имён; `layer-diff` пишет слой из старых таблиц. |
-| `verso names-csv` | `verso.ru.linters.names_csv` | Проверка целостности самого `names.csv` — таблицы, а не DSL, который её читает. |
-| `verso reconcile` | `verso.ru.consolidation.reconcile` | Находит сведённого человека, дублем которого является строка именного списка или внешняя карточка. |
-| `verso remove-duplicates` | `verso.ru.cli.remove_duplicates` | Удаляет повторяющиеся строки из names.csv умным удалением дублей. |
+| [`verso names-csv`](../workspace.ru.md#от-старой-таблицы-к-слою) | `verso.ru.linters.names_csv` | Проверка целостности самого `names.csv` — таблицы, а не DSL, который её читает. |
+| [`verso reconcile`](../consolidating.ru.md#кого-соединить) | `verso.ru.consolidation.reconcile` | Находит сведённого человека, дублем которого является строка именного списка или внешняя карточка. |
+| [`verso remove-duplicates`](../workspace.ru.md#от-старой-таблицы-к-слою) | `verso.ru.cli.remove_duplicates` | Удаляет повторяющиеся строки из names.csv умным удалением дублей. |
 | [`verso review-ratchet`](../review-ratchet.ru.md) | `verso.ru.cli.review_ratchet` | Храповик вычитки: `<village>/unreviewed_on_geni.tsv` (`verso.core.ratchet`). |
 | [`verso show-record`](../archives.ru.md#запись-в-её-dsl-файле) | `verso.ru.cli.show_record` | Показывает исходную запись по селу, году, виду и номеру записи. |
 | [`verso sibling-spacing`](../checks.ru.md#между-записями-до-консолидации) | `verso.ru.consolidation.sibling_spacing` | Отмечает двух детей одной пары, рождённых невозможно близко друг к другу. |
 | [`verso site`](../site.ru.md) | `verso.ru.cli.site` | site: записи села как статический сайт — его книги запись за записью, указатель имён, поиск. |
-| `verso split-couples` | `verso.ru.consolidation.split_couples` | Отмечает одну пару, разнесённую по двум и более союзам, которые держат РАЗНЫЕ профили. |
+| [`verso split-couples`](../consolidating.ru.md#кого-соединить) | `verso.ru.consolidation.split_couples` | Отмечает одну пару, разнесённую по двум и более союзам, которые держат РАЗНЫЕ профили. |
 | [`verso stale`](../geni.ru.md#дрейф-и-устаревание) | `verso.ru.cli.stale` | Падает, когда СГЕНЕРИРОВАННЫЙ артефакт устарел относительно своего DSL-источника. |
 | [`verso stale-claims`](../checks.ru.md#между-записями-до-консолидации) | `verso.ru.consolidation.stale_claims` | Отмечает комментарий, называющий запись самой ранней, когда в корпусе уже есть более ранняя запись того же человека. |
 | [`verso stale-moved`](../geni.ru.md#своды-которые-уже-применены) | `verso.ru.consolidation.stale_moved` | SMB001 — записи сведения, чьи блоки `moved` / `removed` больше не указывают ни на что в состоянии Terraform. |
 | `verso stale-notes` | `verso.ru.notes.stale_notes` | Пометки, устаревшие после вычитки. |
-| `verso stale-stubs` | `verso.ru.consolidation.stale_stubs` | CST001/CST002 — записи конфига сведения, называющие запись, которой DSL больше не даёт. |
+| [`verso stale-stubs`](../consolidating.ru.md#проверка-конфига) | `verso.ru.consolidation.stale_stubs` | CST001/CST002 — записи конфига сведения, называющие запись, которой DSL больше не даёт. |
 | [`verso statuses-toml`](../workspace.ru.md#данные-корпуса) | `verso.ru.cli.statuses_toml` | Статусы корпуса рабочего пространства в виде `statuses.toml`. |
-| `verso strip-dead-overrides` | `verso.ru.consolidation.strip_dead_overrides` | Кодмод: удаляет мёртвые поля `override` (ROV001) из конфига села. |
+| [`verso strip-dead-overrides`](../consolidating.ru.md#проверка-конфига) | `verso.ru.consolidation.strip_dead_overrides` | Кодмод: удаляет мёртвые поля `override` (ROV001) из конфига села. |
 | [`verso svyatcy`](../svyatcy.ru.md) | `verso.ru.cli.svyatcy` | Святцы: импортирует таблицу и отвечает на вопросы при чтении скана. |
 | [`verso translit`](../workspace.ru.md#правила-транслитерации) | `verso.ru.cli.translit` | Показывает, добавляет, удаляет и проверяет правила транслитерации; переносит старый `transliteration.toml` корпуса в слой. |
 | [`verso tree-conflicts`](../geni.ru.md#конфликты-дерева) | `verso.ru.consolidation.tree_conflicts` | Разбирает **конфликты дерева** Geni и переносит их разрешение обратно в конфиг. |
-| `verso triage-unions` | `verso.ru.consolidation.triage_unions` | Разбирает удаления и пересоздания geni_union в плане со сведением. |
-| `verso union-duplicates` | `verso.ru.consolidation.union_duplicates` | Отмечает двух людей с одинаковым именем внутри ОДНОГО союза — вероятно, одного человека. |
+| [`verso triage-unions`](../consolidating.ru.md#по-плану) | `verso.ru.consolidation.triage_unions` | Разбирает удаления и пересоздания geni_union в плане со сведением. |
+| [`verso union-duplicates`](../consolidating.ru.md#кого-соединить) | `verso.ru.consolidation.union_duplicates` | Отмечает двух людей с одинаковым именем внутри ОДНОГО союза — вероятно, одного человека. |
 | [`verso upgrade-dsl`](../dsl.ru.md#файлы-старого-dsl) | `verso.ru.cli.upgrade_dsl` | `verso upgrade-dsl` — DSL-файлы села с v0 на v1. |
 | `verso validate-import` | `verso.ru.importers.validation` | Проверяет весь путь google_sheets_importer.py, сравнивая итоговый CSV для Familio с данными исходной Google-таблицы. |
 | `verso verify-batch` | `verso.ru.consolidation.batches.verify` | Проверяет, что сохранённый план Terraform меняет только разрешённые поля. |
