@@ -6,7 +6,8 @@ word makes one member the child of another (`ParentOf` with a `Stated` basis, ne
 reconstructs), the two ages at ONE date say how old the father was at the birth: read as the intervals they
 assert (`verso.ru.ages.age_bounds`: «23» is [23, 24) years), the difference is a finding when the WHOLE interval
 lies under the age of fatherhood (`FATHER_MIN`), and, when it lies at or below zero, the child is older than its
-father.
+father. The interval's upper end is the father's: open for a whole age, reached for an exact one (a fraction,
+«30½») — then the difference must lie strictly under `FATHER_MIN` (strictly under zero for an older child).
 
 Fathers only: a roll asserts no mothers — a wife is stated only as her husband's spouse, a son named at her is
 the head's. A member gone before the roll (his current column blank) is compared at the previous revision, by
@@ -56,6 +57,11 @@ def _dated(facts: AssertionSet) -> dict[Persona, dict[FactDate, AgedYears]]:
     return ages
 
 
+def _below(high: float, limit: float, reached: bool) -> bool:
+    """Whether a gap whose upper end is `high` stays under `limit`: an end the gap cannot reach may equal it."""
+    return high < limit if reached else high <= limit
+
+
 def household_age_findings(facts: AssertionSet) -> list[HouseholdAgeFinding]:
     """The pairs of a roll's father and child whose ages at one date no birth can have; `facts` are the
     assertions a reader may believe (`AssertionSet.believed()`)."""
@@ -74,11 +80,14 @@ def household_age_findings(facts: AssertionSet) -> list[HouseholdAgeFinding]:
             if old is None or young is None:
                 continue                       # an age nothing reads asserts nothing: try the other column
             low, high = round(old[0] - young[1], 6), round(old[1] - young[0], 6)
-            if high <= FATHER_MIN:
+            # The gap's upper end is the father's: open where his age is an interval («30»: [30, 31)), reached
+            # where it is exact (a fraction, «30½») — then a gap of just FATHER_MIN is a father of FATHER_MIN.
+            reached = old[0] == old[1]
+            if _below(high, FATHER_MIN, reached):
                 found.append(HouseholdAgeFinding(
                     parent=str(link.subject), child=str(link.other), cite=father[date].cite,
                     child_cite=child[date].cite, gap_low=low, gap_high=high,
-                    kind="child_older" if high <= 0 else "too_young", confidence="HIGH"))
+                    kind="child_older" if _below(high, 0, reached) else "too_young", confidence="HIGH"))
             break                              # the latest date both are aged at speaks for the pair
     found.sort(key=lambda f: (f.cite.sort_key, f.child))
     return found

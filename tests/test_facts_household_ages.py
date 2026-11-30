@@ -152,3 +152,36 @@ def test_the_household_alone_yields_the_facts_the_whole_roll_yields_for_it():
         alone = list(extract([(dvor, "")], village="Маниловка", drafts=True))
         mine = [a for a in whole if a.cite.entry == alone[0].cite.entry]
         assert alone == mine and alone
+
+
+def test_exact_ages_fifteen_apart_are_not_a_finding():
+    """«30½» and «15½» are exact (0.1.55): the father was fifteen at the birth, which is of age (В26)."""
+    assert household_age_findings(_facts(_father_son("30½", "15½"))) == []
+
+
+def test_an_exact_father_just_short_is_a_finding():
+    (f,) = household_age_findings(_facts(_father_son("30½", "15¾")))
+    assert f.kind == "too_young"
+
+
+def test_an_exact_child_under_a_whole_father_reads_as_before():
+    """The gap's upper end is the father's: «30» is [30, 31), so a child of «16½» leaves him 14½ at most."""
+    (f,) = household_age_findings(_facts(_father_son(30, "16½")))
+    assert f.kind == "too_young"
+    assert household_age_findings(_facts(_father_son(30, "15½"))) == []
+
+
+def test_equal_exact_ages_are_a_father_too_young_and_no_older_child():
+    (f,) = household_age_findings(_facts(_father_son("15½", "15½")))
+    assert f.kind == "too_young"
+
+
+def test_a_whole_father_a_year_younger_than_his_child_at_the_open_end_is_a_child_older():
+    """«15» and «16»: the gap is (−2, 0), its open upper end at zero — the child is older (the rule as before)."""
+    (f,) = household_age_findings(_facts(_father_son(15, 16)))
+    assert f.kind == "child_older"
+
+
+def test_thirds_fifteen_apart_are_not_a_finding():
+    """⅓ is no exact binary fraction: the rounded gap still lands on 15."""
+    assert household_age_findings(_facts(_father_son("30⅓", "15⅓"))) == []

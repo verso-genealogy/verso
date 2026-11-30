@@ -7,6 +7,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ### Fixed
 
+- verso-ru, `verso facts --check household-ages`: where the father's age is exact (a fraction, «30½»), the gap's
+  upper end is reached, so a father exactly 15 years older than his child («30½» and «15½») is of age and no
+  finding; a whole age («30»: [30, 31)) is read as before. Measured on a corpus of six villages, with its fractions
+  and without: no finding moves.
 - verso-ru, `verso.ru.domain.statuses.catalog()`: the module's names are copied before they are read, so a name
   added to the module meanwhile — on 3.14 the interpreter adds `__annotations__` on its first access (PEP 649) —
   no longer stops it with «dictionary changed size during iteration» (a flaky CI run on 3.14).
