@@ -18,13 +18,14 @@ of — have a Russian text. `verso document-sync` keeps the diff of a document w
 change — and `verso apply-converge` stops with that code where it synced the same documents round after round;
 `verso stale` says why a check cannot run and exits 1, where it stopped with a traceback; `verso echz get` exits 1 when
 a page did not download; `verso fetch-record` finds a marriage of a familio-extended sheet by its year; `verso echz`
-reads a дело that names its scans by лист alone. New guides cover the way from the DSL to Geni, Familio, the святцы and
-the archives' tools, and the command reference has a Russian translation. A corpus's CSVs, Terraform, records JSON and
-facts do not move, until `dsllint --fix` writes such an age. dsllint findings keep their codes and params, but their
-text changes: AGE001 and AGE002 in either language, and in a Russian workspace every finding that printed in English,
-where two findings of one line may also change places; `verso scans` prints its notes and help in Russian there too. An
-age that only its fractions keep from being read is now `AGE002.fraction`, with a parameter `fixed`, so a dsllint
-baseline's row for it no longer matches.
+reads a дело that names its scans by лист alone. New guides cover the way from the DSL to Geni, consolidating, Familio,
+the святцы and the archives' tools, and the command reference has a Russian translation; `verso names-csv` and
+`verso remove-duplicates` are deprecated: they warn and go in 0.2 with `names.csv`. A corpus's CSVs, Terraform, records
+JSON and facts do not move, until `dsllint --fix` writes such an age. dsllint findings keep their codes and params, but
+their text changes: AGE001 and AGE002 in either language, and in a Russian workspace every finding that printed in
+English, where two findings of one line may also change places; `verso scans` prints its notes and help in Russian there
+too. An age that only its fractions keep from being read is now `AGE002.fraction`, with a parameter `fixed`, so a
+dsllint baseline's row for it no longer matches.
 
 ### Added
 
@@ -37,6 +38,12 @@ baseline's row for it no longer matches.
   rewritten only when it parses to the same tree but for those ages. `FixResult.fractions` counts them.
 - Docs: [archives and sources](docs/archives.md) — `verso echz` (a case's scans from a КАИСА reading room),
   `verso show-record` and `verso fetch-record`.
+- Docs: [consolidating](docs/consolidating.md) — the config (`profiles_to_consolidate`, its keys, `preference`
+  against `override`, `additional_info` and `ignore`, state continuity), `verso lint-config` and its codes,
+  `verso stale-stubs`, `verso strip-dead-overrides`; the channels that find people to join and folds gone too
+  far; `verso detector`, `verso triage-unions`, `verso audit-unions`, `verso audit-matches`; `verso merge-plan`
+  and `verso conflict-capture`. [The workspace](docs/workspace.md#from-the-old-table-to-a-layer) names
+  `verso names-csv` and `verso remove-duplicates`, the old table's commands.
 - Docs: [from the DSL to Geni](docs/geni.md) — `verso generate-tf`, the plan the tools read, the gate
   `verso verify-plan` and each kind it refuses, `verso document-sync`, `verso moved-blocks`, `verso stale-moved`,
   `verso apply-converge`, `verso drift` beside `verso stale`, and `verso tree-conflicts`. In the
@@ -58,12 +65,23 @@ baseline's row for it no longer matches.
 - verso-ru, dsllint, `AGE001.unit_death`: no longer says that the death document renders «… 1 год лет»; its text is
   `AGE001.unit`'s.
 - verso-ru, `verso echz --help`: its two examples name invented cases.
+- Docs: [from the DSL to Geni](docs/geni.md) and [archives and sources](docs/archives.md) say what
+  `verso document-sync`, `verso apply-converge`, `verso stale` and `verso echz` do since their fixes: a document Geni
+  did not get keeps its diff and the command exits 1, a check `verso stale` cannot run says why, and `echz` keeps its
+  archive and notes to their case.
 - verso-ru, the Russian catalog: every key has its Russian text. A test refuses a key left untranslated without a
   reason and a translation that loses or adds a placeholder.
 - verso-ru, dsllint: a check that lists the findings of one line in the order of their text (status, census and birth
   redundancy, relatives, witnesses' sides, retractions, `reviewed=`, the civil registry) orders them by the text in
   English (`verso.ru.linters.issue.in_order`), so a finding's place is the same in every language: the one it had in
   English. In a Russian workspace two findings of one line may change places.
+
+### Deprecated
+
+- verso-ru: `verso names-csv`, the check of the old names table, and `verso remove-duplicates`, its
+  deduplication, warn (`DeprecationWarning`) and go in 0.2 with `names.csv`
+  ([compatibility](docs/compatibility.md#the-workspaces-schema)); a workspace of schema 6 checks its layers
+  with `verso names check`. What they do has not changed.
 
 ### Fixed
 
