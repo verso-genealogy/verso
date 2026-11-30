@@ -291,7 +291,8 @@ suggest = "relationship_ref=\"{ref}\" is not allowed; did you mean \"{suggestion
 allowed = "relationship_ref=\"{ref}\" is not allowed; use one of: {allowed}, or \"восприемника №N\""
 
 [AGE002]
-unrecognized = "{kwarg}={literal} is not a recognized age; use an integer (years) or a string like \"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\"."
+unrecognized = "{kwarg}={literal} is not an age. Whole years are a number: {kwarg}=19. Anything else is a string of numbers and units: \"19 лет 6 мес\", \"6 мес\", \"1 нед\", \"3 дн\". A fraction is ½, ¼, ¾, ⅓ or ⅔ joined to its number: \"20¾\", \"5½ мес\", \"½\" — not \"20 ¾\", not \"1/2\"."
+fraction = "{kwarg}={literal}: a fraction is one sign joined to its number — write {kwarg}={fixed}."
 
 [AGE001]
 quoted_number = "{kwarg}=\"{literal}\" is a number in quotes — write {kwarg}={digits}. The integer is the DSL form for a whole-year age; the output is identical either way."

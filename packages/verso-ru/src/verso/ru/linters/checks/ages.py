@@ -97,7 +97,28 @@ def is_valid_age_string(s: str) -> bool:
     return not s[pos:].strip()
 
 
+# A fraction the parser does not read, and the sign it does: «1/2» → «½». Not inside a longer
+# number («11/2» says nothing of which was meant).
+_SLASH_FRACTIONS = {"1/2": "½", "1/4": "¼", "3/4": "¾", "1/3": "⅓", "2/3": "⅔"}
+_SLASH_RE = re.compile(r"(?<![\d/])(\d)\s*/\s*(\d)(?![\d/])")
+# A fraction sign set apart from its number: «20 ¾» → «20¾».
+_SPACED_RE = re.compile(r"(\d)\s+([½¼¾⅓⅔])")
+
+
+def joined_fractions(literal: str) -> str | None:
+    """`literal` with its fractions written as `verso.ru.ages` reads them — a sign joined to its number
+    («20 ¾» → «20¾», «5 1/2 мес» → «5½ мес», «1/2» → «½») — when that makes it a valid age, else None."""
+    fixed = _SLASH_RE.sub(lambda m: _SLASH_FRACTIONS.get(f"{m[1]}/{m[2]}", m[0]), literal)
+    fixed = _SPACED_RE.sub(r"\1\2", fixed)
+    return fixed if fixed != literal and is_valid_age_string(fixed) else None
+
+
 def said_unknown(kwarg: str, literal: str) -> dict[str, object]:
+    """AGE002: the age is not one `split_age()` reads. When only its fractions are written otherwise
+    than the parser reads them, the finding names the age as it should be written (`fraction`)."""
+    fixed = joined_fractions(literal)
+    if fixed is not None:
+        return says("AGE002", "fraction", kwarg=kwarg, literal=repr(literal), fixed=repr(fixed))
     return says("AGE002", "unrecognized", kwarg=kwarg, literal=repr(literal))
 
 
