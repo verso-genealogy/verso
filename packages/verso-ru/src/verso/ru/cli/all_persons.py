@@ -1,8 +1,12 @@
 """
 Aggregates all persons from year-record files under a village directory into village.db.
-5 normalized tables: births, marriages, deaths, census_households, persons.
 
-Usage: python3 all_persons.py <village_dir>
+Six tables — births, marriages, deaths, divorces, census_households (revision and confession lists) and
+persons (one row per person a record names) — and the full-text index over the names (FTS5 trigram,
+`verso.ru.search`). The file is a search index for `verso find-person`, dropped and rebuilt whole on every run.
+Its tables and columns: docs/reference/village-db.md.
+
+Usage: verso all-persons <village_dir>
 """
 import argparse
 import sqlite3
@@ -23,7 +27,7 @@ from verso.ru.naming import derive_patronymic, derive_old_patronymic
 from verso.core.pipeline.load import load_module
 from verso.ru.dsl.kinds import SOURCE_PATTERNS
 from verso.ru.relationship import Relationship
-from verso.ru.search import build_index
+from verso.ru.search import FTS_TABLE, SEARCH_COLUMNS, build_index
 
 RELATIONSHIP_LABEL = {
     Relationship.HUSBAND: "муж",
@@ -438,8 +442,31 @@ def newer_than_db(village_dir: Path, db_path: Path) -> list[Path]:
     return sorted(stale)
 
 
+#: The page that describes the file, its tables and its columns.
+REFERENCE = "https://github.com/verso-genealogy/verso/blob/main/docs/reference/village-db.md"
+
+
+def schema_summary() -> str:
+    """The tables of `village.db` and their columns, read off `CREATE_TABLES`, and the full-text index's: what
+    `verso all-persons --help` prints below its arguments."""
+    conn = sqlite3.connect(":memory:")
+    create_db(conn)
+    names = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' "
+                                        "AND name NOT LIKE 'sqlite_%' ORDER BY rowid")]
+    lines = ["tables of village.db:"]
+    for name in names:
+        columns = ", ".join(c[1] for c in conn.execute(f"PRAGMA table_info({name})"))
+        lines.append(f"  {name}: {columns}")
+    conn.close()
+    lines.append(f"  {FTS_TABLE}: FTS5 trigram, one column, rowid = persons.id; it indexes these columns of persons,")
+    lines.append(f"    joined: {', '.join(SEARCH_COLUMNS)}")
+    lines.append(f"reference: {REFERENCE}")
+    return "\n".join(lines)
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Aggregate person records into village.db.")
+    parser = argparse.ArgumentParser(description="Aggregate person records into village.db.", epilog=schema_summary(),
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("village_dir", type=Path, help="Village directory")
     args = parser.parse_args()
 

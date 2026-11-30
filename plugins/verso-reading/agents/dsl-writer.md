@@ -75,11 +75,11 @@ The library's rules of a record, for a project with none of its own:
   patronymics not seen at all are a large share of silent errors, and «?» does not bring them back. What stands on
   the page and does not read is `"?"` in its own argument; a blank says the scribe wrote nothing.
 - [ ] **Every surname is one the village's records hold, or carries «?»**: `verso all-persons <village>` builds
-  `village.db`, then `verso find-person <village> <stem>` — the stem in modern spelling without the ending
-  («Фемистоклов» finds «Ѳемистокловъ» and «Фемистоклова»). A hit only in this year or only in unproofread records is
-  no hit. A surname the records do not hold is a misreading more often than not: re-crop it at 4–5×, and unless the
-  scan shows it plainly write it with «?». Do NOT put a parish surname of the same shape in its place. The look-up
-  says little for given names and patronymics.
+  `village.db` (its tables: `verso all-persons --help`), then `verso find-person <village> <stem>` — the stem in
+  modern spelling without the ending («Фемистоклов» finds «Ѳемистокловъ» and «Фемистоклова»). A hit only in this year
+  or only in unproofread records is no hit. A surname the records do not hold is a misreading more often than not:
+  re-crop it at 4–5×, and unless the scan shows it plainly write it with «?». Do NOT put a parish surname of the same
+  shape in its place. The look-up says little for given names and patronymics.
 - [ ] **The second look goes where the errors are**: sureties', fathers' and godparents' surnames, and the last third
   of a long household. Names taken for one another: Марья / Марѳа, Настасья / Наталья, Ѳлоръ / Егоръ (an initial Ѳ read as Е or С), Пимонъ /
   Тимонъ, Аникей / Алексей, Степанъ / Семенъ, Михаилъ / Максимъ, Анисья / Анна / Аксинья — having read one, look for

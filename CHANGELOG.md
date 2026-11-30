@@ -25,6 +25,14 @@ change address and 3 deceased women gain a maiden name; no dsllint finding moves
   -ов/-ев/-ёв, -ина/-ына → -ин/-ын, -ская/-цкая → -ский/-цкий); any other surname is returned unchanged (masculine
   already, or the same for both sexes), an adjectival -ая/-яя gives `None` (Белая may be Белый or Белой). A surname
   the same for both sexes that ends in one of those endings (Щербина) is changed too.
+- `docs/reference/village-db.md` and its Russian translation `village-db.ru.md`: `village.db`, the search index `verso
+  all-persons` writes and `verso find-person` reads — how it is built and when it is stale, its six tables and every
+  column, the trigram full-text index and what happens without FTS5, and queries to ask it directly.
+  `tests/test_village_db_page.py` holds the tables of both to the schema, and the translations' tests hold the Russian
+  to the English. The rows of `all-persons` and `find-person` in `docs/reference/commands.md` link it
+  (`tools/reference.py`, `GUIDES`); `verso all-persons --help` lists the tables and their columns, read off the
+  schema, and points at the page — the `census` skill and the `dsl-writer` agent of `verso-reading` send there. The
+  docstring of `verso.ru.cli.all_persons` counts the tables right (six, divorces among them) and names the command.
 
 ### Changed
 

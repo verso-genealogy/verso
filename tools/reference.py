@@ -48,6 +48,13 @@ def _module_source(module: str) -> str:
     return Path(spec.origin).read_text(encoding="utf-8")
 
 
+#: A command whose output a hand-written page of docs/reference describes: its row links the page (title, file).
+GUIDES: Mapping[str, tuple[str, str]] = {
+    "verso.ru.cli.all_persons": ("village.db", "village-db.md"),
+    "verso.ru.cli.find_person": ("village.db", "village-db.md"),
+}
+
+
 def render_commands() -> str:
     """Every command of `verso`: the core's, then each installed plugin's, with its module."""
     from verso.core import cli, plugins
@@ -60,7 +67,8 @@ def render_commands() -> str:
         lines += [f"\n## {title}\n", "| Command | Module | What it does |", "|---|---|---|"]
         for name in sorted(commands):
             module = commands[name]
-            lines.append(f"| `verso {name}` | `{module}` | {_docline(_module_source(module))} |")
+            guide = f" See [{GUIDES[module][0]}]({GUIDES[module][1]})." if module in GUIDES else ""
+            lines.append(f"| `verso {name}` | `{module}` | {_docline(_module_source(module))}{guide} |")
     return "\n".join(lines) + "\n"
 
 

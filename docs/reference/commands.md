@@ -20,7 +20,7 @@
 | Command | Module | What it does |
 |---|---|---|
 | `verso age-conflicts` | `verso.ru.consolidation.age_conflicts` | Flag a canonical parent whose age at a child's birth is implausible. |
-| `verso all-persons` | `verso.ru.cli.all_persons` | Aggregates all persons from year-record files under a village directory into village.db. |
+| `verso all-persons` | `verso.ru.cli.all_persons` | Aggregates all persons from year-record files under a village directory into village.db. See [village.db](village-db.md). |
 | `verso apply-converge` | `verso.ru.consolidation.apply_converge` | Drive a village's terraform tree to convergence: plan → gate → apply → repeat. |
 | `verso audit-matches` | `verso.ru.consolidation.batches.audit_matches` | Pre-apply audit: surface Geni-side pending tree/record/smart matches that touch profiles managed by this Terraform project. |
 | `verso audit-unions` | `verso.ru.consolidation.batches.audit_unions` | Pre-apply audit: for every union the plan wants to create, ask Geni whether the same couple already has a union there. |
@@ -43,7 +43,7 @@
 | `verso facts-snapshot` | `verso.ru.cli.facts_snapshot` | The findings snapshot — a ratchet on the checks that read the assertions. |
 | `verso familio-spravochnik` | `verso.ru.cli.familio_spravochnik` | Assemble a Familio submission ``.xlsx`` справочник from a parish's records. |
 | `verso fetch-record` | `verso.ru.cli.fetch_record` | Fetches a specific record from both the Google Sheet and CSV by key, displaying all fields side-by-side for easy comparison. |
-| `verso find-person` | `verso.ru.cli.find_person` | Search village.db by name fragment, with optional year/type filters. |
+| `verso find-person` | `verso.ru.cli.find_person` | Search village.db by name fragment, with optional year/type filters. See [village.db](village-db.md). |
 | `verso fix-combined-name-patronymic` | `verso.ru.cli.fix_combined_name_patronymic` | Fix: split 'Name Patronymic' stored as one string into separate name_orig + patr_orig/patr_old fields. |
 | `verso fix-ich-patronymics` | `verso.ru.cli.fix_ich_patronymics` | Fix: remove explicit modern-form patronymic from deceased/child when father is specified. |
 | `verso fix-parent-ages` | `verso.ru.cli.fix_parent_ages` | fix-parent-ages: a civil birth's parents' ages, from the comment's prose into the fields. |
