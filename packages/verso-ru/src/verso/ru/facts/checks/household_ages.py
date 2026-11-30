@@ -6,7 +6,8 @@ word makes one member the child of another (`ParentOf` with a `Stated` basis, ne
 reconstructs), the two ages at ONE date say how old the father was at the birth: read as the intervals they
 assert (`verso.ru.ages.age_bounds`: «23» is [23, 24) years), the difference is a finding when the WHOLE interval
 lies under the age of fatherhood (`FATHER_MIN`), and, when it lies at or below zero, the child is older than its
-father.
+father. The interval's upper end is the father's: open for a whole age, reached for an exact one (a fraction,
+«30½») — then the difference must lie strictly under `FATHER_MIN` (strictly under zero for an older child).
 
 Fathers only: a roll asserts no mothers — a wife is stated only as her husband's spouse, a son named at her is
 the head's. A member gone before the roll (his current column blank) is compared at the previous revision, by

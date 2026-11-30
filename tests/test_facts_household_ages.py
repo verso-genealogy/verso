@@ -169,3 +169,19 @@ def test_an_exact_child_under_a_whole_father_reads_as_before():
     (f,) = household_age_findings(_facts(_father_son(30, "16½")))
     assert f.kind == "too_young"
     assert household_age_findings(_facts(_father_son(30, "15½"))) == []
+
+
+def test_equal_exact_ages_are_a_father_too_young_and_no_older_child():
+    (f,) = household_age_findings(_facts(_father_son("15½", "15½")))
+    assert f.kind == "too_young"
+
+
+def test_a_whole_father_a_year_younger_than_his_child_at_the_open_end_is_a_child_older():
+    """«15» and «16»: the gap is (−2, 0), its open upper end at zero — the child is older (the rule as before)."""
+    (f,) = household_age_findings(_facts(_father_son(15, 16)))
+    assert f.kind == "child_older"
+
+
+def test_thirds_fifteen_apart_are_not_a_finding():
+    """⅓ is no exact binary fraction: the rounded gap still lands on 15."""
+    assert household_age_findings(_facts(_father_son("30⅓", "15⅓"))) == []
