@@ -151,8 +151,8 @@ def test_changelog_links_no_pr_number():
 
 
 #: The texts with a Russian translation beside them (`X.ru.md`): every guide in docs/, and these. The
-#: reference (docs/reference) is written from the code and stays English.
-_TRANSLATED = ("README.md", "examples/README.md", "CONTRIBUTING.md", "SECURITY.md")
+#: reference (docs/reference) is written from the code and stays English — but for its page written by hand.
+_TRANSLATED = ("README.md", "examples/README.md", "CONTRIBUTING.md", "SECURITY.md", "docs/reference/village-db.md")
 _FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 #: A comment in a code block — a whole line or its tail: a translation translates it.
 _CODE_COMMENT = re.compile(r"(?:^|\s+)#\s.*$")

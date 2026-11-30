@@ -134,7 +134,8 @@ person's records.
 - **A confession list**: open `confession-lists.md` before reading one.
 - **Scans that are photographs of a screen** (moiré, shifting orientation): open `screen-photos.md`.
 - **Handing a sweep to subagents**: open `delegating.md` first.
-- **The parish registers** (`village.db`: who died before a revision, an independent confirmation): `registers.md`.
+- **The parish registers** (`village.db`: who died before a revision, an independent confirmation): `registers.md`;
+  its tables and columns: `verso all-persons --help`.
 - **Dropping `reviewed=False` from a roll**: open `release.md` first — the fold comes before any plan.
 
 A worked example of the whole method, a двор found in about twenty-five image reads: `EVIDENCE.md`.
