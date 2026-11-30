@@ -12,7 +12,7 @@ books keep a half-year short of it as their own custom — the half-year a
 bishop could dispense: of the 24 ages stated under the minimum (22 grooms of
 17, written «17 лет 6 мес» to «17 л 10 мес» or a bare «17», and two brides
 of 15), all but one lie within half a year of it. So a finding is an age
-whose upper end falls more than `DISPENSATION_YEARS` short — measured
+whose upper end falls more than `DISPENSATION_YEARS` short (an exact age, «17½», only below that) — measured
 2026-09-30, one: a groom of «17 л 2 мес». A misread
 age, or a marriage the book records against the rule; either is worth the
 re-crop.

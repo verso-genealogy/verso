@@ -38,6 +38,12 @@ class UnderAge(unittest.TestCase):
         """«17½» is exact (П16): at the half-year short of 18, as «15½» of 16, it is the dispensation (В25)."""
         self.assertEqual([], wedding_age_findings(_facts(1885, "17½", "15½")).findings)
 
+    def test_before_1830_a_fraction_at_the_half_year_is_of_age(self):
+        """1774–1830: a groom of 15, a bride of 13 — «14½» and «12½» stand on the half-year."""
+        self.assertEqual([], wedding_age_findings(_facts(1820, "14½", "12½")).findings)
+        [f] = wedding_age_findings(_facts(1820, 16, "12¼")).findings
+        self.assertEqual(("under_age", "bride", 13), (f.kind, f.role, f.minimum))
+
     def test_a_fraction_below_the_half_year_is_a_finding(self):
         [f] = wedding_age_findings(_facts(1885, "17¼", 18)).findings
         self.assertEqual(("under_age", "groom", 18), (f.kind, f.role, f.minimum))
