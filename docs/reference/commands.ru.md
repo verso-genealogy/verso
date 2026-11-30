@@ -61,9 +61,9 @@
 | [`verso moved-blocks`](../geni.ru.md#переименованная-запись) | `verso.ru.consolidation.moved_blocks` | Превращает пары удаление+создание, вызванные переименованием, в блоки `moved {}`. |
 | [`verso name-variants`](../consolidating.ru.md#кого-соединить) | `verso.ru.consolidation.name_variants` | Отмечает несведённую запись, чью ФАМИЛИЮ уже носит сведённый человек с этим именем. |
 | [`verso names`](../workspace.ru.md#словарь-имён) | `verso.ru.cli.names` | Добавляет, удаляет, проверяет и объясняет имя в слоях имён; `layer-diff` пишет слой из старых таблиц. |
-| [`verso names-csv`](../workspace.ru.md#от-старой-таблицы-к-слою) | `verso.ru.linters.names_csv` | Проверка целостности самого `names.csv` — таблицы, а не DSL, который её читает. |
+| [`verso names-csv`](../workspace.ru.md#от-старой-таблицы-к-слою) | `verso.ru.linters.names_csv` | Проверка целостности самого `names.csv` — таблицы, а не DSL, который её читает; устарела, уйдёт в 0.2. |
 | [`verso reconcile`](../consolidating.ru.md#кого-соединить) | `verso.ru.consolidation.reconcile` | Находит сведённого человека, дублем которого является строка именного списка или внешняя карточка. |
-| [`verso remove-duplicates`](../workspace.ru.md#от-старой-таблицы-к-слою) | `verso.ru.cli.remove_duplicates` | Удаляет повторяющиеся строки из names.csv умным удалением дублей. |
+| [`verso remove-duplicates`](../workspace.ru.md#от-старой-таблицы-к-слою) | `verso.ru.cli.remove_duplicates` | Удаляет повторяющиеся строки из names.csv умным удалением дублей; устарела, уйдёт в 0.2. |
 | [`verso review-ratchet`](../review-ratchet.ru.md) | `verso.ru.cli.review_ratchet` | Храповик вычитки: `<village>/unreviewed_on_geni.tsv` (`verso.core.ratchet`). |
 | [`verso show-record`](../archives.ru.md#запись-в-её-dsl-файле) | `verso.ru.cli.show_record` | Показывает исходную запись по селу, году, виду и номеру записи. |
 | [`verso sibling-spacing`](../checks.ru.md#между-записями-до-консолидации) | `verso.ru.consolidation.sibling_spacing` | Отмечает двух детей одной пары, рождённых невозможно близко друг к другу. |

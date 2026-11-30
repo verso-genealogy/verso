@@ -1,4 +1,7 @@
-"""Integrity check for `names.csv` itself — the table, not the DSL that reads it.
+"""Integrity check for `names.csv` itself — the table, not the DSL that reads it; deprecated, removed in 0.2.
+
+`verso names-csv` warns (`DeprecationWarning`): it goes in 0.2 with the old table. The module's functions stay
+while `verso names` and `verso remove-duplicates` still read the table.
 
 `verso.ru.linters.checks.names` validates `person()` calls AGAINST the table. This
 module validates the table's own claims: that every `Имя-основа` names a form the
@@ -30,6 +33,7 @@ Codes:
 
 import csv
 import sys
+import warnings
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -191,6 +195,7 @@ def check_file(path: str | Path | None = None) -> list[Finding]:
 
 
 def main() -> int:
+    warnings.warn(str(t("linters.names_csv.deprecated")), DeprecationWarning, stacklevel=1)
     path = sys.argv[1] if len(sys.argv) > 1 else names_csv_path()
     findings = check_file(path)
     for f in findings:

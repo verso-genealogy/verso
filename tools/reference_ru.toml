@@ -48,9 +48,9 @@
 "moved-blocks" = { en = "Turn a plan's rename-induced destroy+create pairs into `moved {}` blocks.", ru = "Превращает пары удаление+создание, вызванные переименованием, в блоки `moved {}`." }
 "name-variants" = { en = "Flag a loose record whose SURNAME the canonical of that name already carries.", ru = "Отмечает несведённую запись, чью ФАМИЛИЮ уже носит сведённый человек с этим именем." }
 "names" = { en = "Add, remove, check and explain a name in the names layers; `layer-diff` writes a layer from the old tables.", ru = "Добавляет, удаляет, проверяет и объясняет имя в слоях имён; `layer-diff` пишет слой из старых таблиц." }
-"names-csv" = { en = "Integrity check for `names.csv` itself — the table, not the DSL that reads it.", ru = "Проверка целостности самого `names.csv` — таблицы, а не DSL, который её читает." }
+"names-csv" = { en = "Integrity check for `names.csv` itself — the table, not the DSL that reads it; deprecated, removed in 0.2.", ru = "Проверка целостности самого `names.csv` — таблицы, а не DSL, который её читает; устарела, уйдёт в 0.2." }
 "reconcile" = { en = "Find the canonical a name-list entry or an external card is a duplicate of.", ru = "Находит сведённого человека, дублем которого является строка именного списка или внешняя карточка." }
-"remove-duplicates" = { en = "Remove duplicate records from names.csv using smart deduplication.", ru = "Удаляет повторяющиеся строки из names.csv умным удалением дублей." }
+"remove-duplicates" = { en = "Remove duplicate records from names.csv using smart deduplication; deprecated, removed in 0.2.", ru = "Удаляет повторяющиеся строки из names.csv умным удалением дублей; устарела, уйдёт в 0.2." }
 "review-ratchet" = { en = "The review ratchet: `<village>/unreviewed_on_geni.tsv` (`verso.core.ratchet`).", ru = "Храповик вычитки: `<village>/unreviewed_on_geni.tsv` (`verso.core.ratchet`)." }
 "show-record" = { en = "Show the original source record for a given village/year/type/record number.", ru = "Показывает исходную запись по селу, году, виду и номеру записи." }
 "sibling-spacing" = { en = "Flag two children of one couple born impossibly close together.", ru = "Отмечает двух детей одной пары, рождённых невозможно близко друг к другу." }

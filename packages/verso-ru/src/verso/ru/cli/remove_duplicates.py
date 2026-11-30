@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """
-Remove duplicate records from names.csv using smart deduplication.
+Remove duplicate records from names.csv using smart deduplication; deprecated, removed in 0.2.
+
+`verso remove-duplicates` warns (`DeprecationWarning`): it goes in 0.2 with the old table.
 
 Strategy:
 1. Group by (gender, name, all patronymic columns)
@@ -13,6 +15,7 @@ Strategy:
 import argparse
 import csv
 import sys
+import warnings
 from collections import defaultdict
 from datetime import datetime
 from pathlib import Path
@@ -20,6 +23,7 @@ from typing import ClassVar
 
 from verso.ru.exporters.base import csv_dict_writer
 from verso.ru.linters.names_csv import names_csv_path
+from verso.ru.messages import t
 
 
 class DuplicateRemover:
@@ -209,6 +213,7 @@ class DuplicateRemover:
 
 
 def main():
+    warnings.warn(str(t("cli.remove_duplicates.deprecated")), DeprecationWarning, stacklevel=1)
     parser = argparse.ArgumentParser(
         description="Remove duplicate records from names.csv with smart merging"
     )
