@@ -37,7 +37,7 @@ schema = ["jsonschema==4.26.0"]
 # `verso scans` and `verso.core.scans`: the images of a scanned book cut, turned and laid out (Pillow).
 scans = ["pillow==13.0.0"]
 # A phone's HEIC frames as well: pillow-heif is a heavy wheel, and an archive's scans are JPEG.
-heic = ["verso-core[scans]", "pillow-heif==1.8.1"]
+heic = ["verso-core[scans]", "pillow-heif==1.9.0"]
 
 [project.scripts]
 verso = "verso.core.cli:main"

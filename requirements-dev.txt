@@ -8,4 +8,4 @@ pytest-cov==7.1.0
 pytest-xdist==3.8.0
 jsonschema==4.26.0
 # The plugin tests read the skills' and agents' frontmatter as YAML, as a harness does.
-pyyaml==6.0.3
+pyyaml==6.0.4
