@@ -11,17 +11,20 @@ dsllint's age findings say how an age with a fraction is written — one sign, �
 number («20¾», «5½ мес», a half alone «½») — and where only its fractions keep an age from being read («20 ¾», «20 1/2»,
 «1/2») the new variant `AGE002.fraction` names the age to write, the editors offer it as a quick fix and `dsllint --fix`
 writes it; AGE001 no longer says that a whole-year string doubles its unit in the death document, which it has not done
-since the document's age went through `format_age`. verso.ru speaks Russian in Russian: the 153 messages its Russian
-catalog printed in English — the DSL linters, the scan tools, the census and birth parts the linters' texts are made of
-— have a Russian text. `verso document-sync` keeps the diff of a document whose text did not reach Geni and exits
-non-zero, and `verso apply-converge` stops on it where it synced the same documents round after round; `verso stale`
-says why a check cannot run, where it stopped with a traceback; `verso fetch-record` finds a marriage of a
-familio-extended sheet by its year; `verso echz` reads a дело that names its scans by лист alone. New guides cover the
-way from the DSL to Geni, Familio, the святцы and the archives' tools, and the command reference has a Russian
-translation. A corpus's CSVs, Terraform, records JSON and facts do not move. dsllint findings keep their codes and
-params, but their text changes: AGE001 and AGE002 in either language, those it printed in English in a Russian
-workspace, where two findings of one line may also change places; an age whose fraction is written apart or with a slash
-is now `AGE002.fraction`, with a parameter `fixed`.
+since the document's age went through `format_age`. verso.ru's Russian catalog has no English left: the other 153
+messages it printed in English — the DSL linters, the scan tools, the census and birth parts the linters' texts are made
+of — have a Russian text. `verso document-sync` keeps the diff of a document whose text did not reach Geni and exits 1
+(2 when only the state patch failed), where it exited 0 always — 1 also when `--ids` names a document the plan does not
+change — and `verso apply-converge` stops with that code where it synced the same documents round after round;
+`verso stale` says why a check cannot run and exits 1, where it stopped with a traceback; `verso echz get` exits 1 when
+a page did not download; `verso fetch-record` finds a marriage of a familio-extended sheet by its year; `verso echz`
+reads a дело that names its scans by лист alone. New guides cover the way from the DSL to Geni, Familio, the святцы and
+the archives' tools, and the command reference has a Russian translation. A corpus's CSVs, Terraform, records JSON and
+facts do not move, until `dsllint --fix` writes such an age. dsllint findings keep their codes and params, but their
+text changes: AGE001 and AGE002 in either language, and in a Russian workspace every finding that printed in English,
+where two findings of one line may also change places; `verso scans` prints its notes and help in Russian there too. An
+age that only its fractions keep from being read is now `AGE002.fraction`, with a parameter `fixed`, so a dsllint
+baseline's row for it no longer matches.
 
 ### Added
 
@@ -69,7 +72,7 @@ is now `AGE002.fraction`, with a parameter `fixed`.
   changes» over a text Geni holds the old way. One such document makes the command exit 1, naming them, and so
   does an id `--ids` names that the plan does not change; a state patch that fails after the texts reached Geni
   exits 2. It exited 0 always. `verso apply-converge` stops on a failed sync with the reason, where it synced the
-  same documents again round after round.
+  same documents again round after round, exiting with its code.
 - verso-ru, `verso stale`: a check that cannot run says why and the command exits 1, where it stopped with a
   traceback — a generator that fails (a DSL file that does not import, a fold conflict left unattached: its exit
   code and the last lines it printed on either stream), no terraform to format the fresh tree with, the DSL files
