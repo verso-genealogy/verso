@@ -76,7 +76,7 @@
 | `verso stale-stubs` | `verso.ru.consolidation.stale_stubs` | CST001/CST002 — consolidation-config entries that name a record the DSL no longer produces. |
 | [`verso statuses-toml`](../workspace.md#the-corpuss-data) | `verso.ru.cli.statuses_toml` | The workspace's corpus statuses as `statuses.toml`. |
 | `verso strip-dead-overrides` | `verso.ru.consolidation.strip_dead_overrides` | Codemod: delete ROV001 dead `override` fields from a village config. |
-| `verso svyatcy` | `verso.ru.cli.svyatcy` | The святцы: import the table, and ask it while reading a scan. |
+| [`verso svyatcy`](../svyatcy.md) | `verso.ru.cli.svyatcy` | The святцы: import the table, and ask it while reading a scan. |
 | [`verso translit`](../workspace.md#the-transliterations-rules) | `verso.ru.cli.translit` | Show, add, remove and check the transliteration's rules; move the corpus's old `transliteration.toml` into a layer. |
 | [`verso tree-conflicts`](../geni.md#tree-conflicts) | `verso.ru.consolidation.tree_conflicts` | Triage Geni **tree conflicts** and wire their resolution back into the config. |
 | `verso triage-unions` | `verso.ru.consolidation.triage_unions` | Triage the geni_union deletes/replaces in a consolidation plan. |

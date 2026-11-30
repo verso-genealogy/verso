@@ -128,6 +128,7 @@ births = birth_records(
 
 - Руководства: [рабочее пространство](docs/workspace.ru.md) · [DSL](docs/dsl.ru.md) · [правила записи](docs/writing-records.ru.md) · [проверки](docs/checks.ru.md) · [плагины](docs/plugins.ru.md) · [язык интерфейса](docs/i18n.ru.md)
   · [JSON записей](docs/records-json.ru.md) · [сайт села](docs/site.ru.md) · [храповик вычитки](docs/review-ratchet.ru.md) · [от DSL до Geni](docs/geni.ru.md)
+  · [святцы](docs/svyatcy.ru.md)
   · [совместимость](docs/compatibility.ru.md)
 - Справочник, собранный из кода: [команды](docs/reference/commands.ru.md) ·
   [ключи рабочего пространства](docs/reference/workspace-keys.ru.md) · [линтеры](docs/reference/linters.ru.md) ·
