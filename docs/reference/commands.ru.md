@@ -43,18 +43,18 @@
 | [`verso export-records`](../records-json.ru.md) | `verso.ru.cli.export_records` | export-records: наборы записей села в виде JSON records-v1. |
 | [`verso facts`](../checks.ru.md) | `verso.ru.cli.facts` | Извлекает утверждения из записей села и проверяет их одним правилом. |
 | [`verso facts-snapshot`](../checks.ru.md#в-ci-корпуса) | `verso.ru.cli.facts_snapshot` | Снимок находок — храповик для проверок, которые читают утверждения. |
-| `verso familio-spravochnik` | `verso.ru.cli.familio_spravochnik` | Собирает ``.xlsx``-справочник для отправки в Familio из записей прихода. |
+| [`verso familio-spravochnik`](../familio.ru.md#справочник) | `verso.ru.cli.familio_spravochnik` | Собирает ``.xlsx``-справочник для отправки в Familio из записей прихода. |
 | `verso fetch-record` | `verso.ru.cli.fetch_record` | Достаёт одну запись и из Google-таблицы, и из CSV по ключу и показывает все поля рядом для сравнения. |
 | [`verso find-person`](../reference/village-db.ru.md) | `verso.ru.cli.find_person` | Ищет в village.db по части имени, с необязательными фильтрами по году и виду записи. |
 | `verso fix-combined-name-patronymic` | `verso.ru.cli.fix_combined_name_patronymic` | Исправление: разбивает «Имя Отчество», сохранённые одной строкой, на отдельные name_orig и patr_orig/patr_old. |
 | `verso fix-ich-patronymics` | `verso.ru.cli.fix_ich_patronymics` | Исправление: убирает явное отчество в современной форме у умершего или ребёнка, когда указан отец. |
 | `verso fix-parent-ages` | `verso.ru.cli.fix_parent_ages` | fix-parent-ages: возрасты родителей в гражданской записи о рождении — из текста комментария в поля. |
-| `verso generate-familio-tf` | `verso.ru.cli.generate_familio_tf` | Пишет `familio_*.tf` для кровных родственников села. |
+| [`verso generate-familio-tf`](../familio.ru.md#семейное-дерево-на-familio) | `verso.ru.cli.generate_familio_tf` | Пишет `familio_*.tf` для кровных родственников села. |
 | [`verso generate-tf`](../geni.ru.md#как-пишется-дерево) | `verso.ru.cli.generate_tf` | Пишет Terraform-файлы `.tf` села из его записей на Python-DSL. |
 | `verso generate-timeline` | `verso.ru.cli.generate_timeline` | Рисует кровных родственников села как генеалогическую хронологию — одна HTML-страница. |
 | `verso import-sheets` | `verso.ru.importers.google_sheets` | Импортирует лист рождений, браков или смертей Google-таблицы как DSL-файл года (форматы `familio-extended` и `familio-standard`). |
 | `verso lint-config` | `verso.ru.consolidation.lint_config` | Статический линтер generate_config_names.py села. |
-| `verso lint-kin` | `verso.ru.familio.lint_kin` | Статический линтер реестра KIN в ``familio_kin.py`` села. |
+| [`verso lint-kin`](../familio.ru.md#семейное-дерево-на-familio) | `verso.ru.familio.lint_kin` | Статический линтер реестра KIN в ``familio_kin.py`` села. |
 | `verso merge-plan` | `verso.ru.consolidation.merge_plan` | Работа на стороне Geni, которой требует apply сведения, — по сохранённому плану. |
 | `verso migrate-soldier-statuses` | `verso.ru.cli.migrate_soldier_statuses` | Переписывает свободный текст статуса солдата в его константу каталога (DSL v1). |
 | `verso migrate-statuses` | `verso.ru.cli.migrate_statuses` | Переводит DSL-файлы на константы статусов. |
