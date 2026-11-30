@@ -130,7 +130,7 @@ public name to be removed or renamed lives one minor version beside its successo
 
 - Guides: [the workspace](docs/workspace.md) · [the DSL](docs/dsl.md) · [the rules of a record](docs/writing-records.md) · [the checks](docs/checks.md) · [plugins](docs/plugins.md) · [the interface's language](docs/i18n.md)
   · [records JSON](docs/records-json.md) · [a village's site](docs/site.md) · [the review ratchet](docs/review-ratchet.md) · [from the DSL to Geni](docs/geni.md)
-  · [the святцы](docs/svyatcy.md) · [Familio](docs/familio.md)
+  · [the святцы](docs/svyatcy.md) · [Familio](docs/familio.md) · [archives and sources](docs/archives.md)
   · [compatibility](docs/compatibility.md)
 - Reference, written from the code: [commands](docs/reference/commands.md) ·
   [workspace keys](docs/reference/workspace-keys.md) · [linters](docs/reference/linters.md) ·

@@ -37,14 +37,14 @@
 | [`verso drift`](../geni.ru.md#дрейф-и-устаревание) | `verso.ru.consolidation.drift` | Раскладывает по классам внешний дрейф Geni из сохранённого плана Terraform. |
 | `verso dsl-surface` | `verso.ru.dsl.surface` | Поверхность DSL, записанная: каждое имя, которое дают фасад и его каталоги. |
 | `verso dsllint` | `verso.ru.linters.dsllint` | Общая обёртка линтеров DSL — запускает все линтеры DSL и выводит единый JSON. |
-| `verso echz` | `verso.ru.cli.echz` | Скачивает сканы из электронного читального зала (ЭЧЗ) КАИСА. |
+| [`verso echz`](../archives.ru.md#сканы-из-читального-зала) | `verso.ru.cli.echz` | Скачивает сканы из электронного читального зала (ЭЧЗ) КАИСА. |
 | [`verso estate-conflicts`](../checks.ru.md#между-записями-после-консолидации) | `verso.ru.consolidation.estate_conflicts` | Отмечает сведённый профиль, чьи исходные записи расходятся в его СОСЛОВИИ. |
 | `verso export-csv` | `verso.ru.cli.export_csv` | `verso export-csv` — CSV села, написанные из его DSL-файлов. |
 | [`verso export-records`](../records-json.ru.md) | `verso.ru.cli.export_records` | export-records: наборы записей села в виде JSON records-v1. |
 | [`verso facts`](../checks.ru.md) | `verso.ru.cli.facts` | Извлекает утверждения из записей села и проверяет их одним правилом. |
 | [`verso facts-snapshot`](../checks.ru.md#в-ci-корпуса) | `verso.ru.cli.facts_snapshot` | Снимок находок — храповик для проверок, которые читают утверждения. |
 | [`verso familio-spravochnik`](../familio.ru.md#справочник) | `verso.ru.cli.familio_spravochnik` | Собирает ``.xlsx``-справочник для отправки в Familio из записей прихода. |
-| `verso fetch-record` | `verso.ru.cli.fetch_record` | Достаёт одну запись и из Google-таблицы, и из CSV по ключу и показывает все поля рядом для сравнения. |
+| [`verso fetch-record`](../archives.ru.md#запись-в-её-таблице) | `verso.ru.cli.fetch_record` | Достаёт одну запись и из Google-таблицы, и из CSV по ключу и показывает все поля рядом для сравнения. |
 | [`verso find-person`](../reference/village-db.ru.md) | `verso.ru.cli.find_person` | Ищет в village.db по части имени, с необязательными фильтрами по году и виду записи. |
 | `verso fix-combined-name-patronymic` | `verso.ru.cli.fix_combined_name_patronymic` | Исправление: разбивает «Имя Отчество», сохранённые одной строкой, на отдельные name_orig и patr_orig/patr_old. |
 | `verso fix-ich-patronymics` | `verso.ru.cli.fix_ich_patronymics` | Исправление: убирает явное отчество в современной форме у умершего или ребёнка, когда указан отец. |
@@ -65,7 +65,7 @@
 | `verso reconcile` | `verso.ru.consolidation.reconcile` | Находит сведённого человека, дублем которого является строка именного списка или внешняя карточка. |
 | `verso remove-duplicates` | `verso.ru.cli.remove_duplicates` | Удаляет повторяющиеся строки из names.csv умным удалением дублей. |
 | [`verso review-ratchet`](../review-ratchet.ru.md) | `verso.ru.cli.review_ratchet` | Храповик вычитки: `<village>/unreviewed_on_geni.tsv` (`verso.core.ratchet`). |
-| `verso show-record` | `verso.ru.cli.show_record` | Показывает исходную запись по селу, году, виду и номеру записи. |
+| [`verso show-record`](../archives.ru.md#запись-в-её-dsl-файле) | `verso.ru.cli.show_record` | Показывает исходную запись по селу, году, виду и номеру записи. |
 | [`verso sibling-spacing`](../checks.ru.md#между-записями-до-консолидации) | `verso.ru.consolidation.sibling_spacing` | Отмечает двух детей одной пары, рождённых невозможно близко друг к другу. |
 | [`verso site`](../site.ru.md) | `verso.ru.cli.site` | site: записи села как статический сайт — его книги запись за записью, указатель имён, поиск. |
 | `verso split-couples` | `verso.ru.consolidation.split_couples` | Отмечает одну пару, разнесённую по двум и более союзам, которые держат РАЗНЫЕ профили. |
