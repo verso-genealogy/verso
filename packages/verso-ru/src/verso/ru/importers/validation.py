@@ -35,6 +35,12 @@ from verso.ru.importers.google_sheets import (
     HEADER_ROWS, _get, _get_orig, _fix_status_gender, _patr_should_be_lastname, _swap_patronymic_gender, _parse_orig_names, _TITLE_WORDS, SpreadsheetFormat, FORMAT_FAMILIO_EXTENDED, FORMATS, BirthColumns, MarriageColumns, DeathColumns)
 from verso.ru.messages import t
 
+
+#: The year column of each tab of a familio-extended sheet — `SiteConfig.year_col_map`'s default; a village's
+#: `[sheets] year_col_map` overrides it tab by tab.
+YEAR_COLS: dict[str, int] = {"births": 14, "marriages": 13, "deaths": 14}
+
+
 @dataclass
 class SiteConfig:
     """Village-specific configuration for the validator."""
@@ -45,7 +51,7 @@ class SiteConfig:
     dsl_prefix: str          # e.g. "zamanilovka" for DSL filenames
     header_rows: int = 2     # Number of header rows in the source sheet/CSV
     tab_map: dict[str, str] = field(default_factory=lambda: {"births": "рождение", "marriages": "брак", "deaths": "смерть"})
-    year_col_map: dict[str, int] = field(default_factory=lambda: {"births": 14, "marriages": 13, "deaths": 14})
+    year_col_map: dict[str, int] = field(default_factory=lambda: dict(YEAR_COLS))
     birth_status_male: str = "экономический крестьянин"
     birth_status_female: str = "экономическая крестьянка"
     marriage_status_male: str = "экономический крестьянин"

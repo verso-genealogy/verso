@@ -17,13 +17,10 @@ from verso.ru.importers.google_sheets import (
     _get, B_RECORD_NUM, B_GENDER, B_B_MONTH, B_K_MONTH, M_RECORD_NUM, M_W_MONTH, D_RECORD_NUM, D_GENDER, D_D_MONTH, FORMAT_FAMILIO_EXTENDED, FORMATS)
 from verso.core.corpus_data import CorpusDataError
 from verso.ru.importers.validation import (
-    _s, select, site_config, fetch_all_sheets, split_by_year, find_csv, read_familio_csv, FIELD_TO_SHEET_COL)
+    YEAR_COLS, _s, select, site_config, fetch_all_sheets, split_by_year, find_csv, read_familio_csv, FIELD_TO_SHEET_COL)
 from verso.ru.messages import t
 
 SHEET_TABS = {"births": "рождение", "marriages": "брак", "deaths": "смерть"}  # i18n: content — the sheets' tab names
-
-# Year column indices per record type
-YEAR_COL = {"births": 14, "marriages": 14, "deaths": 14}
 
 
 def build_sheet_key(record_type, srow):
@@ -197,7 +194,9 @@ def main(argv=None):
         if tab not in sheets:
             print(f"WARNING: Sheet tab '{tab}' not found", file=sys.stderr)
         else:
-            year_col = YEAR_COL[args.record_type]
+            # The site's year columns (`year_col_map`), as `verso validate-import` reads them: a marriage's year
+            # is column 13 of familio-extended, 14 its groom's residence.
+            year_col = {**YEAR_COLS, **cfg.year_col_map}[args.record_type]
             by_year = split_by_year(sheets[tab], year_col, village=cfg.village_filter)
             year_rows = by_year.get(args.year, [])
             if not year_rows:

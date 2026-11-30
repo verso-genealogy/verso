@@ -400,5 +400,48 @@ class TestMainIntegration(unittest.TestCase):
         self.assertIn("100об", output)
 
 
+class TestMarriageYear(unittest.TestCase):
+    """A marriage's year is column 13 of familio-extended (`year_col_map`); 14 is the groom's residence."""
+
+    def test_a_marriage_is_found_by_its_year_column(self) -> None:
+        from verso.ru.importers.google_sheets import HEADER_ROWS, M_GROOM_RESIDENCE
+        site = SiteConfig(spreadsheet_id="s", village_filter="Заманиловка", village="Заманиловка",
+                          csv_prefix="Заманиловка", dsl_prefix="zamanilovka")
+        self.assertEqual(site.year_col_map["marriages"], 13)
+        srow = make_sheet_row({M_RECORD_NUM: "8", M_W_MONTH: "5", M_GROOM_RESIDENCE: "Горюхино"})
+        srow[13] = "1760"
+        srow[6] = "Заманиловка"
+
+        def site_config(_site: str) -> SiteConfig:
+            return site
+        self.addCleanup(validation.select, validation._NO_SITE)  # pyright: ignore[reportPrivateUsage]
+        with patch("verso.ru.cli.fetch_record.site_config", site_config), \
+                patch("verso.ru.cli.fetch_record.fetch_all_sheets",
+                      return_value={"брак": [["h"] * 120] * HEADER_ROWS + [srow]}), \
+                patch("sys.stdout", new_callable=io.StringIO) as out, patch("sys.stderr", new_callable=io.StringIO):
+            ret = main(["--site", "zamanilovka", "marriages", "1760", "8", "-m", "5", "--source", "sheet"])
+        self.assertEqual(ret, 0)
+        self.assertIn("1760", out.getvalue())
+
+    def test_a_village_overriding_one_tab_keeps_the_others(self) -> None:
+        """`[sheets] year_col_map = { births = 15 }` moves the births' column; a marriage is still read by 13."""
+        from verso.ru.importers.google_sheets import HEADER_ROWS
+        site = SiteConfig(spreadsheet_id="s", village_filter="Заманиловка", village="Заманиловка",
+                          csv_prefix="Заманиловка", dsl_prefix="zamanilovka", year_col_map={"births": 15})
+        srow = make_sheet_row({M_RECORD_NUM: "8", M_W_MONTH: "5"})
+        srow[13] = "1760"
+        srow[6] = "Заманиловка"
+
+        def site_config(_site: str) -> SiteConfig:
+            return site
+        self.addCleanup(validation.select, validation._NO_SITE)  # pyright: ignore[reportPrivateUsage]
+        with patch("verso.ru.cli.fetch_record.site_config", site_config), \
+                patch("verso.ru.cli.fetch_record.fetch_all_sheets",
+                      return_value={"брак": [["h"] * 120] * HEADER_ROWS + [srow]}), \
+                patch("sys.stdout", new_callable=io.StringIO), patch("sys.stderr", new_callable=io.StringIO):
+            ret = main(["--site", "zamanilovka", "marriages", "1760", "8", "-m", "5", "--source", "sheet"])
+        self.assertEqual(ret, 0)
+
+
 if __name__ == "__main__":
     unittest.main()
