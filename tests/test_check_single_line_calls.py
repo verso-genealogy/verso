@@ -147,7 +147,7 @@ class TestCheckFile(unittest.TestCase):
         try:
             errors = check_file(path)
             self.assertEqual(len(errors), 1)
-            self.assertIn("person() spans lines 1-2", errors[0])
+            self.assertIn("person() занимает строки 1-2", errors[0])
             self.assertIn(str(path), errors[0])
         finally:
             path.unlink()
@@ -162,7 +162,7 @@ class TestCheckFile(unittest.TestCase):
         try:
             errors = check_file(path)
             self.assertEqual(len(errors), 1)
-            self.assertIn("SyntaxError", errors[0])
+            self.assertIn("синтаксическая ошибка", errors[0])
         finally:
             path.unlink()
 
@@ -177,7 +177,7 @@ class TestCheckFile(unittest.TestCase):
             errors = check_file(path)
             self.assertEqual(len(errors), 1)
             # Format should be: path:line: message
-            self.assertRegex(errors[0], r'.+\.py:2: person\(\) spans lines 2-3')
+            self.assertRegex(errors[0], r'.+\.py:2: person\(\) занимает строки 2-3')
         finally:
             path.unlink()
 
@@ -471,7 +471,7 @@ birth_records("A", "F", "I", "C", "Заманиловка", "Ц", 1800,
             path = Path(f.name)
         try:
             errors = check_file(path)
-            redundant_errors = [e for e in errors if "redundant" in e.lower()]
+            redundant_errors = [e for e in errors if "лишн" in e.lower()]
             self.assertEqual(len(redundant_errors), 1)
         finally:
             path.unlink()
@@ -747,7 +747,7 @@ marriage_records("A", "F", "I", "C", "К", "Ц", 1800,
 '''
         violations = self.check_code(code)
         self.assertEqual(len(violations), 1)
-        self.assertIn("redundant", violations[0][2])
+        self.assertIn("лишний", violations[0][2])
 
     def test_witness3_female_name_status_female_is_redundant(self):
         """witness3 with female name and status_female default should be flagged."""

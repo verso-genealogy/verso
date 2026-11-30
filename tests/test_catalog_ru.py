@@ -4,6 +4,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+import pytest
+
 import verso.ru
 from verso.core import i18n
 
@@ -100,3 +102,30 @@ def test_english_catalog_has_no_cyrillic():
     found = [key for key, value in flat.items() if key not in _UNQUOTED and not key.startswith("forms.")
              and _CYRILLIC.search(_QUOTED.sub("", str(value)))]
     assert found == []
+
+
+#: The keys Russian may still print in English, each with its reason. None: every key is translated, and a new
+#: key is added to ru.toml with its translation — or here, saying why it cannot be.
+UNTRANSLATED: dict[str, str] = {}
+
+
+def test_every_key_is_translated_or_says_why_not():
+    left = i18n.untranslated("verso.ru", "ru")
+    assert sorted(left - UNTRANSLATED.keys()) == [], "translate these in ru.toml, or say why not in UNTRANSLATED"
+    assert sorted(UNTRANSLATED.keys() - left) == [], "translated: drop them from UNTRANSLATED"
+
+
+def _fields(template: object) -> frozenset[str]:
+    import string
+    forms = [template] if isinstance(template, str) else list(template.values())  # pyright: ignore[reportAttributeAccessIssue,reportUnknownMemberType,reportUnknownArgumentType]
+    return frozenset(name for form in forms for _, name, _, _ in string.Formatter().parse(str(form)) if name)
+
+
+_EN = i18n.catalog("verso.ru", "en")
+_RU = i18n.catalog("verso.ru", "ru")
+
+
+@pytest.mark.parametrize("key", sorted(k for k in _RU if k in _EN))
+def test_a_translation_keeps_every_placeholder(key: str):
+    """Each Russian text names exactly the placeholders of its English one — none lost, none added."""
+    assert _fields(_RU[key]) == _fields(_EN[key])

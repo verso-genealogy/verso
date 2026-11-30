@@ -29,10 +29,10 @@ class TestCpl001Flagged(unittest.TestCase):
         self.assertEqual(len(issues), 1)
         msg = issues[0]["message"]
         self.assertIn("CPL001", msg)
-        self.assertIn("member 3 (Прокофій)", msg)
+        self.assertIn("член двора 3 (Прокофій)", msg)
         self.assertIn("parent_member=2", msg)
         self.assertIn("SON/DAUGHTER", msg)
-        self.assertIn("auto-derived", msg)
+        self.assertIn("отчество образовано от имени члена двора", msg)
 
     def test_role_faithful_patronymic_match_flagged(self):
         # A role-faithful GRANDSON whose patronymic matches the ref.
@@ -289,7 +289,7 @@ class TestCpl003(unittest.TestCase):
             'member(12, person("Матрена", "Лукьянова"), CensusRole.DAUGHTER_IN_LAW, ref_member=1, age=44)',
         )
         self.assertEqual(len(issues), 1)
-        self.assertIn("found 2", issues[0]["message"])
+        self.assertIn("найдено 2", issues[0]["message"])
 
 
 class TestEntryPoints(unittest.TestCase):
@@ -336,7 +336,7 @@ class TestCpl004MarriedInSpouseStrayParent(unittest.TestCase):
         )
         self.assertEqual(len(issues), 1)
         msg = str(issues[0]["message"])
-        self.assertIn("member 8 (Агафья)", msg)
+        self.assertIn("член двора 8 (Агафья)", msg)
         self.assertIn("parent_member=24", msg)
 
     def test_parent_is_husbands_grandfather_flagged(self):
@@ -350,7 +350,7 @@ class TestCpl004MarriedInSpouseStrayParent(unittest.TestCase):
             'member(19, person("Зотъ", "Яковлевъ"), CensusRole.BROTHER, age="?", hidden=True)',
         )
         self.assertEqual(len(issues), 1)
-        self.assertIn("member 17 (Ефимія)", str(issues[0]["message"]))
+        self.assertIn("член двора 17 (Ефимія)", str(issues[0]["message"]))
 
     def test_snokha_role_also_flagged(self):
         issues = self._cpl004(
@@ -403,7 +403,7 @@ class TestCpl005DeadHiddenMember(unittest.TestCase):
         )
         self.assertEqual(len(issues), 1)
         msg = str(issues[0]["message"])
-        self.assertIn("member 7 (Сидоръ)", msg)
+        self.assertIn("член двора 7 (Сидоръ)", msg)
         self.assertIn("hidden", msg)
 
     # --- connectors doing real work must stay silent ---------------------
@@ -664,7 +664,7 @@ class TestCpl007(unittest.TestCase):
     def test_undeclared_ref_is_flagged(self):
         found = self._codes(*self._HOUSEHOLD, self._HUSBAND)
         self.assertEqual(len(found), 1, found)
-        self.assertIn("member 17 (Герасим)", found[0])
+        self.assertIn("член двора 17 (Герасим)", found[0])
         self.assertIn("spouse_member=3", found[0])
         self.assertIn("parent_member=3", found[0])
 
@@ -723,7 +723,7 @@ class TestCpl007(unittest.TestCase):
         left_out = 'member(17, person("Герасим"), ref_member=3, age="?", hidden=True)'
         found = self._codes(*self._HOUSEHOLD, left_out)
         self.assertEqual(len(found), 1, found)
-        self.assertIn("member 17 (Герасим)", found[0])
+        self.assertIn("член двора 17 (Герасим)", found[0])
         self.assertEqual(self._codes(*self._HOUSEHOLD, left_out[:-1] + ', spouse_member=3)'), [])
 
     def test_a_role_left_out_without_a_ref_is_silent(self):
@@ -762,7 +762,7 @@ class TestCpl008(unittest.TestCase):
             'member(3, person("Герасимъ"), None, ref_member=2, age="?", hidden=True, '
             'secondary_role=CensusRole.HUSBAND, secondary_ref_member=2)')
         self.assertEqual(len(found), 1, found)
-        self.assertIn("member 3 (Герасимъ)", found[0])
+        self.assertIn("член двора 3 (Герасимъ)", found[0])
         self.assertIn("spouse_member=2", found[0])
 
     def test_it_names_parent_member_when_the_role_is_not_marital(self):
@@ -834,9 +834,9 @@ class TestCpl009DanglingMemberRef(unittest.TestCase):
             'member(2, person("Ипат"), CensusRole.SON, ref_member=1, age=36)',
         )
         self.assertEqual(len(msgs), 1, msgs)
-        self.assertIn("member 1 (Прохор)", msgs[0])
+        self.assertIn("член двора 1 (Прохор)", msgs[0])
         self.assertIn("parent_member=16", msgs[0])
-        self.assertIn("it has 1-2", msgs[0])
+        self.assertIn("есть 1-2", msgs[0])
         self.assertIn("father_ref", msgs[0])
 
     def test_dangling_ref_member_flagged(self):
@@ -891,7 +891,7 @@ class TestCpl009DanglingMemberRef(unittest.TestCase):
             'member(1, person("Иванъ"), CensusRole.HEAD, age=60)',
             'member(3, person("Петръ"), CensusRole.SON, ref_member=1, age=30, parent_member=2)')
         self.assertEqual(len(msgs), 1, msgs)
-        self.assertIn("it has 1, 3", msgs[0])
+        self.assertIn("есть 1, 3", msgs[0])
 
     def test_hidden_members_are_checked_too(self):
         """A reconstruction may be wired wrong like anything else."""
@@ -929,8 +929,8 @@ class TestCpl010RepeatedMemberNumber(unittest.TestCase):
             'member(19, person("Ирина"), CensusRole.DAUGHTER, ref_member=5, age=2)',
         )
         self.assertEqual(len(msgs), 1, msgs)
-        self.assertIn("member 18 (Аграфена)", msgs[0])
-        self.assertIn("member 18 (Анна)", msgs[0])
+        self.assertIn("член двора 18 (Аграфена)", msgs[0])
+        self.assertIn("член двора 18 (Анна)", msgs[0])
 
     def test_distinct_numbers_are_silent(self):
         self.assertEqual([], self._msgs(
@@ -982,9 +982,9 @@ class TestCpl011HiddenParentPairedWithNoSpouse(unittest.TestCase):
         ) if "CPL011" in str(i["message"])]
         self.assertEqual(len(issues), 1, issues)
         msg = str(issues[0]["message"])
-        self.assertIn("member 9 (Тарасъ)", msg)
-        self.assertIn("member 1 (Гордѣй) the CO-PARENT", msg)
-        self.assertIn("one sex", msg)
+        self.assertIn("член двора 9 (Тарасъ)", msg)
+        self.assertIn("член двора 1 (Гордѣй) становится ВТОРЫМ РОДИТЕЛЕМ", msg)
+        self.assertIn("одного пола", msg)
 
     def test_brother_with_a_widow_typed_as_brother_flagged(self):
         """A hidden member typed BROTHER with ref_member at the head: he marries
@@ -1067,8 +1067,8 @@ class TestNegativeMemberNumbers(unittest.TestCase):
             'member(-2, person("Леонтій"), CensusRole.LODGER, ref_member=1, hidden=True)')
         messages = sorted(str(i["message"]) for i in issues)
         self.assertEqual(len(messages), 2, messages)
-        self.assertIn("member -1 (Карпъ)", messages[0])
-        self.assertIn("member -2 (Леонтій)", messages[1])
+        self.assertIn("член двора -1 (Карпъ)", messages[0])
+        self.assertIn("член двора -2 (Леонтій)", messages[1])
 
     def test_as_fixed_is_silent(self):
         """The shape of the fix: Карпъ at his widow, Леонтій a son, Андрей the
@@ -1102,7 +1102,7 @@ class TestNegativeMemberNumbers(unittest.TestCase):
             'member(-1, person("Семенъ"), CensusRole.BROTHER, hidden=True)')
         self.assertEqual(len(issues), 1, issues)
         self.assertIn("parent_member=-5", str(issues[0]["message"]))
-        self.assertIn("it has -1, 1-2)", str(issues[0]["message"]))
+        self.assertIn("есть -1, 1-2)", str(issues[0]["message"]))
 
     def test_repeated_negative_number_flagged(self):
         self.assertEqual(len(self._issues(

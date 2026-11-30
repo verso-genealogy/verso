@@ -33,7 +33,7 @@ class TestMst001(unittest.TestCase):
     def test_unknown_literal_flagged_without_fix(self):
         issues = _lint('wwi_record(person("Иван"), source_url="x", '
                        'marital_status="в браке")')
-        self.assertTrue(any("unknown marital_status" in str(i["message"])
+        self.assertTrue(any("неизвестный marital_status" in str(i["message"])
                             for i in issues))
         self.assertNotIn("fix", issues[0])
 

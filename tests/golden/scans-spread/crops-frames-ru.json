@@ -53,5 +53,5 @@
   ]
  },
  "stderr": "",
- "stdout": "<DIR>/spreads: 3 frame(s) numbered by POSITION («кадр 1» …) — the filenames carry no лист. Continuity is unchecked in this mode; `--from`/`--to` select frames, and `spread` does not apply.\n6 crop(s) from 3 page(s), x 0–1 at 1.8× → <DIR>/crops\n"
+ "stdout": "<DIR>/spreads: кадров 3, нумерация по ПОРЯДКУ («кадр 1» …) — в именах файлов нет листа. Непрерывность в этом режиме не проверяется; кадры выбирают `--from`/`--to`, а `spread` здесь не работает.\n6 crop(s) from 3 page(s), x 0–1 at 1.8× → <DIR>/crops\n"
 }

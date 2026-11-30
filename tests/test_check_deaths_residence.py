@@ -89,7 +89,7 @@ class TestCheckDeathsResidence(unittest.TestCase):
         errors = self._check(src)
         self.assertEqual(len(errors), 1, errors)
         self.assertIn("DRA002", errors[0])
-        self.assertIn("relative lives at the deceased's residence", errors[0])
+        self.assertIn("родственник живёт там же, где умерший", errors[0])
 
     def test_redundant_residence_fix_is_col_pinned_to_the_relative(self):
         """Both kwargs sit on one line — the remove fix must carry a col that

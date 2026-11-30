@@ -70,7 +70,7 @@ from verso.ru.naming import (
 # so the linter can never drift from what CensusHousehold.__init__ actually does.
 from verso.ru.dsl.records.census import (
     CensusRole, _CHILD_ROLES, _DAUGHTER_ROLES, _MARRIED_WOMEN_ROLES, _REQUIRE_REF_MEMBER, ROLE_GENDER, _SON_ROLES)
-from verso.ru.linters.issue import as_dict, issue as finding, line_text, says
+from verso.ru.linters.issue import as_dict, issue as finding, line_text, says, in_order
 from verso.core.i18n import Message
 from verso.ru.messages import t
 from verso.ru.linters.checks import shared_ast
@@ -510,7 +510,7 @@ def _collect(tree: ast.AST, lines: list[str]) -> list[dict[str, object]]:
                 if source is not None and _gender(source) == Gender.MALE.name:
                     issues += _patronymic_issue(m, source, lines)
 
-    issues.sort(key=lambda i: (i["line"], str(i["message"])))
+    issues.sort(key=in_order)
     return issues
 
 

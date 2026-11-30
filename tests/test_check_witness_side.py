@@ -85,7 +85,7 @@ class Advisory(_Check):
         w = 'person("Даніилъ", side=Side.GROOM, comment="поручитель по жениху")'
         hard, advisory = self._run(_wedding(w))
         self.assertEqual(hard, [])
-        self.assertIn("repeats", advisory[0])
+        self.assertIn("повторяет", advisory[0])
 
     def test_the_old_orthography_is_read(self):
         for words in ("по женихѣ", "по женихе", "по невѣстѣ", "со стороны жениха"):

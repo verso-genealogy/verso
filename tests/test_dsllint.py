@@ -58,7 +58,7 @@ p = person(
             results = check_file_json(p)
             all_issues = [i for r in results for i in r["issues"]]
             self.assertTrue(len(all_issues) > 0, "syntax error should be reported")
-            self.assertTrue(any("SyntaxError" in i["message"] for i in all_issues))
+            self.assertTrue(any("синтаксическая ошибка" in i["message"] for i in all_issues))
         finally:
             p.unlink()
 
@@ -295,7 +295,7 @@ class TestCrashSurfacing(unittest.TestCase):
             self.assertEqual(len(genders["issues"]), 1)
             issue = genders["issues"][0]
             self.assertEqual(issue["level"], "error")
-            self.assertIn("crashed", issue["message"])
+            self.assertIn("упал", issue["message"])
             self.assertIn("simulated check bug", issue["message"])
             # The other linters are unaffected
             names = next(r for r in results if r["linter"] == "names")

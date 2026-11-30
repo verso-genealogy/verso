@@ -26,7 +26,7 @@ class TestCheckHiddenFlag(unittest.TestCase):
         )
         errors = self._check(src)
         self.assertEqual(len(errors), 1)
-        self.assertIn("record_number must be int", errors[0])
+        self.assertIn("record_number должен быть int", errors[0])
 
     def test_otsutstvuet_comment_without_hidden_flagged(self):
         src = (

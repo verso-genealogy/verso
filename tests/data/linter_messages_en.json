@@ -1,0 +1,3564 @@
+{
+ "0244c56be2ed/sample.py": {
+  "json": {
+   "census_parent_link": {
+    "0": "[CPL002] member 2 (Сергей): GRANDSON has no father in the household and no parent_member — the profile is emitted attached to NO union. If the father is identifiable — the patronymic «Иванов» names him, add a hidden=True intermediary member and point parent_member= at it; otherwise keep as-is."
+   }
+  },
+  "text": {
+   "census_parent_link": {
+    "0": "<file>:7: [CPL002] member 2 (Сергей): GRANDSON has no father in the household and no parent_member — the profile is emitted attached to NO union. If the father is identifiable — the patronymic «Иванов» names him, add a hidden=True intermediary member and point parent_member= at it; otherwise keep as-is."
+   }
+  }
+ },
+ "0458e527aa69/sample.py": {
+  "json": {
+   "name_gender_agreement": {
+    "0": "[NGA001] «Саша Петрова»: a man's name with the surname «Петрова» in the other gender's form — a slip, or a correction of the name that stopped short of the surname"
+   },
+   "names": {
+    "0": "Unknown first name 'Саша' (from 'Саша')"
+   }
+  },
+  "text": {
+   "name_gender_agreement": {
+    "0": "<file>:1: [NGA001] «Саша Петрова»: a man's name with the surname «Петрова» in the other gender's form — a slip, or a correction of the name that stopped short of the surname"
+   },
+   "names": {
+    "0": "<file>:1: Unknown first name 'Саша' (from 'Саша')"
+   }
+  }
+ },
+ "0a5672b80f6c/sample.py": {
+  "json": {
+   "census_redundancy": {
+    "0": "redundant patronymic \"Алексеева\" (daughter auto-derived from parent)",
+    "1": "redundant surname \"Индюшева\" (daughter surname matches head's family surname; advisory — removal changes the document text)"
+   }
+  },
+  "text": {
+   "census_redundancy": {
+    "0": "<file>:7: redundant patronymic \"Алексеева\" (daughter auto-derived from parent)",
+    "1": "<file>:7: redundant surname \"Индюшева\" (daughter surname matches head's family surname; advisory — removal changes the document text)"
+   }
+  }
+ },
+ "0a728fd29752/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'Зызыгия' (from 'Зызыгия')"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:2: Unknown first name 'Зызыгия' (from 'Зызыгия')"
+   }
+  }
+ },
+ "0aaadf21ec66/sample.py": {
+  "json": {
+   "witness_side_advisory": {
+    "0": "[WSD005] a groom's surety (witness2) follows a bride's (witness1) — the books write the groom's first; check the reading, but never renumber an applied slot"
+   }
+  },
+  "text": {
+   "witness_side_advisory": {
+    "0": "<file>:2: [WSD005] a groom's surety (witness2) follows a bride's (witness1) — the books write the groom's first; check the reading, but never renumber an applied slot"
+   }
+  }
+ },
+ "0be1992e536a/sample.py": {
+  "json": {
+   "census_redundancy": {
+    "0": "redundant last_name_orig=\"Индюшев\" (son surname matches head's family surname; advisory — removal changes the document text)",
+    "1": "redundant surname \"Индюшева\" (daughter_in_law surname matches head's family surname; advisory — removal changes the document text)"
+   }
+  },
+  "text": {
+   "census_redundancy": {
+    "0": "<file>:7: redundant last_name_orig=\"Индюшев\" (son surname matches head's family surname; advisory — removal changes the document text)",
+    "1": "<file>:8: redundant surname \"Индюшева\" (daughter_in_law surname matches head's family surname; advisory — removal changes the document text)"
+   }
+  }
+ },
+ "0c5942300b45/sample.py": {
+  "json": {
+   "census_member_lines": {
+    "0": "[CML001] member 4 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   }
+  },
+  "text": {
+   "census_member_lines": {
+    "0": "<file>:3: [CML001] member 4 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   }
+  }
+ },
+ "0ecc375b90d8/sample.py": {
+  "json": {
+   "external_sources": {
+    "0": "ESC001 source_url host should contain 'familio.org/catalogs/vss' or 'viewer.rsl.ru' for criminal_record(); got 'u'",
+    "1": "ESC001 source_url host should contain 'gwar.mil.ru' for wwi_record(); got 'u'"
+   },
+   "names": {
+    "0": "Unknown first name 'X' (from 'X')",
+    "1": "non-Cyrillic characters in name_orig 'X'",
+    "2": "Unknown first name 'Y' (from 'Y')",
+    "3": "non-Cyrillic characters in name_orig 'Y'"
+   }
+  },
+  "text": {
+   "external_sources": {
+    "0": "<file>:1: ESC001 source_url host should contain 'familio.org/catalogs/vss' or 'viewer.rsl.ru' for criminal_record(); got 'u'",
+    "1": "<file>:2: ESC001 source_url host should contain 'gwar.mil.ru' for wwi_record(); got 'u'"
+   },
+   "names": {
+    "0": "<file>:1: Unknown first name 'X' (from 'X')",
+    "1": "<file>:1: non-Cyrillic characters in name_orig 'X'",
+    "2": "<file>:2: Unknown first name 'Y' (from 'Y')",
+    "3": "<file>:2: non-Cyrillic characters in name_orig 'Y'"
+   }
+  }
+ },
+ "0edf0fcb22fe/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "redundant status=\"KAZ_MALE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=KAZ_MALE (witness1 status matches death default status_male)"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:7: redundant status=\"KAZ_MALE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "<file>:7: [VSR001] redundant status=KAZ_MALE (witness1 status matches death default status_male)"
+   }
+  }
+ },
+ "0eeb8bf729b7/sample.py": {
+  "json": {
+   "census_member_lines": {
+    "0": "[CML001] member 1 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   },
+   "census_parent_link": {
+    "0": "[CPL009] member 1 (Иван): ref_member=60 names a member number that does not exist in this household (it has 1) — member references resolve against the household's OWN numbering, so the translator looks 60 up, finds nothing and emits no union: the link is a silent no-op, and no sibling check sees it either — each of those reads the reference's resolved TARGET, and a number that misses has none. If that member number belongs to a NEIGHBOURING household, the reference is a copy-paste or a survivor of a household split — a parent who genuinely lives in another household is linked with father_ref=\"<consolidated profile name>\"; otherwise remove it."
+   }
+  },
+  "text": {
+   "census_member_lines": {
+    "0": "<file>:2: [CML001] member 1 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   },
+   "census_parent_link": {
+    "0": "<file>:2: [CPL009] member 1 (Иван): ref_member=60 names a member number that does not exist in this household (it has 1) — member references resolve against the household's OWN numbering, so the translator looks 60 up, finds nothing and emits no union: the link is a silent no-op, and no sibling check sees it either — each of those reads the reference's resolved TARGET, and a number that misses has none. If that member number belongs to a NEIGHBOURING household, the reference is a copy-paste or a survivor of a household split — a parent who genuinely lives in another household is linked with father_ref=\"<consolidated profile name>\"; otherwise remove it."
+   }
+  }
+ },
+ "0ef76fa99c13/sample.py": {
+  "json": {
+   "birth_redundancy": {
+    "0": "redundant last_name_modern_orth=\"Пошлепкина\" (mother surname auto-derived from parent; not in book)"
+   }
+  },
+  "text": {
+   "birth_redundancy": {
+    "0": "<file>:6: redundant last_name_modern_orth=\"Пошлепкина\" (mother surname auto-derived from parent; not in book)"
+   }
+  }
+ },
+ "0f0da68e3c46/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "use constant YASAK_PEASANT_SON instead of string literal status=\"ясачный крестьянский сын\"",
+    "1": "use constant MANILOV_KF_PEASANT_MALE instead of string literal status=\"крестьянин помещика Кузьмы Филипповича Манилова\""
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:2: use constant YASAK_PEASANT_SON instead of string literal status=\"ясачный крестьянский сын\"",
+    "1": "<file>:2: use constant MANILOV_KF_PEASANT_MALE instead of string literal status=\"крестьянин помещика Кузьмы Филипповича Манилова\""
+   }
+  }
+ },
+ "0f51a9b26d46/sample.py": {
+  "json": {
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=KAZENNYJ_PEASANT_MALE (relative status matches death default status_male)"
+   }
+  },
+  "text": {
+   "status_redundancy": {
+    "0": "<file>:8: [VSR001] redundant status=KAZENNYJ_PEASANT_MALE (relative status matches death default status_male)"
+   }
+  }
+ },
+ "0fc9056acc32/sample.py": {
+  "json": {
+   "census_redundancy": {
+    "0": "redundant birth_last_name_modern_orth=\"Индюшева\" (daughter maiden surname auto-derived from head; advisory)",
+    "1": "redundant patronymic \"Алексеева\" (daughter auto-derived from parent)"
+   }
+  },
+  "text": {
+   "census_redundancy": {
+    "0": "<file>:7: redundant birth_last_name_modern_orth=\"Индюшева\" (daughter maiden surname auto-derived from head; advisory)",
+    "1": "<file>:7: redundant patronymic \"Алексеева\" (daughter auto-derived from parent)"
+   }
+  }
+ },
+ "108185fc06d3/sample.py": {
+  "json": {
+   "deaths_burial_date": {
+    "0": "[DBD001] burial 8 MAY precedes death 9 MAY: swapped days? — or a burial in the next month the record does not state: b_month=Month.JUNE (if the book itself buries first, declare source_date_error=)"
+   }
+  },
+  "text": {
+   "deaths_burial_date": {
+    "0": "<file>:2: [DBD001] burial 8 MAY precedes death 9 MAY: swapped days? — or a burial in the next month the record does not state: b_month=Month.JUNE (if the book itself buries first, declare source_date_error=)"
+   }
+  }
+ },
+ "10e5bdb312b8/sample.py": {
+  "json": {
+   "census_redundancy": {
+    "0": "redundant patronymic \"Тимофеев\" (son auto-derived from parent)",
+    "1": "redundant surname \"Пупырев\" (son surname matches head's family surname; advisory — removal changes the document text)"
+   }
+  },
+  "text": {
+   "census_redundancy": {
+    "0": "<file>:7: redundant patronymic \"Тимофеев\" (son auto-derived from parent)",
+    "1": "<file>:7: redundant surname \"Пупырев\" (son surname matches head's family surname; advisory — removal changes the document text)"
+   }
+  }
+ },
+ "11291a6ae868/sample.py": {
+  "json": {
+   "patronymic_form": {
+    "0": "[PAF001] full patronymic «Ивановна» on a non-high-rank person — the full «-вич» form was a privilege of nobility/officers/clergy; peasants used the short полуотчество («Абрамовъ»). Keep it only if the source records it (e.g. a gwar WWI card)."
+   }
+  },
+  "text": {
+   "patronymic_form": {
+    "0": "<file>:1: [PAF001] full patronymic «Ивановна» on a non-high-rank person — the full «-вич» form was a privilege of nobility/officers/clergy; peasants used the short полуотчество («Абрамовъ»). Keep it only if the source records it (e.g. a gwar WWI card)."
+   }
+  }
+ },
+ "114bdc295208/sample.py": {
+  "json": {
+   "birth_redundancy": {
+    "0": "redundant last_name_orig=\"Пошлепкина\" (mother surname auto-derived from parent; not in book)"
+   }
+  },
+  "text": {
+   "birth_redundancy": {
+    "0": "<file>:6: redundant last_name_orig=\"Пошлепкина\" (mother surname auto-derived from parent; not in book)"
+   }
+  }
+ },
+ "1390a208f79f/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "redundant status=\"KAZ_MAIDEN\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=KAZ_MAIDEN (bride status matches marriage default status_bride)"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:7: redundant status=\"KAZ_MAIDEN\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "<file>:7: [VSR001] redundant status=KAZ_MAIDEN (bride status matches marriage default status_bride)"
+   }
+  }
+ },
+ "14732a748300/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'X' (from 'X')",
+    "1": "non-Cyrillic characters in name_orig 'X'",
+    "10": "Unknown first name 'X' (from 'X')",
+    "11": "non-Cyrillic characters in name_orig 'X'",
+    "12": "Unknown first name 'X' (from 'X')",
+    "13": "non-Cyrillic characters in name_orig 'X'",
+    "2": "Unknown first name 'X' (from 'X')",
+    "3": "non-Cyrillic characters in name_orig 'X'",
+    "4": "Unknown first name 'X' (from 'X')",
+    "5": "non-Cyrillic characters in name_orig 'X'",
+    "6": "Unknown first name 'X' (from 'X')",
+    "7": "non-Cyrillic characters in name_orig 'X'",
+    "8": "Unknown first name 'X' (from 'X')",
+    "9": "non-Cyrillic characters in name_orig 'X'"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:1: Unknown first name 'X' (from 'X')",
+    "1": "<file>:1: non-Cyrillic characters in name_orig 'X'",
+    "10": "<file>:6: Unknown first name 'X' (from 'X')",
+    "11": "<file>:6: non-Cyrillic characters in name_orig 'X'",
+    "12": "<file>:7: Unknown first name 'X' (from 'X')",
+    "13": "<file>:7: non-Cyrillic characters in name_orig 'X'",
+    "2": "<file>:2: Unknown first name 'X' (from 'X')",
+    "3": "<file>:2: non-Cyrillic characters in name_orig 'X'",
+    "4": "<file>:3: Unknown first name 'X' (from 'X')",
+    "5": "<file>:3: non-Cyrillic characters in name_orig 'X'",
+    "6": "<file>:4: Unknown first name 'X' (from 'X')",
+    "7": "<file>:4: non-Cyrillic characters in name_orig 'X'",
+    "8": "<file>:5: Unknown first name 'X' (from 'X')",
+    "9": "<file>:5: non-Cyrillic characters in name_orig 'X'"
+   }
+  }
+ },
+ "168ad08ba704/sample.py": {
+  "json": {
+   "parent_member": {
+    "0": "PM002 parent_member=19 on a WIFE role duplicates the partner's parent (member 11 also descends from member 19) — a married-in spouse's parents are in another household; drop parent_member (use father_ref for a cross-household parent link)"
+   }
+  },
+  "text": {
+   "parent_member": {
+    "0": "<file>:5: PM002 parent_member=19 on a WIFE role duplicates the partner's parent (member 11 also descends from member 19) — a married-in spouse's parents are in another household; drop parent_member (use father_ref for a cross-household parent link)"
+   }
+  }
+ },
+ "16ee0fb4983d/sample.py": {
+  "json": {
+   "relative_attachment": {
+    "0": "[RLA001] relationship_ref=\"мать\" names no subject in this birth record — the relative is left unattached"
+   }
+  },
+  "text": {
+   "relative_attachment": {
+    "0": "<file>:9: [RLA001] relationship_ref=\"мать\" names no subject in this birth record — the relative is left unattached"
+   }
+  }
+ },
+ "1804a982944f/sample.py": {
+  "json": {
+   "census_status_redundancy": {
+    "0": "redundant status=KAZ_MALE (head status matches census default status_male)"
+   }
+  },
+  "text": {
+   "census_status_redundancy": {
+    "0": "<file>:6: redundant status=KAZ_MALE (head status matches census default status_male)"
+   }
+  }
+ },
+ "1830d50d3782/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'Дв' (from 'Дв')"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:2: Unknown first name 'Дв' (from 'Дв')"
+   }
+  }
+ },
+ "18397109e3a5/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown patronymic 'Ирин' (from 'Ирин')"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:7: Unknown patronymic 'Ирин' (from 'Ирин')"
+   }
+  }
+ },
+ "1886c6951663/sample.py": {
+  "json": {
+   "patronymic_form": {
+    "0": "[PAF001] full patronymic «Игнатьевичъ» on a non-high-rank person — the full «-вич» form was a privilege of nobility/officers/clergy; peasants used the short полуотчество («Абрамовъ»). Keep it only if the source records it (e.g. a gwar WWI card)."
+   }
+  },
+  "text": {
+   "patronymic_form": {
+    "0": "<file>:1: [PAF001] full patronymic «Игнатьевичъ» on a non-high-rank person — the full «-вич» form was a privilege of nobility/officers/clergy; peasants used the short полуотчество («Абрамовъ»). Keep it only if the source records it (e.g. a gwar WWI card)."
+   }
+  }
+ },
+ "1b9a0507a8e1/sample.py": {
+  "json": {
+   "status_orthography": {
+    "0": "[SOR001] status=TENTETNIKOV_PEASANT (= \"крестьянин вотчины Г-на Тентетникова\") is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write \"крестьянин вотчины г-на Тентетникова\"."
+   }
+  },
+  "text": {
+   "status_orthography": {
+    "0": "<file>:1: [SOR001] status=TENTETNIKOV_PEASANT (= \"крестьянин вотчины Г-на Тентетникова\") is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write \"крестьянин вотчины г-на Тентетникова\"."
+   }
+  }
+ },
+ "1d90114c3355/sample.py": {
+  "json": {
+   "census_member_lines": {
+    "0": "[CML001] member 1 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   },
+   "reviewed_redundancy": {
+    "0": "[RVR001] redundant reviewed=True on household() — page(\"16об-17\") already sets reviewed=True",
+    "1": "[RVR001] redundant reviewed=True on page(\"16об-17\") — census_records defaults to reviewed=True"
+   }
+  },
+  "text": {
+   "census_member_lines": {
+    "0": "<file>:5: [CML001] member 1 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   },
+   "reviewed_redundancy": {
+    "0": "<file>:5: [RVR001] redundant reviewed=True on household() — page(\"16об-17\") already sets reviewed=True",
+    "1": "<file>:6: [RVR001] redundant reviewed=True on page(\"16об-17\") — census_records defaults to reviewed=True"
+   }
+  }
+ },
+ "1f67aec94650/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'X' (from 'X')",
+    "1": "non-Cyrillic characters in name_orig 'X'"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:1: Unknown first name 'X' (from 'X')",
+    "1": "<file>:1: non-Cyrillic characters in name_orig 'X'"
+   }
+  }
+ },
+ "203ac0e72b9e/sample.py": {
+  "json": {
+   "reviewed_redundancy": {
+    "0": "[RVR001] redundant reviewed=True on christening() — birth_records defaults to reviewed=True"
+   }
+  },
+  "text": {
+   "reviewed_redundancy": {
+    "0": "<file>:4: [RVR001] redundant reviewed=True on christening() — birth_records defaults to reviewed=True"
+   }
+  }
+ },
+ "20c375e193dc/sample.py": {
+  "json": {
+   "name_gender_agreement": {
+    "0": "[NGA002] «Анна Никитинъ»: a woman's name with the patronymic «Никитинъ» in the other gender's form"
+   },
+   "names": {
+    "0": "name-patronymic gender mismatch: name 'Анна' implies жен, but patronymic 'Никитин' implies муж"
+   }
+  },
+  "text": {
+   "name_gender_agreement": {
+    "0": "<file>:1: [NGA002] «Анна Никитинъ»: a woman's name with the patronymic «Никитинъ» in the other gender's form"
+   },
+   "names": {
+    "0": "<file>:1: name-patronymic gender mismatch: name 'Анна' implies жен, but patronymic 'Никитин' implies муж"
+   }
+  }
+ },
+ "211fae4c8866/sample.py": {
+  "json": {
+   "name_gender_agreement": {
+    "0": "[NGA001] «Иван Пошлепкина»: a man's name with the surname «Пошлепкина» in the other gender's form — a slip, or a correction of the name that stopped short of the surname"
+   }
+  },
+  "text": {
+   "name_gender_agreement": {
+    "0": "<file>:4: [NGA001] «Иван Пошлепкина»: a man's name with the surname «Пошлепкина» in the other gender's form — a slip, or a correction of the name that stopped short of the surname"
+   }
+  }
+ },
+ "227a2997ad85/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "person() spans lines 4-6"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:4: person() spans lines 4-6"
+   }
+  }
+ },
+ "270371860ca7/sample.py": {
+  "json": {
+   "reviewed_redundancy": {
+    "0": "[RVR001] redundant reviewed=True on birth() — page(\"5\") already sets reviewed=True",
+    "1": "[RVR001] redundant reviewed=True on page(\"5\") — birth_records defaults to reviewed=True"
+   }
+  },
+  "text": {
+   "reviewed_redundancy": {
+    "0": "<file>:5: [RVR001] redundant reviewed=True on birth() — page(\"5\") already sets reviewed=True",
+    "1": "<file>:6: [RVR001] redundant reviewed=True on page(\"5\") — birth_records defaults to reviewed=True"
+   }
+  }
+ },
+ "28fe8d6ca24d/sample.py": {
+  "json": {
+   "witness_side_advisory": {
+    "0": "[WSD003] witness1's comment says «по жениху» — declare side=Side.GROOM and drop the words"
+   }
+  },
+  "text": {
+   "witness_side_advisory": {
+    "0": "<file>:3: [WSD003] witness1's comment says «по жениху» — declare side=Side.GROOM and drop the words"
+   }
+  }
+ },
+ "29700a0b34b1/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "redundant residence=\"V\" (already in RecordDefaults)"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:5: redundant residence=\"V\" (already in RecordDefaults)"
+   }
+  }
+ },
+ "2aa90251e62d/sample.py": {
+  "json": {
+   "witness_side_advisory": {
+    "0": "[WSD003] the record's comment names the sureties' sides — declare side= on each witness it names"
+   }
+  },
+  "text": {
+   "witness_side_advisory": {
+    "0": "<file>:7: [WSD003] the record's comment names the sureties' sides — declare side= on each witness it names"
+   }
+  }
+ },
+ "2ae9062cb21a/sample.py": {
+  "json": {
+   "deaths_relatives": {
+    "0": "[DRL001] relative MOTHER is silently dropped — death() emits only relatives[0] (FATHER); split the record or extend add_death_records"
+   },
+   "deaths_residence": {
+    "0": "[DRA001] relative residence 'Елатьма' contradicts the household residence 'Шпонькин Бор' — one household, two villages"
+   }
+  },
+  "text": {
+   "deaths_relatives": {
+    "0": "<file>:4: [DRL001] relative MOTHER is silently dropped — death() emits only relatives[0] (FATHER); split the record or extend add_death_records"
+   },
+   "deaths_residence": {
+    "0": "<file>:4: [DRA001] relative residence 'Елатьма' contradicts the household residence 'Шпонькин Бор' — one household, two villages"
+   }
+  }
+ },
+ "2b3d351d642a/sample.py": {
+  "json": {
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=KAZ_WIFE (mother status matches birth default status_mother)"
+   }
+  },
+  "text": {
+   "status_redundancy": {
+    "0": "<file>:7: [VSR001] redundant status=KAZ_WIFE (mother status matches birth default status_mother)"
+   }
+  }
+ },
+ "2b8ab3740418/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown patronymic 'НеизвестнейшийОтецов' (from 'НеизвестнейшийОтецов')"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:2: Unknown patronymic 'НеизвестнейшийОтецов' (from 'НеизвестнейшийОтецов')"
+   }
+  }
+ },
+ "2c441f04e347/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'Y' (from 'Y')",
+    "1": "non-Cyrillic characters in name_orig 'Y'"
+   },
+   "relationship_ref": {
+    "0": "relationship_ref=\"восприемника 2\" is not allowed; did you mean \"восприемника №2\"?"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:1: Unknown first name 'Y' (from 'Y')",
+    "1": "<file>:1: non-Cyrillic characters in name_orig 'Y'"
+   },
+   "relationship_ref": {
+    "0": "<file>:1: relationship_ref=\"восприемника 2\" is not allowed; did you mean \"восприемника №2\"?"
+   }
+  }
+ },
+ "2d51211f98eb/sample.py": {
+  "json": {
+   "parent_member": {
+    "0": "PM001 parent_member=3 is redundant — it equals ref_member; drop parent_member (ref_member alone encodes the parent)"
+   }
+  },
+  "text": {
+   "parent_member": {
+    "0": "<file>:3: PM001 parent_member=3 is redundant — it equals ref_member; drop parent_member (ref_member alone encodes the parent)"
+   }
+  }
+ },
+ "2e10212300a4/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "redundant residence=\"Заманиловка\" (already in RecordDefaults)"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:6: redundant residence=\"Заманиловка\" (already in RecordDefaults)"
+   }
+  }
+ },
+ "2eeb5ced6765/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'X' (from 'X')",
+    "1": "non-Cyrillic characters in name_orig 'X'",
+    "2": "Unknown first name 'X' (from 'X')",
+    "3": "non-Cyrillic characters in name_orig 'X'",
+    "4": "Unknown first name 'Y' (from 'Y')",
+    "5": "non-Cyrillic characters in name_orig 'Y'"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:1: Unknown first name 'X' (from 'X')",
+    "1": "<file>:1: non-Cyrillic characters in name_orig 'X'",
+    "2": "<file>:2: Unknown first name 'X' (from 'X')",
+    "3": "<file>:2: non-Cyrillic characters in name_orig 'X'",
+    "4": "<file>:2: Unknown first name 'Y' (from 'Y')",
+    "5": "<file>:2: non-Cyrillic characters in name_orig 'Y'"
+   }
+  }
+ },
+ "2f4eeed71eca/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'Гр' (from 'Гр')",
+    "1": "Unknown first name 'Ви' (from 'Ви')"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:2: Unknown first name 'Гр' (from 'Гр')",
+    "1": "<file>:2: Unknown first name 'Ви' (from 'Ви')"
+   }
+  }
+ },
+ "30847a1804a9/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown patronymic 'ФиктивнейшийОтецов' (from 'ФиктивнейшийОтецовъ')"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:1: Unknown patronymic 'ФиктивнейшийОтецов' (from 'ФиктивнейшийОтецовъ')"
+   }
+  }
+ },
+ "30fb20134600/sample.py": {
+  "json": {
+   "external_sources": {
+    "0": "ESC001 source_url host should contain 'gwar.mil.ru' for wwi_record(); got 'x'"
+   }
+  },
+  "text": {
+   "external_sources": {
+    "0": "<file>:1: ESC001 source_url host should contain 'gwar.mil.ru' for wwi_record(); got 'x'"
+   }
+  }
+ },
+ "32778df418b6/sample.py": {
+  "json": {
+   "genders": {
+    "0": "expected MALE for father, got FEMALE"
+   }
+  },
+  "text": {
+   "genders": {
+    "0": "<file>:1: expected MALE for father, got FEMALE"
+   }
+  }
+ },
+ "32bc4adc97fe/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "use constant ODNODVORETS instead of string literal status=\"однодворец\""
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:2: use constant ODNODVORETS instead of string literal status=\"однодворец\""
+   }
+  }
+ },
+ "34058297ff0e/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'Отец' (from 'Отец')",
+    "1": "Unknown first name 'Мать' (from 'Мать')"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:2: Unknown first name 'Отец' (from 'Отец')",
+    "1": "<file>:2: Unknown first name 'Мать' (from 'Мать')"
+   }
+  }
+ },
+ "34555c3163dd/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'X' (from 'X')",
+    "1": "non-Cyrillic characters in name_orig 'X'"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:1: Unknown first name 'X' (from 'X')",
+    "1": "<file>:1: non-Cyrillic characters in name_orig 'X'"
+   }
+  }
+ },
+ "34fa8fb88e6d/sample.py": {
+  "json": {
+   "witness_side": {
+    "0": "[WSD002] witness1 is side=Side.GROOM but its comment says «по невесте» — one of the two is a misreading"
+   }
+  },
+  "text": {
+   "witness_side": {
+    "0": "<file>:3: [WSD002] witness1 is side=Side.GROOM but its comment says «по невесте» — one of the two is a misreading"
+   }
+  }
+ },
+ "35b2aae79073/sample.py": {
+  "json": {
+   "status_orthography": {
+    "0": "[SOR001] status=TENTETNIKOV_PEASANT (= \"крестьянин вотчины Г-на Тентетникова\") is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write \"крестьянин вотчины г-на Тентетникова\"."
+   }
+  },
+  "text": {
+   "status_orthography": {
+    "0": "<file>:1: [SOR001] status=TENTETNIKOV_PEASANT (= \"крестьянин вотчины Г-на Тентетникова\") is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write \"крестьянин вотчины г-на Тентетникова\"."
+   }
+  }
+ },
+ "35ccce3a9eb0/sample.py": {
+  "json": {
+   "status_orthography": {
+    "0": "[SOR001] status=\"крестьянин вотчины Г-на Ноздрева\" is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write the catalog constant NOZDREV_PEASANT (\"крестьянин вотчины г-на Ноздрева\")."
+   }
+  },
+  "text": {
+   "status_orthography": {
+    "0": "<file>:2: [SOR001] status=\"крестьянин вотчины Г-на Ноздрева\" is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write the catalog constant NOZDREV_PEASANT (\"крестьянин вотчины г-на Ноздрева\")."
+   }
+  }
+ },
+ "364650ca814f/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "use constant PROPRIETOR_PEASANT_MALE instead of string literal status=\"крестьянин собственник\""
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:2: use constant PROPRIETOR_PEASANT_MALE instead of string literal status=\"крестьянин собственник\""
+   }
+  }
+ },
+ "36c9e5b8e99f/sample.py": {
+  "json": {
+   "census_redundancy": {
+    "0": "redundant patronymic \"Алексеев\" (son auto-derived from parent)"
+   }
+  },
+  "text": {
+   "census_redundancy": {
+    "0": "<file>:7: redundant patronymic \"Алексеев\" (son auto-derived from parent)"
+   }
+  }
+ },
+ "373b3190f071/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'Де' (from 'Де')"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:2: Unknown first name 'Де' (from 'Де')"
+   }
+  }
+ },
+ "38504ca52fee/sample.py": {
+  "json": {
+   "ages": {
+    "0": "SyntaxError: '(' was never closed"
+   },
+   "birth_redundancy": {
+    "0": "SyntaxError: '(' was never closed"
+   },
+   "census_redundancy": {
+    "0": "SyntaxError: '(' was never closed"
+   },
+   "census_status_redundancy": {
+    "0": "SyntaxError: '(' was never closed"
+   },
+   "hidden_flag": {
+    "0": "parse error: '(' was never closed"
+   },
+   "names": {
+    "0": "SyntaxError"
+   },
+   "parent_member": {
+    "0": "parse error: '(' was never closed"
+   },
+   "relationship_ref": {
+    "0": "SyntaxError: '(' was never closed"
+   },
+   "relative_attachment": {
+    "0": "SyntaxError: '(' was never closed"
+   },
+   "residence_title": {
+    "0": "SyntaxError: '(' was never closed"
+   },
+   "single_line_calls": {
+    "0": "SyntaxError"
+   },
+   "status_redundancy": {
+    "0": "SyntaxError: '(' was never closed"
+   }
+  },
+  "text": {
+   "ages": {
+    "0": "<file>:1: SyntaxError: '(' was never closed"
+   },
+   "birth_redundancy": {
+    "0": "<file>:1: parse error: '(' was never closed"
+   },
+   "census_age": {
+    "0": "<file>:1: parse error: '(' was never closed"
+   },
+   "census_member_lines": {
+    "0": "<file>:1: parse error: '(' was never closed"
+   },
+   "census_parent_link": {
+    "0": "<file>:1: parse error: '(' was never closed"
+   },
+   "census_redundancy": {
+    "0": "<file>:1: parse error: '(' was never closed"
+   },
+   "census_status_redundancy": {
+    "0": "<file>:1: parse error: '(' was never closed"
+   },
+   "civil_register": {
+    "0": "<file>:1: parse error: '(' was never closed"
+   },
+   "civil_register_advisory": {
+    "0": "<file>:1: parse error: '(' was never closed"
+   },
+   "deaths_burial_date": {
+    "0": "<file>:1: parse error: '(' was never closed"
+   },
+   "deaths_relatives": {
+    "0": "<file>:1: parse error: '(' was never closed"
+   },
+   "deaths_residence": {
+    "0": "<file>:1: parse error: '(' was never closed"
+   },
+   "genders": {
+    "0": "<file>:1: SyntaxError: '(' was never closed"
+   },
+   "hidden_flag": {
+    "0": "<file>:1: parse error: '(' was never closed"
+   },
+   "marriage_residence": {
+    "0": "<file>:1: parse error: '(' was never closed"
+   },
+   "names": {
+    "0": "<file>:1: SyntaxError"
+   },
+   "parent_member": {
+    "0": "<file>:1: parse error: '(' was never closed"
+   },
+   "parent_status": {
+    "0": "<file>:1: parse error: '(' was never closed"
+   },
+   "relationship_ref": {
+    "0": "<file>:1: SyntaxError: '(' was never closed"
+   },
+   "relative_attachment": {
+    "0": "<file>:1: parse error: '(' was never closed"
+   },
+   "residence_title": {
+    "0": "<file>:1: parse error: '(' was never closed"
+   },
+   "retractions": {
+    "0": "<file>:1: parse error: '(' was never closed"
+   },
+   "single_line_calls": {
+    "0": "<file>:1: SyntaxError"
+   },
+   "status_redundancy": {
+    "0": "<file>:1: parse error: '(' was never closed"
+   },
+   "unmapped_location": {
+    "0": "<file>:1: parse error: '(' was never closed"
+   },
+   "witness_side": {
+    "0": "<file>:1: parse error: '(' was never closed"
+   },
+   "witness_side_advisory": {
+    "0": "<file>:1: parse error: '(' was never closed"
+   }
+  }
+ },
+ "399e9db24a56/sample.py": {
+  "json": {
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=KAZ_MALE (witness1 status matches marriage default status_male)"
+   }
+  },
+  "text": {
+   "status_redundancy": {
+    "0": "<file>:7: [VSR001] redundant status=KAZ_MALE (witness1 status matches marriage default status_male)"
+   }
+  }
+ },
+ "39eb748c6d43/sample.py": {
+  "json": {
+   "deaths_burial_date": {
+    "0": "[DBD001] burial AUGUST precedes death 2 SEPTEMBER: d_month=Month.SEPTEMBER overrides the block but b_month still inherits Month.AUGUST — if the override belongs to the burial, move it to b_month= (if the book itself buries first, declare source_date_error=)"
+   }
+  },
+  "text": {
+   "deaths_burial_date": {
+    "0": "<file>:3: [DBD001] burial AUGUST precedes death 2 SEPTEMBER: d_month=Month.SEPTEMBER overrides the block but b_month still inherits Month.AUGUST — if the override belongs to the burial, move it to b_month= (if the book itself buries first, declare source_date_error=)"
+   }
+  }
+ },
+ "3b594717afde/sample.py": {
+  "json": {
+   "deaths_relatives": {
+    "0": "[DRL001] relative MOTHER is silently dropped — death() emits only relatives[0] (FATHER); split the record or extend add_death_records"
+   }
+  },
+  "text": {
+   "deaths_relatives": {
+    "0": "<file>:4: [DRL001] relative MOTHER is silently dropped — death() emits only relatives[0] (FATHER); split the record or extend add_death_records"
+   }
+  }
+ },
+ "3d39dcc5902d/sample.py": {
+  "json": {
+   "birth_redundancy": {
+    "0": "redundant residence=\"Собакевичево\" (child born at family residence)"
+   }
+  },
+  "text": {
+   "birth_redundancy": {
+    "0": "<file>:4: redundant residence=\"Собакевичево\" (child born at family residence)"
+   }
+  }
+ },
+ "3e750417555a/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'Зызыва' (from 'Зызыва')"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:1: Unknown first name 'Зызыва' (from 'Зызыва')"
+   }
+  }
+ },
+ "3f4c12c61411/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "use constant ECON_PEASANT_GIRL instead of string literal status=\"девка из экономических крестьян\""
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:1: use constant ECON_PEASANT_GIRL instead of string literal status=\"девка из экономических крестьян\""
+   }
+  }
+ },
+ "3f737f13848b/sample.py": {
+  "json": {
+   "relative_attachment": {
+    "0": "[RLA001] relationship_ref=\"восприемника №3\" names no subject in this birth record — the relative is left unattached"
+   }
+  },
+  "text": {
+   "relative_attachment": {
+    "0": "<file>:9: [RLA001] relationship_ref=\"восприемника №3\" names no subject in this birth record — the relative is left unattached"
+   }
+  }
+ },
+ "3ff7144b36b3/sample.py": {
+  "json": {
+   "deaths_burial_date": {
+    "0": "[DBD001] burial 8 MARCH precedes death 9 MARCH: swapped days? — or a burial in the next month the record does not state: b_month=Month.APRIL (if the book itself buries first, declare source_date_error=)"
+   }
+  },
+  "text": {
+   "deaths_burial_date": {
+    "0": "<file>:3: [DBD001] burial 8 MARCH precedes death 9 MARCH: swapped days? — or a burial in the next month the record does not state: b_month=Month.APRIL (if the book itself buries first, declare source_date_error=)"
+   }
+  }
+ },
+ "401ab08588e7/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "use constant ECON_PEASANT_MALE instead of string literal status=\"экономический крестьянин\""
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:6: use constant ECON_PEASANT_MALE instead of string literal status=\"экономический крестьянин\""
+   }
+  }
+ },
+ "430db992937a/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "redundant status=\"KAZ_MALE\" (already in RecordDefaults)"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:7: redundant status=\"KAZ_MALE\" (already in RecordDefaults)"
+   }
+  }
+ },
+ "43263fca31f0/sample.py": {
+  "json": {
+   "genders": {
+    "0": "expected FEMALE for mother, got MALE"
+   }
+  },
+  "text": {
+   "genders": {
+    "0": "<file>:1: expected FEMALE for mother, got MALE"
+   }
+  }
+ },
+ "449d0bbc830d/sample.py": {
+  "json": {
+   "witness_side_advisory": {
+    "0": "[WSD004] some witnesses carry side= and witness2 does not — declare it, or leave the record without sides"
+   }
+  },
+  "text": {
+   "witness_side_advisory": {
+    "0": "<file>:2: [WSD004] some witnesses carry side= and witness2 does not — declare it, or leave the record without sides"
+   }
+  }
+ },
+ "44a93e25bc09/sample.py": {
+  "json": {
+   "relative_attachment": {
+    "0": "[RLA001] relationship_ref=\"восприемница\" attaches to god_parent2 but builds no relationship edge — use \"восприемника №2\""
+   }
+  },
+  "text": {
+   "relative_attachment": {
+    "0": "<file>:10: [RLA001] relationship_ref=\"восприемница\" attaches to god_parent2 but builds no relationship edge — use \"восприемника №2\""
+   }
+  }
+ },
+ "47b692cdc331/А/1850/a_births_1850.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "person() spans lines 3-5"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:3: person() spans lines 3-5"
+   }
+  }
+ },
+ "499451d98c97/sample.py": {
+  "json": {
+   "genders": {
+    "0": "expected FEMALE for mother, got MALE"
+   },
+   "names": {
+    "0": "gender-status mismatch: name 'Иван' implies муж, but status SOLDIER_WIFE implies жен"
+   },
+   "single_line_calls": {
+    "0": "person() spans lines 2-3"
+   }
+  },
+  "text": {
+   "genders": {
+    "0": "<file>:2: expected FEMALE for mother, got MALE"
+   },
+   "names": {
+    "0": "<file>:2: gender-status mismatch: name 'Иван' implies муж, but status SOLDIER_WIFE implies жен"
+   },
+   "single_line_calls": {
+    "0": "<file>:2: person() spans lines 2-3"
+   }
+  }
+ },
+ "49db01702667/sample.py": {
+  "json": {
+   "status_orthography": {
+    "0": "[SOR001] status=NOZDREV_PEASANT (= \"крестьянин вотчины Г.Г. Головлевых\") is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write the catalog constant GOLOVLEV_PEASANT (\"крестьянин вотчины гг. Головлевых\")."
+   }
+  },
+  "text": {
+   "status_orthography": {
+    "0": "<file>:1: [SOR001] status=NOZDREV_PEASANT (= \"крестьянин вотчины Г.Г. Головлевых\") is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write the catalog constant GOLOVLEV_PEASANT (\"крестьянин вотчины гг. Головлевых\")."
+   }
+  }
+ },
+ "4a65e93ef7c0/sample.py": {
+  "json": {
+   "name_lists": {
+    "0": "[NLC001] name_list_records requires a non-empty document_type"
+   }
+  },
+  "text": {
+   "name_lists": {
+    "0": "<file>:3: [NLC001] name_list_records requires a non-empty document_type"
+   }
+  }
+ },
+ "4b581b494ca4/sample.py": {
+  "json": {
+   "external_sources": {
+    "0": "ESC001 source_url host should contain 'gwar.mil.ru' for wwi_record(); got 'x'"
+   },
+   "marital_status": {
+    "0": "MST001 unknown marital_status \"в браке\" — use a verso.ru.dsl.marital_status constant (MARRIED, SINGLE, WIDOWER, WIDOW, …)"
+   }
+  },
+  "text": {
+   "external_sources": {
+    "0": "<file>:1: ESC001 source_url host should contain 'gwar.mil.ru' for wwi_record(); got 'x'"
+   },
+   "marital_status": {
+    "0": "<file>:1: MST001 unknown marital_status \"в браке\" — use a verso.ru.dsl.marital_status constant (MARRIED, SINGLE, WIDOWER, WIDOW, …)"
+   }
+  }
+ },
+ "4bb118472173/sample.py": {
+  "json": {
+   "external_sources": {
+    "0": "ESC001 source_url host should contain 'pamyat-naroda.ru' or 'podvignaroda.ru' or 'obd-memorial.ru' for wwii_record(); got 'x'"
+   },
+   "marital_status": {
+    "0": "MST001 unknown marital_status \"в браке\" — use a verso.ru.dsl.marital_status constant (MARRIED, SINGLE, WIDOWER, WIDOW, …)"
+   }
+  },
+  "text": {
+   "external_sources": {
+    "0": "<file>:1: ESC001 source_url host should contain 'pamyat-naroda.ru' or 'podvignaroda.ru' or 'obd-memorial.ru' for wwii_record(); got 'x'"
+   },
+   "marital_status": {
+    "0": "<file>:1: MST001 unknown marital_status \"в браке\" — use a verso.ru.dsl.marital_status constant (MARRIED, SINGLE, WIDOWER, WIDOW, …)"
+   }
+  }
+ },
+ "4c52b6bde1ed/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "redundant status=\"YASAK_PEASANT_FEMALE\" (already in RecordDefaults)"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:2: redundant status=\"YASAK_PEASANT_FEMALE\" (already in RecordDefaults)"
+   }
+  }
+ },
+ "4c96aac1f312/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "redundant status=\"KAZ_MALE\" (already in RecordDefaults)",
+    "1": "redundant status=\"KAZ_MALE\" (already in RecordDefaults)",
+    "2": "redundant status=\"KAZ_FEMALE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=KAZ_MALE (father status matches birth default status_male)",
+    "1": "[VSR001] redundant status=KAZ_MALE (god_parent1 status matches birth default status_male)",
+    "2": "[VSR001] redundant status=KAZ_FEMALE (god_parent2 status matches birth default status_female)",
+    "3": "[VSR001] redundant status=KAZ_FEMALE (god_parent3 status matches birth default status_female)"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:7: redundant status=\"KAZ_MALE\" (already in RecordDefaults)",
+    "1": "<file>:8: redundant status=\"KAZ_MALE\" (already in RecordDefaults)",
+    "2": "<file>:9: redundant status=\"KAZ_FEMALE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "<file>:7: [VSR001] redundant status=KAZ_MALE (father status matches birth default status_male)",
+    "1": "<file>:8: [VSR001] redundant status=KAZ_MALE (god_parent1 status matches birth default status_male)",
+    "2": "<file>:9: [VSR001] redundant status=KAZ_FEMALE (god_parent2 status matches birth default status_female)",
+    "3": "<file>:10: [VSR001] redundant status=KAZ_FEMALE (god_parent3 status matches birth default status_female)"
+   }
+  }
+ },
+ "4ed2edbfa2b0/sample.py": {
+  "json": {
+   "census_status_redundancy": {
+    "0": "redundant status=KAZ_MALE (head status matches census default status_male)",
+    "1": "redundant status=KAZ_MALE (wife status matches census default status_male)"
+   },
+   "names": {
+    "0": "gender-status mismatch: name 'Марья' implies жен, but status KAZ_MALE implies муж"
+   }
+  },
+  "text": {
+   "census_status_redundancy": {
+    "0": "<file>:6: redundant status=KAZ_MALE (head status matches census default status_male)",
+    "1": "<file>:7: redundant status=KAZ_MALE (wife status matches census default status_male)"
+   },
+   "names": {
+    "0": "<file>:7: gender-status mismatch: name 'Марья' implies жен, but status KAZ_MALE implies муж"
+   }
+  }
+ },
+ "4fea9f19e17f/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'X' (from 'X')",
+    "1": "non-Cyrillic characters in name_orig 'X'"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:1: Unknown first name 'X' (from 'X')",
+    "1": "<file>:1: non-Cyrillic characters in name_orig 'X'"
+   }
+  }
+ },
+ "5098d87ee20e/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'Ivan' (from 'Ivan')",
+    "1": "non-Cyrillic characters in name_orig 'Ivan'"
+   },
+   "single_line_calls": {
+    "0": "person() spans lines 2-3"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:2: Unknown first name 'Ivan' (from 'Ivan')",
+    "1": "<file>:2: non-Cyrillic characters in name_orig 'Ivan'"
+   },
+   "single_line_calls": {
+    "0": "<file>:2: person() spans lines 2-3"
+   }
+  }
+ },
+ "51cf8c143396/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'Y' (from 'Y')",
+    "1": "non-Cyrillic characters in name_orig 'Y'"
+   },
+   "relationship_ref": {
+    "0": "relationship_ref=\"totally bogus\" is not allowed; use one of: \"восприемница\", \"жених\", \"мать\", \"невеста\", or \"восприемника №N\""
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:1: Unknown first name 'Y' (from 'Y')",
+    "1": "<file>:1: non-Cyrillic characters in name_orig 'Y'"
+   },
+   "relationship_ref": {
+    "0": "<file>:1: relationship_ref=\"totally bogus\" is not allowed; use one of: \"восприемница\", \"жених\", \"мать\", \"невеста\", or \"восприемника №N\""
+   }
+  }
+ },
+ "52fc34fd0622/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "redundant status=\"KAZ_WIFE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=KAZ_WIFE (mother status matches birth default status_mother)"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:7: redundant status=\"KAZ_WIFE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "<file>:7: [VSR001] redundant status=KAZ_WIFE (mother status matches birth default status_mother)"
+   }
+  }
+ },
+ "53e4268c86ca/sample.py": {
+  "json": {
+   "census_member_lines": {
+    "0": "[CML001] member 1 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   }
+  },
+  "text": {
+   "census_member_lines": {
+    "0": "<file>:3: [CML001] member 1 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   }
+  }
+ },
+ "5403e994bc22/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "use constant MESHCHANIN_WIDOW instead of string literal status=\"вдова мещанка\""
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:2: use constant MESHCHANIN_WIDOW instead of string literal status=\"вдова мещанка\""
+   }
+  }
+ },
+ "551a0ec876f6/sample.py": {
+  "json": {
+   "census_member_lines": {
+    "0": "[CML001] member 1 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   },
+   "census_parent_link": {
+    "0": "[CPL005] member 1 (Иванъ): hidden=True member that links to nobody — nothing references them as parent/spouse and they reference no in-household relative. A hidden member is only justified by the connection it makes, so this one adds an unattested person for no purpose (the shape of a member invented to father someone, left dangling once that link was corrected). Verify they are attested elsewhere in the corpus — the «добавлена вручную по другим материалам» comment is NOT evidence, fabricated and well-sourced members carry it alike — otherwise remove them.",
+    "1": "[CPL009] member 1 (Иванъ): ref_member=60 names a member number that does not exist in this household (it has 1) — member references resolve against the household's OWN numbering, so the translator looks 60 up, finds nothing and emits no union: the link is a silent no-op, and no sibling check sees it either — each of those reads the reference's resolved TARGET, and a number that misses has none. If that member number belongs to a NEIGHBOURING household, the reference is a copy-paste or a survivor of a household split — a parent who genuinely lives in another household is linked with father_ref=\"<consolidated profile name>\"; otherwise remove it."
+   }
+  },
+  "text": {
+   "census_member_lines": {
+    "0": "<file>:3: [CML001] member 1 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   },
+   "census_parent_link": {
+    "0": "<file>:3: [CPL005] member 1 (Иванъ): hidden=True member that links to nobody — nothing references them as parent/spouse and they reference no in-household relative. A hidden member is only justified by the connection it makes, so this one adds an unattested person for no purpose (the shape of a member invented to father someone, left dangling once that link was corrected). Verify they are attested elsewhere in the corpus — the «добавлена вручную по другим материалам» comment is NOT evidence, fabricated and well-sourced members carry it alike — otherwise remove them.",
+    "1": "<file>:3: [CPL009] member 1 (Иванъ): ref_member=60 names a member number that does not exist in this household (it has 1) — member references resolve against the household's OWN numbering, so the translator looks 60 up, finds nothing and emits no union: the link is a silent no-op, and no sibling check sees it either — each of those reads the reference's resolved TARGET, and a number that misses has none. If that member number belongs to a NEIGHBOURING household, the reference is a copy-paste or a survivor of a household split — a parent who genuinely lives in another household is linked with father_ref=\"<consolidated profile name>\"; otherwise remove it."
+   }
+  }
+ },
+ "551c4da223f3/sample.py": {
+  "json": {
+   "deaths_burial_date": {
+    "0": "[DBD001] burial 1 AUGUST precedes death 31 AUGUST: swapped days? — or a burial in the next month the record does not state: b_month=Month.SEPTEMBER (if the book itself buries first, declare source_date_error=)"
+   }
+  },
+  "text": {
+   "deaths_burial_date": {
+    "0": "<file>:3: [DBD001] burial 1 AUGUST precedes death 31 AUGUST: swapped days? — or a burial in the next month the record does not state: b_month=Month.SEPTEMBER (if the book itself buries first, declare source_date_error=)"
+   }
+  }
+ },
+ "56b4ec5269b1/sample.py": {
+  "json": {
+   "deaths_burial_date": {
+    "0": "[DBD002] death day 32: no month has day 32"
+   }
+  },
+  "text": {
+   "deaths_burial_date": {
+    "0": "<file>:3: [DBD002] death day 32: no month has day 32"
+   }
+  }
+ },
+ "5733a4c8ff84/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "redundant status=\"KAZ_FEMALE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=KAZ_FEMALE (bride status matches marriage default status_female)"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:7: redundant status=\"KAZ_FEMALE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "<file>:7: [VSR001] redundant status=KAZ_FEMALE (bride status matches marriage default status_female)"
+   }
+  }
+ },
+ "579531ec8a3e/sample.py": {
+  "json": {
+   "reviewed_redundancy": {
+    "0": "[RVR001] redundant reviewed=True on listed_person() — name_list_records already sets reviewed=True"
+   }
+  },
+  "text": {
+   "reviewed_redundancy": {
+    "0": "<file>:5: [RVR001] redundant reviewed=True on listed_person() — name_list_records already sets reviewed=True"
+   }
+  }
+ },
+ "58beba1b8a79/sample.py": {
+  "json": {
+   "census_status_redundancy": {
+    "0": "redundant status=M (head status matches census default status_male)"
+   }
+  },
+  "text": {
+   "census_status_redundancy": {
+    "0": "<file>:6: redundant status=M (head status matches census default status_male)"
+   }
+  }
+ },
+ "59a77b776527/sample.py": {
+  "json": {
+   "census_member_lines": {
+    "0": "[CML001] member 6 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   },
+   "parent_member": {
+    "0": "PM001 parent_member=-1 is redundant — it equals ref_member; drop parent_member (ref_member alone encodes the parent)"
+   }
+  },
+  "text": {
+   "census_member_lines": {
+    "0": "<file>:3: [CML001] member 6 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   },
+   "parent_member": {
+    "0": "<file>:3: PM001 parent_member=-1 is redundant — it equals ref_member; drop parent_member (ref_member alone encodes the parent)"
+   }
+  }
+ },
+ "59fac382bd94/sample.py": {
+  "json": {
+   "name_gender_agreement": {
+    "0": "[NGA001] «Степанъ Васильевъ Ежевикина»: a man's name with the surname «Ежевикина» in the other gender's form — a slip, or a correction of the name that stopped short of the surname"
+   }
+  },
+  "text": {
+   "name_gender_agreement": {
+    "0": "<file>:1: [NGA001] «Степанъ Васильевъ Ежевикина»: a man's name with the surname «Ежевикина» in the other gender's form — a slip, or a correction of the name that stopped short of the surname"
+   }
+  }
+ },
+ "5a42f492adff/sample.py": {
+  "json": {
+   "deaths_residence": {
+    "0": "[DRA002] redundant residence=\"Шпонькин Бор\" (relative lives at the deceased's residence)"
+   }
+  },
+  "text": {
+   "deaths_residence": {
+    "0": "<file>:2: [DRA002] redundant residence=\"Шпонькин Бор\" (relative lives at the deceased's residence)"
+   }
+  }
+ },
+ "5ac0aebebfe7/sample.py": {
+  "json": {
+   "external_sources": {
+    "0": "ESC001 source_url host should contain 'gwar.mil.ru' for wwi_record(); got 'x'"
+   },
+   "single_line_calls": {
+    "0": "use constant MARRIED instead of string literal marital_status=\"женат\""
+   }
+  },
+  "text": {
+   "external_sources": {
+    "0": "<file>:1: ESC001 source_url host should contain 'gwar.mil.ru' for wwi_record(); got 'x'"
+   },
+   "single_line_calls": {
+    "0": "<file>:1: use constant MARRIED instead of string literal marital_status=\"женат\""
+   }
+  }
+ },
+ "5d260af86e51/sample.py": {
+  "json": {
+   "external_sources": {
+    "0": "ESC001 source_url host should contain 'familio.org/catalogs/vss' or 'viewer.rsl.ru' for criminal_record(); got 'u'",
+    "1": "ESC001 source_url host should contain 'gwar.mil.ru' for wwi_record(); got 'u'"
+   },
+   "names": {
+    "0": "Unknown first name 'X' (from 'X')",
+    "1": "non-Cyrillic characters in name_orig 'X'",
+    "2": "Unknown first name 'Y' (from 'Y')",
+    "3": "non-Cyrillic characters in name_orig 'Y'"
+   }
+  },
+  "text": {
+   "external_sources": {
+    "0": "<file>:1: ESC001 source_url host should contain 'familio.org/catalogs/vss' or 'viewer.rsl.ru' for criminal_record(); got 'u'",
+    "1": "<file>:2: ESC001 source_url host should contain 'gwar.mil.ru' for wwi_record(); got 'u'"
+   },
+   "names": {
+    "0": "<file>:1: Unknown first name 'X' (from 'X')",
+    "1": "<file>:1: non-Cyrillic characters in name_orig 'X'",
+    "2": "<file>:2: Unknown first name 'Y' (from 'Y')",
+    "3": "<file>:2: non-Cyrillic characters in name_orig 'Y'"
+   }
+  }
+ },
+ "602b28cae723/sample.py": {
+  "json": {
+   "name_gender_agreement": {
+    "0": "[NGA002] «Степанъ Васильева»: a man's name with the patronymic «Васильева» in the other gender's form"
+   },
+   "names": {
+    "0": "name-patronymic gender mismatch: name 'Степан' implies муж, but patronymic 'Васильева' implies жен"
+   }
+  },
+  "text": {
+   "name_gender_agreement": {
+    "0": "<file>:1: [NGA002] «Степанъ Васильева»: a man's name with the patronymic «Васильева» in the other gender's form"
+   },
+   "names": {
+    "0": "<file>:1: name-patronymic gender mismatch: name 'Степан' implies муж, but patronymic 'Васильева' implies жен"
+   }
+  }
+ },
+ "60e5a411022d/sample.py": {
+  "json": {
+   "census_age": {
+    "0": "[CAI002] member 3 (Михаил): age 26 vs previous_age 8 differ by 18 years, but the 1850 census is 16 years after the previous (1834) revision — check the transcribed ages."
+   }
+  },
+  "text": {
+   "census_age": {
+    "0": "<file>:3: [CAI002] member 3 (Михаил): age 26 vs previous_age 8 differ by 18 years, but the 1850 census is 16 years after the previous (1834) revision — check the transcribed ages."
+   }
+  }
+ },
+ "61c12521cae4/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "redundant status=\"KAZENNYJ_PEASANT_LEGAL_WIFE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=KAZENNYJ_PEASANT_LEGAL_WIFE (mother status matches birth default status_mother)"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:9: redundant status=\"KAZENNYJ_PEASANT_LEGAL_WIFE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "<file>:9: [VSR001] redundant status=KAZENNYJ_PEASANT_LEGAL_WIFE (mother status matches birth default status_mother)"
+   }
+  }
+ },
+ "62f9578b9247/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'Пётр Михайлович' (from 'Пётр Михайлович')"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:2: Unknown first name 'Пётр Михайлович' (from 'Пётр Михайлович')"
+   }
+  }
+ },
+ "63d77a0f4adf/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "redundant status=\"YASAK_PEASANT_MALE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=YASAK_PEASANT_MALE (father status matches birth default status_male)"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:2: redundant status=\"YASAK_PEASANT_MALE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "<file>:2: [VSR001] redundant status=YASAK_PEASANT_MALE (father status matches birth default status_male)"
+   }
+  }
+ },
+ "6419e44428dd/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "redundant status=\"TENTETNIKOV_M\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=TENTETNIKOV_M (father status matches birth default status_male)"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:8: redundant status=\"TENTETNIKOV_M\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "<file>:8: [VSR001] redundant status=TENTETNIKOV_M (father status matches birth default status_male)"
+   }
+  }
+ },
+ "681bcfce3481/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "redundant residence=\"Горюхино\" (already in RecordDefaults)"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:2: redundant residence=\"Горюхино\" (already in RecordDefaults)"
+   }
+  }
+ },
+ "69e731d7eeb6/sample.py": {
+  "json": {
+   "census_parent_link": {
+    "0": "[CPL001] member 3 (Назар): GRANDSON with ref_member=2 resolves to NO parent link — the parent-child union is silently dropped (only SON/DAUGHTER treat ref_member as the parent), yet member 2 (Захар) looks like the father (patronymic «Захаров» matches a patronymic derived from «Захар»). Fix one: (a) source says «сынъ»/«дочь» → the role should be SON/DAUGHTER; (b) member 2 (Захар) IS the father → add parent_member=2; (c) ref_member names a relationship anchor and the match is a coincidence → keep as-is."
+   },
+   "census_redundancy": {
+    "0": "redundant last_name_orig=\"Индюшев\" (son surname matches head's family surname; advisory — removal changes the document text)",
+    "1": "redundant patronymic \"Захаров\" (grandson auto-derived from parent)"
+   },
+   "names": {
+    "0": "Unknown patronymic 'Корнильев' (from 'Корнильев')"
+   }
+  },
+  "text": {
+   "census_parent_link": {
+    "0": "<file>:8: [CPL001] member 3 (Назар): GRANDSON with ref_member=2 resolves to NO parent link — the parent-child union is silently dropped (only SON/DAUGHTER treat ref_member as the parent), yet member 2 (Захар) looks like the father (patronymic «Захаров» matches a patronymic derived from «Захар»). Fix one: (a) source says «сынъ»/«дочь» → the role should be SON/DAUGHTER; (b) member 2 (Захар) IS the father → add parent_member=2; (c) ref_member names a relationship anchor and the match is a coincidence → keep as-is."
+   },
+   "census_redundancy": {
+    "0": "<file>:7: redundant last_name_orig=\"Индюшев\" (son surname matches head's family surname; advisory — removal changes the document text)",
+    "1": "<file>:8: redundant patronymic \"Захаров\" (grandson auto-derived from parent)"
+   },
+   "names": {
+    "0": "<file>:6: Unknown patronymic 'Корнильев' (from 'Корнильев')"
+   }
+  }
+ },
+ "6a547765479f/sample.py": {
+  "json": {
+   "deaths_burial_date": {
+    "0": "[DBD001] burial 28 APRIL precedes death 2 MAY: b_month=Month.APRIL names a month before the death's (if the book itself buries first, declare source_date_error=)"
+   }
+  },
+  "text": {
+   "deaths_burial_date": {
+    "0": "<file>:3: [DBD001] burial 28 APRIL precedes death 2 MAY: b_month=Month.APRIL names a month before the death's (if the book itself buries first, declare source_date_error=)"
+   }
+  }
+ },
+ "6bb50fc21912/sample.py": {
+  "json": {
+   "census_redundancy": {
+    "0": "redundant patronymic \"Тихонов\" (son auto-derived from parent)"
+   }
+  },
+  "text": {
+   "census_redundancy": {
+    "0": "<file>:7: redundant patronymic \"Тихонов\" (son auto-derived from parent)"
+   }
+  }
+ },
+ "6cb9acf63a71/sample.py": {
+  "json": {
+   "reviewed_redundancy": {
+    "0": "[RVR001] redundant reviewed=True on listed_person() — page(\"6 об.\") already sets reviewed=True"
+   }
+  },
+  "text": {
+   "reviewed_redundancy": {
+    "0": "<file>:5: [RVR001] redundant reviewed=True on listed_person() — page(\"6 об.\") already sets reviewed=True"
+   }
+  }
+ },
+ "6d5f11cc717e/sample.py": {
+  "json": {
+   "patronymic_form": {
+    "0": "[PAF001] full patronymic «Никитична» on a non-high-rank person — the full «-вич» form was a privilege of nobility/officers/clergy; peasants used the short полуотчество («Абрамовъ»). Keep it only if the source records it (e.g. a gwar WWI card)."
+   }
+  },
+  "text": {
+   "patronymic_form": {
+    "0": "<file>:1: [PAF001] full patronymic «Никитична» on a non-high-rank person — the full «-вич» form was a privilege of nobility/officers/clergy; peasants used the short полуотчество («Абрамовъ»). Keep it only if the source records it (e.g. a gwar WWI card)."
+   }
+  }
+ },
+ "7070ce86e0c6/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'X' (from 'X')",
+    "1": "non-Cyrillic characters in name_orig 'X'"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:1: Unknown first name 'X' (from 'X')",
+    "1": "<file>:1: non-Cyrillic characters in name_orig 'X'"
+   }
+  }
+ },
+ "712520bbb9e1/sample.py": {
+  "json": {
+   "external_sources": {
+    "0": "ESC002 original_text is empty — a criminal_record() must carry the verbatim gazette entry as proof"
+   }
+  },
+  "text": {
+   "external_sources": {
+    "0": "<file>:1: ESC002 original_text is empty — a criminal_record() must carry the verbatim gazette entry as proof"
+   }
+  }
+ },
+ "727d1bbf4edb/sample.py": {
+  "json": {
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=YASAK_PEASANT_MALE (relative status matches death default status_male)"
+   }
+  },
+  "text": {
+   "status_redundancy": {
+    "0": "<file>:2: [VSR001] redundant status=YASAK_PEASANT_MALE (relative status matches death default status_male)"
+   }
+  }
+ },
+ "741cbaf08351/sample.py": {
+  "json": {
+   "genders": {
+    "0": "expected FEMALE for relative, got MALE"
+   }
+  },
+  "text": {
+   "genders": {
+    "0": "<file>:1: expected FEMALE for relative, got MALE"
+   }
+  }
+ },
+ "75dfca185f46/sample.py": {
+  "json": {
+   "deaths_burial_date": {
+    "0": "[DBD001] burial 2 JANUARY precedes death 31 DECEMBER: a death() has one year for both dates (there is no burial year, unlike birth(k_year=)), so a burial past New Year reads as January of the SAME year, before the death — leave the date that falls outside the record's year undated and state it in comment="
+   }
+  },
+  "text": {
+   "deaths_burial_date": {
+    "0": "<file>:3: [DBD001] burial 2 JANUARY precedes death 31 DECEMBER: a death() has one year for both dates (there is no burial year, unlike birth(k_year=)), so a burial past New Year reads as January of the SAME year, before the death — leave the date that falls outside the record's year undated and state it in comment="
+   }
+  }
+ },
+ "76a56df27f50/sample.py": {
+  "json": {
+   "relative_attachment": {
+    "0": "[RLA001] relationship_ref=\"восприемника №6\" names no subject in this marriage record — the relative is left unattached"
+   }
+  },
+  "text": {
+   "relative_attachment": {
+    "0": "<file>:10: [RLA001] relationship_ref=\"восприемника №6\" names no subject in this marriage record — the relative is left unattached"
+   }
+  }
+ },
+ "76c036e33f02/sample.py": {
+  "json": {
+   "census_redundancy": {
+    "0": "redundant last_name_orig=\"Индюшева\" (wife surname matches head's family surname; advisory — removal changes the document text)"
+   }
+  },
+  "text": {
+   "census_redundancy": {
+    "0": "<file>:7: redundant last_name_orig=\"Индюшева\" (wife surname matches head's family surname; advisory — removal changes the document text)"
+   }
+  }
+ },
+ "772a2e7b93ec/sample.py": {
+  "json": {
+   "patronymic_form": {
+    "0": "[PAF001] full patronymic «Абрамовичъ» on a non-high-rank person — the full «-вич» form was a privilege of nobility/officers/clergy; peasants used the short полуотчество («Абрамовъ»). Keep it only if the source records it (e.g. a gwar WWI card)."
+   }
+  },
+  "text": {
+   "patronymic_form": {
+    "0": "<file>:1: [PAF001] full patronymic «Абрамовичъ» on a non-high-rank person — the full «-вич» form was a privilege of nobility/officers/clergy; peasants used the short полуотчество («Абрамовъ»). Keep it only if the source records it (e.g. a gwar WWI card)."
+   }
+  }
+ },
+ "7810d676d3cb/sample.py": {
+  "json": {
+   "name_gender_agreement": {
+    "0": "[NGA001] «Ксения Антонова Сопунов»: a woman's name with the surname «Сопунов» in the other gender's form — a slip, or a correction of the name that stopped short of the surname"
+   }
+  },
+  "text": {
+   "name_gender_agreement": {
+    "0": "<file>:1: [NGA001] «Ксения Антонова Сопунов»: a woman's name with the surname «Сопунов» in the other gender's form — a slip, or a correction of the name that stopped short of the surname"
+   }
+  }
+ },
+ "7937844b527f/sample.py": {
+  "json": {
+   "birth_redundancy": {
+    "0": "redundant last_name_orig=\"Наковалкина\" (daughter surname auto-derived from parent; not in book)"
+   }
+  },
+  "text": {
+   "birth_redundancy": {
+    "0": "<file>:4: redundant last_name_orig=\"Наковалкина\" (daughter surname auto-derived from parent; not in book)"
+   }
+  }
+ },
+ "7b4fd1f651ff/sample.py": {
+  "json": {
+   "external_sources": {
+    "0": "ESC004 award («награда») set on a non-award document (document_type=WwiDocumentType.CASUALTY_REPORT) — set document_type=WwiDocumentType.AWARD_LISTS"
+   }
+  },
+  "text": {
+   "external_sources": {
+    "0": "<file>:1: ESC004 award («награда») set on a non-award document (document_type=WwiDocumentType.CASUALTY_REPORT) — set document_type=WwiDocumentType.AWARD_LISTS"
+   }
+  }
+ },
+ "7dd8e60571e3/sample.py": {
+  "json": {
+   "parent_member": {
+    "0": "PM002 parent_member=1 on a WIFE role duplicates the partner's parent (member 2 also descends from member 1) — a married-in spouse's parents are in another household; drop parent_member (use father_ref for a cross-household parent link)"
+   }
+  },
+  "text": {
+   "parent_member": {
+    "0": "<file>:6: PM002 parent_member=1 on a WIFE role duplicates the partner's parent (member 2 also descends from member 1) — a married-in spouse's parents are in another household; drop parent_member (use father_ref for a cross-household parent link)"
+   }
+  }
+ },
+ "7df69b4b6bc4/sample.py": {
+  "json": {
+   "census_member_lines": {
+    "0": "[CML001] member 3 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   },
+   "hidden_flag": {
+    "0": "comment starting with \"Отсутствует в РС\" requires hidden=True on the same member() call"
+   }
+  },
+  "text": {
+   "census_member_lines": {
+    "0": "<file>:3: [CML001] member 3 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   },
+   "hidden_flag": {
+    "0": "<file>:3: comment starting with \"Отсутствует в РС\" requires hidden=True on the same member() call"
+   }
+  }
+ },
+ "7e8db4e8790b/sample.py": {
+  "json": {
+   "name_gender_agreement": {
+    "0": "[NGA002] «Анна Никитичъ»: a woman's name with the patronymic «Никитичъ» in the other gender's form"
+   },
+   "names": {
+    "0": "name-patronymic gender mismatch: name 'Анна' implies жен, but patronymic 'Никитич' implies муж"
+   },
+   "patronymic_form": {
+    "0": "[PAF001] full patronymic «Никитичъ» on a non-high-rank person — the full «-вич» form was a privilege of nobility/officers/clergy; peasants used the short полуотчество («Абрамовъ»). Keep it only if the source records it (e.g. a gwar WWI card)."
+   }
+  },
+  "text": {
+   "name_gender_agreement": {
+    "0": "<file>:1: [NGA002] «Анна Никитичъ»: a woman's name with the patronymic «Никитичъ» in the other gender's form"
+   },
+   "names": {
+    "0": "<file>:1: name-patronymic gender mismatch: name 'Анна' implies жен, but patronymic 'Никитич' implies муж"
+   },
+   "patronymic_form": {
+    "0": "<file>:1: [PAF001] full patronymic «Никитичъ» on a non-high-rank person — the full «-вич» form was a privilege of nobility/officers/clergy; peasants used the short полуотчество («Абрамовъ»). Keep it only if the source records it (e.g. a gwar WWI card)."
+   }
+  }
+ },
+ "80c0b7cd6ddd/sample.py": {
+  "json": {
+   "name_gender_agreement": {
+    "0": "[NGA002] «Иван Петровна»: a man's name with the patronymic «Петровна» in the other gender's form"
+   },
+   "names": {
+    "0": "name-patronymic gender mismatch: name 'Иван' implies муж, but patronymic 'Петровна' implies жен"
+   },
+   "patronymic_form": {
+    "0": "[PAF001] full patronymic «Петровна» on a non-high-rank person — the full «-вич» form was a privilege of nobility/officers/clergy; peasants used the short полуотчество («Абрамовъ»). Keep it only if the source records it (e.g. a gwar WWI card)."
+   }
+  },
+  "text": {
+   "name_gender_agreement": {
+    "0": "<file>:1: [NGA002] «Иван Петровна»: a man's name with the patronymic «Петровна» in the other gender's form"
+   },
+   "names": {
+    "0": "<file>:1: name-patronymic gender mismatch: name 'Иван' implies муж, but patronymic 'Петровна' implies жен"
+   },
+   "patronymic_form": {
+    "0": "<file>:1: [PAF001] full patronymic «Петровна» on a non-high-rank person — the full «-вич» form was a privilege of nobility/officers/clergy; peasants used the short полуотчество («Абрамовъ»). Keep it only if the source records it (e.g. a gwar WWI card)."
+   }
+  }
+ },
+ "811e9d789163/sample.py": {
+  "json": {
+   "deaths_residence": {
+    "0": "[DRA002] relative residence 'Шпонькин Бор' is redundant (auto-derived from the deceased's residence)"
+   }
+  },
+  "text": {
+   "deaths_residence": {
+    "0": "<file>:2: [DRA002] relative residence 'Шпонькин Бор' is redundant (auto-derived from the deceased's residence)"
+   }
+  }
+ },
+ "817e82004776/sample.py": {
+  "json": {
+   "reviewed_redundancy": {
+    "0": "[RVR001] redundant reviewed=False on listed_person() — name_list_records already sets reviewed=False"
+   }
+  },
+  "text": {
+   "reviewed_redundancy": {
+    "0": "<file>:4: [RVR001] redundant reviewed=False on listed_person() — name_list_records already sets reviewed=False"
+   }
+  }
+ },
+ "85603079443d/Маниловка/1900/manilovka_births_1900.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "redundant status=\"PEASANT_MALE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=PEASANT_MALE (god_parent1 status matches birth default status_male)"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:15: redundant status=\"PEASANT_MALE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "<file>:15: [VSR001] redundant status=PEASANT_MALE (god_parent1 status matches birth default status_male)"
+   }
+  }
+ },
+ "8594f25d95b1/sample.py": {
+  "json": {
+   "census_member_lines": {
+    "0": "[CML001] member 1 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   },
+   "census_parent_link": {
+    "0": "[CPL009] member 1 (Иванъ): ref_member=60 names a member number that does not exist in this household (it has 1) — member references resolve against the household's OWN numbering, so the translator looks 60 up, finds nothing and emits no union: the link is a silent no-op, and no sibling check sees it either — each of those reads the reference's resolved TARGET, and a number that misses has none. If that member number belongs to a NEIGHBOURING household, the reference is a copy-paste or a survivor of a household split — a parent who genuinely lives in another household is linked with father_ref=\"<consolidated profile name>\"; otherwise remove it."
+   }
+  },
+  "text": {
+   "census_member_lines": {
+    "0": "<file>:3: [CML001] member 1 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   },
+   "census_parent_link": {
+    "0": "<file>:3: [CPL009] member 1 (Иванъ): ref_member=60 names a member number that does not exist in this household (it has 1) — member references resolve against the household's OWN numbering, so the translator looks 60 up, finds nothing and emits no union: the link is a silent no-op, and no sibling check sees it either — each of those reads the reference's resolved TARGET, and a number that misses has none. If that member number belongs to a NEIGHBOURING household, the reference is a copy-paste or a survivor of a household split — a parent who genuinely lives in another household is linked with father_ref=\"<consolidated profile name>\"; otherwise remove it."
+   }
+  }
+ },
+ "8936abd32c60/sample.py": {
+  "json": {
+   "deaths_burial_date": {
+    "0": "[DBD001] burial 1 AUGUST precedes death 30 SEPTEMBER: d_month=Month.SEPTEMBER overrides the block but b_month still inherits Month.AUGUST — if the override belongs to the burial, move it to b_month= (if the book itself buries first, declare source_date_error=)"
+   }
+  },
+  "text": {
+   "deaths_burial_date": {
+    "0": "<file>:3: [DBD001] burial 1 AUGUST precedes death 30 SEPTEMBER: d_month=Month.SEPTEMBER overrides the block but b_month still inherits Month.AUGUST — if the override belongs to the burial, move it to b_month= (if the book itself buries first, declare source_date_error=)"
+   }
+  }
+ },
+ "8c5228a17f91/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'X' (from 'X')",
+    "1": "non-Cyrillic characters in name_orig 'X'"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:1: Unknown first name 'X' (from 'X')",
+    "1": "<file>:1: non-Cyrillic characters in name_orig 'X'"
+   }
+  }
+ },
+ "8d011cb1fdab/sample.py": {
+  "json": {
+   "name_lists": {
+    "0": "[NLC001] listed_person age must be a positive integer, got -5"
+   }
+  },
+  "text": {
+   "name_lists": {
+    "0": "<file>:5: [NLC001] listed_person age must be a positive integer, got -5"
+   }
+  }
+ },
+ "8d4722e18243/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'X' (from 'X')",
+    "1": "non-Cyrillic characters in name_orig 'X'",
+    "2": "Unknown first name 'X' (from 'X')",
+    "3": "non-Cyrillic characters in name_orig 'X'"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:1: Unknown first name 'X' (from 'X')",
+    "1": "<file>:1: non-Cyrillic characters in name_orig 'X'",
+    "2": "<file>:2: Unknown first name 'X' (from 'X')",
+    "3": "<file>:2: non-Cyrillic characters in name_orig 'X'"
+   }
+  }
+ },
+ "8e6bf5aec368/sample.py": {
+  "json": {
+   "status_orthography": {
+    "0": "[SOR001] status=\"крестьянин отчины Гг. Тентетниковых\" is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write \"крестьянин отчины гг. Тентетниковых\"."
+   }
+  },
+  "text": {
+   "status_orthography": {
+    "0": "<file>:2: [SOR001] status=\"крестьянин отчины Гг. Тентетниковых\" is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write \"крестьянин отчины гг. Тентетниковых\"."
+   }
+  }
+ },
+ "8f6f28e5760f/sample.py": {
+  "json": {
+   "birth_redundancy": {
+    "0": "redundant residence=\"Горюхино\" (child born at family residence)"
+   }
+  },
+  "text": {
+   "birth_redundancy": {
+    "0": "<file>:4: redundant residence=\"Горюхино\" (child born at family residence)"
+   }
+  }
+ },
+ "8fe8972fcd46/sample.py": {
+  "json": {
+   "census_parent_link": {
+    "0": "[CPL005] member 7 (Бурмяй): hidden=True member that links to nobody — nothing references them as parent/spouse and they reference no in-household relative. A hidden member is only justified by the connection it makes, so this one adds an unattested person for no purpose (the shape of a member invented to father someone, left dangling once that link was corrected). Verify they are attested elsewhere in the corpus — the «добавлена вручную по другим материалам» comment is NOT evidence, fabricated and well-sourced members carry it alike — otherwise remove them."
+   },
+   "census_status_redundancy": {
+    "0": "redundant status=KAZ_MALE (head status matches census default status_male)"
+   }
+  },
+  "text": {
+   "census_parent_link": {
+    "0": "<file>:7: [CPL005] member 7 (Бурмяй): hidden=True member that links to nobody — nothing references them as parent/spouse and they reference no in-household relative. A hidden member is only justified by the connection it makes, so this one adds an unattested person for no purpose (the shape of a member invented to father someone, left dangling once that link was corrected). Verify they are attested elsewhere in the corpus — the «добавлена вручную по другим материалам» comment is NOT evidence, fabricated and well-sourced members carry it alike — otherwise remove them."
+   },
+   "census_status_redundancy": {
+    "0": "<file>:6: redundant status=KAZ_MALE (head status matches census default status_male)"
+   }
+  }
+ },
+ "8ff1563a64fb/sample.py": {
+  "json": {
+   "census_parent_link": {
+    "0": "[CPL001] member 3 (Назар): GRANDSON with ref_member=2 resolves to NO parent link — the parent-child union is silently dropped (only SON/DAUGHTER treat ref_member as the parent), yet member 2 (Захар) looks like the father (patronymic «Захаров» matches a patronymic derived from «Захар»). Fix one: (a) source says «сынъ»/«дочь» → the role should be SON/DAUGHTER; (b) member 2 (Захар) IS the father → add parent_member=2; (c) ref_member names a relationship anchor and the match is a coincidence → keep as-is."
+   },
+   "census_redundancy": {
+    "0": "redundant last_name_orig=\"Индюшев\" (son surname matches head's family surname; advisory — removal changes the document text)",
+    "1": "redundant patronymic \"Захаров\" (grandson auto-derived from parent)",
+    "2": "redundant surname \"Индюшев\" (grandson surname matches head's family surname; advisory — removal changes the document text)"
+   },
+   "names": {
+    "0": "Unknown patronymic 'Корнильев' (from 'Корнильев')"
+   }
+  },
+  "text": {
+   "census_parent_link": {
+    "0": "<file>:8: [CPL001] member 3 (Назар): GRANDSON with ref_member=2 resolves to NO parent link — the parent-child union is silently dropped (only SON/DAUGHTER treat ref_member as the parent), yet member 2 (Захар) looks like the father (patronymic «Захаров» matches a patronymic derived from «Захар»). Fix one: (a) source says «сынъ»/«дочь» → the role should be SON/DAUGHTER; (b) member 2 (Захар) IS the father → add parent_member=2; (c) ref_member names a relationship anchor and the match is a coincidence → keep as-is."
+   },
+   "census_redundancy": {
+    "0": "<file>:7: redundant last_name_orig=\"Индюшев\" (son surname matches head's family surname; advisory — removal changes the document text)",
+    "1": "<file>:8: redundant patronymic \"Захаров\" (grandson auto-derived from parent)",
+    "2": "<file>:8: redundant surname \"Индюшев\" (grandson surname matches head's family surname; advisory — removal changes the document text)"
+   },
+   "names": {
+    "0": "<file>:6: Unknown patronymic 'Корнильев' (from 'Корнильев')"
+   }
+  }
+ },
+ "90a825a1aff2/sample.py": {
+  "json": {
+   "genders": {
+    "0": "expected MALE for groom, got FEMALE"
+   }
+  },
+  "text": {
+   "genders": {
+    "0": "<file>:1: expected MALE for groom, got FEMALE"
+   }
+  }
+ },
+ "928ffec22b02/sample.py": {
+  "json": {
+   "deaths_relatives": {
+    "0": "[DRL001] relative #2 is silently dropped — death() emits only relatives[0] (#1); split the record or extend add_death_records"
+   }
+  },
+  "text": {
+   "deaths_relatives": {
+    "0": "<file>:4: [DRL001] relative #2 is silently dropped — death() emits only relatives[0] (#1); split the record or extend add_death_records"
+   }
+  }
+ },
+ "92fc09432052/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'Год' (from 'Год')"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:2: Unknown first name 'Год' (from 'Год')"
+   }
+  }
+ },
+ "93b377812910/sample.py": {
+  "json": {
+   "deaths_burial_date": {
+    "0": "[DBD002] death day 29: FEBRUARY 1801 has no day 29 — a misread day, or a record under the wrong month block (if the book itself writes it, declare source_date_error=)"
+   }
+  },
+  "text": {
+   "deaths_burial_date": {
+    "0": "<file>:3: [DBD002] death day 29: FEBRUARY 1801 has no day 29 — a misread day, or a record under the wrong month block (if the book itself writes it, declare source_date_error=)"
+   }
+  }
+ },
+ "95e7ac726012/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'X' (from 'X')",
+    "1": "non-Cyrillic characters in name_orig 'X'",
+    "2": "Unknown first name 'Y' (from 'Y')",
+    "3": "non-Cyrillic characters in name_orig 'Y'"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:1: Unknown first name 'X' (from 'X')",
+    "1": "<file>:1: non-Cyrillic characters in name_orig 'X'",
+    "2": "<file>:1: Unknown first name 'Y' (from 'Y')",
+    "3": "<file>:1: non-Cyrillic characters in name_orig 'Y'"
+   }
+  }
+ },
+ "9695a0f60230/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'А' (from 'А')",
+    "1": "Unknown first name 'Б' (from 'Б')",
+    "2": "Unknown first name 'В' (from 'В')"
+   },
+   "single_line_calls": {
+    "0": "use constant LANDLORD instead of string literal status=\"помещик\""
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:2: Unknown first name 'А' (from 'А')",
+    "1": "<file>:3: Unknown first name 'Б' (from 'Б')",
+    "2": "<file>:4: Unknown first name 'В' (from 'В')"
+   },
+   "single_line_calls": {
+    "0": "<file>:3: use constant LANDLORD instead of string literal status=\"помещик\""
+   }
+  }
+ },
+ "97001447e3cb/sample.py": {
+  "json": {
+   "census_redundancy": {
+    "0": "redundant surname \"Индюшева\" (wife surname matches head's family surname; advisory — removal changes the document text)"
+   }
+  },
+  "text": {
+   "census_redundancy": {
+    "0": "<file>:7: redundant surname \"Индюшева\" (wife surname matches head's family surname; advisory — removal changes the document text)"
+   }
+  }
+ },
+ "97dad470de18/sample.py": {
+  "json": {
+   "census_redundancy": {
+    "0": "redundant surname \"Индюшева\" (wife surname matches head's family surname; advisory — removal changes the document text)",
+    "1": "redundant patronymic \"Алексеев\" (son auto-derived from parent)",
+    "2": "redundant surname \"Индюшев\" (son surname matches head's family surname; advisory — removal changes the document text)",
+    "3": "redundant patronymic \"Алексеева\" (daughter auto-derived from parent)",
+    "4": "redundant surname \"Индюшева\" (daughter surname matches head's family surname; advisory — removal changes the document text)"
+   }
+  },
+  "text": {
+   "census_redundancy": {
+    "0": "<file>:7: redundant surname \"Индюшева\" (wife surname matches head's family surname; advisory — removal changes the document text)",
+    "1": "<file>:8: redundant patronymic \"Алексеев\" (son auto-derived from parent)",
+    "2": "<file>:8: redundant surname \"Индюшев\" (son surname matches head's family surname; advisory — removal changes the document text)",
+    "3": "<file>:9: redundant patronymic \"Алексеева\" (daughter auto-derived from parent)",
+    "4": "<file>:9: redundant surname \"Индюшева\" (daughter surname matches head's family surname; advisory — removal changes the document text)"
+   }
+  }
+ },
+ "9817cf5aa378/sample.py": {
+  "json": {
+   "marriage_residence": {
+    "0": "[MRA001] residence 'Горюхино' (отец) contradicts 'Ротозеево' (невеста) — one household before the wedding, two villages"
+   },
+   "single_line_calls": {
+    "0": "redundant residence=\"Горюхино\" (already in RecordDefaults)"
+   }
+  },
+  "text": {
+   "marriage_residence": {
+    "0": "<file>:4: [MRA001] residence 'Горюхино' (отец) contradicts 'Ротозеево' (невеста) — one household before the wedding, two villages"
+   },
+   "single_line_calls": {
+    "0": "<file>:4: redundant residence=\"Горюхино\" (already in RecordDefaults)"
+   }
+  }
+ },
+ "9c6da9cf5d45/sample.py": {
+  "json": {
+   "relative_attachment": {
+    "0": "[RLA002] patronymic \"Ивановъ\" (Иванович) does not come from the father's name Михаил (which yields Михайлович)"
+   }
+  },
+  "text": {
+   "relative_attachment": {
+    "0": "<file>:8: [RLA002] patronymic \"Ивановъ\" (Иванович) does not come from the father's name Михаил (which yields Михайлович)"
+   }
+  }
+ },
+ "9cc661557606/sample.py": {
+  "json": {
+   "relative_attachment": {
+    "0": "[RLA003] surname 'Егорова' does not match the father's 'Разиняев' (expected 'Разиняева')"
+   }
+  },
+  "text": {
+   "relative_attachment": {
+    "0": "<file>:8: [RLA003] surname 'Егорова' does not match the father's 'Разиняев' (expected 'Разиняева')"
+   }
+  }
+ },
+ "9cd83d763179/sample.py": {
+  "json": {
+   "reviewed_redundancy": {
+    "0": "[RVR001] redundant reviewed=True on marriage() — marriage_records defaults to reviewed=True"
+   }
+  },
+  "text": {
+   "reviewed_redundancy": {
+    "0": "<file>:4: [RVR001] redundant reviewed=True on marriage() — marriage_records defaults to reviewed=True"
+   }
+  }
+ },
+ "9d6505d02686/sample.py": {
+  "json": {
+   "census_redundancy": {
+    "0": "redundant patronymic \"Тимофеев\" (son auto-derived from parent)"
+   }
+  },
+  "text": {
+   "census_redundancy": {
+    "0": "<file>:7: redundant patronymic \"Тимофеев\" (son auto-derived from parent)"
+   }
+  }
+ },
+ "9de150ff2d7c/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'Не' (from 'Не')"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:2: Unknown first name 'Не' (from 'Не')"
+   }
+  }
+ },
+ "9ebde5255cf6/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'Отец' (from 'Отец')",
+    "1": "Unknown first name 'Мать' (from 'Мать')"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:2: Unknown first name 'Отец' (from 'Отец')",
+    "1": "<file>:2: Unknown first name 'Мать' (from 'Мать')"
+   }
+  }
+ },
+ "9fdb7c8f4423/sample.py": {
+  "json": {
+   "birth_redundancy": {
+    "0": "redundant last_name_in_book=False (mother surname auto-derived from parent)"
+   }
+  },
+  "text": {
+   "birth_redundancy": {
+    "0": "<file>:6: redundant last_name_in_book=False (mother surname auto-derived from parent)"
+   }
+  }
+ },
+ "a0c6db1e0042/sample.py": {
+  "json": {
+   "marital_status": {
+    "0": "MST001 unknown marital_status \"вдовый\" — use a verso.ru.dsl.marital_status constant (MARRIED, SINGLE, WIDOWER, WIDOW, …)"
+   }
+  },
+  "text": {
+   "marital_status": {
+    "0": "<file>:1: MST001 unknown marital_status \"вдовый\" — use a verso.ru.dsl.marital_status constant (MARRIED, SINGLE, WIDOWER, WIDOW, …)"
+   }
+  }
+ },
+ "a5c08f14a4fd/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "person() spans lines 2-5"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:2: person() spans lines 2-5"
+   }
+  }
+ },
+ "a68ef7be319b/sample.py": {
+  "json": {
+   "external_sources": {
+    "0": "ESC001 source_url host should contain 'gwar.mil.ru' for wwi_record(); got 'https://familio.org/catalogs/vss/persons/x'"
+   }
+  },
+  "text": {
+   "external_sources": {
+    "0": "<file>:1: ESC001 source_url host should contain 'gwar.mil.ru' for wwi_record(); got 'https://familio.org/catalogs/vss/persons/x'"
+   }
+  }
+ },
+ "a8032287df93/sample.py": {
+  "json": {
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=KAZ_MALE (relative status matches marriage default status_male)"
+   }
+  },
+  "text": {
+   "status_redundancy": {
+    "0": "<file>:9: [VSR001] redundant status=KAZ_MALE (relative status matches marriage default status_male)"
+   }
+  }
+ },
+ "a81c96f85854/sample.py": {
+  "json": {
+   "reviewed_redundancy": {
+    "0": "[RVR001] redundant reviewed=False on listed_person() — page(\"8 об.\") already sets reviewed=False"
+   }
+  },
+  "text": {
+   "reviewed_redundancy": {
+    "0": "<file>:5: [RVR001] redundant reviewed=False on listed_person() — page(\"8 об.\") already sets reviewed=False"
+   }
+  }
+ },
+ "aa565f385ebd/sample.py": {
+  "json": {
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=KAZ_GROOM (groom status matches marriage default status_groom)"
+   }
+  },
+  "text": {
+   "status_redundancy": {
+    "0": "<file>:7: [VSR001] redundant status=KAZ_GROOM (groom status matches marriage default status_groom)"
+   }
+  }
+ },
+ "ab15d344906b/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'Ivan' (from 'Ivan')",
+    "1": "non-Cyrillic characters in name_orig 'Ivan'"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:1: Unknown first name 'Ivan' (from 'Ivan')",
+    "1": "<file>:1: non-Cyrillic characters in name_orig 'Ivan'"
+   }
+  }
+ },
+ "ada627480b79/sample.py": {
+  "json": {
+   "census_redundancy": {
+    "0": "redundant last_name_modern_orth=\"Индюшева\" (wife surname matches head's family surname; advisory — removal changes the document text)"
+   }
+  },
+  "text": {
+   "census_redundancy": {
+    "0": "<file>:7: redundant last_name_modern_orth=\"Индюшева\" (wife surname matches head's family surname; advisory — removal changes the document text)"
+   }
+  }
+ },
+ "af1307c59c9c/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'Эк' (from 'Эк')",
+    "1": "Unknown first name 'Эк' (from 'Эк')"
+   },
+   "single_line_calls": {
+    "0": "use constant ECON_PEASANT_MALE instead of string literal status=\"экономический крестьянин\""
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:2: Unknown first name 'Эк' (from 'Эк')",
+    "1": "<file>:3: Unknown first name 'Эк' (from 'Эк')"
+   },
+   "single_line_calls": {
+    "0": "<file>:3: use constant ECON_PEASANT_MALE instead of string literal status=\"экономический крестьянин\""
+   }
+  }
+ },
+ "afa3066cac9a/sample.py": {
+  "json": {
+   "census_member_lines": {
+    "0": "[CML001] member 1 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   },
+   "patronymic_form": {
+    "0": "[PAF001] full patronymic «Лукич» on a non-high-rank person — the full «-вич» form was a privilege of nobility/officers/clergy; peasants used the short полуотчество («Абрамовъ»). Keep it only if the source records it (e.g. a gwar WWI card)."
+   }
+  },
+  "text": {
+   "census_member_lines": {
+    "0": "<file>:2: [CML001] member 1 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   },
+   "patronymic_form": {
+    "0": "<file>:2: [PAF001] full patronymic «Лукич» on a non-high-rank person — the full «-вич» form was a privilege of nobility/officers/clergy; peasants used the short полуотчество («Абрамовъ»). Keep it only if the source records it (e.g. a gwar WWI card)."
+   }
+  }
+ },
+ "afc40107f8cb/sample.py": {
+  "json": {
+   "external_sources": {
+    "0": "ESC004 award_number («Номер награждения») set on a non-award document (no document_type) — set document_type=WwiDocumentType.AWARD_LISTS"
+   }
+  },
+  "text": {
+   "external_sources": {
+    "0": "<file>:1: ESC004 award_number («Номер награждения») set on a non-award document (no document_type) — set document_type=WwiDocumentType.AWARD_LISTS"
+   }
+  }
+ },
+ "afea5dcd614d/sample.py": {
+  "json": {
+   "deaths_residence": {
+    "0": "[DRA001] relative residence 'Собакевичево' contradicts the household residence 'Горюхино' — one household, two villages"
+   },
+   "single_line_calls": {
+    "0": "redundant residence=\"Горюхино\" (already in RecordDefaults)"
+   }
+  },
+  "text": {
+   "deaths_residence": {
+    "0": "<file>:2: [DRA001] relative residence 'Собакевичево' contradicts the household residence 'Горюхино' — one household, two villages"
+   },
+   "single_line_calls": {
+    "0": "<file>:2: redundant residence=\"Горюхино\" (already in RecordDefaults)"
+   }
+  }
+ },
+ "b1fff2d07cf4/sample.py": {
+  "json": {
+   "census_member_lines": {
+    "0": "[CML001] member 6 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   }
+  },
+  "text": {
+   "census_member_lines": {
+    "0": "<file>:3: [CML001] member 6 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   }
+  }
+ },
+ "b23d6bfcaef5/sample.py": {
+  "json": {
+   "reviewed_redundancy": {
+    "0": "[RVR001] redundant reviewed=True on page(\"5 об.\") — name_list_records defaults to reviewed=True"
+   }
+  },
+  "text": {
+   "reviewed_redundancy": {
+    "0": "<file>:6: [RVR001] redundant reviewed=True on page(\"5 об.\") — name_list_records defaults to reviewed=True"
+   }
+  }
+ },
+ "b2c370b5be46/sample.py": {
+  "json": {
+   "census_member_lines": {
+    "0": "[CML001] member 12 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   },
+   "hidden_flag": {
+    "0": "record_number must be int (use hidden=True for placeholder members; drop the string sentinel)"
+   }
+  },
+  "text": {
+   "census_member_lines": {
+    "0": "<file>:3: [CML001] member 12 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   },
+   "hidden_flag": {
+    "0": "<file>:3: record_number must be int (use hidden=True for placeholder members; drop the string sentinel)"
+   }
+  }
+ },
+ "b3692cf8ebed/sample.py": {
+  "json": {
+   "status_orthography": {
+    "0": "[SOR001] status=TENTETNIKOV_PEASANT (= \"крестьянин вотчины Г-на Тентетникова\") is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write \"крестьянин вотчины г-на Тентетникова\"."
+   }
+  },
+  "text": {
+   "status_orthography": {
+    "0": "<file>:1: [SOR001] status=TENTETNIKOV_PEASANT (= \"крестьянин вотчины Г-на Тентетникова\") is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write \"крестьянин вотчины г-на Тентетникова\"."
+   }
+  }
+ },
+ "b669439768a6/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'X' (from 'X')",
+    "1": "non-Cyrillic characters in name_orig 'X'",
+    "2": "Unknown first name 'Y' (from 'Y')",
+    "3": "non-Cyrillic characters in name_orig 'Y'"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:1: Unknown first name 'X' (from 'X')",
+    "1": "<file>:1: non-Cyrillic characters in name_orig 'X'",
+    "2": "<file>:1: Unknown first name 'Y' (from 'Y')",
+    "3": "<file>:1: non-Cyrillic characters in name_orig 'Y'"
+   }
+  }
+ },
+ "b700848d2f6c/sample.py": {
+  "json": {
+   "census_member_lines": {
+    "0": "[CML001] member 10 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   }
+  },
+  "text": {
+   "census_member_lines": {
+    "0": "<file>:3: [CML001] member 10 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   }
+  }
+ },
+ "b7705684e38e/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'Ка' (from 'Ка')"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:2: Unknown first name 'Ка' (from 'Ка')"
+   }
+  }
+ },
+ "b7a85a9cc7f7/sample.py": {
+  "json": {
+   "census_parent_link": {
+    "0": "[CPL001] member 3 (Прокофій): GRANDSON with ref_member=2 resolves to NO parent link — the parent-child union is silently dropped (only SON/DAUGHTER treat ref_member as the parent), yet member 2 (Леонтій) looks like the father (the patronymic is auto-derived from member 2). Fix one: (a) source says «сынъ»/«дочь» → the role should be SON/DAUGHTER; (b) member 2 (Леонтій) IS the father → add parent_member=2; (c) ref_member names a relationship anchor and the match is a coincidence → keep as-is."
+   }
+  },
+  "text": {
+   "census_parent_link": {
+    "0": "<file>:5: [CPL001] member 3 (Прокофій): GRANDSON with ref_member=2 resolves to NO parent link — the parent-child union is silently dropped (only SON/DAUGHTER treat ref_member as the parent), yet member 2 (Леонтій) looks like the father (the patronymic is auto-derived from member 2). Fix one: (a) source says «сынъ»/«дочь» → the role should be SON/DAUGHTER; (b) member 2 (Леонтій) IS the father → add parent_member=2; (c) ref_member names a relationship anchor and the match is a coincidence → keep as-is."
+   }
+  }
+ },
+ "b7be43543a67/sample.py": {
+  "json": {
+   "census_status_redundancy": {
+    "0": "redundant status=KAZ_MALE (head status matches census default status_male)",
+    "1": "redundant status=KAZ_FEMALE (wife status matches census default status_female)"
+   }
+  },
+  "text": {
+   "census_status_redundancy": {
+    "0": "<file>:6: redundant status=KAZ_MALE (head status matches census default status_male)",
+    "1": "<file>:7: redundant status=KAZ_FEMALE (wife status matches census default status_female)"
+   }
+  }
+ },
+ "bd97d1d5aae4/sample.py": {
+  "json": {
+   "census_member_lines": {
+    "0": "[CML001] member 6 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   },
+   "parent_member": {
+    "0": "PM001 parent_member=5 is redundant — it equals ref_member; drop parent_member (ref_member alone encodes the parent)"
+   }
+  },
+  "text": {
+   "census_member_lines": {
+    "0": "<file>:3: [CML001] member 6 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   },
+   "parent_member": {
+    "0": "<file>:3: PM001 parent_member=5 is redundant — it equals ref_member; drop parent_member (ref_member alone encodes the parent)"
+   }
+  }
+ },
+ "bf1386bda9c2/sample.py": {
+  "json": {
+   "external_sources": {
+    "0": "ESC001 source_url host should contain 'familio.org/catalogs/vss' or 'viewer.rsl.ru' for criminal_record(); got 'https://gwar.mil.ru/x'"
+   }
+  },
+  "text": {
+   "external_sources": {
+    "0": "<file>:1: ESC001 source_url host should contain 'familio.org/catalogs/vss' or 'viewer.rsl.ru' for criminal_record(); got 'https://gwar.mil.ru/x'"
+   }
+  }
+ },
+ "bf375b053f1d/sample.py": {
+  "json": {
+   "reviewed_redundancy": {
+    "0": "[RVR001] redundant reviewed=True on page(\"5 об.\") — name_list_records already sets reviewed=True"
+   }
+  },
+  "text": {
+   "reviewed_redundancy": {
+    "0": "<file>:6: [RVR001] redundant reviewed=True on page(\"5 об.\") — name_list_records already sets reviewed=True"
+   }
+  }
+ },
+ "bf6a2d7662e2/sample.py": {
+  "json": {
+   "relative_attachment": {
+    "0": "[RLA003] surname 'Пустопорожнин' does not match the father's 'Подколесин' (expected 'Подколесин')"
+   }
+  },
+  "text": {
+   "relative_attachment": {
+    "0": "<file>:8: [RLA003] surname 'Пустопорожнин' does not match the father's 'Подколесин' (expected 'Подколесин')"
+   }
+  }
+ },
+ "bf86fbe6d4ef/sample.py": {
+  "json": {
+   "census_age": {
+    "0": "[CAI002] member 4 (Григорій): age 40 vs previous_age 12 differ by 28 years, but the 1850 census is 16 years after the previous (1834) revision — check the transcribed ages."
+   }
+  },
+  "text": {
+   "census_age": {
+    "0": "<file>:3: [CAI002] member 4 (Григорій): age 40 vs previous_age 12 differ by 28 years, but the 1850 census is 16 years after the previous (1834) revision — check the transcribed ages."
+   }
+  }
+ },
+ "c0335f6fd24e/sample.py": {
+  "json": {
+   "census_redundancy": {
+    "0": "redundant patronymic \"Алексеев\" (son auto-derived from parent)",
+    "1": "redundant surname \"Индюшев\" (son surname matches head's family surname; advisory — removal changes the document text)"
+   }
+  },
+  "text": {
+   "census_redundancy": {
+    "0": "<file>:7: redundant patronymic \"Алексеев\" (son auto-derived from parent)",
+    "1": "<file>:7: redundant surname \"Индюшев\" (son surname matches head's family surname; advisory — removal changes the document text)"
+   }
+  }
+ },
+ "c10276a3dc81/sample.py": {
+  "json": {
+   "relative_attachment": {
+    "0": "[RLA001] relationship_ref=\"поручитель №6\" names no subject in this marriage record — the relative is left unattached"
+   }
+  },
+  "text": {
+   "relative_attachment": {
+    "0": "<file>:9: [RLA001] relationship_ref=\"поручитель №6\" names no subject in this marriage record — the relative is left unattached"
+   }
+  }
+ },
+ "c258e79154e4/sample.py": {
+  "json": {
+   "birth_redundancy": {
+    "0": "redundant residence=\"Собакевичево\" (mother lives at father's residence)"
+   }
+  },
+  "text": {
+   "birth_redundancy": {
+    "0": "<file>:6: redundant residence=\"Собакевичево\" (mother lives at father's residence)"
+   }
+  }
+ },
+ "c3d1e8cb7189/sample.py": {
+  "json": {
+   "external_sources": {
+    "0": "ESC004 award («награда») set on a non-award document (document_type=WwiDocumentType.CASUALTY_CARD_LOWER) — set document_type=WwiDocumentType.AWARD_LISTS"
+   }
+  },
+  "text": {
+   "external_sources": {
+    "0": "<file>:1: ESC004 award («награда») set on a non-award document (document_type=WwiDocumentType.CASUALTY_CARD_LOWER) — set document_type=WwiDocumentType.AWARD_LISTS"
+   }
+  }
+ },
+ "c58ff77c634f/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'Y' (from 'Y')",
+    "1": "non-Cyrillic characters in name_orig 'Y'"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:1: Unknown first name 'Y' (from 'Y')",
+    "1": "<file>:1: non-Cyrillic characters in name_orig 'Y'"
+   }
+  }
+ },
+ "c783c341bafd/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "use constant PEASANT_DAUGHTER_MAIDEN instead of string literal status=\"крестьянская дочь девица\""
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:3: use constant PEASANT_DAUGHTER_MAIDEN instead of string literal status=\"крестьянская дочь девица\""
+   }
+  }
+ },
+ "ca8675bad2c5/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "redundant status=\"YASAK_PEASANT_MALE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=YASAK_PEASANT_MALE (groom status matches marriage default status_male)"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:2: redundant status=\"YASAK_PEASANT_MALE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "<file>:2: [VSR001] redundant status=YASAK_PEASANT_MALE (groom status matches marriage default status_male)"
+   }
+  }
+ },
+ "caab687f474c/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "redundant status=\"GOSUDARSTVENNYJ_PEASANT_MALE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=GOSUDARSTVENNYJ_PEASANT_MALE (father status matches birth default status_male)"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:2: redundant status=\"GOSUDARSTVENNYJ_PEASANT_MALE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "<file>:2: [VSR001] redundant status=GOSUDARSTVENNYJ_PEASANT_MALE (father status matches birth default status_male)"
+   }
+  }
+ },
+ "cbf5855abc95/sample.py": {
+  "json": {
+   "relative_attachment": {
+    "0": "[RLA001] relationship_ref=\"восприемника №2\" names no subject in this birth record — the relative is left unattached"
+   },
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=KAZ_MALE (relative status matches birth default status_male)"
+   }
+  },
+  "text": {
+   "relative_attachment": {
+    "0": "<file>:10: [RLA001] relationship_ref=\"восприемника №2\" names no subject in this birth record — the relative is left unattached"
+   },
+   "status_redundancy": {
+    "0": "<file>:9: [VSR001] redundant status=KAZ_MALE (relative status matches birth default status_male)"
+   }
+  }
+ },
+ "cc233dec81ec/sample.py": {
+  "json": {
+   "parent_member": {
+    "0": "PM002 parent_member=-1 on a WIFE role duplicates the partner's parent (member 2 also descends from member -1) — a married-in spouse's parents are in another household; drop parent_member (use father_ref for a cross-household parent link)"
+   }
+  },
+  "text": {
+   "parent_member": {
+    "0": "<file>:6: PM002 parent_member=-1 on a WIFE role duplicates the partner's parent (member 2 also descends from member -1) — a married-in spouse's parents are in another household; drop parent_member (use father_ref for a cross-household parent link)"
+   }
+  }
+ },
+ "cea4c6bcddc9/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'Ка' (from 'Ка')"
+   },
+   "single_line_calls": {
+    "0": "use constant KAZENNYJ_PEASANT_MALE instead of string literal status=\"казенный крестьянин\""
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:2: Unknown first name 'Ка' (from 'Ка')"
+   },
+   "single_line_calls": {
+    "0": "<file>:2: use constant KAZENNYJ_PEASANT_MALE instead of string literal status=\"казенный крестьянин\""
+   }
+  }
+ },
+ "d002ee1f1755/sample.py": {
+  "json": {
+   "status_orthography": {
+    "0": "[SOR001] status=TENTETNIKOV_PEASANT (= \"крестьянин вотчины Г-на Тентетникова\") is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write \"крестьянин вотчины г-на Тентетникова\".",
+    "1": "[SOR001] status_mother=TENTETNIKOV_PEASANT_WIFE (= \"жена крестьянина вотчины Г-на Тентетникова\") is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write \"жена крестьянина вотчины г-на Тентетникова\"."
+   }
+  },
+  "text": {
+   "status_orthography": {
+    "0": "<file>:1: [SOR001] status=TENTETNIKOV_PEASANT (= \"крестьянин вотчины Г-на Тентетникова\") is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write \"крестьянин вотчины г-на Тентетникова\".",
+    "1": "<file>:2: [SOR001] status_mother=TENTETNIKOV_PEASANT_WIFE (= \"жена крестьянина вотчины Г-на Тентетникова\") is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write \"жена крестьянина вотчины г-на Тентетникова\"."
+   }
+  }
+ },
+ "d1c282c45cf1/sample.py": {
+  "json": {
+   "genders": {
+    "0": "expected MALE for father, got FEMALE",
+    "1": "expected FEMALE for mother, got MALE"
+   }
+  },
+  "text": {
+   "genders": {
+    "0": "<file>:1: expected MALE for father, got FEMALE",
+    "1": "<file>:1: expected FEMALE for mother, got MALE"
+   }
+  }
+ },
+ "d1dcc06f080e/sample.py": {
+  "json": {
+   "census_member_lines": {
+    "0": "[CML001] member 3 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   }
+  },
+  "text": {
+   "census_member_lines": {
+    "0": "<file>:3: [CML001] member 3 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   }
+  }
+ },
+ "d49764b0b0d8/sample.py": {
+  "json": {
+   "witness_side": {
+    "0": "[WSD001] side= outside a marriage's witness1..6 — a side says whom a поручитель stood surety for and means nothing elsewhere"
+   }
+  },
+  "text": {
+   "witness_side": {
+    "0": "<file>:3: [WSD001] side= outside a marriage's witness1..6 — a side says whom a поручитель stood surety for and means nothing elsewhere"
+   }
+  }
+ },
+ "d552a2e2c664/sample.py": {
+  "json": {
+   "name_lists": {
+    "0": "[NLC001] listed_person age must be a positive integer, got 0"
+   }
+  },
+  "text": {
+   "name_lists": {
+    "0": "<file>:5: [NLC001] listed_person age must be a positive integer, got 0"
+   }
+  }
+ },
+ "daa64fe4e1d0/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "redundant status=\"KAZENNYJ_PEASANT_MALE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=KAZENNYJ_PEASANT_MALE (father status matches birth default status_male)"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:8: redundant status=\"KAZENNYJ_PEASANT_MALE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "<file>:8: [VSR001] redundant status=KAZENNYJ_PEASANT_MALE (father status matches birth default status_male)"
+   }
+  }
+ },
+ "dc3f5f16242e/sample.py": {
+  "json": {
+   "census_redundancy": {
+    "0": "redundant patr_orig=\"Степановъ\" (son patronymic auto-derived from parent; advisory — removal drops pre-reform orthography from the doc text)"
+   }
+  },
+  "text": {
+   "census_redundancy": {
+    "0": "<file>:7: redundant patr_orig=\"Степановъ\" (son patronymic auto-derived from parent; advisory — removal drops pre-reform orthography from the doc text)"
+   }
+  }
+ },
+ "dcfb6fa7e9b0/sample.py": {
+  "json": {
+   "status_orthography": {
+    "0": "[SOR001] status=TENTETNIKOV_PEASANT (= \"крестьянин вотчины Г-на Тентетникова\") is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write \"крестьянин вотчины г-на Тентетникова\"."
+   }
+  },
+  "text": {
+   "status_orthography": {
+    "0": "<file>:1: [SOR001] status=TENTETNIKOV_PEASANT (= \"крестьянин вотчины Г-на Тентетникова\") is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write \"крестьянин вотчины г-на Тентетникова\"."
+   }
+  }
+ },
+ "dd2c1477aa5f/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'X' (from 'X')",
+    "1": "non-Cyrillic characters in name_orig 'X'"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:1: Unknown first name 'X' (from 'X')",
+    "1": "<file>:1: non-Cyrillic characters in name_orig 'X'"
+   }
+  }
+ },
+ "dda6a73616f1/sample.py": {
+  "json": {
+   "census_member_lines": {
+    "0": "[CML001] member 1 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   },
+   "census_parent_link": {
+    "0": "[CPL009] member 1 (Иван): ref_member=60 names a member number that does not exist in this household (it has 1) — member references resolve against the household's OWN numbering, so the translator looks 60 up, finds nothing and emits no union: the link is a silent no-op, and no sibling check sees it either — each of those reads the reference's resolved TARGET, and a number that misses has none. If that member number belongs to a NEIGHBOURING household, the reference is a copy-paste or a survivor of a household split — a parent who genuinely lives in another household is linked with father_ref=\"<consolidated profile name>\"; otherwise remove it."
+   }
+  },
+  "text": {
+   "census_member_lines": {
+    "0": "<file>:2: [CML001] member 1 does not start its line — put every member() on its own line (one person per row, as the revision list reads)"
+   },
+   "census_parent_link": {
+    "0": "<file>:2: [CPL009] member 1 (Иван): ref_member=60 names a member number that does not exist in this household (it has 1) — member references resolve against the household's OWN numbering, so the translator looks 60 up, finds nothing and emits no union: the link is a silent no-op, and no sibling check sees it either — each of those reads the reference's resolved TARGET, and a number that misses has none. If that member number belongs to a NEIGHBOURING household, the reference is a copy-paste or a survivor of a household split — a parent who genuinely lives in another household is linked with father_ref=\"<consolidated profile name>\"; otherwise remove it."
+   }
+  }
+ },
+ "dddc0b228818/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "use constant PRIEST instead of string literal status=\"священник\""
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:1: use constant PRIEST instead of string literal status=\"священник\""
+   }
+  }
+ },
+ "de68ff4f69f1/sample.py": {
+  "json": {
+   "deaths_residence": {
+    "0": "[DRA002] redundant residence=\"Собакевичево\" (relative lives at the deceased's residence)"
+   }
+  },
+  "text": {
+   "deaths_residence": {
+    "0": "<file>:2: [DRA002] redundant residence=\"Собакевичево\" (relative lives at the deceased's residence)"
+   }
+  }
+ },
+ "de7c4b07f56a/sample.py": {
+  "json": {
+   "deaths_residence": {
+    "0": "[DRA001] relative residence 'Шпонькин Бор' contradicts the household residence 'Заманиловка' — one household, two villages"
+   },
+   "single_line_calls": {
+    "0": "redundant residence=\"Заманиловка\" (already in RecordDefaults)"
+   }
+  },
+  "text": {
+   "deaths_residence": {
+    "0": "<file>:2: [DRA001] relative residence 'Шпонькин Бор' contradicts the household residence 'Заманиловка' — one household, two villages"
+   },
+   "single_line_calls": {
+    "0": "<file>:2: redundant residence=\"Заманиловка\" (already in RecordDefaults)"
+   }
+  }
+ },
+ "e0a002e46a88/sample.py": {
+  "json": {
+   "external_sources": {
+    "0": "ESC001 source_url host should contain 'pamyat-naroda.ru' or 'podvignaroda.ru' or 'obd-memorial.ru' for wwii_record(); got 'https://gwar.mil.ru/heroes/x'"
+   }
+  },
+  "text": {
+   "external_sources": {
+    "0": "<file>:1: ESC001 source_url host should contain 'pamyat-naroda.ru' or 'podvignaroda.ru' or 'obd-memorial.ru' for wwii_record(); got 'https://gwar.mil.ru/heroes/x'"
+   }
+  }
+ },
+ "e0b573aa3761/sample.py": {
+  "json": {
+   "deaths_burial_date": {
+    "0": "[DBD001] burial 8 JANUARY precedes death 9 JANUARY: swapped days? — or a burial in the next month the record does not state: b_month=Month.FEBRUARY (if the book itself buries first, declare source_date_error=)"
+   }
+  },
+  "text": {
+   "deaths_burial_date": {
+    "0": "<file>:3: [DBD001] burial 8 JANUARY precedes death 9 JANUARY: swapped days? — or a burial in the next month the record does not state: b_month=Month.FEBRUARY (if the book itself buries first, declare source_date_error=)"
+   }
+  }
+ },
+ "e1868c1ea892/sample.py": {
+  "json": {
+   "birth_redundancy": {
+    "0": "redundant last_name_orig=\"Пошлепкина\" (daughter surname auto-derived from parent; not in book)"
+   }
+  },
+  "text": {
+   "birth_redundancy": {
+    "0": "<file>:4: redundant last_name_orig=\"Пошлепкина\" (daughter surname auto-derived from parent; not in book)"
+   }
+  }
+ },
+ "e1b7c3b9a82a/sample.py": {
+  "json": {
+   "relationship_ref": {
+    "0": "relationship_ref=\"умершая\" is not allowed; use one of: \"восприемница\", \"жених\", \"мать\", \"невеста\", or \"восприемника №N\""
+   },
+   "relative_attachment": {
+    "0": "[RLA001] relationship_ref=\"умершая\" names no subject in this death record — the relative is left unattached"
+   },
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=KAZ_MALE (relative status matches death default status_male)"
+   }
+  },
+  "text": {
+   "relationship_ref": {
+    "0": "<file>:9: relationship_ref=\"умершая\" is not allowed; use one of: \"восприемница\", \"жених\", \"мать\", \"невеста\", or \"восприемника №N\""
+   },
+   "relative_attachment": {
+    "0": "<file>:9: [RLA001] relationship_ref=\"умершая\" names no subject in this death record — the relative is left unattached"
+   },
+   "status_redundancy": {
+    "0": "<file>:8: [VSR001] redundant status=KAZ_MALE (relative status matches death default status_male)"
+   }
+  }
+ },
+ "e34de1456ae9/sample.py": {
+  "json": {
+   "reviewed_redundancy": {
+    "0": "[RVR001] redundant reviewed=True on death() — death_records defaults to reviewed=True"
+   }
+  },
+  "text": {
+   "reviewed_redundancy": {
+    "0": "<file>:4: [RVR001] redundant reviewed=True on death() — death_records defaults to reviewed=True"
+   }
+  }
+ },
+ "e5dcae258fb5/sample.py": {
+  "json": {
+   "census_parent_link": {
+    "0": "[CPL006] member 5 (Иван): ref_member=-1 points at a HIDDEN member — `ref_member` states the relationship the SOURCE records, so it can only name someone the source wrote down. Point it at the visible relative the document names and add parent_member=-1 for the reconstructed lineage."
+   },
+   "census_redundancy": {
+    "0": "redundant patronymic \"Петров\" (grandson auto-derived from parent)"
+   }
+  },
+  "text": {
+   "census_parent_link": {
+    "0": "<file>:7: [CPL006] member 5 (Иван): ref_member=-1 points at a HIDDEN member — `ref_member` states the relationship the SOURCE records, so it can only name someone the source wrote down. Point it at the visible relative the document names and add parent_member=-1 for the reconstructed lineage."
+   },
+   "census_redundancy": {
+    "0": "<file>:7: redundant patronymic \"Петров\" (grandson auto-derived from parent)"
+   }
+  }
+ },
+ "e686508283db/sample.py": {
+  "json": {
+   "ages": {
+    "0": "SyntaxError: invalid syntax"
+   },
+   "birth_redundancy": {
+    "0": "SyntaxError: invalid syntax"
+   },
+   "census_redundancy": {
+    "0": "SyntaxError: invalid syntax"
+   },
+   "census_status_redundancy": {
+    "0": "SyntaxError: invalid syntax"
+   },
+   "hidden_flag": {
+    "0": "parse error: invalid syntax"
+   },
+   "names": {
+    "0": "SyntaxError"
+   },
+   "parent_member": {
+    "0": "parse error: invalid syntax"
+   },
+   "relationship_ref": {
+    "0": "SyntaxError: invalid syntax"
+   },
+   "relative_attachment": {
+    "0": "SyntaxError: invalid syntax"
+   },
+   "residence_title": {
+    "0": "SyntaxError: invalid syntax"
+   },
+   "single_line_calls": {
+    "0": "SyntaxError"
+   },
+   "status_redundancy": {
+    "0": "SyntaxError: invalid syntax"
+   }
+  },
+  "text": {
+   "ages": {
+    "0": "<file>:1: SyntaxError: invalid syntax"
+   },
+   "birth_redundancy": {
+    "0": "<file>:1: parse error: invalid syntax"
+   },
+   "census_age": {
+    "0": "<file>:1: parse error: invalid syntax"
+   },
+   "census_member_lines": {
+    "0": "<file>:1: parse error: invalid syntax"
+   },
+   "census_parent_link": {
+    "0": "<file>:1: parse error: invalid syntax"
+   },
+   "census_redundancy": {
+    "0": "<file>:1: parse error: invalid syntax"
+   },
+   "census_status_redundancy": {
+    "0": "<file>:1: parse error: invalid syntax"
+   },
+   "civil_register": {
+    "0": "<file>:1: parse error: invalid syntax"
+   },
+   "civil_register_advisory": {
+    "0": "<file>:1: parse error: invalid syntax"
+   },
+   "deaths_burial_date": {
+    "0": "<file>:1: parse error: invalid syntax"
+   },
+   "deaths_relatives": {
+    "0": "<file>:1: parse error: invalid syntax"
+   },
+   "deaths_residence": {
+    "0": "<file>:1: parse error: invalid syntax"
+   },
+   "genders": {
+    "0": "<file>:1: SyntaxError: invalid syntax"
+   },
+   "hidden_flag": {
+    "0": "<file>:1: parse error: invalid syntax"
+   },
+   "marriage_residence": {
+    "0": "<file>:1: parse error: invalid syntax"
+   },
+   "names": {
+    "0": "<file>:1: SyntaxError"
+   },
+   "parent_member": {
+    "0": "<file>:1: parse error: invalid syntax"
+   },
+   "parent_status": {
+    "0": "<file>:1: parse error: invalid syntax"
+   },
+   "relationship_ref": {
+    "0": "<file>:1: SyntaxError: invalid syntax"
+   },
+   "relative_attachment": {
+    "0": "<file>:1: parse error: invalid syntax"
+   },
+   "residence_title": {
+    "0": "<file>:1: parse error: invalid syntax"
+   },
+   "retractions": {
+    "0": "<file>:1: parse error: invalid syntax"
+   },
+   "single_line_calls": {
+    "0": "<file>:1: SyntaxError"
+   },
+   "status_redundancy": {
+    "0": "<file>:1: parse error: invalid syntax"
+   },
+   "unmapped_location": {
+    "0": "<file>:1: parse error: invalid syntax"
+   },
+   "witness_side": {
+    "0": "<file>:1: parse error: invalid syntax"
+   },
+   "witness_side_advisory": {
+    "0": "<file>:1: parse error: invalid syntax"
+   }
+  }
+ },
+ "e748e0c9114a/sample.py": {
+  "json": {
+   "relative_attachment": {
+    "0": "[RLA001] relationship_ref=\"восприемника №6\" names no subject in this marriage record — the relative is left unattached"
+   },
+   "single_line_calls": {
+    "0": "redundant residence=\"Горюхино\" (already in RecordDefaults)"
+   }
+  },
+  "text": {
+   "relative_attachment": {
+    "0": "<file>:4: [RLA001] relationship_ref=\"восприемника №6\" names no subject in this marriage record — the relative is left unattached"
+   },
+   "single_line_calls": {
+    "0": "<file>:2: redundant residence=\"Горюхино\" (already in RecordDefaults)"
+   }
+  }
+ },
+ "e8b6bc1a84c9/sample.py": {
+  "json": {
+   "census_parent_link": {
+    "0": "[CPL003] member 2 (Парасковья): DAUGHTER_IN_LAW («сноха») with no husband in the household — her marriage is not represented (Rule A needs exactly one deceased SON of HEAD; found 0). Add a hidden=True husband with ref_member=2, or keep as-is if he is unidentifiable."
+   }
+  },
+  "text": {
+   "census_parent_link": {
+    "0": "<file>:4: [CPL003] member 2 (Парасковья): DAUGHTER_IN_LAW («сноха») with no husband in the household — her marriage is not represented (Rule A needs exactly one deceased SON of HEAD; found 0). Add a hidden=True husband with ref_member=2, or keep as-is if he is unidentifiable."
+   }
+  }
+ },
+ "e8b9d6b686d9/sample.py": {
+  "json": {
+   "witness_side_advisory": {
+    "0": "[WSD006] 4 sureties «по жениху» — the Familio справочник has 3 columns per side, the rest are not exported"
+   }
+  },
+  "text": {
+   "witness_side_advisory": {
+    "0": "<file>:2: [WSD006] 4 sureties «по жениху» — the Familio справочник has 3 columns per side, the rest are not exported"
+   }
+  }
+ },
+ "ea16c940b48c/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "use constant MANILOV_OV_PEASANT_MALE instead of string literal status=\"крестьянин помещицы Ольги Власьевны Маниловой\""
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:2: use constant MANILOV_OV_PEASANT_MALE instead of string literal status=\"крестьянин помещицы Ольги Власьевны Маниловой\""
+   }
+  }
+ },
+ "ea4f9f492a56/sample.py": {
+  "json": {
+   "status_orthography": {
+    "0": "[SOR001] status=\"жена крестьянина вотчины Г-на Ноздрева\" is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write the catalog constant NOZDREV_PEASANT_WIFE (\"жена крестьянина вотчины г-на Ноздрева\")."
+   }
+  },
+  "text": {
+   "status_orthography": {
+    "0": "<file>:2: [SOR001] status=\"жена крестьянина вотчины Г-на Ноздрева\" is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write the catalog constant NOZDREV_PEASANT_WIFE (\"жена крестьянина вотчины г-на Ноздрева\")."
+   }
+  }
+ },
+ "ec2590209954/sample.py": {
+  "json": {
+   "patronymic_form": {
+    "0": "[PAF001] full patronymic «Тимоновичъ» on a non-high-rank person — the full «-вич» form was a privilege of nobility/officers/clergy; peasants used the short полуотчество («Абрамовъ»). Keep it only if the source records it (e.g. a gwar WWI card)."
+   }
+  },
+  "text": {
+   "patronymic_form": {
+    "0": "<file>:1: [PAF001] full patronymic «Тимоновичъ» on a non-high-rank person — the full «-вич» form was a privilege of nobility/officers/clergy; peasants used the short полуотчество («Абрамовъ»). Keep it only if the source records it (e.g. a gwar WWI card)."
+   }
+  }
+ },
+ "ec89c59898c7/sample.py": {
+  "json": {
+   "deaths_burial_date": {
+    "0": "[DBD001] burial 2 DECEMBER precedes death 31 DECEMBER: swapped days? — or a burial past New Year, which a death() has one year for both dates (there is no burial year, unlike birth(k_year=)), so a burial past New Year reads as January of the SAME year, before the death: leave b_day=None and state the burial in comment="
+   }
+  },
+  "text": {
+   "deaths_burial_date": {
+    "0": "<file>:3: [DBD001] burial 2 DECEMBER precedes death 31 DECEMBER: swapped days? — or a burial past New Year, which a death() has one year for both dates (there is no burial year, unlike birth(k_year=)), so a burial past New Year reads as January of the SAME year, before the death: leave b_day=None and state the burial in comment="
+   }
+  }
+ },
+ "ee84ed03b043/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "redundant status=\"KAZ_GROOM\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=KAZ_GROOM (groom status matches marriage default status_groom)"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:7: redundant status=\"KAZ_GROOM\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "<file>:7: [VSR001] redundant status=KAZ_GROOM (groom status matches marriage default status_groom)"
+   }
+  }
+ },
+ "eeda0dbd269c/sample.py": {
+  "json": {
+   "birth_redundancy": {
+    "0": "redundant last_name_orig=\"Сундукинъ\" (son surname auto-derived from parent; not in book)"
+   }
+  },
+  "text": {
+   "birth_redundancy": {
+    "0": "<file>:4: redundant last_name_orig=\"Сундукинъ\" (son surname auto-derived from parent; not in book)"
+   }
+  }
+ },
+ "f12d44662bfd/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "redundant status=\"KAZ_MALE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=KAZ_MALE (groom status matches marriage default status_male)"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:7: redundant status=\"KAZ_MALE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "<file>:7: [VSR001] redundant status=KAZ_MALE (groom status matches marriage default status_male)"
+   }
+  }
+ },
+ "f172b4d74e3f/sample.py": {
+  "json": {
+   "deaths_burial_date": {
+    "0": "[DBD002] death day 31: NOVEMBER has no day 31 — a misread day, or a record under the wrong month block (if the book itself writes it, declare source_date_error=)"
+   }
+  },
+  "text": {
+   "deaths_burial_date": {
+    "0": "<file>:3: [DBD002] death day 31: NOVEMBER has no day 31 — a misread day, or a record under the wrong month block (if the book itself writes it, declare source_date_error=)"
+   }
+  }
+ },
+ "f2ab684730b4/sample.py": {
+  "json": {
+   "name_gender_agreement": {
+    "0": "[NGA001] «Иван Сидорова»: a man's name with the surname «Сидорова» in the other gender's form — a slip, or a correction of the name that stopped short of the surname"
+   }
+  },
+  "text": {
+   "name_gender_agreement": {
+    "0": "<file>:1: [NGA001] «Иван Сидорова»: a man's name with the surname «Сидорова» in the other gender's form — a slip, or a correction of the name that stopped short of the surname"
+   }
+  }
+ },
+ "f3b792aff0ae/sample.py": {
+  "json": {
+   "census_redundancy": {
+    "0": "redundant patronymic \"Тихоновъ\" (son auto-derived from parent; advisory — removal drops pre-reform orthography from the doc text)"
+   }
+  },
+  "text": {
+   "census_redundancy": {
+    "0": "<file>:7: redundant patronymic \"Тихоновъ\" (son auto-derived from parent; advisory — removal drops pre-reform orthography from the doc text)"
+   }
+  }
+ },
+ "f43c9d6d5506/sample.py": {
+  "json": {
+   "witness_side_advisory": {
+    "0": "[WSD003] witness1's comment says «по невесте» — declare side=Side.BRIDE and drop the words"
+   }
+  },
+  "text": {
+   "witness_side_advisory": {
+    "0": "<file>:3: [WSD003] witness1's comment says «по невесте» — declare side=Side.BRIDE and drop the words"
+   }
+  }
+ },
+ "f4c34db394d3/sample.py": {
+  "json": {
+   "external_sources": {
+    "0": "ESC003 casualty_reason set on an award document (document_type=WwiDocumentType.AWARD_LISTS) — an award is not a casualty, drop «причина выбытия»"
+   }
+  },
+  "text": {
+   "external_sources": {
+    "0": "<file>:1: ESC003 casualty_reason set on an award document (document_type=WwiDocumentType.AWARD_LISTS) — an award is not a casualty, drop «причина выбытия»"
+   }
+  }
+ },
+ "f4db08e1b84e/sample.py": {
+  "json": {
+   "deaths_relatives": {
+    "0": "[DRL001] relative MOTHER is silently dropped — death() emits only relatives[0] (FATHER); split the record or extend add_death_records",
+    "1": "[DRL001] relative WIFE is silently dropped — death() emits only relatives[0] (FATHER); split the record or extend add_death_records"
+   }
+  },
+  "text": {
+   "deaths_relatives": {
+    "0": "<file>:4: [DRL001] relative MOTHER is silently dropped — death() emits only relatives[0] (FATHER); split the record or extend add_death_records",
+    "1": "<file>:5: [DRL001] relative WIFE is silently dropped — death() emits only relatives[0] (FATHER); split the record or extend add_death_records"
+   }
+  }
+ },
+ "f651239959f8/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'Ivan' (from 'Ivan')",
+    "1": "non-Cyrillic characters in name_orig 'Ivan'"
+   },
+   "single_line_calls": {
+    "0": "person() spans lines 1-2"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:1: Unknown first name 'Ivan' (from 'Ivan')",
+    "1": "<file>:1: non-Cyrillic characters in name_orig 'Ivan'"
+   },
+   "single_line_calls": {
+    "0": "<file>:1: person() spans lines 1-2"
+   }
+  }
+ },
+ "f6ead6ac1f90/sample.py": {
+  "json": {
+   "marriage_residence": {
+    "0": "[MRA001] residence 'Горюхино' (отец) contradicts 'Ротозеево' (невеста) — one household before the wedding, two villages"
+   },
+   "relative_attachment": {
+    "0": "[RLA002] patronymic \"Иванова\" (Ивановна) does not come from the father's name Поликарп (which yields Поликарповна)"
+   },
+   "single_line_calls": {
+    "0": "redundant residence=\"Горюхино\" (already in RecordDefaults)"
+   }
+  },
+  "text": {
+   "marriage_residence": {
+    "0": "<file>:4: [MRA001] residence 'Горюхино' (отец) contradicts 'Ротозеево' (невеста) — one household before the wedding, two villages"
+   },
+   "relative_attachment": {
+    "0": "<file>:4: [RLA002] patronymic \"Иванова\" (Ивановна) does not come from the father's name Поликарп (which yields Поликарповна)"
+   },
+   "single_line_calls": {
+    "0": "<file>:4: redundant residence=\"Горюхино\" (already in RecordDefaults)"
+   }
+  }
+ },
+ "f80db6a97608/sample.py": {
+  "json": {
+   "names": {
+    "0": "Unknown first name 'Де' (from 'Де')",
+    "1": "Unknown first name 'Ви' (from 'Ви')",
+    "2": "Unknown first name 'Ро' (from 'Ро')"
+   }
+  },
+  "text": {
+   "names": {
+    "0": "<file>:2: Unknown first name 'Де' (from 'Де')",
+    "1": "<file>:2: Unknown first name 'Ви' (from 'Ви')",
+    "2": "<file>:2: Unknown first name 'Ро' (from 'Ро')"
+   }
+  }
+ },
+ "f8982a6a1781/sample.py": {
+  "json": {
+   "witness_side_advisory": {
+    "0": "[WSD003] witness1's comment repeats «по жениху» of side=Side.GROOM — drop the words, the export writes them"
+   }
+  },
+  "text": {
+   "witness_side_advisory": {
+    "0": "<file>:3: [WSD003] witness1's comment repeats «по жениху» of side=Side.GROOM — drop the words, the export writes them"
+   }
+  }
+ },
+ "fafea1f2a139/sample.py": {
+  "json": {
+   "reviewed_redundancy": {
+    "0": "[RVR001] redundant reviewed=True on listed_person() — page(\"6 об.\") already sets reviewed=True",
+    "1": "[RVR001] redundant reviewed=True on page(\"6 об.\") — name_list_records already sets reviewed=True"
+   }
+  },
+  "text": {
+   "reviewed_redundancy": {
+    "0": "<file>:5: [RVR001] redundant reviewed=True on listed_person() — page(\"6 об.\") already sets reviewed=True",
+    "1": "<file>:6: [RVR001] redundant reviewed=True on page(\"6 об.\") — name_list_records already sets reviewed=True"
+   }
+  }
+ },
+ "fc4e9be36627/sample.py": {
+  "json": {
+   "status_orthography": {
+    "0": "[SOR001] status=\"крестьянин вотчины Г-на Ноздрева\" is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write the catalog constant NOZDREV_PEASANT (\"крестьянин вотчины г-на Ноздрева\").",
+    "1": "[SOR001] status=\"жена крестьянина вотчины Г.Г. Головлевых\" is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write the catalog constant GOLOVLEV_PEASANT_WIFE (\"жена крестьянина вотчины гг. Головлевых\")."
+   }
+  },
+  "text": {
+   "status_orthography": {
+    "0": "<file>:2: [SOR001] status=\"крестьянин вотчины Г-на Ноздрева\" is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write the catalog constant NOZDREV_PEASANT (\"крестьянин вотчины г-на Ноздрева\").",
+    "1": "<file>:2: [SOR001] status=\"жена крестьянина вотчины Г.Г. Головлевых\" is not in modern orthography — classification fields (status=, departure_reason=) are written modern so they can be parsed and standardized; names and the source's own words in comment= keep the scribe's spelling. Write the catalog constant GOLOVLEV_PEASANT_WIFE (\"жена крестьянина вотчины гг. Головлевых\")."
+   }
+  }
+ },
+ "fcb8447d40ca/sample.py": {
+  "json": {
+   "single_line_calls": {
+    "0": "redundant status=\"KAZ_MALE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "[VSR001] redundant status=KAZ_MALE (witness1 status matches marriage default status_male)"
+   }
+  },
+  "text": {
+   "single_line_calls": {
+    "0": "<file>:7: redundant status=\"KAZ_MALE\" (already in RecordDefaults)"
+   },
+   "status_redundancy": {
+    "0": "<file>:7: [VSR001] redundant status=KAZ_MALE (witness1 status matches marriage default status_male)"
+   }
+  }
+ },
+ "ff9fcca09605/sample.py": {
+  "json": {
+   "deaths_burial_date": {
+    "0": "[DBD002] burial day 30: FEBRUARY 1890 has no day 30 — a misread day, or a record under the wrong month block (if the book itself writes it, declare source_date_error=)"
+   }
+  },
+  "text": {
+   "deaths_burial_date": {
+    "0": "<file>:3: [DBD002] burial day 30: FEBRUARY 1890 has no day 30 — a misread day, or a record under the wrong month block (if the book itself writes it, declare source_date_error=)"
+   }
+  }
+ }
+}
