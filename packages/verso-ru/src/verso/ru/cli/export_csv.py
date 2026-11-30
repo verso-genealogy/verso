@@ -68,15 +68,19 @@ def _files(village_dir: Path, years: Collection[int] | None) -> list[Path]:
     return [p for d in year_dirs for p in sorted(d.glob("*.py"))]
 
 
+def village_files(village_dir: Path, years: Collection[int] | None = None) -> list[Path]:
+    """The village's DSL files that write CSVs (of `years`, all without them), in the order they are written:
+    the files of `[csv] skip` passed over."""
+    skip = set(corpus_data.village(village_dir).csv_skip)
+    return [p for p in _files(village_dir, years) if p.relative_to(village_dir).as_posix() not in skip]
+
+
 def export_village(village_dir: Path, out_root: Path | None = None,
                    years: Collection[int] | None = None) -> list[Path]:
     """Every CSV of the village (of `years`, all without them): beside its file, or under
     `out_root/<year>/`. The files of `[csv] skip` are passed over."""
-    skip = set(corpus_data.village(village_dir).csv_skip)
     written: list[Path] = []
-    for path in _files(village_dir, years):
-        if path.relative_to(village_dir).as_posix() in skip:
-            continue
+    for path in village_files(village_dir, years):
         out_dir = path.parent if out_root is None else out_root / path.parent.name
         written += export_file(path, out_dir)
     return written
