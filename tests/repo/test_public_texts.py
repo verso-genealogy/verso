@@ -167,9 +167,9 @@ def test_changelog_entries_are_fragments():
     assert release.fragments(ROOT)[1] == []
 
 
-#: The texts with a Russian translation beside them (`X.ru.md`): every guide in docs/, and these. The
-#: reference (docs/reference) is written from the code and stays English — but for its page written by hand.
-_TRANSLATED = ("README.md", "examples/README.md", "CONTRIBUTING.md", "SECURITY.md", "docs/reference/village-db.md")
+#: The texts with a Russian translation beside them (`X.ru.md`): every guide in docs/, every page of the
+#: reference (docs/reference: written from the code by tools/reference.py, or by hand), and these.
+_TRANSLATED = ("README.md", "examples/README.md", "CONTRIBUTING.md", "SECURITY.md")
 _FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 #: A comment in a code block — a whole line or its tail: a translation translates it.
 _CODE_COMMENT = re.compile(r"(?:^|\s+)#\s.*$")
@@ -184,7 +184,8 @@ _SETEXT = re.compile(r"^ {0,3}(=+|-+)\s*$")
 
 
 def _translated() -> list[Path]:
-    return [ROOT / rel for rel in _TRANSLATED] + [p for p in sorted((ROOT / "docs").glob("*.md")) if not p.name.endswith(".ru.md")]
+    return [ROOT / rel for rel in _TRANSLATED] + [p for p in sorted((ROOT / "docs").glob("*.md")) + sorted(
+        (ROOT / "docs" / "reference").glob("*.md")) if not p.name.endswith(".ru.md")]
 
 
 def _russian(english: Path) -> Path:
@@ -310,6 +311,22 @@ def test_translations_links_resolve():
                 wrong.append(f"{russian.relative_to(ROOT)}: {target} — no such file")
             elif anchor and (not path.is_file() or anchor not in _anchors(path.read_text(encoding="utf-8"))):
                 wrong.append(f"{russian.relative_to(ROOT)}: {target} — no such heading")
+    assert wrong == [], "\n".join(wrong)
+
+
+def test_a_translation_links_the_translations():
+    """A Russian text links a page of docs/ by its Russian translation, where there is one (its own original
+    aside: the way back to the English)."""
+    wrong: list[str] = []
+    for english in _translated():
+        russian = _russian(english)
+        for target in _targets(russian.read_text(encoding="utf-8")):
+            file = target.partition("#")[0]
+            if re.match(r"[a-z][a-z0-9+.-]*:", target) or not file.endswith(".md") or file.endswith(".ru.md"):
+                continue
+            path = (russian.parent / file).resolve()
+            if path != english.resolve() and (ROOT / "docs") in path.parents and _russian(path).is_file():
+                wrong.append(f"{russian.relative_to(ROOT)}: {target} — the Russian is {_russian(path).name}")
     assert wrong == [], "\n".join(wrong)
 
 

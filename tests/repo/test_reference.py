@@ -73,3 +73,36 @@ def test_a_guide_exists_and_names_its_command():
             if not re.search(rf"verso {re.escape(name)}(?![\w-])", text):
                 wrong.append(f"{name}: {page} does not name `verso {name}`")
     assert wrong == []
+
+
+def test_a_translation_missing_or_stale_is_said_and_the_english_written():
+    table = {"commands": {"stale": {"en": "What it said once.", "ru": "Что оно говорило когда-то."}}}
+    lang = reference.Lang("ru", table)
+    assert lang.row("commands", "stale", "What it says now.") == "What it says now."
+    assert lang.row("commands", "fresh", "Something new.") == "Something new."
+    assert lang.row("commands", "stale", "What it said once.") == "Что оно говорило когда-то."
+    assert len(lang.problems) == 2
+    assert reference.Lang("en").row("commands", "fresh", "Something new.") == "Something new."
+
+
+def test_a_guide_in_russian_is_its_translation_at_the_same_section():
+    lang = reference.Lang("ru")
+    assert lang.page("geni.md#the-gate") == "geni.ru.md#гейт"
+    assert lang.page("svyatcy.md") == "svyatcy.ru.md"
+    assert reference.Lang("en").page("geni.md#the-gate") == "geni.md#the-gate"
+
+
+def test_a_translation_the_code_no_longer_asks_for_is_said(monkeypatch):
+    table = reference._translations()  # pyright: ignore[reportPrivateUsage]
+    table["commands"]["gone"] = {"en": "A command no more.", "ru": "Команды больше нет."}
+    monkeypatch.setattr(reference, "_translations", lambda: table)
+    assert [p for p in reference.pages()[1]] == [f'{reference.TRANSLATIONS.name}: [commands."gone"] не нужен — код этого больше не говорит']
+
+
+def test_the_guides_anchors_are_the_translation_checks_anchors():
+    """`Lang.page` reads a guide's anchors as tests/repo/test_public_texts.py does."""
+    from tests.repo.test_public_texts import _anchors  # pyright: ignore[reportPrivateUsage]
+
+    for path in sorted((reference.ROOT / "docs").glob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        assert set(reference._ordered_anchors(text)) == _anchors(text), path.name  # pyright: ignore[reportPrivateUsage]

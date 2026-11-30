@@ -2,6 +2,8 @@
 
 # Commands
 
+**English** · [Русский](commands.ru.md)
+
 `verso <command> [args]` runs the command's module as a program; `verso --help` lists them. `--workspace DIR` names the workspace for that command. A command whose name is a link has a guide.
 
 

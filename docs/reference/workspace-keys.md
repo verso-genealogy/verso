@@ -2,6 +2,8 @@
 
 # Workspace keys
 
+**English** · [Русский](workspace-keys.ru.md)
+
 An unknown key or table is refused, naming the file and the key. `verso.toml` is of schema 7 (a newer schema than the code's is refused).
 
 

@@ -72,13 +72,13 @@ births = birth_records(
 ребёнка, фамилия матери, статус по умолчанию для книги), выводится; то, что в ней сказано, хранится
 дословно. Дальше:
 
-- `verso dsllint FILE…` — линтеры DSL (см. [справочник](docs/reference/linters.md));
+- `verso dsllint FILE…` — линтеры DSL (см. [справочник](docs/reference/linters.ru.md));
 - `verso export-csv --village V` — CSV на каждый набор записей, рядом с его файлом;
 - `verso generate-tf --village V` — профили, союзы и документы Geni в виде Terraform;
 - `verso export-records --village V` — JSON записей ([JSON записей](docs/records-json.ru.md));
 - `verso site --village V --out DIR` — записи статическим сайтом, книга за книгой ([сайт села](docs/site.ru.md));
 - `verso facts`, `verso death-age`, `verso sibling-spacing`, … — проверки по записям
-  ([проверки](docs/checks.ru.md), [все команды](docs/reference/commands.md)).
+  ([проверки](docs/checks.ru.md), [все команды](docs/reference/commands.ru.md)).
 
 ## Чтение сканов: плагин для Claude Code
 
@@ -129,9 +129,9 @@ births = birth_records(
 - Руководства: [рабочее пространство](docs/workspace.ru.md) · [DSL](docs/dsl.ru.md) · [правила записи](docs/writing-records.ru.md) · [проверки](docs/checks.ru.md) · [плагины](docs/plugins.ru.md) · [язык интерфейса](docs/i18n.ru.md)
   · [JSON записей](docs/records-json.ru.md) · [сайт села](docs/site.ru.md) · [храповик вычитки](docs/review-ratchet.ru.md) · [от DSL до Geni](docs/geni.ru.md)
   · [совместимость](docs/compatibility.ru.md)
-- Справочник, собранный из кода (на английском): [команды](docs/reference/commands.md) ·
-  [ключи рабочего пространства](docs/reference/workspace-keys.md) · [линтеры](docs/reference/linters.md) ·
-  [API DSL](docs/reference/dsl-api.md) · [проверки](docs/reference/checks.md)
+- Справочник, собранный из кода: [команды](docs/reference/commands.ru.md) ·
+  [ключи рабочего пространства](docs/reference/workspace-keys.ru.md) · [линтеры](docs/reference/linters.ru.md) ·
+  [API DSL](docs/reference/dsl-api.ru.md) · [проверки](docs/reference/checks.ru.md)
 - [Как участвовать](CONTRIBUTING.ru.md) · [Безопасность](SECURITY.ru.md) · [Изменения](CHANGELOG.md)
 
 ## Лицензия

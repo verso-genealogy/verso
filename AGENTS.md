@@ -42,7 +42,8 @@ tests/                                the library's tests; tests/core — the co
                                       tests/repo — this repository's own tools
 tools/                                layers, reference, release, standalone, secrets check, i18n codemod
 docs/                                 the public guides, each with its Russian translation beside it (X.ru.md);
-                                      docs/reference is written from the code and stays English
+                                      docs/reference is written from the code, in both languages
+                                      (the Russian of the code's sentences: tools/reference_ru.toml)
 examples/                             the toy example (`examples/run.py`)
 ide/                                  the VS Code and IntelliJ plugins of dsllint
 plugins/verso-reading/                the Claude Code plugin of the scan-reading skills and agents; the repository is

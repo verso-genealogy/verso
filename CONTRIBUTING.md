@@ -28,7 +28,8 @@ python -m tools.reference --check            # the reference is current
 - **Docs** are written in English, the source. The guides in `docs/`, the README, the example's
   README, this file and SECURITY have a Russian translation beside them (`X.ru.md`), changed in the
   same PR; `tests/repo/test_public_texts.py` checks that the two keep the same headings, tables, code
-  and commands. The reference (`docs/reference`) is written from the code and stays English.
+  and commands. The reference (`docs/reference`) is written from the code in both languages: a sentence the
+  code says in English has its Russian in `tools/reference_ru.toml`.
 - **How a change is checked.** `make premerge` runs every check. Byte-neutrality on a real corpus is
   checked by the maintainer at release. A PR that moves what a corpus produces (Terraform, CSV,
   records JSON, the ratchets' fingerprints) says so in its description.
