@@ -136,7 +136,6 @@ def _module_source(module: str) -> str:
 #: the reference links there; `tests/repo/test_reference.py` holds every page and section to exist and to
 #: name the command.
 GUIDES: dict[str, str] = {
-    "age-conflicts": "checks.md#across-records-after-consolidation",
     "age-conflicts": "consolidating.md#a-join-gone-too-far",
     "all-persons": "reference/village-db.md",
     "apply-converge": "geni.md#applying-until-nothing-is-left",
