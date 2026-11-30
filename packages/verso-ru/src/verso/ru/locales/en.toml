@@ -1093,7 +1093,7 @@ spreads = "  spreads (two folios on a scan): {spreads}"
 lettered = "  lettered: {lettered}"
 not_folios = "  not folios (cover/inventory/certifier): {other}{more}"
 session_expired = "  302/402 = the session expired or the reading-room hour ran out: renew echz_token.txt / the access and repeat the same command — what is downloaded already is skipped."
-help_archive = "which archive (default gavo)"
+help_archive = "which archive (default gavo for meta; notes and get take the one meta saved)"
 help_meta = "find the case → echz_meta.json"
 help_notes = "collect the file names → notes.json + the folio index"
 help_get = "download folios, e.g. 51-119 | 51,60-64 | all"
@@ -1106,6 +1106,8 @@ notes_missing = ", NOT received: {missing}"
 no_such_folios = "{spec}: the case has no such folios (see `echz notes`)"
 downloaded = { one = "{spec}: {count} page → {target}/ ; downloaded {got}", other = "{spec}: {count} pages → {target}/ ; downloaded {got}" }
 not_downloaded = ", NOT downloaded: {failed}"
+notes_reset = "{notes} named the scans of another case ({code}) — removed"
+archive_mismatch = "--archive {asked}, but {meta} is a case of {saved}: run meta again, or leave --archive out"
 
 [cli.export_csv]
 two_sets_one_file = "{path}: two record sets write {name}"

@@ -1025,7 +1025,7 @@ spreads = "  разворотов (два листа на скане): {spreads}
 lettered = "  литерные: {lettered}"
 not_folios = "  не-листы (обложка/опись/заверитель): {other}{more}"
 session_expired = "  302/402 = истекла сессия или кончился час абонемента: обновите echz_token.txt / доступ и повторите ту же команду — уже скачанное пропустится."
-help_archive = "какой архив (по умолчанию gavo)"
+help_archive = "какой архив (для meta по умолчанию gavo; notes и get берут тот, что записал meta)"
 help_meta = "найти дело → echz_meta.json"
 help_notes = "собрать имена файлов → notes.json + индекс листов"
 help_get = "скачать листы, например 51-119 | 51,60-64 | all"
@@ -1038,6 +1038,8 @@ notes_missing = ", НЕ получено: {missing}"
 no_such_folios = "{spec}: таких листов в деле нет (посмотрите `echz notes`)"
 downloaded = { one = "{spec}: {count} страница → {target}/ ; скачано {got}", few = "{spec}: {count} страницы → {target}/ ; скачано {got}", many = "{spec}: {count} страниц → {target}/ ; скачано {got}", other = "{spec}: {count} страницы → {target}/ ; скачано {got}" }
 not_downloaded = ", НЕ скачано: {failed}"
+notes_reset = "{notes} называл сканы другого дела ({code}) — удалён"
+archive_mismatch = "--archive {asked}, а {meta} — дело архива {saved}: запустите meta заново или не указывайте --archive"
 
 [cli.export_csv]
 two_sets_one_file = "{path}: два набора пишут {name}"

@@ -156,11 +156,37 @@ def parse_spec(spec: str) -> list[tuple[int, int]]:
     return out
 
 
-def folio_index(notes: dict[int, str]) -> dict[str, list[int]]:
-    """{лист → страницы}. A лист lands on two scans when the дело is shot as spreads."""
+def _is_bare(name: str) -> bool:
+    """A name of a лист alone with the evidence that it is one: an «об» or a hyphen BETWEEN NUMBERS
+    (`002об-003.jpg`). Accepting any punctuation lets the dot of `0028.jpg` pass, and then every scan number is
+    read as a лист — the quietest possible way to download the wrong листы."""
+    stem = _EXT.sub("", name)
+    return bool(_BODY.match(stem)) and bool(re.search(r"об|-", stem, re.I))  # i18n: content — the archives' names, shelfmarks and folio marks, as the archive writes them
+
+
+#: Over a whole notes map, the share of the names without a page prefix that must carry the evidence (`_is_bare`)
+#: before a bare `001.jpg` is read as лист 1: a дело named by лист alone has it on every spread or verso, while one
+#: odd `0050-0051.jpg` among scan numbers (`0027.jpg`) is no evidence that `0027` is a лист.
+BARE_SHARE = 0.25
+
+
+def bare_folios(names: Iterable[str], share: float = 0.0) -> bool:
+    """Does this дело name files by лист alone? Then a bare `001.jpg` beside `002об-003.jpg` is лист 1 — but only
+    when such neighbours exist (`folio_span`'s `bare_is_folio`). `share`: how many of the names without a page
+    prefix must be such neighbours — none beyond one for a few probes (`Client.locate`), `BARE_SHARE` for a
+    whole map (`pages_for`, `folio_index`)."""
+    shaped = [name for name in names if _BODY.match(_EXT.sub("", name))]
+    evidence = sum(1 for name in shaped if _is_bare(name))
+    return evidence > 0 and evidence >= share * len(shaped)
+
+
+def folio_index(notes: dict[int, str], bare_is_folio: bool | None = None) -> dict[str, list[int]]:
+    """{лист → страницы}. A лист lands on two scans when the дело is shot as spreads. `bare_is_folio`: as
+    `folio_span` takes it; None reads it off the notes themselves (`bare_folios`)."""
+    bare = bare_folios(notes.values(), BARE_SHARE) if bare_is_folio is None else bare_is_folio
     idx: dict[str, list[int]] = {}
     for page, name in notes.items():
-        span = folio_span(name)
+        span = folio_span(name, bare_is_folio=bare)
         if not span:
             continue
         (lo, la, _), (hi, ha, _) = span
@@ -170,14 +196,16 @@ def folio_index(notes: dict[int, str]) -> dict[str, list[int]]:
     return {k: sorted(set(v)) for k, v in idx.items()}
 
 
-def pages_for(spec: str, notes: dict[int, str], total: int) -> list[int]:
-    """Pages covering листы <spec>, from a COMPLETE note map."""
+def pages_for(spec: str, notes: dict[int, str], total: int, bare_is_folio: bool | None = None) -> list[int]:
+    """Pages covering листы <spec>, from a COMPLETE note map. `bare_is_folio`: as `folio_span` takes it; None
+    reads it off the notes, so a дело named by лист alone is read as `Client.locate` reads it."""
     if spec == "all":
         return list(range(1, total + 1))
+    bare = bare_folios(notes.values(), BARE_SHARE) if bare_is_folio is None else bare_is_folio
     want: list[int] = []
     for lo, hi in parse_spec(spec):
         for page, name in notes.items():
-            span = folio_span(name)
+            span = folio_span(name, bare_is_folio=bare)
             if span and span[0][0] <= hi and span[1][0] >= lo:
                 want.append(int(page))
     return sorted(set(want))
@@ -430,10 +458,7 @@ class Client:
             read as a лист — the quietest possible way to download the wrong листы.
             """
             probes = {1, max(1, total // 4), max(1, total // 2), max(1, 3 * total // 4), total}
-            def _is_bare(name: str) -> bool:
-                stem = _EXT.sub("", name)
-                return bool(_BODY.match(stem)) and bool(re.search(r"об|-", stem, re.I))  # i18n: content — the archives' names, shelfmarks and folio marks, as the archive writes them
-            mode["bare"] = any(_is_bare(fetch(p)) for p in probes)
+            mode["bare"] = bare_folios(fetch(p) for p in probes)
             mode["known"] = True
 
         def span(page: int) -> tuple[int, int]:
