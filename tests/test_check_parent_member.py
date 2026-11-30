@@ -28,7 +28,7 @@ class TestCheckParentMember(unittest.TestCase):
         )
         errors = self._check(src)
         self.assertEqual(len(errors), 1)
-        self.assertIn("redundant", errors[0])
+        self.assertIn("лишний", errors[0])
         self.assertIn("parent_member=5", errors[0])
 
     def test_parent_member_differs_from_ref_member_ok(self):
@@ -78,7 +78,7 @@ class TestCheckParentMember(unittest.TestCase):
         )
         errors = self._check(src)
         self.assertEqual(len(errors), 1)
-        self.assertIn("redundant", errors[0])
+        self.assertIn("лишний", errors[0])
 
     def test_grandson_parent_member_equal_to_ref_member_ok(self):
         # For non-child roles ref_member is NOT the parent (translator's

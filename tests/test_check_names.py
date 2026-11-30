@@ -28,14 +28,14 @@ class TestNameChecker(unittest.TestCase):
         """Unknown patronymic should produce an error."""
         errors = self.check_code('person("Иванъ", "ФиктивовичУ")')
         self.assertEqual(len(errors), 1)
-        self.assertIn("Unknown patronymic", errors[0])
+        self.assertIn("неизвестное отчество", errors[0])
         self.assertIn("ФиктивовичУ", errors[0])
 
     def test_unknown_first_name_reported(self):
         """Unknown first name should produce an error."""
         errors = self.check_code('person("ФиктивноеИмяХ", "Ивановъ")')
         self.assertEqual(len(errors), 1)
-        self.assertIn("Unknown first name", errors[0])
+        self.assertIn("неизвестное имя", errors[0])
         self.assertIn("ФиктивноеИмяХ", errors[0])
 
     def test_patr_old_suppresses_patronymic_check(self):
@@ -44,13 +44,13 @@ class TestNameChecker(unittest.TestCase):
             'person("Иванъ", "НеизвестныйОтецов", patr_old="СверхРедкийович")'
         )
         # No patronymic error because patr_old was provided
-        patronymic_errors = [e for e in errors if "Unknown patronymic" in e]
+        patronymic_errors = [e for e in errors if "неизвестное отчество" in e]
         self.assertEqual(patronymic_errors, [])
 
     def test_question_mark_name_no_error(self):
         """'?' as first name should produce no error."""
         errors = self.check_code('person("?", "Ивановъ")')
-        name_errors = [e for e in errors if "Unknown first name" in e]
+        name_errors = [e for e in errors if "неизвестное имя" in e]
         self.assertEqual(name_errors, [])
 
     def test_question_mark_patronymic_no_error(self):
@@ -61,21 +61,21 @@ class TestNameChecker(unittest.TestCase):
     def test_no_patr_orig_no_patronymic_error(self):
         """Missing patr_orig (keyword-only other args) should not produce patronymic error."""
         errors = self.check_code('person("Иванъ", last_name_orig="Чичиков")')
-        patronymic_errors = [e for e in errors if "Unknown patronymic" in e]
+        patronymic_errors = [e for e in errors if "неизвестное отчество" in e]
         self.assertEqual(patronymic_errors, [])
 
     def test_name_modern_orth_overrides_name_check(self):
         """name_modern_orth should be validated instead of name_orig."""
         # name_modern_orth="Иван" is valid; name_orig is irrelevant for validation
         errors = self.check_code('person("ХХХ", "Ивановъ", name_modern_orth="Иван")')
-        name_errors = [e for e in errors if "Unknown first name" in e]
+        name_errors = [e for e in errors if "неизвестное имя" in e]
         self.assertEqual(name_errors, [])
 
     def test_invalid_name_modern_orth_reported(self):
         """Invalid name_modern_orth should produce an error."""
         errors = self.check_code('person("Иванъ", "Ивановъ", name_modern_orth="НеверноеИмя")')
         self.assertEqual(len(errors), 1)
-        self.assertIn("Unknown first name", errors[0])
+        self.assertIn("неизвестное имя", errors[0])
         self.assertIn("НеверноеИмя", errors[0])
 
     def test_old_orthography_modernized_before_check(self):
@@ -141,7 +141,7 @@ class TestNamePatrGenderCrossCheck(unittest.TestCase):
         return checker.errors
 
     def _gender_mismatch_errors(self, errors: list[str]) -> list[str]:
-        return [e for e in errors if "name-patronymic gender mismatch" in e]
+        return [e for e in errors if "имя и отчество разного пола" in e]
 
     def test_name_patr_gender_match_no_error(self):
         errors = self._gender_mismatch_errors(self.check_code('person("Марія", "Иванова")'))
@@ -195,7 +195,7 @@ class TestNamePatrGenderCrossCheck(unittest.TestCase):
         errors = self.check_code(
             'person("Марья", "Нечаева", status="ясачный крестьянин")',
         )
-        mismatches = [e for e in errors if "gender-status mismatch" in e]
+        mismatches = [e for e in errors if "имя и статус разного пола" in e]
         self.assertEqual(len(mismatches), 1, mismatches)
         self.assertIn("ясачный крестьянин", mismatches[0])
 
@@ -206,7 +206,7 @@ class TestNamePatrGenderCrossCheck(unittest.TestCase):
         errors = self.check_code(
             'person("Марья", "Нечаева", status="ясачная крестьянка")',
         )
-        mismatches = [e for e in errors if "gender-status mismatch" in e]
+        mismatches = [e for e in errors if "имя и статус разного пола" in e]
         self.assertEqual(mismatches, [])
 
 
@@ -234,7 +234,7 @@ class TestCheckFile(unittest.TestCase):
         try:
             errors = check_file(path)
             self.assertEqual(len(errors), 1)
-            self.assertIn("Unknown patronymic", errors[0])
+            self.assertIn("неизвестное отчество", errors[0])
             self.assertIn(str(path), errors[0])
         finally:
             path.unlink()
@@ -248,7 +248,7 @@ class TestCheckFile(unittest.TestCase):
         try:
             errors = check_file(path)
             self.assertEqual(len(errors), 1)
-            self.assertIn("SyntaxError", errors[0])
+            self.assertIn("синтаксическая ошибка", errors[0])
         finally:
             path.unlink()
 
@@ -261,7 +261,7 @@ class TestCheckFile(unittest.TestCase):
         try:
             errors = check_file(path)
             self.assertEqual(len(errors), 1)
-            self.assertRegex(errors[0], r'.+\.py:2: Unknown patronymic')
+            self.assertRegex(errors[0], r'.+\.py:2: неизвестное отчество')
         finally:
             path.unlink()
 
@@ -276,7 +276,7 @@ class TestCyrillicValidation(unittest.TestCase):
         return checker.errors
 
     def _cyrillic_errors(self, errors: list[str]) -> list[str]:
-        return [e for e in errors if "non-Cyrillic" in e]
+        return [e for e in errors if "некириллические" in e]
 
     # --- Valid cases ---
 

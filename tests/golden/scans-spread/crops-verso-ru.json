@@ -55,5 +55,5 @@
   ]
  },
  "stderr": "",
- "stdout": "6 crop(s) from 3 page(s), x 0.15–1 at 2.4× (ч. 3 preset) → <DIR>/crops\nverso only: in ч.3 the recto carries no names at all, and in ч.1/ч.2 it carries the godparents/sureties — crop those with `spread` when a page turns up a record worth reading.\n"
+ "stdout": "6 crop(s) from 3 page(s), x 0.15–1 at 2.4× (ч. 3 preset) → <DIR>/crops\nтолько обороты: в ч.3 на лицевой стороне имён нет вовсе, а в ч.1/ч.2 там восприемники и поручители — их режьте через `spread`, когда на странице найдётся запись, которую стоит прочесть.\n"
 }

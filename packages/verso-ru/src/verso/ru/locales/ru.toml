@@ -1,160 +1,6 @@
 # verso.ru's messages, Russian: the source's text verbatim where it was Russian.
 schema = 1
-untranslated = [
-    "scans.frames_by_position",
-    "scans.headers.done",
-    "scans.crops.verso_only",
-    "scans.spread.no_folios",
-    "scans.spread.no_recto",
-    "scans.help.frames",
-    "scans.help.verso_only",
-    "scans.help.part",
-    "scans.help.with_count",
-    "scans.help.spread_folio",
-    "scans.help.folio",
-    "scans.help.zoom_part",
-    "scans.zoom.no_presets",
-    "scans.zoom.no_column",
-    "CML001.numbered",
-    "CML001.unnumbered",
-    "SYN001.bare",
-    "SYN001.detail",
-    "SYN002.detail",
-    "LNT001.crashed",
-    "DRL001.dropped",
-    "MST001.unknown",
-    "NLC001.age",
-    "NLC001.document_type",
-    "SOR001.literal_constant",
-    "SOR001.literal_words",
-    "SOR001.bound_constant",
-    "SOR001.bound_words",
-    "VSR001.redundant",
-    "CSR001.redundant",
-    "RET001.no_previous",
-    "RET002.no_age",
-    "RET003.both",
-    "RET002.burial_source_age_error",
-    "RET002.burial_namesake",
-    "RVR001.page_labelled_default",
-    "RVR001.page_labelled_set",
-    "RVR001.page_bare_default",
-    "RVR001.page_bare_set",
-    "RVR001.inner_records_default",
-    "RVR001.inner_records_set",
-    "RVR001.inner_page_labelled",
-    "RVR001.inner_page_bare",
-    "census.member",
-    "census.member_named",
-    "census.died",
-    "census.married_out",
-    "CAI003.zero",
-    "CAI004.departed",
-    "CAI005.departed",
-    "CAI001.with_year",
-    "CAI001.without_year",
-    "CAI002.gap",
-    "CPL008.same_ref",
-    "CPL007.role_none",
-    "CPL011.hidden_partner",
-    "CPL009.no_such_member",
-    "CPL010.number_taken",
-    "CPL006.ref_hidden",
-    "CPL005.hidden_leaf",
-    "CPL004.invented_parent",
-    "CPL001.no_parent_link",
-    "CPL002.no_father",
-    "CPL003.no_husband",
-    "CPL001.evidence_patronymic",
-    "CPL001.evidence_comment",
-    "CPL001.evidence_derived",
-    "CPL011.one_sex",
-    "CPL011.head_blood",
-    "CPL004.own_husband",
-    "CPL004.husband_ancestor",
-    "CPL004.husband_sibling",
-    "CPL002.hint",
-    "DRA001.contradicts",
-    "DRA002.redundant",
-    "DRA002.redundant_positional",
-    "PAF001.full_form",
-    "BRD001.residence",
-    "BRD002.residence_positional",
-    "BRD003.surname",
-    "BRD004.surname_positional",
-    "BRD005.modern_surname",
-    "BRD006.in_book",
-    "CRD001.modern_surname",
-    "CRD002.surname_orig",
-    "CRD003.surname",
-    "CRD004.modern_birth_surname",
-    "CRD005.patronymic_orig",
-    "CRD006.patronymic",
-    "birth.mother_at_father",
-    "birth.child_at_family",
-    "census.surname_matches_head",
-    "census.patronymic_advisory",
-    "MRA001.father_groom",
-    "MRA001.father_bride",
-    "MRA001.mother_groom",
-    "MRA001.mother_bride",
-    "NGA001.surname_man",
-    "NGA002.patronymic_man",
-    "NGA001.surname_woman",
-    "NGA002.patronymic_woman",
-    "RLA001.no_subject",
-    "RLA001.unwired_godmother",
-    "RLA001.unwired",
-    "RLA002.patronymic",
-    "RLA003.surname",
-    "WSD002.says_groom",
-    "WSD003.undeclared_groom",
-    "WSD003.repeated_groom",
-    "WSD006.too_many_groom",
-    "WSD002.says_bride",
-    "WSD003.undeclared_bride",
-    "WSD003.repeated_bride",
-    "WSD006.too_many_bride",
-    "WSD001.outside",
-    "WSD003.record_comment",
-    "WSD004.half_declared",
-    "WSD005.order",
-    "ESC001.host",
-    "ESC003.award",
-    "ESC002.empty",
-    "ESC004.award_typed",
-    "ESC004.award_untyped",
-    "ESC004.award_number_typed",
-    "ESC004.award_number_untyped",
-    "DBD002.death_no_month",
-    "DBD002.death_month",
-    "DBD002.burial_no_month",
-    "DBD002.burial_month",
-    "DBD001.precedes",
-    "DBD001.registration_precedes",
-    "DBD001.hint_new_year",
-    "DBD001.hint_swapped_december",
-    "DBD001.hint_swapped",
-    "DBD001.hint_override",
-    "DBD001.hint_before",
-    "GND001.mismatch",
-    "REL001.suggest",
-    "REL002.allowed",
-    "SLC001.spans",
-    "SLC002.constant",
-    "SLC003.default",
-    "SLC004.default",
-    "SLC005.default",
-    "NAM001.unknown",
-    "NAM002.unknown",
-    "NAM003.mismatch",
-    "NAM004.mismatch",
-    "NAM005.latin",
-    "HID001.string_number",
-    "HID002.absent_not_hidden",
-    "PM001.redundant",
-    "PM002.partners_parent",
-]
+untranslated = []
 
 [baseline]
 v1 = "базлайн v1 — verso dsllint --baseline FILE --update-baseline --villages"
@@ -1838,15 +1684,27 @@ of_weddings = { one = "из {count} датированного венчания"
 of_dated = { one = "из {count} датированного", few = "из {count} датированных", many = "из {count} датированных", other = "из {count} датированных" }
 
 [scans]
+frames_by_position = "{directory}: кадров {count}, нумерация по ПОРЯДКУ («кадр 1» …) — в именах файлов нет листа. Непрерывность в этом режиме не проверяется; кадры выбирают `--from`/`--to`, а `spread` здесь не работает."
 spread_album = "  · frames = \"spread\" (scans.toml): кадр, названный по левому листу, держит и правый лист разворота, если сам не стоит как одна страница."
 
 [scans.headers]
+done = "\nКонтактных листов: {len}. Колонтитул называет часть — «ЧАСТЬ ПЕРВАЯ, О РОДИВШИХСЯ» и т. д.; лист с пустой полосой колонтитула — ТИТУЛ части, с него часть и начинается."
 
 [scans.crops]
+verso_only = "только обороты: в ч.3 на лицевой стороне имён нет вовсе, а в ч.1/ч.2 там восприемники и поручители — их режьте через `spread`, когда на странице найдётся запись, которую стоит прочесть."
 
 [scans.spread]
+no_folios = "{directory}: ни в одном имени файла нет листа, так что «лицевая напротив» здесь ничего не значит — `spread` — единственная подкоманда, которая без листов не работает. Переименуйте альбом (см. документацию) или разрежьте разворот вручную: `crops --x0/--x1`. (Файлов: {len}, например {join})"
+no_recto = "л. {p1} (лицевой напротив) нет в {directory}"
 
 [scans.help]
+frames = "нумеровать страницы по ПОРЯДКУ кадров, а не по листам (так по умолчанию, если ни в одном имени файла нет листа)"
+verso_only = "только обороты (об) — на них имена"
+part = "резать только колонки с именами, с тем увеличением, которое это позволяет: 1 родившихся, 2 бракосочетавшихся, 3 умершихъ"
+with_count = "оставить колонку «счётъ», которую пресет части отбрасывает: только по ней видно, КАКАЯ это запись, — без неё номер в DSL с книгой не сверить"
+spread_folio = "оборот, например \"120об\" или \"120\""
+folio = "например \"420об\" (оборот) или \"421\" (лицевая); при нумерации по кадрам просто \"12\" — это кадр 12"
+zoom_part = "часть, по которой называть колонки (1 родившихся, 2 бракосочетавшихся, 3 умершихъ)"
 
 [scans.angle]
 bad = "--angle — градусы в пределах ±{limit} или auto: {angle}"
@@ -1859,6 +1717,8 @@ turned = ", повёрнуто на {angle}°"
 not_a_leaf = "не лист: {first_folio}"
 
 [scans.zoom]
+no_presets = "для ч. {part} нет пресетов колонок"
+no_column = "в ч. {part} нет колонки {column}. Есть: {known}"
 from_stanza = ", enhance {enhance} из scans.toml"
 
 [scans.rows]
@@ -2092,3 +1952,306 @@ help_license_url = "адрес лицензии"
 help_strict = "выход 1, если какой-то файл не загрузился или на сайте есть битая ссылка"
 done = "{pages} страниц, {megabytes} МБ, {records}, не вычитано: {unreviewed} → {out}"
 skipped = "пропущено файлов: {count}"
+
+[census]
+member = "член двора {number}"
+member_named = "член двора {number} ({name})"
+died = "умер(ла)"
+married_out = "вышла замуж"
+surname_matches_head = "({role}: фамилия совпадает с фамилией главы; это совет: удаление меняет текст документа)"
+patronymic_advisory = "; это совет: удаление убирает дореформенную орфографию из текста документа"
+
+[birth]
+mother_at_father = "мать живёт там же, где отец"
+child_at_family = "ребёнок родился там, где живёт семья"
+
+[SYN001]
+bare = "синтаксическая ошибка"
+detail = "синтаксическая ошибка: {detail}"
+
+[SYN002]
+detail = "ошибка разбора: {detail}"
+
+[LNT001]
+crashed = "линтер {linter} упал: {error}: {detail}"
+
+[CML001]
+numbered = "член двора {number} не с начала строки — каждый member() на своей строке (один человек — одна строка, как в сказке)"
+unnumbered = "член двора не с начала строки — каждый member() на своей строке (один человек — одна строка, как в сказке)"
+
+[DRL001]
+dropped = "родственник {relative} теряется молча — death() выводит только relatives[0] ({kept}); разделите запись или расширьте add_death_records"
+
+[MST001]
+unknown = "неизвестный marital_status \"{value}\" — используйте константу из verso.ru.dsl.marital_status (MARRIED, SINGLE, WIDOWER, WIDOW, …)"
+
+[NLC001]
+age = "возраст listed_person — целое положительное число, а здесь {age}"
+document_type = "name_list_records нужен непустой document_type"
+
+[HID001]
+string_number = "record_number должен быть int (для членов-заглушек есть hidden=True; уберите строковую метку)"
+
+[HID002]
+absent_not_hidden = "комментарий, начинающийся с \"Отсутствует в РС\", требует hidden=True в том же вызове member()"
+
+[PM001]
+redundant = "parent_member={member} лишний — он равен ref_member; уберите parent_member (родителя задаёт и один ref_member)"
+
+[PM002]
+partners_parent = "parent_member={member} у роли {role} повторяет родителя супруга (член двора {partner} тоже происходит от члена двора {member}) — родители вошедшего во двор супруга живут в другом дворе; уберите parent_member (связь с родителем из другого двора — father_ref)"
+
+[PAF001]
+full_form = "полное отчество «{patr}» у человека невысокого звания — полная форма на «-вич» была привилегией дворян, офицеров и духовенства, крестьяне писались полуотчеством («Абрамовъ»). Оставляйте полное отчество, только если так записано в источнике (например, в карточке gwar о Первой мировой)."
+
+[GND001]
+mismatch = "для {role} ожидается {expected}, а указано {actual}"
+
+[REL001]
+suggest = "relationship_ref=\"{ref}\" не допускается; вы имели в виду \"{suggestion}\"?"
+
+[REL002]
+allowed = "relationship_ref=\"{ref}\" не допускается; используйте одно из: {allowed} или \"восприемника №N\""
+
+[SOR001]
+literal_constant = "{kwarg}=\"{text}\" — не в современной орфографии. Поля-классификаторы (status=, departure_reason=) пишутся современно, чтобы их можно было разобрать и привести к единому виду; имена и слова источника в comment= остаются как у писца. Пишите константу {constant} (\"{modern}\")."
+literal_words = "{kwarg}=\"{text}\" — не в современной орфографии. Поля-классификаторы (status=, departure_reason=) пишутся современно, чтобы их можно было разобрать и привести к единому виду; имена и слова источника в comment= остаются как у писца. Пишите \"{modern}\"."
+bound_constant = "{kwarg}={name} (= \"{text}\") — не в современной орфографии. Поля-классификаторы (status=, departure_reason=) пишутся современно, чтобы их можно было разобрать и привести к единому виду; имена и слова источника в comment= остаются как у писца. Пишите константу {constant} (\"{modern}\")."
+bound_words = "{kwarg}={name} (= \"{text}\") — не в современной орфографии. Поля-классификаторы (status=, departure_reason=) пишутся современно, чтобы их можно было разобрать и привести к единому виду; имена и слова источника в comment= остаются как у писца. Пишите \"{modern}\"."
+
+[VSR001]
+redundant = "лишний status={status} (статус {slot} совпадает с умолчанием {verb}: {field})"
+
+[CSR001]
+redundant = "лишний status={status} (статус {role} совпадает с умолчанием переписи: {field})"
+
+[SLC003]
+default = "лишний cause_of_death=\"{value}\" (уже в RecordDefaults)"
+
+[SLC004]
+default = "лишний residence=\"{value}\" (уже в RecordDefaults)"
+
+[SLC005]
+default = "лишний status=\"{value}\" (уже в RecordDefaults)"
+
+[SLC001]
+spans = "{func}() занимает строки {start}-{end}"
+
+[SLC002]
+constant = "вместо строки {kwarg}=\"{literal}\" используйте константу {constant}"
+
+[BRD001]
+residence = "лишний residence=\"{val}\" ({reason})"
+
+[BRD002]
+residence_positional = "место жительства \"{val}\" лишнее ({reason})"
+
+[BRD003]
+surname = "лишний last_name_orig=\"{orig_val}\" ({role}: фамилия выводится от родителя, в книге её нет)"
+
+[BRD004]
+surname_positional = "{role}: фамилия \"{orig_val}\" лишняя (выводится от родителя, в книге её нет)"
+
+[BRD005]
+modern_surname = "лишний last_name_modern_orth=\"{eff}\" ({role}: фамилия выводится от родителя, в книге её нет)"
+
+[BRD006]
+in_book = "лишний last_name_in_book=False ({role}: фамилия выводится от родителя)"
+
+[CRD001]
+modern_surname = "лишний last_name_modern_orth=\"{derived}\" {suffix}"
+
+[CRD002]
+surname_orig = "лишний last_name_orig=\"{orig_val}\" {suffix}"
+
+[CRD003]
+surname = "лишняя фамилия \"{val}\" {suffix}"
+
+[CRD004]
+modern_birth_surname = "лишний birth_last_name_modern_orth=\"{derived}\" (девичья фамилия дочери выводится от главы; совет)"
+
+[CRD005]
+patronymic_orig = "лишний patr_orig=\"{val}\" ({role}: отчество выводится от родителя{adv})"
+
+[CRD006]
+patronymic = "лишнее отчество \"{val}\" ({role}: выводится от родителя{adv})"
+
+[DRA002]
+redundant = "лишний residence=\"{val}\" (родственник живёт там же, где умерший)"
+redundant_positional = "место жительства родственника {val} лишнее (выводится из места жительства умершего)"
+
+[DRA001]
+contradicts = "место жительства родственника {val} противоречит месту двора {anchor} — один двор, два села"
+
+[RVR001]
+page_labelled_default = "лишний reviewed={value} у page(\"{label}\") — у {records} и так по умолчанию reviewed={level_set}"
+page_labelled_set = "лишний reviewed={value} у page(\"{label}\") — {records} уже задаёт reviewed={level_set}"
+page_bare_default = "лишний reviewed={value} у page() — у {records} и так по умолчанию reviewed={level_set}"
+page_bare_set = "лишний reviewed={value} у page() — {records} уже задаёт reviewed={level_set}"
+inner_records_default = "лишний reviewed={value} у {func}() — у {records} и так по умолчанию reviewed={effective}"
+inner_records_set = "лишний reviewed={value} у {func}() — {records} уже задаёт reviewed={effective}"
+inner_page_labelled = "лишний reviewed={value} у {func}() — page(\"{label}\") уже задаёт reviewed={effective}"
+inner_page_bare = "лишний reviewed={value} у {func}() — page() уже задаёт reviewed={effective}"
+
+[RET001]
+no_previous = "previous_age_error= в строке без прошлого возраста (нет ни previous_age=, ни «прошлая РС:») — отзывать нечего"
+
+[RET002]
+no_age = "source_age_error= в строке без возраста — отзывать нечего"
+burial_source_age_error = "source_age_error= у погребения без возраста — отзывать нечего"
+burial_namesake = "namesake= у погребения без возраста — оправдывать нечего"
+
+[RET003]
+both = "previous_age_error= рядом с source_age_error= — отзыв всей строки уже снимает и прошлый возраст; оставьте одно"
+
+[CAI003]
+zero = "{who}: age=0 ставит рождение в год переписи — если источник возраста не даёт, не пишите age= (без возраста он неизвестен, и события рождения нет)"
+
+[CAI004]
+departed = "{who}: {why} до ревизии и выбыл(а) из прихода — нынешнего возраста источник не даёт. Перенесите число в previous_age= или уберите его (age= здесь утверждает колонку, которую сказка оставляет пустой)"
+
+[CAI005]
+departed = "{who}: {why} до ревизии, так что года рождения источник не даёт. Уберите birth_year=, пусть его несёт previous_age= (выведенная оценка даёт двухлетнее окно, которое и значит этот возраст)"
+
+[CAI001]
+with_year = "{who}: birth_day/birth_month без birth_year — рождение падает на год переписи {year}, но по возрасту {age} члену ~{years} г. (род. ~{born}). Добавьте birth_year= или уберите birth_day/birth_month."
+without_year = "{who}: birth_day/birth_month без birth_year — рождение падает на год переписи, но по возрасту {age} члену ~{years} г. Добавьте birth_year= или уберите birth_day/birth_month."
+
+[CAI002]
+gap = "{who}: возраст {age} и previous_age {previous} расходятся на {diff} г., а перепись {year} г. идёт через {gap} г. после прошлой ревизии ({previous_year}) — сверьте прочитанные возрасты."
+
+[CPL008]
+same_ref = "{who}: secondary_ref_member={sec} называет того же члена, что и ref_member={ref}. Вторая ось — для связи, которую роль в источнике НЕ описывает; направленная на того, кого уже называет `ref_member`, она повторяет связь, причём дорого: переводчик делает из этой оси geni_union, дублируя тот, что уже даёт путь `ref_member`. Пишите {axis}={ref}: то же утверждение, его читает слой фактов, и ни один сгенерированный байт не сдвигается."
+
+[CPL007]
+role_none = "{who}: role=None при ref_member={ref}, и ничто не говорит, КЕМ приходится {ref}. Без роли один проход генератора читает ссылку как супруга, другой — как родителя, и смысл остаётся только в комментарии. Добавьте рядом spouse_member={ref} (муж или жена) или parent_member={ref} (отец или мать) — `ref_member` остаётся как есть, ни один сгенерированный байт не сдвигается. Вопрос решает и `secondary_role=<role>` + secondary_ref_member={ref}, но он к тому же создаёт союз для этой связи — берите его, когда союз нужен, а не только чтобы сказать, что значит ссылка."
+
+[CPL011]
+hidden_partner = "{who}: скрытый родитель членов {numbers} при ref_member={ref} — у переводчика {partner} становится ВТОРЫМ РОДИТЕЛЕМ этих детей (проход скрытых предков читает ref_member скрытого родителя как его супруга для любой роли, кроме SON/DAUGHTER/STEPSON/STEPDAUGHTER), {why}. Отсутствующему брату главы ref_member не нужен (заглушка главы и так делает их братьями); умерший муж при записанной вдове — role=None с ref_member и spouse_member, называющими ЕЁ."
+one_sex = "а они одного пола"
+head_blood = "а по роли ({role}) этот член — кровный родственник главы, а не супруг"
+
+[CPL009]
+no_such_member = "{who}: {kw}={ref} — в этом дворе нет члена с таким номером (есть {numbers}). Ссылки на членов разрешаются по СОБСТВЕННОЙ нумерации двора, так что переводчик ищет {ref}, не находит и союза не создаёт: ссылка молча ничего не делает, и соседние проверки её тоже не видят — каждая читает разрешённую ЦЕЛЬ ссылки, а у промаха её нет. Если номер принадлежит СОСЕДНЕМУ двору, ссылка — след копирования или раздела двора; родителя, который действительно живёт в другом дворе, связывают через father_ref=\"<имя сводного профиля>\"; иначе уберите её."
+
+[CPL010]
+number_taken = "{who}: номер уже занят — {earlier}, выше в этом дворе. Номера членов — ключи, через которые разрешается любая ссылка, а карта хранит ПОСЛЕДНЕГО члена с номером: ссылка на него попадает сюда, прежний член выпадает из всех проверок двора (и CPL001–CPL009), а слой фактов читает обоих как ОДНО появление с двумя именами. Перенумеруйте по нумерации самой сказки на скане и перенесите ссылки, которые имели в виду другого члена."
+
+[CPL006]
+ref_hidden = "{who}: ref_member={ref} указывает на СКРЫТОГО члена — `ref_member` передаёт связь, записанную в ИСТОЧНИКЕ, и может называть только того, кого источник записал. Направьте его на видимого родственника, названного в документе, а для восстановленной линии добавьте parent_member={ref}."
+
+[CPL005]
+hidden_leaf = "{who}: член с hidden=True ни с кем не связан — никто не ссылается на него как на родителя или супруга, и сам он ни на кого во дворе не ссылается. Скрытого члена оправдывает только связь, которую он даёт, так что этот добавляет незасвидетельствованного человека без цели (так выглядит член, придуманный кому-то в отцы и брошенный, когда связь исправили). Проверьте, что он есть в других материалах корпуса — комментарий «добавлена вручную по другим материалам» НЕ доказательство, его носят и выдуманные, и хорошо подтверждённые члены, — иначе уберите его."
+
+[CPL004]
+invented_parent = "{who}: {role}, вошедшая во двор замужеством, с parent_member={pm}, а это {rel} — так она становится кровной родственницей мужа. У женщины, вышедшей замуж В этот двор, родителей здесь нет; совпадение её отчества с именем члена двора НЕ доказательство (из таких совпадений и выросли ложные связи, ради которых есть эта проверка). Уберите parent_member, если это не её родной отец, живущий в этом дворе."
+own_husband = "её собственный муж"
+husband_ancestor = "предок её мужа (член двора {husband})"
+husband_sibling = "брат или сестра её мужа (член двора {husband})"
+
+[CPL001]
+no_parent_link = "{who}: {role} с ref_member={rm} не даёт связи с родителем — союз родителя и ребёнка молча теряется (ref_member как родителя читают только SON/DAUGHTER), хотя {target_txt} похож на отца ({evidence}). Исправьте одно: (а) в источнике «сынъ»/«дочь» → роль SON/DAUGHTER; (б) {target_txt} и есть отец → добавьте parent_member={rm}; (в) ref_member называет опору связи, а совпадение случайно → оставьте как есть."
+evidence_patronymic = "отчество «{patronymic}» совпадает с выведенным из «{father}»"
+evidence_comment = "в комментарии «сын/дочь»"
+evidence_derived = "отчество образовано от имени члена двора {member}"
+
+[CPL002]
+no_father = "{who}: {role} без отца во дворе и без parent_member — профиль выходит без союза. Если отца можно установить{hint}, добавьте скрытого посредника hidden=True и направьте на него parent_member=; иначе оставьте как есть."
+hint = " (его называет отчество «{patronymic}»)"
+
+[CPL003]
+no_husband = "{who}: DAUGHTER_IN_LAW («сноха») без мужа во дворе — её брак не отражён (правилу A нужен ровно один умерший SON главы; найдено {dead_sons}). Добавьте скрытого мужа hidden=True с ref_member={my_num} или оставьте как есть, если его не установить."
+
+[MRA001]
+father_groom = "место жительства {parent} (отец) противоречит {party} (жених) — до свадьбы один двор, а сёл два"
+father_bride = "место жительства {parent} (отец) противоречит {party} (невеста) — до свадьбы один двор, а сёл два"
+mother_groom = "место жительства {parent} (мать) противоречит {party} (жених) — до свадьбы один двор, а сёл два"
+mother_bride = "место жительства {parent} (мать) противоречит {party} (невеста) — до свадьбы один двор, а сёл два"
+
+[WSD002]
+says_groom = "у witness{n} side=Side.{side}, а в комментарии «по жениху» — одно из двух прочитано неверно"
+says_bride = "у witness{n} side=Side.{side}, а в комментарии «по невесте» — одно из двух прочитано неверно"
+
+[WSD003]
+undeclared_groom = "в комментарии witness{n} «по жениху» — объявите side=Side.GROOM и уберите слова"
+repeated_groom = "комментарий witness{n} повторяет «по жениху» при side=Side.GROOM — уберите слова, выгрузка пишет их сама"
+undeclared_bride = "в комментарии witness{n} «по невесте» — объявите side=Side.BRIDE и уберите слова"
+repeated_bride = "комментарий witness{n} повторяет «по невесте» при side=Side.BRIDE — уберите слова, выгрузка пишет их сама"
+record_comment = "комментарий записи называет стороны поручителей — объявите side= у каждого названного witness"
+
+[WSD006]
+too_many_groom = "поручителей «по жениху»: {count}, а колонок на сторону в справочнике Familio: {columns} — лишние не выгружаются"
+too_many_bride = "поручителей «по невесте»: {count}, а колонок на сторону в справочнике Familio: {columns} — лишние не выгружаются"
+
+[WSD001]
+outside = "side= вне witness1..6 брака — сторона говорит, за кого поручился поручитель, и больше нигде ничего не значит"
+
+[WSD004]
+half_declared = "у части свидетелей есть side=, а у {missing} нет — объявите его или оставьте запись без сторон"
+
+[WSD005]
+order = "поручитель жениха (witness{groom}) идёт после поручителя невесты (witness{bride}) — в книгах поручителей жениха пишут первыми; сверьте чтение, но никогда не перенумеровывайте уже применённый слот"
+
+[NGA001]
+surname_man = "«{full}»: мужское имя с фамилией «{surname}» в женской форме — описка или исправленное имя, до фамилии исправление не дошло"
+surname_woman = "«{full}»: женское имя с фамилией «{surname}» в мужской форме — описка или исправленное имя, до фамилии исправление не дошло"
+
+[NGA002]
+patronymic_man = "«{full}»: мужское имя с отчеством «{patronymic}» в женской форме"
+patronymic_woman = "«{full}»: женское имя с отчеством «{patronymic}» в мужской форме"
+
+[NAM001]
+unknown = "неизвестное имя '{name}' (из '{written}')"
+
+[NAM002]
+unknown = "неизвестное отчество '{patronymic}' (из '{written}')"
+
+[NAM003]
+mismatch = "имя и отчество разного пола: имя '{name}' — {name_gender}, отчество '{patronymic}' — {patronymic_gender}"
+
+[NAM004]
+mismatch = "имя и статус разного пола: имя '{name}' — {name_gender}, статус {status} — {status_gender}"
+
+[NAM005]
+latin = "в {field} '{value}' есть некириллические символы"
+
+[RLA001]
+no_subject = "relationship_ref=\"{ref}\" никого не называет в этой записи {verb}() — родственник остаётся непривязанным"
+unwired_godmother = "relationship_ref=\"{ref}\" привязывается к {kwarg}, но связи не создаёт — пишите \"восприемника №{godparent}\""
+unwired = "relationship_ref=\"{ref}\" привязывается к {kwarg}, но связи не создаёт — переводчик эту ссылку не обрабатывает"
+
+[RLA002]
+patronymic = "отчество \"{raw}\" ({written}) не от имени отца {father_name} (из него выходит {derived})"
+
+[RLA003]
+surname = "фамилия {child_surname} не совпадает с отцовской {father_surname} (ожидается {expected})"
+
+[ESC001]
+host = "в source_url для {func}() должен быть хост {expected}, а здесь {url}"
+
+[ESC003]
+award = "casualty_reason у документа о награде (document_type=WwiDocumentType.{member}) — награда не потеря, уберите «причина выбытия»"
+
+[ESC002]
+empty = "original_text пуст — в criminal_record() нужна дословная запись из газеты как доказательство"
+
+[ESC004]
+award_typed = "award («награда») у документа не о награде (document_type=WwiDocumentType.{member}) — задайте document_type=WwiDocumentType.AWARD_LISTS"
+award_untyped = "award («награда») у документа не о награде (document_type не задан) — задайте document_type=WwiDocumentType.AWARD_LISTS"
+award_number_typed = "award_number («Номер награждения») у документа не о награде (document_type=WwiDocumentType.{member}) — задайте document_type=WwiDocumentType.AWARD_LISTS"
+award_number_untyped = "award_number («Номер награждения») у документа не о награде (document_type не задан) — задайте document_type=WwiDocumentType.AWARD_LISTS"
+
+[DBD002]
+death_no_month = "день смерти {day}: такого дня нет ни в одном месяце"
+death_month = "день смерти {day}: в {month} нет дня {day} — день прочитан неверно или запись стоит не в том месячном блоке (если так в самой книге, объявите source_date_error=)"
+burial_no_month = "день погребения {day}: такого дня нет ни в одном месяце"
+burial_month = "день погребения {day}: в {month} нет дня {day} — день прочитан неверно или запись стоит не в том месячном блоке (если так в самой книге, объявите source_date_error=)"
+
+[DBD001]
+precedes = "погребение {burial} раньше смерти {death}: {hint}"
+registration_precedes = "регистрация {registration} раньше смерти {death} в книге ЗАГС — дни перепутаны или регистрация в более позднем месяце, которого запись не называет (b_month=)"
+hint_new_year = "у death() один год на обе даты (года погребения нет, в отличие от birth(k_year=)), так что погребение после Нового года читается как январь ТОГО ЖЕ года, до смерти — дату, которая выходит за год записи, не ставьте, а укажите её в comment="
+hint_swapped_december = "дни перепутаны? — или погребение после Нового года: у death() один год на обе даты (года погребения нет, в отличие от birth(k_year=)), так что оно читается как январь ТОГО ЖЕ года, до смерти; оставьте b_day=None и укажите погребение в comment="
+hint_swapped = "дни перепутаны? — или погребение в следующем месяце, которого запись не называет: b_month=Month.{month} (если в самой книге погребение раньше смерти, объявите source_date_error=)"
+hint_override = "d_month=Month.{death_month} перекрывает блок, а b_month всё ещё наследует Month.{burial_month} — если перекрытие относится к погребению, перенесите его в b_month= (если в самой книге погребение раньше смерти, объявите source_date_error=)"
+hint_before = "b_month=Month.{month} называет месяц раньше месяца смерти (если в самой книге погребение раньше смерти, объявите source_date_error=)"

@@ -85,7 +85,7 @@ class TestMarriageRelative(_Harness):
             defaults=_MF,
         ))
         self.assertTrue(
-            any("[VSR001]" in e and "redundant status=KAZ_MALE" in e and "status_male" in e
+            any("[VSR001]" in e and "лишний status=KAZ_MALE" in e and "status_male" in e
                 for e in errs), errs)
 
 
@@ -100,7 +100,7 @@ class TestBirthAndDeathVerbs(_Harness):
             defaults=_MF,
         ))
         self.assertTrue(
-            any("[VSR001]" in e and "redundant status=KAZ_MALE" in e and "birth" in e
+            any("[VSR001]" in e and "лишний status=KAZ_MALE" in e and "birth" in e
                 for e in errs), errs)
 
     def test_death_relative_status_matching_status_male_is_flagged(self):
@@ -112,7 +112,7 @@ class TestBirthAndDeathVerbs(_Harness):
             defaults=_MF,
         ))
         self.assertTrue(
-            any("[VSR001]" in e and "redundant status=KAZ_MALE" in e and "death" in e
+            any("[VSR001]" in e and "лишний status=KAZ_MALE" in e and "death" in e
                 for e in errs), errs)
 
 
@@ -155,7 +155,7 @@ class TestSilent(_Harness):
                   "mk = birth_records(")
         errs = self._check(src)
         self.assertEqual(len(errs), 1, errs)
-        self.assertIn("redundant status=TENTETNIKOV_M", errs[0])
+        self.assertIn("лишний status=TENTETNIKOV_M", errs[0])
 
 
 class TestMarriageSlots(_Harness):
@@ -166,7 +166,7 @@ class TestMarriageSlots(_Harness):
             '             groom=person("Мартынъ", "Фоминъ", status=KAZ_MALE)),',
             defaults=_MF,
         ))
-        self.assertTrue(any("redundant status=KAZ_MALE" in e for e in errs), errs)
+        self.assertTrue(any("лишний status=KAZ_MALE" in e for e in errs), errs)
 
     def test_groom_matching_status_groom_is_flagged(self):
         errs = self._check(_marriage(
@@ -175,7 +175,7 @@ class TestMarriageSlots(_Harness):
             defaults=_MF + ", status_groom=KAZ_GROOM",
         ))
         self.assertTrue(
-            any("redundant status=KAZ_GROOM" in e and "status_groom" in e for e in errs), errs)
+            any("лишний status=KAZ_GROOM" in e and "status_groom" in e for e in errs), errs)
 
     def test_groom_matching_status_male_is_silent_when_status_groom_differs(self):
         # apply_to_marriage assigns status_groom first, so status_male never
@@ -194,7 +194,7 @@ class TestMarriageSlots(_Harness):
             defaults=_MF + ", status_bride=KAZ_MAIDEN",
         ))
         self.assertTrue(
-            any("redundant status=KAZ_MAIDEN" in e and "status_bride" in e for e in errs), errs)
+            any("лишний status=KAZ_MAIDEN" in e and "status_bride" in e for e in errs), errs)
 
     def test_bride_falls_back_to_status_female_when_no_status_bride(self):
         errs = self._check(_marriage(
@@ -203,7 +203,7 @@ class TestMarriageSlots(_Harness):
             defaults=_MF,
         ))
         self.assertTrue(
-            any("redundant status=KAZ_FEMALE" in e and "status_female" in e for e in errs), errs)
+            any("лишний status=KAZ_FEMALE" in e and "status_female" in e for e in errs), errs)
 
     def test_witness_matching_status_male_is_flagged(self):
         errs = self._check(_marriage(
@@ -211,7 +211,7 @@ class TestMarriageSlots(_Harness):
             '             witness1=person("Мартынъ", "Фоминъ", status=KAZ_MALE)),',
             defaults=_MF,
         ))
-        self.assertTrue(any("redundant status=KAZ_MALE" in e for e in errs), errs)
+        self.assertTrue(any("лишний status=KAZ_MALE" in e for e in errs), errs)
 
 
 class TestBirthSlots(_Harness):
@@ -235,7 +235,7 @@ class TestBirthSlots(_Harness):
             defaults=_MF + ", status_mother=KAZ_WIFE",
         ))
         self.assertTrue(
-            any("redundant status=KAZ_WIFE" in e and "status_mother" in e for e in errs), errs)
+            any("лишний status=KAZ_WIFE" in e and "status_mother" in e for e in errs), errs)
 
     def test_child_is_never_flagged(self):
         # Birth.__init__ derives the child's сословие from the parent via
@@ -293,7 +293,7 @@ class TestNewbornStatusSource(_Harness):
             defaults=_KAZ,
         ))
         self.assertEqual(len(errs), 1, errs)
-        self.assertIn("mother status", errs[0])
+        self.assertIn("статус mother", errs[0])
 
     def test_of_two_redundant_parents_the_father_is_kept(self):
         # Removing both would hand the child the default; removing the
@@ -306,7 +306,7 @@ class TestNewbornStatusSource(_Harness):
             defaults=_KAZ,
         ))
         self.assertEqual(len(errs), 1, errs)
-        self.assertIn("mother status", errs[0])
+        self.assertIn("статус mother", errs[0])
 
     def test_father_whose_status_the_mother_would_give_too_is_flagged(self):
         # Without the father's status the child derives from the mother's,
@@ -319,7 +319,7 @@ class TestNewbornStatusSource(_Harness):
             defaults="status_male=KAZENNYJ_PEASANT_MALE, status_female=KAZENNYJ_PEASANT_FEMALE",
         ))
         self.assertEqual(len(errs), 1, errs)
-        self.assertIn("father status", errs[0])
+        self.assertIn("статус father", errs[0])
 
     def test_parent_of_a_newborn_with_a_written_status_is_flagged(self):
         errs = self._check(_birth(
@@ -329,7 +329,7 @@ class TestNewbornStatusSource(_Harness):
             defaults=_KAZ,
         ))
         self.assertEqual(len(errs), 1, errs)
-        self.assertIn("father status", errs[0])
+        self.assertIn("статус father", errs[0])
 
     def test_parent_with_a_status_the_file_cannot_resolve_is_not_flagged(self):
         # An unknown constant may derive anything: keep it rather than guess.
@@ -370,7 +370,7 @@ class TestDeathSlots(_Harness):
             '          witness1=person("Мартынъ", "Фоминъ", status=KAZ_MALE)),',
             defaults=_MF,
         ))
-        self.assertTrue(any("redundant status=KAZ_MALE" in e for e in errs), errs)
+        self.assertTrue(any("лишний status=KAZ_MALE" in e for e in errs), errs)
 
     def test_deceased_is_never_flagged(self):
         # Death.__init__ derives a deceased child's сословие from the parent.
@@ -389,7 +389,7 @@ class TestGenderResolution(_Harness):
             '             witness1=person("Бурмяй", status=KAZ_MALE)),',
             defaults=_MF,
         ))
-        self.assertTrue(any("redundant status=KAZ_MALE" in e for e in errs), errs)
+        self.assertTrue(any("лишний status=KAZ_MALE" in e for e in errs), errs)
 
     def test_unresolvable_name_never_matches_status_female(self):
         errs = self._check(_marriage(
@@ -448,7 +448,7 @@ class TestPositionalRecordDefaults(_Harness):
             defaults='"Горюхино", KAZ_MALE, KAZ_FEMALE, KAZ_MAIDEN, KAZ_GROOM',
         ))
         self.assertTrue(
-            any("redundant status=KAZ_GROOM" in e and "status_groom" in e for e in errs), errs)
+            any("лишний status=KAZ_GROOM" in e and "status_groom" in e for e in errs), errs)
 
     def test_positional_status_mother_is_resolved(self):
         errs = self._check(_birth(
@@ -457,4 +457,4 @@ class TestPositionalRecordDefaults(_Harness):
             defaults='"Горюхино", KAZ_MALE, KAZ_FEMALE, KAZ_MAIDEN, KAZ_GROOM, KAZ_WIFE',
         ))
         self.assertTrue(
-            any("redundant status=KAZ_WIFE" in e and "status_mother" in e for e in errs), errs)
+            any("лишний status=KAZ_WIFE" in e and "status_mother" in e for e in errs), errs)

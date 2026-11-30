@@ -32,7 +32,7 @@ from pathlib import Path
 
 from verso.ru.linters.checks.census_age import (
     PREV_AGE_COMMENT_RE, _call_func_name, _kwargs, _member_arg, _string_literal)
-from verso.ru.linters.issue import as_dict, issue, line_text
+from verso.ru.linters.issue import as_dict, issue, line_text, in_order
 from verso.ru.linters.checks import shared_ast
 
 NOT_RECORDED = frozenset({"", "?", "-"})
@@ -104,7 +104,7 @@ def _collect(tree: ast.AST) -> list[dict[str, object]]:
             issues.extend(_check_death(node))
         elif name == "birth":
             issues.extend(_check_birth(node))
-    return sorted(issues, key=lambda i: (int(str(i["line"])), str(i["message"])))
+    return sorted(issues, key=in_order)
 
 
 def check_file(path: Path) -> list[str]:

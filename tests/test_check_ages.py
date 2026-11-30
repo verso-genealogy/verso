@@ -213,7 +213,7 @@ class TestCheckFile(unittest.TestCase):
         try:
             issues = check_file_structured(p)
             self.assertEqual(len(issues), 1)
-            self.assertIn("SyntaxError", issues[0]["message"])
+            self.assertIn("синтаксическая ошибка", issues[0]["message"])
         finally:
             p.unlink()
 

@@ -49,7 +49,7 @@ class TestCheckBirthRedundancy(unittest.TestCase):
         )
         issues = self._structured(src)
         self.assertEqual(len(issues), 1, issues)
-        self.assertIn("redundant last_name_orig=", str(issues[0]["message"]))  # BRD003
+        self.assertIn("лишний last_name_orig=", str(issues[0]["message"]))  # BRD003
 
     def test_fatherless_daughter_surname_from_mother_flagged(self):
         src = _birth(
@@ -60,7 +60,7 @@ class TestCheckBirthRedundancy(unittest.TestCase):
         )
         issues = self._structured(src)
         self.assertEqual(len(issues), 1, issues)
-        self.assertIn("redundant last_name_modern_orth=", str(issues[0]["message"]))  # BRD005
+        self.assertIn("лишний last_name_modern_orth=", str(issues[0]["message"]))  # BRD005
 
     def test_fatherless_son_with_ambiguous_mother_surname_quiet(self):
         src = _birth(
@@ -97,7 +97,7 @@ class TestCheckBirthRedundancy(unittest.TestCase):
         )
         errors = self._check(src)
         self.assertEqual(len(errors), 1, errors)
-        self.assertIn("redundant", errors[0])
+        self.assertIn("лишний", errors[0])
         self.assertIn("last_name_orig", errors[0])
 
     def test_son_surname_redundant_flagged(self):
@@ -219,7 +219,7 @@ class TestCheckBirthRedundancy(unittest.TestCase):
         )
         errors = self._check(src)
         self.assertEqual(len(errors), 1, errors)
-        self.assertIn('redundant residence="Собакевичево"', errors[0])
+        self.assertIn('лишний residence="Собакевичево"', errors[0])
 
     def test_child_residence_redundant_matches_father_flagged(self):
         src = _birth(
@@ -230,7 +230,7 @@ class TestCheckBirthRedundancy(unittest.TestCase):
         )
         errors = self._check(src)
         self.assertEqual(len(errors), 1, errors)
-        self.assertIn('redundant residence="Собакевичево"', errors[0])
+        self.assertIn('лишний residence="Собакевичево"', errors[0])
 
     def test_child_residence_redundant_matches_mother_flagged(self):
         # Father has no residence → child derives from the mother's.
@@ -242,7 +242,7 @@ class TestCheckBirthRedundancy(unittest.TestCase):
         )
         errors = self._check(src)
         self.assertEqual(len(errors), 1, errors)
-        self.assertIn('redundant residence="Горюхино"', errors[0])
+        self.assertIn('лишний residence="Горюхино"', errors[0])
 
     def test_no_flag_when_residence_differs(self):
         # Bride from another village: mother residence != father residence.

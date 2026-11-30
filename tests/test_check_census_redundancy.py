@@ -53,22 +53,22 @@ class TestSurnameRedundancy(_Harness):
             '        member(1, person("Алексей", "Матвеев", "Индюшев"), CensusRole.HEAD, age=47),\n'
             '        member(2, person("Параскева", "Фомина", "Индюшева"), CensusRole.WIFE, age=38),'
         ))
-        self.assertTrue(any('redundant surname "Индюшева"' in e and "wife" in e for e in errs), errs)
+        self.assertTrue(any('лишняя фамилия "Индюшева"' in e and "wife" in e for e in errs), errs)
 
     def test_son_surname_and_patronymic_flagged(self):
         errs = self._check(_household(
             '        member(1, person("Алексей", "Матвеев", "Индюшев"), CensusRole.HEAD, age=47),\n'
             '        member(2, person("Леонтий", "Алексеев", "Индюшев"), CensusRole.SON, age=21),'
         ))
-        self.assertTrue(any('surname "Индюшев"' in e for e in errs), errs)
-        self.assertTrue(any('patronymic "Алексеев"' in e for e in errs), errs)
+        self.assertTrue(any('лишняя фамилия "Индюшев"' in e for e in errs), errs)
+        self.assertTrue(any('лишнее отчество "Алексеев"' in e for e in errs), errs)
 
     def test_daughter_surname_flagged(self):
         errs = self._check(_household(
             '        member(1, person("Алексей", "Матвеев", "Индюшев"), CensusRole.HEAD, age=47),\n'
             '        member(2, person("Ульяна", "Алексеева", "Индюшева"), CensusRole.DAUGHTER, age=9),'
         ))
-        self.assertTrue(any('surname "Индюшева"' in e and "daughter" in e for e in errs), errs)
+        self.assertTrue(any('лишняя фамилия "Индюшева"' in e and "daughter" in e for e in errs), errs)
 
     def test_daughter_in_law_surname_flagged_via_ref(self):
         errs = self._check(_household(
@@ -76,7 +76,7 @@ class TestSurnameRedundancy(_Harness):
             '        member(2, person("Тимофей", last_name_orig="Индюшев"), CensusRole.SON, age=33),\n'
             '        member(3, person("Дарья", "Егорова", "Индюшева"), CensusRole.DAUGHTER_IN_LAW, age=26, ref_member=2),'
         ))
-        self.assertTrue(any("daughter_in_law" in e and 'surname "Индюшева"' in e for e in errs), errs)
+        self.assertTrue(any("daughter_in_law" in e and 'лишняя фамилия "Индюшева"' in e for e in errs), errs)
 
     def test_grandson_surname_flagged_via_ref(self):
         errs = self._check(_household(
@@ -84,7 +84,7 @@ class TestSurnameRedundancy(_Harness):
             '        member(2, person("Захар", last_name_orig="Индюшев"), CensusRole.SON, age=28),\n'
             '        member(3, person("Назар", "Захаров", "Индюшев"), CensusRole.GRANDSON, age=7, ref_member=2),'
         ))
-        self.assertTrue(any("grandson" in e and 'surname "Индюшев"' in e for e in errs), errs)
+        self.assertTrue(any("grandson" in e and 'лишняя фамилия "Индюшев"' in e for e in errs), errs)
 
     def test_daughter_maiden_kwarg_flagged(self):
         errs = self._check(_household(
@@ -107,7 +107,7 @@ class TestNotFlagged(_Harness):
             '        member(1, person("Алексей", "Матвеев", "Индюшев"), CensusRole.HEAD, age=47),\n'
             '        member(2, person("Домна", "Лукьянова", "Иванова"), CensusRole.WIFE, age=49),'
         ))
-        self.assertFalse(any("surname" in e for e in errs), errs)
+        self.assertFalse(any("фамилия" in e for e in errs), errs)
 
     def test_head_not_flagged(self):
         errs = self._check(_household(
@@ -130,7 +130,7 @@ class TestNotFlagged(_Harness):
             '        member(1, person("Алексей", "Матвеев", "Индюшев"), CensusRole.HEAD, age=47),\n'
             '        member(2, person("Михаил", "Алексеев", "Индюшев"), CensusRole.SON, 2, age=22),'
         ))
-        self.assertFalse(any("surname" in e for e in errs), errs)
+        self.assertFalse(any("фамилия" in e for e in errs), errs)
 
     def test_source_listed_later_that_derives_not_flagged(self):
         # One pass in member order: the son listed after the grandson has no surname yet at the grandson's turn.
@@ -139,7 +139,7 @@ class TestNotFlagged(_Harness):
             '        member(2, person("Фома", last_name_orig="Индюшев"), CensusRole.GRANDSON, 3, age=2),\n'
             '        member(3, person("Михаил", "Алексеев"), CensusRole.SON, 1, age=22),'
         ))
-        self.assertFalse(any("surname" in e for e in errs), errs)
+        self.assertFalse(any("фамилия" in e for e in errs), errs)
 
     def test_female_head_son_not_flagged(self):
         # Widowed female head: generator can't masculinize, so no derivation.
@@ -147,7 +147,7 @@ class TestNotFlagged(_Harness):
             '        member(1, person("Ирина", "Ермолаева", "Индюшева"), CensusRole.HEAD, age=54),\n'
             '        member(2, person("Михаил", "Ирин", "Индюшев"), CensusRole.SON, age=22),'
         ))
-        self.assertFalse(any("surname" in e for e in errs), errs)
+        self.assertFalse(any("фамилия" in e for e in errs), errs)
 
     def test_grandson_without_ref_not_flagged(self):
         errs = self._check(_household(
@@ -176,7 +176,7 @@ class TestNotFlagged(_Harness):
             '        member(1, person("Иван", "Петров", "Индюшев"), CensusRole.HEAD, age=40),\n'
             '        member(2, person("Василий", "Кузьмин", "Индюшев"), CensusRole.BROTHER, age=35),'
         ))
-        self.assertFalse(any("surname" in e for e in errs), errs)
+        self.assertFalse(any("фамилия" in e for e in errs), errs)
 
     def test_wife_patronymic_not_flagged(self):
         # Wife patronymics are never auto-derived → never redundant.
@@ -184,7 +184,7 @@ class TestNotFlagged(_Harness):
             '        member(1, person("Алексей", "Матвеев", "Индюшев"), CensusRole.HEAD, age=47),\n'
             '        member(2, person("Параскева", "Фомина"), CensusRole.WIFE, age=38),'
         ))
-        self.assertFalse(any("patronymic" in e for e in errs), errs)
+        self.assertFalse(any("отчество" in e for e in errs), errs)
 
 
 class TestSurnameAdvisory(_Harness):
@@ -198,7 +198,7 @@ class TestSurnameAdvisory(_Harness):
             '        member(1, person("Алексей", "Матвеев", "Индюшев"), CensusRole.HEAD, age=47),\n'
             '        member(2, person("Параскева", "Фомина", "Индюшева"), CensusRole.WIFE, age=38),'
         ))
-        surname = next(i for i in issues if "surname" in str(i["message"]))
+        surname = next(i for i in issues if "фамилия" in str(i["message"]))
         self.assertEqual(surname["level"], "warn")
         self.assertEqual(cast(dict[str, Any], surname["fix"])["type"], "remove_arg")
 
@@ -228,7 +228,7 @@ class TestSurnameAdvisory(_Harness):
             '        member(1, person("Алексей", "Матвеев", "Индюшев"), CensusRole.HEAD, age=47),\n'
             '        member(2, person("Ульяна", "Алексеева", "Индюшева"), CensusRole.DAUGHTER, age=9),'
         ))
-        surname = next(i for i in issues if "surname" in str(i["message"]) and "daughter" in str(i["message"]))
+        surname = next(i for i in issues if "фамилия" in str(i["message"]) and "daughter" in str(i["message"]))
         self.assertEqual(surname["level"], "warn")
         self.assertEqual(cast(dict[str, Any], surname["fix"])["type"], "remove_arg")
 
@@ -249,7 +249,7 @@ class TestSurnameAdvisory(_Harness):
             '        member(1, person("Алексей", "Матвеев", "Индюшев"), CensusRole.HEAD, age=47),\n'
             '        member(2, person("Параскева", "Фомина", "Индюшева", "Параскева"), CensusRole.WIFE, age=38),'
         ))
-        surname = next(i for i in issues if "surname" in str(i["message"]))
+        surname = next(i for i in issues if "фамилия" in str(i["message"]))
         self.assertNotIn("fix", surname)
 
 
@@ -268,10 +268,10 @@ class TestPatronymicTiers(_Harness):
             '        member(1, person("Тихон", "Петров", "Индюшев"), CensusRole.HEAD, age=47),\n'
             '        member(2, person("Петр", "Тихонов"), CensusRole.SON, age=21),'
         ))
-        patr = next(i for i in issues if "patronymic" in str(i["message"]))
+        patr = next(i for i in issues if "отчество" in str(i["message"]))
         self.assertEqual(patr["level"], "warn")
         self.assertIn("fix", patr)
-        self.assertNotIn("advisory", str(patr["message"]))
+        self.assertNotIn("это совет", str(patr["message"]))
 
     def test_old_orthography_patronymic_is_warn_with_fix(self):
         # "Тихоновъ" modernizes to the derived "Тихонов" but is not identical; it is
@@ -281,9 +281,9 @@ class TestPatronymicTiers(_Harness):
             '        member(1, person("Тихон", "Петров", "Индюшев"), CensusRole.HEAD, age=47),\n'
             '        member(2, person("Петр", "Тихоновъ"), CensusRole.SON, age=21),'
         ))
-        patr = next(i for i in issues if "patronymic" in str(i["message"]))
+        patr = next(i for i in issues if "отчество" in str(i["message"]))
         self.assertEqual(patr["level"], "warn")
-        self.assertIn("advisory", str(patr["message"]))
+        self.assertIn("это совет", str(patr["message"]))
         self.assertEqual(cast(dict[str, Any], patr["fix"])["type"], "remove_arg")
 
     def test_tier2_kwarg_patronymic_is_warn_with_remove_kwarg_fix(self):
@@ -304,7 +304,7 @@ class TestPatronymicTiers(_Harness):
             '        member(1, person("Нуштанза", "Петров"), CensusRole.HEAD, age=50),\n'
             '        member(2, person("Иван", "Нуштанзов"), CensusRole.SON, age=19),'
         ))
-        self.assertFalse(any("patronymic" in e for e in errs), errs)
+        self.assertFalse(any("отчество" in e for e in errs), errs)
 
     def test_old_form_modern_differs_with_pre_reform_orth_not_flagged(self):
         # Same as above but the explicit form carries a terminal ъ ("Нуштанзовъ"):
@@ -315,7 +315,7 @@ class TestPatronymicTiers(_Harness):
             '        member(1, person("Нуштанза", "Петров"), CensusRole.HEAD, age=50),\n'
             '        member(2, person("Иван", "Нуштанзовъ"), CensusRole.SON, age=19),'
         ))
-        self.assertFalse(any("patronymic" in e for e in errs), errs)
+        self.assertFalse(any("отчество" in e for e in errs), errs)
 
 
 class TestFixMetadata(_Harness):
@@ -326,7 +326,7 @@ class TestFixMetadata(_Harness):
             '        member(1, person("Алексей", "Матвеев", "Индюшев"), CensusRole.HEAD, age=47),\n'
             '        member(2, person("Леонтий", "Алексеев", "Индюшев"), CensusRole.SON, age=21),'
         ))
-        patr = next(i for i in issues if "patronymic" in str(i["message"]))
+        patr = next(i for i in issues if "отчество" in str(i["message"]))
         self.assertNotIn("fix", patr)
 
     def test_patronymic_as_last_positional_yields_remove_arg(self):
@@ -334,7 +334,7 @@ class TestFixMetadata(_Harness):
             '        member(1, person("Алексей", "Матвеев", "Индюшев"), CensusRole.HEAD, age=47),\n'
             '        member(2, person("Леонтий", "Алексеев"), CensusRole.SON, age=21),'
         ))
-        patr = next(i for i in issues if "patronymic" in str(i["message"]))
+        patr = next(i for i in issues if "отчество" in str(i["message"]))
         self.assertEqual(cast(dict[str, Any], patr["fix"])["type"], "remove_arg")
 
 
@@ -399,7 +399,7 @@ class TestPatronymicIsAdvisory(_Harness):
             '        member(1, person("Тимофей", "Ильин"), CensusRole.HEAD, age=47),\n'
             '        member(2, person("Прохор", "Тимофеев"), CensusRole.SON, age=22),'
         ))
-        patr = next(i for i in issues if "patronymic" in str(i["message"]))
+        patr = next(i for i in issues if "отчество" in str(i["message"]))
         self.assertEqual(patr["level"], "warn")
 
     def test_no_census_redundancy_errors_remain(self):
@@ -420,7 +420,7 @@ class TestNegativeMemberNumber(_Harness):
             '        member(5, person("Иван", "Петров"), CensusRole.GRANDSON, ref_member=-1),\n'
             '        member(-1, person("Петр"), CensusRole.SON, ref_member=1, hidden=True),'
         ))
-        self.assertTrue(any('patronymic "Петров"' in e for e in errs), errs)
+        self.assertTrue(any('лишнее отчество "Петров"' in e for e in errs), errs)
 
 
 class TestPositionalRefMember(_Harness):
@@ -433,7 +433,7 @@ class TestPositionalRefMember(_Harness):
             '        member(2, person("Захар", last_name_orig="Индюшев"), CensusRole.SON, 1, age=28),\n'
             '        member(3, person("Назар", "Захаров"), CensusRole.GRANDSON, 2, age=7),'
         ))
-        self.assertTrue(any("grandson" in e and 'patronymic "Захаров"' in e for e in errs), errs)
+        self.assertTrue(any("grandson" in e and 'лишнее отчество "Захаров"' in e for e in errs), errs)
 
     def test_positional_ref_member_is_not_the_head_fallback(self):
         # A daughter-in-law requires her ref_member; read in place it names the
@@ -443,4 +443,4 @@ class TestPositionalRefMember(_Harness):
             '        member(2, person("Тимофей", last_name_orig="Индюшев"), CensusRole.SON, 1, age=33),\n'
             '        member(3, person("Дарья", "Егорова", "Индюшева"), CensusRole.DAUGHTER_IN_LAW, 2, age=26),'
         ))
-        self.assertTrue(any("daughter_in_law" in e and 'surname "Индюшева"' in e for e in errs), errs)
+        self.assertTrue(any("daughter_in_law" in e and 'лишняя фамилия "Индюшева"' in e for e in errs), errs)

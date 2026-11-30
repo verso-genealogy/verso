@@ -52,7 +52,7 @@ from verso.ru.linters.checks.file_bindings import module_bindings, record_defaul
 from verso.ru.linters.checks.status_words import words_of
 from verso.ru.parent_age_text import FIELDS, ROLES, read_comment
 from verso.ru.parent_age_text import Reading as ParentAgeReading
-from verso.ru.linters.issue import issue, line_text, says
+from verso.ru.linters.issue import issue, line_text, says, in_order
 from verso.ru.linters.checks import shared_ast
 
 Issue = dict[str, object]
@@ -321,7 +321,7 @@ def _parse(path: Path) -> ast.AST | SyntaxError:
 
 
 def _sorted(issues: list[Issue]) -> list[Issue]:
-    return sorted(issues, key=lambda i: (int(str(i["line"])), str(i["message"])))
+    return sorted(issues, key=in_order)
 
 
 def _plain(path: Path, collect: Callable[[ast.AST], list[Issue]]) -> list[str]:

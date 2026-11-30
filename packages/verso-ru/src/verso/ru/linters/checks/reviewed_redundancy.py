@@ -41,7 +41,7 @@ from pathlib import Path
 from typing import Any
 
 from verso.ru.linters.checks.census_redundancy import _call_func_name, _char_col, _kwargs
-from verso.ru.linters.issue import as_dict, issue
+from verso.ru.linters.issue import as_dict, issue, in_order
 from verso.ru.linters.checks import shared_ast
 
 # Record-set calls carrying the file-level default, and the `reviewed=` default
@@ -128,7 +128,7 @@ def _collect(tree: ast.AST, lines: list[str]) -> list[dict[str, object]]:
             issues.extend(
                 _inner_issue(inner, file_level, (f"records_{how}", {"records": records_name}), lines))
 
-    issues.sort(key=lambda i: (i["line"], str(i["message"])))
+    issues.sort(key=in_order)
     return issues
 
 

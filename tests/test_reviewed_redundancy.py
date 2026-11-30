@@ -33,7 +33,7 @@ class ListedPersonAgainstPage(unittest.TestCase):
             )
         """)
         self.assertEqual(1, len(found))
-        self.assertIn("redundant reviewed=True", str(found[0]["message"]))
+        self.assertIn("лишний reviewed=True", str(found[0]["message"]))
         self.assertIn('page("6 об.")', str(found[0]["message"]))
 
     def test_false_under_a_page_that_says_false_is_flagged_too(self):
@@ -91,12 +91,12 @@ class AgainstTheRecordSet(unittest.TestCase):
             )
         """)
         self.assertEqual(1, len(found))
-        self.assertIn("redundant reviewed=True on page(\"5 об.\")", str(found[0]["message"]))
+        self.assertIn("лишний reviewed=True у page(\"5 об.\")", str(found[0]["message"]))
 
     def test_page_repeating_the_unstated_default(self):
         # `name_list_records` defaults to reviewed=True; a page saying so again
         # is redundant even though the file states nothing.
-        self.assertIn("defaults to reviewed=True", messages("""
+        self.assertIn("у name_list_records и так по умолчанию reviewed=True", messages("""
             records = name_list_records(
                 "ГАТО", "1978", "5", "9700", "Горюхино", 1917,
                 *page("5 об.",
@@ -162,7 +162,7 @@ class VitalRecords(unittest.TestCase):
                     )
                 """)
                 self.assertEqual(1, len(found), found)
-                self.assertIn(f"{records} defaults to reviewed=True", found[0])
+                self.assertIn(f"у {records} и так по умолчанию reviewed=True", found[0])
 
     def test_a_divorce_and_its_record_set(self):
         found = messages("""
@@ -174,7 +174,7 @@ class VitalRecords(unittest.TestCase):
             )
         """)
         self.assertEqual(2, len(found), found)
-        self.assertTrue(any("divorce()" in m and "divorce_records defaults to reviewed=True" in m
+        self.assertTrue(any("divorce()" in m and "у divorce_records и так по умолчанию reviewed=True" in m
                             for m in found), found)
         self.assertTrue(any("divorce()" in m and 'page("2")' in m for m in found), found)
 

@@ -24,7 +24,7 @@
   "crops/0003_кадр3_b.jpg": "742c8464b6be8699215d1e36c6b83e2bf35a2094d4d6a22b8040e8b8756b6184"
  },
  "stderr": "",
- "stdout": "<DIR>/phone: 3 frame(s) numbered by POSITION («кадр 1» …) — the filenames carry no лист. Continuity is unchecked in this mode; `--from`/`--to` select frames, and `spread` does not apply.\n4 crop(s) from 2 page(s), x 0–1 at 1.8× → <DIR>/crops\n",
+ "stdout": "<DIR>/phone: кадров 3, нумерация по ПОРЯДКУ («кадр 1» …) — в именах файлов нет листа. Непрерывность в этом режиме не проверяется; кадры выбирают `--from`/`--to`, а `spread` здесь не работает.\n4 crop(s) from 2 page(s), x 0–1 at 1.8× → <DIR>/crops\n",
  "thumbs": {
   "crops/0002_кадр2_a.jpg": {
    "mode": "RGB",

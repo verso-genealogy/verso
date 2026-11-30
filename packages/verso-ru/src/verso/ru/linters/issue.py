@@ -22,6 +22,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
+from verso.core import i18n
 from verso.core.i18n import Message
 from verso.ru.linters.codes import PREFIX
 from verso.ru.messages import PACKAGE
@@ -31,17 +32,28 @@ type Param = str | int | Message | None
 
 
 class Text(str):
-    """A finding's message: its text, and what it is — the code, the params (`neutral`), the token."""
+    """A finding's message: its text, and what it is — the code, the params (`neutral`), the token, and
+    the text in English (`english`), which orders findings alike in every language (`in_order`)."""
     code: str = ""
     variant: str = ""
     params: dict[str, Any] = {}  # noqa: RUF012 — set on each instance by `text()`
     token: str | None = None
+    english: str = ""
 
 
 def text(found: Issue) -> Text:
     out = Text(found.message)
     out.code, out.variant, out.params, out.token = found.code, found.variant, neutral(found.params), found.token
+    with i18n.use(i18n.SOURCE):
+        out.english = found.message
     return out
+
+
+def in_order(found: Mapping[str, Any]) -> tuple[int, str]:
+    """The order a check lists its findings in: by line, then by the text in English — so a finding's place
+    is the same in every language, and the one it had while the texts were English."""
+    message = found["message"]
+    return int(str(found["line"])), getattr(message, "english", "") or str(message)
 
 
 @dataclass(frozen=True)

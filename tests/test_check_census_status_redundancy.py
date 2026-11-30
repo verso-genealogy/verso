@@ -54,7 +54,7 @@ class TestFlagged(_Harness):
             defaults=_MF,
         ))
         self.assertTrue(
-            any("redundant status=KAZ_MALE" in e and "status_male" in e for e in errs), errs)
+            any("лишний status=KAZ_MALE" in e and "status_male" in e for e in errs), errs)
 
     def test_female_status_matches_default_flagged(self):
         errs = self._check(_census(
@@ -63,7 +63,7 @@ class TestFlagged(_Harness):
             defaults=_MF,
         ))
         self.assertTrue(
-            any("redundant status=KAZ_FEMALE" in e and "status_female" in e for e in errs), errs)
+            any("лишний status=KAZ_FEMALE" in e and "status_female" in e for e in errs), errs)
 
     def test_female_falls_back_to_status_male_when_no_status_female(self):
         # apply_to_person: FEMALE with status_female unset → gets status_male.
@@ -73,10 +73,10 @@ class TestFlagged(_Harness):
             defaults="status_male=KAZ_MALE",
         ))
         self.assertTrue(
-            any("redundant status=KAZ_MALE" in e and "status_female" not in e
+            any("лишний status=KAZ_MALE" in e and "status_female" not in e
                 and ".py:" in e for e in errs), errs)
         # Both the head and the wife repeat status_male → two findings.
-        self.assertEqual(sum("redundant status=KAZ_MALE" in e for e in errs), 2, errs)
+        self.assertEqual(sum("лишний status=KAZ_MALE" in e for e in errs), 2, errs)
 
     def test_status_via_alias_constant_flagged(self):
         # Same token used in defaults and on the member — byte-neutral removal.
@@ -84,7 +84,7 @@ class TestFlagged(_Harness):
             '        member(1, person("Иван", status=M), CensusRole.HEAD, age=45),',
             defaults="status_male=M, status_female=F",
         ))
-        self.assertTrue(any("redundant status=M" in e for e in errs), errs)
+        self.assertTrue(any("лишний status=M" in e for e in errs), errs)
 
 
 class TestNotFlagged(_Harness):
@@ -115,7 +115,7 @@ class TestNotFlagged(_Harness):
             defaults=_MF,
         ))
         # Head is still flagged; the hidden member is not.
-        self.assertEqual(sum("redundant status=KAZ_MALE" in e for e in errs), 1, errs)
+        self.assertEqual(sum("лишний status=KAZ_MALE" in e for e in errs), 1, errs)
 
     def test_ambiguous_gender_not_flagged(self):
         # role=None + a name the gender heuristic can't resolve → status could be
@@ -142,7 +142,7 @@ class TestFix(_Harness):
             '        member(1, person("Иван", status=KAZ_MALE), CensusRole.HEAD, age=45),',
             defaults=_MF,
         ))
-        flagged = [i for i in issues if "redundant status" in cast(str, i["message"])]
+        flagged = [i for i in issues if "лишний status" in cast(str, i["message"])]
         self.assertEqual(len(flagged), 1, issues)
         fix = cast(dict[str, Any], flagged[0]["fix"])
         self.assertEqual(fix["type"], "remove_kwarg")
@@ -153,7 +153,7 @@ class TestFix(_Harness):
     def test_fix_col_points_at_status_kwarg(self):
         line = '        member(1, person("Иван", status=KAZ_MALE), CensusRole.HEAD, age=45),'
         issues = self._structured(_census(line, defaults=_MF))
-        flagged = [i for i in issues if "redundant status" in cast(str, i["message"])]
+        flagged = [i for i in issues if "лишний status" in cast(str, i["message"])]
         fix = cast(dict[str, Any], flagged[0]["fix"])
         self.assertEqual(line[fix["col"]:fix["col"] + len("status=")], "status=")
 

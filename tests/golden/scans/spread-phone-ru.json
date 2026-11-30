@@ -11,7 +11,7 @@
  "files": {},
  "lang": "ru",
  "pixels": {},
- "stderr": "<DIR>/phone: no filename carries a лист, so «the facing recto» has no meaning here — `spread` is the one subcommand the frame fallback cannot serve. Rename the album (see the docs), or cut the two halves by hand with `crops --x0/--x1`. (3 file(s), e.g. IMG_0001.jpg, IMG_0002.jpg)\n",
+ "stderr": "<DIR>/phone: ни в одном имени файла нет листа, так что «лицевая напротив» здесь ничего не значит — `spread` — единственная подкоманда, которая без листов не работает. Переименуйте альбом (см. документацию) или разрежьте разворот вручную: `crops --x0/--x1`. (Файлов: 3, например IMG_0001.jpg, IMG_0002.jpg)\n",
  "stdout": "",
  "thumbs": {}
 }

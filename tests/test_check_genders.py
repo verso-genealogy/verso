@@ -192,7 +192,7 @@ class TestStructuredIssues(unittest.TestCase):
         self.assertEqual(len(issues), 1)
         self.assertEqual(issues[0]['level'], 'error')
         self.assertEqual(issues[0]['line'], 1)
-        self.assertIn('expected FEMALE for mother', str(issues[0]['message']))
+        self.assertIn('для mother ожидается FEMALE', str(issues[0]['message']))
 
     def test_columns_span_the_whole_kwarg_argument(self):
         code = 'birth(1, Gender.MALE, mother=person("Иван"))\n'

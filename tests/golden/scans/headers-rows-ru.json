@@ -24,7 +24,7 @@
   "headers/headers_02.jpg": "72c7ca8908bbf22921fd6b4b8becb0c16a800921ef3964655634ccd2f31c18fa"
  },
  "stderr": "",
- "stdout": "<DIR>/headers/headers_00.jpg: лл. кадр1, 1\n<DIR>/headers/headers_01.jpg: лл. 1об, 2\n<DIR>/headers/headers_02.jpg: лл. 2об, 3\n\n3 contact sheet(s). The printed running header names the part — «ЧАСТЬ ПЕРВАЯ, О РОДИВШИХСЯ» and so on; a leaf whose header strip is blank is a part TITLE page, which is where each part begins.\n",
+ "stdout": "<DIR>/headers/headers_00.jpg: лл. кадр1, 1\n<DIR>/headers/headers_01.jpg: лл. 1об, 2\n<DIR>/headers/headers_02.jpg: лл. 2об, 3\n\nКонтактных листов: 3. Колонтитул называет часть — «ЧАСТЬ ПЕРВАЯ, О РОДИВШИХСЯ» и т. д.; лист с пустой полосой колонтитула — ТИТУЛ части, с него часть и начинается.\n",
  "thumbs": {
   "headers/headers_00.jpg": {
    "mode": "RGB",

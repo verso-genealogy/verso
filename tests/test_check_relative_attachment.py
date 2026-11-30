@@ -78,7 +78,7 @@ class TestUnwiredRef(_Harness):
             '                              Relationship.FATHER, "восприемника №3")]),'
         ))
         self.assertTrue(
-            any("[RLA001]" in e and "names no subject" in e for e in errs), errs)
+            any("[RLA001]" in e and "никого не называет" in e for e in errs), errs)
 
     def test_mat_ref_is_silent_now_that_it_is_wired(self):
         # «мать» attaches a relative to the mother — the shape a
@@ -100,7 +100,7 @@ class TestUnwiredRef(_Harness):
             '          relatives=[relative(person("Илья", "Абрамовъ"),\n'
             '                              Relationship.FATHER, "мать")]),'
         ))
-        self.assertTrue(any("[RLA001]" in e and "names no subject" in e for e in errs), errs)
+        self.assertTrue(any("[RLA001]" in e and "никого не называет" in e for e in errs), errs)
 
     def test_witness_ref_attaches_in_a_marriage(self):
         errs = self._check(_marriage(
@@ -118,7 +118,7 @@ class TestUnwiredRef(_Harness):
             '             relatives=[relative(person("Григорій", "Ефимовъ"),\n'
             '                                 Relationship.HUSBAND, "поручитель №6")]),'
         ))
-        self.assertTrue(any("[RLA001]" in e and "names no subject" in e for e in errs), errs)
+        self.assertTrue(any("[RLA001]" in e and "никого не называет" in e for e in errs), errs)
 
     def test_marriage_using_a_birth_style_ref_is_flagged(self):
         errs = self._check(_marriage(
@@ -129,7 +129,7 @@ class TestUnwiredRef(_Harness):
             '                                 Relationship.HUSBAND, "восприемника №6")]),'
         ))
         self.assertTrue(
-            any("[RLA001]" in e and "names no subject" in e for e in errs), errs)
+            any("[RLA001]" in e and "никого не называет" in e for e in errs), errs)
 
     def test_wired_refs_are_silent(self):
         errs = self._check(_marriage(
@@ -223,12 +223,12 @@ class TestSurnameAlignment(_Harness):
     def test_male_subject_with_a_different_surname_is_flagged(self):
         errs = self._check(_marriage(
             "    marriage(1, 11,\n"
-            '             groom=person("Семенъ", "Антиповъ", "Медведкинъ"),\n'
+            '             groom=person("Семенъ", "Антиповъ", "Пустопорожнинъ"),\n'
             '             relatives=[relative(person("Антипъ", "Кирилловъ", "Подколесинъ"),\n'
             '                                 Relationship.FATHER, "жених")]),'
         ))
         self.assertTrue(
-            any("[RLA003]" in e and "Медведкин" in e and "Подколесин" in e for e in errs), errs)
+            any("[RLA003]" in e and "Пустопорожнин" in e and "Подколесин" in e for e in errs), errs)
 
     def test_female_subject_is_compared_against_the_feminized_surname(self):
         errs = self._check(_marriage(
@@ -288,7 +288,7 @@ class TestHighlightSpan(_Harness):
     def test_surname_finding_pins_the_relatives_surname(self):
         src = _marriage(
             "    marriage(1, 11,\n"
-            '             groom=person("Семенъ", "Антиповъ", "Медведкинъ"),\n'
+            '             groom=person("Семенъ", "Антиповъ", "Пустопорожнинъ"),\n'
             '             relatives=[relative(person("Антипъ", "Кирилловъ", "Подколесинъ"),\n'
             '                                 Relationship.FATHER, "жених")]),'
         )
@@ -337,7 +337,7 @@ class TestSourceKinErrorDeclaration(_Harness):
     def test_declared_surname_disagreement_is_silent(self):
         errs = self._check(_marriage(
             "    marriage(1, 11,\n"
-            '             groom=person("Семенъ", "Антиповъ", "Медведкинъ"),\n'
+            '             groom=person("Семенъ", "Антиповъ", "Пустопорожнинъ"),\n'
             '             relatives=[relative(person("Антипъ", "Кирилловъ", "Подколесинъ"),\n'
             '                                 Relationship.FATHER, "жених")],\n'
             '             source_kin_error="сверено со сканом — так в подлиннике"),'
@@ -347,7 +347,7 @@ class TestSourceKinErrorDeclaration(_Harness):
     def test_without_the_declaration_it_is_still_reported(self):
         errs = self._check(_marriage(
             "    marriage(1, 11,\n"
-            '             groom=person("Семенъ", "Антиповъ", "Медведкинъ"),\n'
+            '             groom=person("Семенъ", "Антиповъ", "Пустопорожнинъ"),\n'
             '             relatives=[relative(person("Антипъ", "Кирилловъ", "Подколесинъ"),\n'
             '                                 Relationship.FATHER, "жених")]),'
         ))

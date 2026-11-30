@@ -17,7 +17,7 @@
   "headers/headers_00.jpg": "e406b805c3dee53a80263f8a389a66422321c6aa3e9fcfc07bd47a41df6585c9"
  },
  "stderr": "",
- "stdout": "<DIR>/album: 5 frame(s) numbered by POSITION («кадр 1» …) — the filenames carry no лист. Continuity is unchecked in this mode; `--from`/`--to` select frames, and `spread` does not apply.\n<DIR>/headers/headers_00.jpg: кадр1, кадр2, кадр3, кадр4, кадр5\n\n1 contact sheet(s). The printed running header names the part — «ЧАСТЬ ПЕРВАЯ, О РОДИВШИХСЯ» and so on; a leaf whose header strip is blank is a part TITLE page, which is where each part begins.\n",
+ "stdout": "<DIR>/album: кадров 5, нумерация по ПОРЯДКУ («кадр 1» …) — в именах файлов нет листа. Непрерывность в этом режиме не проверяется; кадры выбирают `--from`/`--to`, а `spread` здесь не работает.\n<DIR>/headers/headers_00.jpg: кадр1, кадр2, кадр3, кадр4, кадр5\n\nКонтактных листов: 1. Колонтитул называет часть — «ЧАСТЬ ПЕРВАЯ, О РОДИВШИХСЯ» и т. д.; лист с пустой полосой колонтитула — ТИТУЛ части, с него часть и начинается.\n",
  "thumbs": {
   "headers/headers_00.jpg": {
    "mode": "RGB",

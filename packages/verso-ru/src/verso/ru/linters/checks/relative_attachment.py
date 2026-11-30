@@ -28,7 +28,7 @@ from verso.ru.naming import (
 # drift between the linters (same reason CSR001 and VSR001 import from here).
 from verso.ru.linters.checks.census_redundancy import (
     _attr_name, _char_col, _current_surname_modern, _call_func_name, _kwargs, _name_modern, _person_arg, _string_literal)
-from verso.ru.linters.issue import as_dict, issue, line_text, says
+from verso.ru.linters.issue import as_dict, issue, line_text, says, in_order
 from verso.ru.linters.checks import shared_ast
 
 _RECORD_VERB = {
@@ -296,7 +296,7 @@ def _collect(tree: ast.AST, lines: list[str]) -> list[dict[str, object]]:
                 # late husband; two sisters of one family in one birth, one of
                 # them married), and no rule distinguishes that convention from
                 # a real error.
-    issues.sort(key=lambda i: (i["line"], str(i["message"])))
+    issues.sort(key=in_order)
     return issues
 
 

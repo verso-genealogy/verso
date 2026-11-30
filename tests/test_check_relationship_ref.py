@@ -142,7 +142,7 @@ class TestCheckFile(unittest.TestCase):
             self.assertEqual(len(errors), 1)
             self.assertIn(str(path), errors[0])
             self.assertIn("восприемника 2", errors[0])
-            self.assertIn('did you mean "восприемника №2"', errors[0])
+            self.assertIn('вы имели в виду "восприемника №2"?', errors[0])
         finally:
             path.unlink()
 
@@ -160,7 +160,7 @@ class TestCheckFile(unittest.TestCase):
         try:
             errors = check_file(path)
             self.assertEqual(len(errors), 1)
-            self.assertIn("SyntaxError", errors[0])
+            self.assertIn("синтаксическая ошибка", errors[0])
         finally:
             path.unlink()
 

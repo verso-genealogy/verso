@@ -387,7 +387,7 @@ class TestAgeZeroSentinel(unittest.TestCase):
             'age=0, comment="возраст не указан")', year=1719)
         cai3 = [i for i in issues if "CAI003" in str(i["message"])]
         self.assertEqual(len(cai3), 1, issues)
-        self.assertIn("omit age=", str(cai3[0]["message"]))
+        self.assertIn("не пишите age=", str(cai3[0]["message"]))
 
     def test_age_zero_flagged_positionally(self):
         # `age` is the 5th positional parameter of member(); the sentinel must be
@@ -591,7 +591,7 @@ class TestMarriedOutGirls(unittest.TestCase):
         issues = _collect(self.ULYANA)
         msg = str(self._of(issues, "CAI004")[0]["message"])
         self.assertNotIn("died", msg)
-        self.assertIn("left the parish", msg)
+        self.assertIn("выбыл(а) из прихода", msg)
 
 
 class TestNegativeMemberNumber(unittest.TestCase):
@@ -604,4 +604,4 @@ class TestNegativeMemberNumber(unittest.TestCase):
             'hidden=True)', year=1719)
         cai3 = [str(i["message"]) for i in issues if "CAI003" in str(i["message"])]
         self.assertEqual(len(cai3), 1, issues)
-        self.assertIn("member -1 (Тимофей)", cai3[0])
+        self.assertIn("член двора -1 (Тимофей)", cai3[0])
