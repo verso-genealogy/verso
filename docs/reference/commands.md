@@ -37,14 +37,14 @@
 | [`verso drift`](../geni.md#drift-and-stale) | `verso.ru.consolidation.drift` | Categorize external Geni drift from a saved Terraform plan. |
 | `verso dsl-surface` | `verso.ru.dsl.surface` | The DSL's surface — every name the facade and its catalogs give, written down. |
 | `verso dsllint` | `verso.ru.linters.dsllint` | Unified DSL linter wrapper — runs all DSL linters and outputs unified JSON. |
-| `verso echz` | `verso.ru.cli.echz` | Download scans from a КАИСА electronic reading room (ЭЧЗ). |
+| [`verso echz`](../archives.md#scans-from-a-reading-room) | `verso.ru.cli.echz` | Download scans from a КАИСА electronic reading room (ЭЧЗ). |
 | [`verso estate-conflicts`](../checks.md#across-records-after-consolidation) | `verso.ru.consolidation.estate_conflicts` | Flag a consolidated profile whose source records disagree about its ESTATE. |
 | `verso export-csv` | `verso.ru.cli.export_csv` | `verso export-csv` — a village's CSVs, written from its DSL files. |
 | [`verso export-records`](../records-json.md) | `verso.ru.cli.export_records` | export-records: a village's record sets as records-v1 JSON. |
 | [`verso facts`](../checks.md) | `verso.ru.cli.facts` | Extract assertions from a village's records and ask a rule about them. |
 | [`verso facts-snapshot`](../checks.md#in-a-corpuss-ci) | `verso.ru.cli.facts_snapshot` | The findings snapshot — a ratchet on the checks that read the assertions. |
 | [`verso familio-spravochnik`](../familio.md#a-справочник) | `verso.ru.cli.familio_spravochnik` | Assemble a Familio submission ``.xlsx`` справочник from a parish's records. |
-| `verso fetch-record` | `verso.ru.cli.fetch_record` | Fetches a specific record from both the Google Sheet and CSV by key, displaying all fields side-by-side for easy comparison. |
+| [`verso fetch-record`](../archives.md#a-record-in-its-sheet) | `verso.ru.cli.fetch_record` | Fetches a specific record from both the Google Sheet and CSV by key, displaying all fields side-by-side for easy comparison. |
 | [`verso find-person`](../reference/village-db.md) | `verso.ru.cli.find_person` | Search village.db by name fragment, with optional year/type filters. |
 | `verso fix-combined-name-patronymic` | `verso.ru.cli.fix_combined_name_patronymic` | Fix: split 'Name Patronymic' stored as one string into separate name_orig + patr_orig/patr_old fields. |
 | `verso fix-ich-patronymics` | `verso.ru.cli.fix_ich_patronymics` | Fix: remove explicit modern-form patronymic from deceased/child when father is specified. |
@@ -65,7 +65,7 @@
 | `verso reconcile` | `verso.ru.consolidation.reconcile` | Find the canonical a name-list entry or an external card is a duplicate of. |
 | `verso remove-duplicates` | `verso.ru.cli.remove_duplicates` | Remove duplicate records from names.csv using smart deduplication. |
 | [`verso review-ratchet`](../review-ratchet.md) | `verso.ru.cli.review_ratchet` | The review ratchet: `<village>/unreviewed_on_geni.tsv` (`verso.core.ratchet`). |
-| `verso show-record` | `verso.ru.cli.show_record` | Show the original source record for a given village/year/type/record number. |
+| [`verso show-record`](../archives.md#a-record-in-its-dsl-file) | `verso.ru.cli.show_record` | Show the original source record for a given village/year/type/record number. |
 | [`verso sibling-spacing`](../checks.md#across-records-before-consolidation) | `verso.ru.consolidation.sibling_spacing` | Flag two children of one couple born impossibly close together. |
 | [`verso site`](../site.md) | `verso.ru.cli.site` | site: a village's records as a static site — its books record by record, an index of the names, a search. |
 | `verso split-couples` | `verso.ru.consolidation.split_couples` | Flag one couple spread over two or more unions held by DIFFERENT profiles. |
