@@ -9,6 +9,7 @@ import sys
 import tomllib
 from importlib import resources
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -86,11 +87,12 @@ def test_marking_schema_converts():
     assert schema["properties"]["doubtful"]["items"] == {"type": "string"}
 
 
-@pytest.mark.parametrize("group", (*GROUPS, "marking"))
+@pytest.mark.parametrize("group", (*GROUPS, "marking", "marking-roll"))
 def test_schemas_in_geminis_subset(group):
     """The converter's contract, stdlib-only: a nullable is `anyOf` of one type and null, or a type array
     of one type and "null"; no oneOf/allOf/$ref/patternProperties or other keyword outside the subset."""
-    schema = marking.output_schema() if group == "marking" else task.output_schema(group)
+    schema = (marking.output_schema() if group == "marking" else marking.output_schema("roll")
+              if group == "marking-roll" else task.output_schema(group))
     keywords = {"type", "properties", "required", "additionalProperties", "items", "enum", "anyOf",
                 "minItems", "maxItems"}
 
@@ -263,6 +265,61 @@ def _digest() -> str:
     h.update(marking.system_prompt().encode())
     h.update(json.dumps(marking.output_schema(), sort_keys=True).encode())
     return h.hexdigest()
+
+
+#: sha256 of the metric marking prompt and of its schema (`json.dumps(…, sort_keys=True)`), as 0.1.57 shipped them:
+#: a roll's marking was added beside them and moved neither.
+MARKING_PROMPT_SHA = "a30a57266757ca15f4b389ea8cf6eb5135b661e480c2855e357d306e50191504"
+MARKING_SCHEMA_SHA = "dfc53f870330688222aca31a3e6a011f85e3baafc3165b669d9bb29742a41fa6"
+
+
+def test_metric_marking_pinned():
+    assert hashlib.sha256(marking.system_prompt().encode()).hexdigest() == MARKING_PROMPT_SHA
+    schema = json.dumps(marking.output_schema(), sort_keys=True)
+    assert hashlib.sha256(schema.encode()).hexdigest() == MARKING_SCHEMA_SHA
+
+
+#: sha256 of a roll's marking prompt and schema: a leaf of a revision or confession list marked by household.
+ROLL_MARKING_HASH = "ef3b71e2f998662438f43943b3384c5dd03067a1c91add318b9a719b0b0ed89b"
+
+
+def test_roll_marking_pinned():
+    h = hashlib.sha256()
+    h.update(marking.system_prompt("roll").encode())
+    h.update(json.dumps(marking.output_schema("roll"), sort_keys=True).encode())
+    assert h.hexdigest() == ROLL_MARKING_HASH
+
+
+def test_marking_kinds():
+    assert "household" in marking.KINDS
+    assert marking.KINDS == (*marking.METRIC_KINDS, *marking.ROLL_KINDS)
+    assert marking.METRIC_KINDS == ("birth", "marriage", "death")
+    assert marking.system_prompt("metric") == marking.system_prompt()
+    assert marking.output_schema("metric") == marking.output_schema()
+    assert marking.BOOKS == ("metric", "roll")
+    bad: Any = "census"
+    with pytest.raises(ValueError, match="unknown book"):
+        marking.system_prompt(bad)
+    with pytest.raises(ValueError, match="unknown book"):
+        marking.output_schema(bad)
+
+
+def test_roll_marking_schema():
+    schema = marking.output_schema("roll")
+    _assert_closed(schema)
+    assert json.loads(json.dumps(schema)) == schema
+    rec = schema["properties"]["records"]["items"]["properties"]
+    assert set(rec) == {"number", "kind", "box_2d", "continues", "continued"}
+    assert rec["kind"]["enum"] == ["household"]
+
+
+def test_roll_marking_prompt():
+    text = marking.system_prompt("roll")
+    assert text != marking.system_prompt()
+    for words in ("разворот ревизской сказки", "одна рамка через обе страницы", "не переходит через сгиб",
+                  "внизу страницы", "«Число людей»", "не номер двора",
+                  "`continues`", "`continued`", "`household`", "`doubtful`"):
+        assert words in text, words
 
 
 def test_prompt_hash():

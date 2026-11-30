@@ -5,6 +5,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## Unreleased (0.1.58.dev0)
 
+### Added
+
+- verso-ru, `verso.ru.reading.marking`: a leaf of a revision or confession list can be marked by household.
+  `system_prompt(book="roll")` and `output_schema(book="roll")` give its prompt (`prompts/marking_census.md`) and
+  schema: a household runs from its number in the left column to the next one, a revision list's spread is one box
+  across both pages, the «Число людей» column is not a household number, and `continues`/`continued` work as for a
+  metric book. A confession list is written on one page, so on a spread its two pages are different households and
+  no box crosses the fold. Its boxes carry the kind `household` and no `gender`. The calls without `book` mark a
+  metric book as before, and its prompt and schema have not changed by a byte.
+
+### Changed
+
+- verso-ru, `verso.ru.reading.marking`: `KINDS` now holds every kind a marked box may carry, `household` included;
+  `METRIC_KINDS` is the metric schema's `kind` enum, and `ROLL_KINDS` the roll's. `BOOKS` names the books a leaf is
+  marked for (`metric`, `roll`); any other `book` raises `ValueError`.
+
 ### Fixed
 
 - verso-ru, `verso facts --check household-ages`: where the father's age is exact (a fraction, «30½»), the gap's
