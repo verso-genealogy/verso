@@ -43,18 +43,18 @@
 | [`verso export-records`](../records-json.md) | `verso.ru.cli.export_records` | export-records: a village's record sets as records-v1 JSON. |
 | [`verso facts`](../checks.md) | `verso.ru.cli.facts` | Extract assertions from a village's records and ask a rule about them. |
 | [`verso facts-snapshot`](../checks.md#in-a-corpuss-ci) | `verso.ru.cli.facts_snapshot` | The findings snapshot — a ratchet on the checks that read the assertions. |
-| `verso familio-spravochnik` | `verso.ru.cli.familio_spravochnik` | Assemble a Familio submission ``.xlsx`` справочник from a parish's records. |
+| [`verso familio-spravochnik`](../familio.md#a-справочник) | `verso.ru.cli.familio_spravochnik` | Assemble a Familio submission ``.xlsx`` справочник from a parish's records. |
 | `verso fetch-record` | `verso.ru.cli.fetch_record` | Fetches a specific record from both the Google Sheet and CSV by key, displaying all fields side-by-side for easy comparison. |
 | [`verso find-person`](../reference/village-db.md) | `verso.ru.cli.find_person` | Search village.db by name fragment, with optional year/type filters. |
 | `verso fix-combined-name-patronymic` | `verso.ru.cli.fix_combined_name_patronymic` | Fix: split 'Name Patronymic' stored as one string into separate name_orig + patr_orig/patr_old fields. |
 | `verso fix-ich-patronymics` | `verso.ru.cli.fix_ich_patronymics` | Fix: remove explicit modern-form patronymic from deceased/child when father is specified. |
 | `verso fix-parent-ages` | `verso.ru.cli.fix_parent_ages` | fix-parent-ages: a civil birth's parents' ages, from the comment's prose into the fields. |
-| `verso generate-familio-tf` | `verso.ru.cli.generate_familio_tf` | Generate `familio_*.tf` for a village's blood-relatives. |
+| [`verso generate-familio-tf`](../familio.md#a-family-tree-on-familio) | `verso.ru.cli.generate_familio_tf` | Generate `familio_*.tf` for a village's blood-relatives. |
 | [`verso generate-tf`](../geni.md#writing-the-tree) | `verso.ru.cli.generate_tf` | Generate terraform `.tf` files for a village from its DSL Python records. |
 | `verso generate-timeline` | `verso.ru.cli.generate_timeline` | Render a village's blood-relatives as a genealogy timeline — one HTML page. |
 | `verso import-sheets` | `verso.ru.importers.google_sheets` | Import a birth, marriage or death sheet of Google Sheets as a DSL year file (formats `familio-extended` and `familio-standard`). |
 | `verso lint-config` | `verso.ru.consolidation.lint_config` | Static linter for a village's generate_config_names.py. |
-| `verso lint-kin` | `verso.ru.familio.lint_kin` | Static linter for a village's ``familio_kin.py`` KIN registry. |
+| [`verso lint-kin`](../familio.md#a-family-tree-on-familio) | `verso.ru.familio.lint_kin` | Static linter for a village's ``familio_kin.py`` KIN registry. |
 | `verso merge-plan` | `verso.ru.consolidation.merge_plan` | The Geni-side work a consolidation apply needs, read off a saved plan. |
 | `verso migrate-soldier-statuses` | `verso.ru.cli.migrate_soldier_statuses` | Rewrite a soldier's free-text status into its catalog constant (DSL v1). |
 | `verso migrate-statuses` | `verso.ru.cli.migrate_statuses` | Migrate DSL files to use statuses constants. |
