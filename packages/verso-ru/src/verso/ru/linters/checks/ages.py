@@ -154,6 +154,17 @@ class _Age001(NamedTuple):
     col: int | None
 
 
+class Fraction(NamedTuple):
+    """An age that only its fractions keep from being read (AGE002 `fraction`), where the source says it: the
+    literal as written (`src`, quotes and all) at character column `col` of `line`, the node's own place
+    (`lineno`, `col_offset`, the AST's), and the literal to write instead (`new`, in the same quotes)."""
+    line: int
+    col: int
+    src: str
+    new: str
+    col_offset: int
+
+
 class AgeChecker(shared_ast.Visitor):
     """Walk a DSL file and validate the ages on every death()/marriage()
     call, by keyword or in their positional place. Violations stored as (line, kwarg, literal_repr); AGE001 findings —
@@ -165,6 +176,8 @@ class AgeChecker(shared_ast.Visitor):
         self.lines = lines
         self.violations: list[tuple[int, str, str]] = []
         self.normalizable: list[_Age001] = []
+        # A violation whose fractions alone are written otherwise, by its index in `violations`.
+        self.fractions: dict[int, Fraction] = {}
 
     def visit_Call(self, node: ast.Call) -> None:
         func_name = getattr(node.func, "id", None) or getattr(node.func, "attr", None)
@@ -197,6 +210,9 @@ class AgeChecker(shared_ast.Visitor):
                 return
             if isinstance(value, str):
                 if not is_valid_age_string(value):
+                    fraction = self._fraction(v, value)
+                    if fraction is not None:
+                        self.fractions[len(self.violations)] = fraction
                     self.violations.append((v.lineno, arg, value))
                     return
                 digits = _integer_age_for(value)
@@ -214,6 +230,18 @@ class AgeChecker(shared_ast.Visitor):
             self.violations.append((v.lineno, arg, f"-{v.operand.value}"))
             return
         # Anything non-literal (variables, expressions) — leave alone.
+
+    def _fraction(self, v: ast.Constant, value: str) -> Fraction | None:
+        """The fix of an age whose fractions alone are written otherwise: the literal rewritten in its own quotes.
+        None where the source is not the plain quoted value (a prefix, an escape, triple quotes, several lines)."""
+        fixed = joined_fractions(value)
+        if fixed is None:
+            return None
+        src, col = self._literal_source(v)
+        if src is None or col is None or len(src) < 2 or src[0] not in "\"'" or src[-1] != src[0] \
+                or src[1:-1] != value or src[0] in fixed:
+            return None
+        return Fraction(v.lineno, col, src, src[0] + fixed + src[-1], v.col_offset)
 
     def _literal_source(self, v: ast.Constant) -> tuple[str | None, int | None]:
         """The verbatim source text of a string literal and its char column.
@@ -267,14 +295,15 @@ def check_file_structured(filepath: Path) -> list[dict[str, object]]:
     except SyntaxError as e:
         return [as_dict(finding("SYN001", "detail", e.lineno or 1, level="error", detail=e.msg))]
 
-    issues: list[dict[str, object]] = [
-        {
-            "level": "error",
-            "line": line,
-            **said_unknown(kwarg, literal),
-        }
-        for line, kwarg, literal in checker.violations
-    ]
+    issues: list[dict[str, object]] = []
+    for index, (line, kwarg, literal) in enumerate(checker.violations):
+        unknown: dict[str, object] = {"level": "error", "line": line, **said_unknown(kwarg, literal)}
+        fraction = checker.fractions.get(index)
+        if fraction is not None:      # the age to write is known: the quick fix writes it
+            unknown["col"] = fraction.col
+            unknown["end_col"] = fraction.col + len(fraction.src)
+            unknown["fix"] = {"type": "replace_kwarg", "old": fraction.src, "new": fraction.new, "col": fraction.col}
+        issues.append(unknown)
     for n in checker.normalizable:
         issue: dict[str, object] = {
             "level": "error",
@@ -300,6 +329,14 @@ def check_file_structured(filepath: Path) -> list[dict[str, object]]:
 
     issues.sort(key=_line_of)
     return issues
+
+
+def fractions_of(source: str) -> list[Fraction]:
+    """The ages of `source` whose fractions alone are written otherwise than they are read, each with its fix
+    (`dsllint --fix`, `verso.ru.linters.fixes`). Raises SyntaxError on a source that does not parse."""
+    checker = AgeChecker(Path("<source>"), source.splitlines())
+    checker.visit(shared_ast.parse(source))
+    return list(checker.fractions.values())
 
 
 def main() -> int:

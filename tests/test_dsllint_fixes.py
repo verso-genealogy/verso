@@ -147,3 +147,52 @@ class Report(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+FRACTIONS = src('''
+    from verso.ru.dsl import Gender, death, marriage, person
+    a = marriage(1, 7, None, person("Лука"), person("Дарья"), groom_age="20 ¾", bride_age='18 1/2')
+    b = death(2, Gender.MALE, deceased=person("Пётр"), age="1/2")
+    c = death(3, Gender.MALE, deceased=person("Пётр"), age="много")
+''')
+
+
+class FixFractions(unittest.TestCase):
+    def test_each_age_is_written_as_it_is_read(self):
+        new, rewritten, skipped = fixes.fix_fractions(FRACTIONS)
+        self.assertEqual((3, []), (rewritten, skipped))
+        self.assertIn('groom_age="20¾", bride_age=\'18½\'', new)
+        self.assertIn('age="½")', new)
+        self.assertIn('age="много")', new)          # no fraction: left to the finding
+
+    def test_the_tree_changes_in_those_ages_alone(self):
+        new, _, _ = fixes.fix_fractions(FRACTIONS)
+        old_values = [n.value for n in ast.walk(ast.parse(FRACTIONS)) if isinstance(n, ast.Constant)]
+        new_values = [n.value for n in ast.walk(ast.parse(new)) if isinstance(n, ast.Constant)]
+        changed = [(o, n) for o, n in zip(old_values, new_values, strict=True) if o != n]
+        self.assertEqual(changed, [("20 ¾", "20¾"), ("18 1/2", "18½"), ("1/2", "½")])
+
+    def test_nothing_to_rewrite(self):
+        source = src('''
+            from verso.ru.dsl import Gender, death, person
+            b = death(2, Gender.MALE, deceased=person("Пётр"), age="2½ мес")
+        ''')
+        self.assertEqual((source, 0, []), fixes.fix_fractions(source))
+
+    def test_syntax_error_rewrites_nothing(self):
+        source = 'death(2, age="20 ¾"\n'
+        new, rewritten, skipped = fixes.fix_fractions(source)
+        self.assertEqual((source, 0), (new, rewritten))
+        self.assertTrue(skipped)
+
+    def test_the_file_is_rewritten_and_the_report_says_so(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "marriages.py"
+            path.write_text(FRACTIONS, encoding="utf-8")
+            dry = fixes.fix_file(path, dry_run=True)
+            self.assertEqual(FRACTIONS, path.read_text(encoding="utf-8"))
+            self.assertIn("would rewrite 3 age(s) with a fraction", fixes.format_report([dry], dry_run=True))
+            done = fixes.fix_file(path)
+            self.assertEqual((0, 3, True), (done.joined, done.fractions, done.changed))
+            self.assertIn('groom_age="20¾"', path.read_text(encoding="utf-8"))
+            self.assertIn("rewrote 3 age(s) with a fraction in 1 file(s)", fixes.format_report([done]))

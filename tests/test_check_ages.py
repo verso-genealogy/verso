@@ -459,6 +459,42 @@ class TestAgeMessages(unittest.TestCase):
                          '[AGE001] age="1 год" — целые годы строкой: пишите age=1. '
                          'split_age() даёт тот же набор (Лет, Месяцев, Недель, Дней).')
 
+    def test_a_fraction_apart_carries_its_quick_fix(self):
+        f = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")
+        try:
+            f.write("marriage(1, 7, None, person(\"Лука\"), person(\"Дарья\"), groom_age='20 1/2', bride_age=\"1/2\")\n")
+            f.close()
+            issues = check_file_structured(Path(f.name))
+        finally:
+            Path(f.name).unlink()
+        fixes = sorted((i["fix"]["old"], i["fix"]["new"]) for i in issues)  # pyright: ignore[reportIndexIssue]
+        self.assertEqual(fixes, [('"1/2"', '"½"'), ("'20 1/2'", "'20½'")])
+
+    def test_an_unknown_age_carries_no_quick_fix(self):
+        f = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")
+        try:
+            f.write('marriage(1, 7, None, person("Лука"), person("Дарья"), groom_age="много")\n')
+            f.close()
+            issues = check_file_structured(Path(f.name))
+        finally:
+            Path(f.name).unlink()
+        self.assertEqual(len(issues), 1, issues)
+        self.assertNotIn("fix", issues[0])
+
+    def test_a_literal_the_fix_cannot_rewrite_in_place_carries_none(self):
+        # An escaped or prefixed literal is not the plain quoted value: the finding stays, the fix does not.
+        for literal in ('"20\\u0020¾"', 'r"20 ¾"', '"""20 ¾"""'):
+            f = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")
+            try:
+                f.write(f'marriage(1, 7, None, person("Лука"), person("Дарья"), groom_age={literal})\n')
+                f.close()
+                issues = check_file_structured(Path(f.name))
+            finally:
+                Path(f.name).unlink()
+            self.assertEqual(len(issues), 1, (literal, issues))
+            self.assertEqual(getattr(issues[0]["message"], "variant", None), "fraction", literal)
+            self.assertNotIn("fix", issues[0], literal)
+
     def test_a_fraction_apart_is_found_in_a_file(self):
         f = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")
         try:
