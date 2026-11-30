@@ -3,7 +3,7 @@
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow
 [compatibility](docs/compatibility.md) — while 0.x, a minor version may break compatibility.
 
-## Unreleased (0.1.60.dev0)
+The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
 ## 0.1.59 — 2026-11-30
 

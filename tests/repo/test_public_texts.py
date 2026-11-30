@@ -6,6 +6,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
+from tools import release
+
 ROOT = Path(__file__).resolve().parent.parent.parent
 _SKIP_DIRS = {".git", ".venv", "node_modules", "__pycache__", ".superpowers", ".pytest_cache", ".ruff_cache",
               "build", "dist", ".gradle", ".idea", "out", ".claude", ".verso-src", ".verso-app-src"}
@@ -146,8 +148,23 @@ def test_contributing_follows_i18n():
     assert "en.toml" in contributing
 
 
+def _changelog_texts() -> dict[str, str]:
+    """The changelog and its fragments waiting for a release (changelog.d/)."""
+    return {"CHANGELOG.md": _text("CHANGELOG.md"),
+            **{f.path.relative_to(ROOT).as_posix(): f.text() for f in release.fragments(ROOT)[0]}}
+
+
 def test_changelog_links_no_pr_number():
-    assert re.search(r"\(#\d+\)", _text("CHANGELOG.md")) is None
+    wrong = [rel for rel, text in _changelog_texts().items() if re.search(r"\(#\d+\)", text)]
+    assert wrong == []
+
+
+def test_changelog_entries_are_fragments():
+    """A change writes its entry in changelog.d/, never in CHANGELOG.md: two PRs never meet there. The
+    fragments have their names and shapes (tools/release.py); the release gathers them."""
+    assert release.UNRELEASED.search(_text("CHANGELOG.md")) is None, \
+        "an entry goes in changelog.d/<name>.<section>.md (changelog.d/README.md), not in «## Unreleased»"
+    assert release.fragments(ROOT)[1] == []
 
 
 #: The texts with a Russian translation beside them (`X.ru.md`): every guide in docs/, and these. The
@@ -302,3 +319,8 @@ def test_the_translation_checks_read_markdown_as_github_does():
     assert _anchors(text) == {"a", "одна-запись", "одна-запись-1", "setext", "see-dsl-x"}
     assert _targets('[a](x.md "t") [b](<y.md>) [c](z_(1).md) `[d](no.md)`\n\n[e]: w.md\n') == ["x.md", "y.md", "z_(1).md", "w.md"]
     assert _typed("```sh\n  pip install a   # the comment\n```\npython is prose\n") == ({"pip install a"}, set())
+
+
+def test_the_fragments_directory_names_every_section():
+    readme = (ROOT / release.FRAGMENTS / "README.md").read_text(encoding="utf-8")
+    assert all(f"`{section}`" in readme for section in release.SECTIONS)
