@@ -71,7 +71,7 @@ If the source says so, write calendar_note="…" in the record.
 
 Когда чернила подходят под два имени, `verso svyatcy near 1850-04-16 --gender F --like Мария` перечисляет имена,
 чтимые около этого дня, сначала самые похожие на чтение; `verso svyatcy dates Агапия --gender F` говорит, когда
-имя чтится.
+имя чтится ([святцы](svyatcy.ru.md)).
 
 ## Между записями, до консолидации
 

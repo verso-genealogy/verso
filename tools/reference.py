@@ -160,6 +160,7 @@ GUIDES: dict[str, str] = {
     "stale-claims": "checks.md#across-records-before-consolidation",
     "stale-moved": "geni.md#folds-that-have-landed",
     "statuses-toml": "workspace.md#the-corpuss-data",
+    "svyatcy": "svyatcy.md",
     "translit": "workspace.md#the-transliterations-rules",
     "tree-conflicts": "geni.md#tree-conflicts",
     "upgrade-dsl": "dsl.md#files-of-an-older-dsl",

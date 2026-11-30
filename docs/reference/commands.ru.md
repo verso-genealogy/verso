@@ -76,7 +76,7 @@
 | `verso stale-stubs` | `verso.ru.consolidation.stale_stubs` | CST001/CST002 — записи конфига сведения, называющие запись, которой DSL больше не даёт. |
 | [`verso statuses-toml`](../workspace.ru.md#данные-корпуса) | `verso.ru.cli.statuses_toml` | Статусы корпуса рабочего пространства в виде `statuses.toml`. |
 | `verso strip-dead-overrides` | `verso.ru.consolidation.strip_dead_overrides` | Кодмод: удаляет мёртвые поля `override` (ROV001) из конфига села. |
-| `verso svyatcy` | `verso.ru.cli.svyatcy` | Святцы: импортирует таблицу и отвечает на вопросы при чтении скана. |
+| [`verso svyatcy`](../svyatcy.ru.md) | `verso.ru.cli.svyatcy` | Святцы: импортирует таблицу и отвечает на вопросы при чтении скана. |
 | [`verso translit`](../workspace.ru.md#правила-транслитерации) | `verso.ru.cli.translit` | Показывает, добавляет, удаляет и проверяет правила транслитерации; переносит старый `transliteration.toml` корпуса в слой. |
 | [`verso tree-conflicts`](../geni.ru.md#конфликты-дерева) | `verso.ru.consolidation.tree_conflicts` | Разбирает **конфликты дерева** Geni и переносит их разрешение обратно в конфиг. |
 | `verso triage-unions` | `verso.ru.consolidation.triage_unions` | Разбирает удаления и пересоздания geni_union в плане со сведением. |

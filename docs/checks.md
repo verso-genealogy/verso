@@ -71,7 +71,7 @@ If the source says so, write calendar_note="…" in the record.
 
 When the ink fits two names, `verso svyatcy near 1850-04-16 --gender F --like Мария` lists the names kept
 around that day, most like the reading first; `verso svyatcy dates Агапия --gender F` says when a name is
-kept.
+kept ([the святцы](svyatcy.md)).
 
 ## Across records, before consolidation
 
