@@ -494,7 +494,9 @@ def statuses_toml(module: CorpusStatuses) -> str:
 def catalog() -> Mapping[str, Status]:
     """Every status constant, by name, in the catalog's order: the library's, and the
     workspace's corpus's (in its `__all__`'s order) before `LANDLORD`."""
-    own = [(k, v) for k, v in globals().items() if k.isupper() and isinstance(v, Status)]
+    # A copy of the module's names first: another thread setting one of them while this reads them stopped the
+    # iteration with «dictionary changed size during iteration» (CI, Python 3.14).
+    own = [(k, v) for k, v in list(globals().items()) if k.isupper() and isinstance(v, Status)]
     module = corpus_statuses()
     theirs = [(k, getattr(module, k)) for k in _corpus_names(module)] if module is not None else []
     at = next(i for i, (k, _) in enumerate(own) if k == _CORPUS_BEFORE)

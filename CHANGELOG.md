@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 ## Unreleased (0.1.58.dev0)
 
+### Fixed
+
+- verso-ru, `verso.ru.domain.statuses.catalog()`: the module's names are copied before they are read, so another
+  thread setting one no longer stops it with «dictionary changed size during iteration» (a flaky CI run on 3.14).
+
 ## 0.1.57 — 2026-11-28
 
 A household member's role may be left out in the DSL's `member(...)`. It builds the same member as `None`; its records
