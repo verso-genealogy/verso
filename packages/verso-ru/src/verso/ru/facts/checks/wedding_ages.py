@@ -80,6 +80,13 @@ class WeddingAges:
     noted: int
 
 
+def _short(low: float, high: float, limit: float) -> bool:
+    """Whether a stated age falls short of `limit`. An interval («17»: [17, 18)) ends before its upper end, so
+    one ending at the limit is short; an exact age (a fraction, «17½»: low = high) is short only below it — at
+    the limit it is the half-year the books allowed."""
+    return high < limit if low == high else high <= limit
+
+
 def wedding_age_findings(facts: AssertionSet) -> WeddingAges:
     kept: list[WeddingAgeFinding] = []
     noted = 0
@@ -98,7 +105,7 @@ def wedding_age_findings(facts: AssertionSet) -> WeddingAges:
             low, high = bounds[0] / DAYS_PER_YEAR, bounds[1] / DAYS_PER_YEAR
             stated[role] = (low, high, claim.age)
             minimum = minimum_age(married, role)
-            if minimum is not None and high <= minimum - DISPENSATION_YEARS:
+            if minimum is not None and _short(low, high, minimum - DISPENSATION_YEARS):
                 found.append(WeddingAgeFinding(
                     cite=claim.cite, kind="under_age", married=married, role=role,
                     age=claim.age, minimum=minimum))
