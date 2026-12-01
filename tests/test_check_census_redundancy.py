@@ -53,7 +53,7 @@ class TestSurnameRedundancy(_Harness):
             '        member(1, person("Алексей", "Матвеев", "Индюшев"), CensusRole.HEAD, age=47),\n'
             '        member(2, person("Параскева", "Фомина", "Индюшева"), CensusRole.WIFE, age=38),'
         ))
-        self.assertTrue(any('лишняя фамилия "Индюшева"' in e and "wife" in e for e in errs), errs)
+        self.assertTrue(any('лишняя фамилия "Индюшева"' in e and "(жена:" in e for e in errs), errs)
 
     def test_son_surname_and_patronymic_flagged(self):
         errs = self._check(_household(
@@ -68,7 +68,7 @@ class TestSurnameRedundancy(_Harness):
             '        member(1, person("Алексей", "Матвеев", "Индюшев"), CensusRole.HEAD, age=47),\n'
             '        member(2, person("Ульяна", "Алексеева", "Индюшева"), CensusRole.DAUGHTER, age=9),'
         ))
-        self.assertTrue(any('лишняя фамилия "Индюшева"' in e and "daughter" in e for e in errs), errs)
+        self.assertTrue(any('лишняя фамилия "Индюшева"' in e and "(дочь:" in e for e in errs), errs)
 
     def test_daughter_in_law_surname_flagged_via_ref(self):
         errs = self._check(_household(
@@ -76,7 +76,7 @@ class TestSurnameRedundancy(_Harness):
             '        member(2, person("Тимофей", last_name_orig="Индюшев"), CensusRole.SON, age=33),\n'
             '        member(3, person("Дарья", "Егорова", "Индюшева"), CensusRole.DAUGHTER_IN_LAW, age=26, ref_member=2),'
         ))
-        self.assertTrue(any("daughter_in_law" in e and 'лишняя фамилия "Индюшева"' in e for e in errs), errs)
+        self.assertTrue(any("(невестка:" in e and 'лишняя фамилия "Индюшева"' in e for e in errs), errs)
 
     def test_grandson_surname_flagged_via_ref(self):
         errs = self._check(_household(
@@ -84,7 +84,7 @@ class TestSurnameRedundancy(_Harness):
             '        member(2, person("Захар", last_name_orig="Индюшев"), CensusRole.SON, age=28),\n'
             '        member(3, person("Назар", "Захаров", "Индюшев"), CensusRole.GRANDSON, age=7, ref_member=2),'
         ))
-        self.assertTrue(any("grandson" in e and 'лишняя фамилия "Индюшев"' in e for e in errs), errs)
+        self.assertTrue(any("(внук:" in e and 'лишняя фамилия "Индюшев"' in e for e in errs), errs)
 
     def test_daughter_maiden_kwarg_flagged(self):
         errs = self._check(_household(
@@ -228,7 +228,7 @@ class TestSurnameAdvisory(_Harness):
             '        member(1, person("Алексей", "Матвеев", "Индюшев"), CensusRole.HEAD, age=47),\n'
             '        member(2, person("Ульяна", "Алексеева", "Индюшева"), CensusRole.DAUGHTER, age=9),'
         ))
-        surname = next(i for i in issues if "фамилия" in str(i["message"]) and "daughter" in str(i["message"]))
+        surname = next(i for i in issues if "фамилия" in str(i["message"]) and "(дочь:" in str(i["message"]))
         self.assertEqual(surname["level"], "warn")
         self.assertEqual(cast(dict[str, Any], surname["fix"])["type"], "remove_arg")
 
@@ -433,7 +433,7 @@ class TestPositionalRefMember(_Harness):
             '        member(2, person("Захар", last_name_orig="Индюшев"), CensusRole.SON, 1, age=28),\n'
             '        member(3, person("Назар", "Захаров"), CensusRole.GRANDSON, 2, age=7),'
         ))
-        self.assertTrue(any("grandson" in e and 'лишнее отчество "Захаров"' in e for e in errs), errs)
+        self.assertTrue(any("(внук:" in e and 'лишнее отчество "Захаров"' in e for e in errs), errs)
 
     def test_positional_ref_member_is_not_the_head_fallback(self):
         # A daughter-in-law requires her ref_member; read in place it names the
@@ -443,4 +443,4 @@ class TestPositionalRefMember(_Harness):
             '        member(2, person("Тимофей", last_name_orig="Индюшев"), CensusRole.SON, 1, age=33),\n'
             '        member(3, person("Дарья", "Егорова", "Индюшева"), CensusRole.DAUGHTER_IN_LAW, 2, age=26),'
         ))
-        self.assertTrue(any("daughter_in_law" in e and 'лишняя фамилия "Индюшева"' in e for e in errs), errs)
+        self.assertTrue(any("(невестка:" in e and 'лишняя фамилия "Индюшева"' in e for e in errs), errs)

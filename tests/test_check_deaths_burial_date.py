@@ -50,7 +50,7 @@ class TestCheckDeathsBurialDate(unittest.TestCase):
         errors = self._check(src)
         self.assertEqual(len(errors), 1, errors)
         self.assertIn("[DBD001]", errors[0])
-        self.assertIn("погребение 8 JANUARY раньше смерти 9 JANUARY", errors[0])
+        self.assertIn("погребение 8 января раньше смерти 9 января", errors[0])
 
     def test_month_override_on_the_wrong_side(self):
         """The override sat on d_month, so b_month inherited the block and the
@@ -61,7 +61,7 @@ class TestCheckDeathsBurialDate(unittest.TestCase):
         errors = self._check(src)
         self.assertEqual(len(errors), 1, errors)
         self.assertIn("[DBD001]", errors[0])
-        self.assertIn("погребение 1 AUGUST раньше смерти 30 SEPTEMBER", errors[0])
+        self.assertIn("погребение 1 августа раньше смерти 30 сентября", errors[0])
         self.assertIn("b_month всё ещё наследует Month.AUGUST", errors[0])
 
     def test_the_override_moved_to_b_month_is_clean(self):
@@ -89,7 +89,7 @@ class TestCheckDeathsBurialDate(unittest.TestCase):
             "Month.MAY", "death(3, Gender.MALE, 2, 28, b_month=Month.APRIL)"))
         errors = self._check(src)
         self.assertEqual(len(errors), 1, errors)
-        self.assertIn("погребение 28 APRIL раньше смерти 2 MAY", errors[0])
+        self.assertIn("погребение 28 апреля раньше смерти 2 мая", errors[0])
 
     def test_month_order_alone_when_the_burial_day_is_missing(self):
         """No burial day, but the inherited month still dates the burial —
@@ -99,7 +99,7 @@ class TestCheckDeathsBurialDate(unittest.TestCase):
             "death(6, Gender.FEMALE, 2, None, d_month=Month.SEPTEMBER)"))
         errors = self._check(src)
         self.assertEqual(len(errors), 1, errors)
-        self.assertIn("погребение AUGUST раньше смерти 2 SEPTEMBER", errors[0])
+        self.assertIn("погребение в августе раньше смерти 2 сентября", errors[0])
 
     def test_positional_months_are_read(self):
         src = _deaths(_block(
@@ -184,7 +184,7 @@ class TestCheckDeathsBurialDate(unittest.TestCase):
         errors = self._check(src)
         self.assertEqual(len(errors), 1, errors)
         self.assertIn("[DBD002]", errors[0])
-        self.assertIn("в NOVEMBER нет дня 31", errors[0])
+        self.assertIn("в ноябре нет дня 31", errors[0])
 
     def test_impossible_day_is_not_also_reported_as_an_order(self):
         """31 November is later than every November burial day, so the order
@@ -212,7 +212,7 @@ class TestCheckDeathsBurialDate(unittest.TestCase):
                       year=1801)
         errors = self._check(src)
         self.assertEqual(len(errors), 1, errors)
-        self.assertIn("в FEBRUARY 1801 нет дня 29", errors[0])
+        self.assertIn("в феврале 1801 нет дня 29", errors[0])
 
     def test_record_year_resolves_innermost_first(self):
         # death_month_year's year beats the book's…

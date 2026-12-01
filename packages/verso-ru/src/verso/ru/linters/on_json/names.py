@@ -54,6 +54,7 @@ from verso.ru.linters.on_json.common import gender_of, name_modern, subject_of
 from verso.ru.linters.on_json.walk import (
     ADOPTED, FileView, Finding, Rule, as_text, finding, gender_from_name, only, personas, status_name_or_none, without_names)
 from verso.ru.messages import t
+from verso.ru.linters.words import census_role, expected as expected_role
 from verso.ru.naming import (
     canonicalize_patronymic, derive_patronymic, feminize_surname, get_gender_from_old_patronymic,
     modernize_orthography, validate_first_name, validate_old_patronymic)
@@ -173,7 +174,8 @@ def _in_slot(view: FileView, rid: str, persona: Node, expected: Gender, role: st
     """`genders.GenderChecker._check_role`."""
     actual = _slot_gender(view.written("person", persona))
     if actual is not None and actual != expected:
-        yield finding("GND001", "mismatch", rid, expected=expected.name, role=role, actual=actual.name)
+        yield finding("GND001", "mismatch", rid, expected=expected.name, role=expected_role(role, expected.name),
+                      actual=actual.name)
 
 
 def gnd001(view: FileView) -> Iterator[Finding]:
@@ -435,7 +437,7 @@ def _cpl011(household: Household, m: Member, rid: str) -> Iterator[Finding]:
     if m_sex is not None and m_sex == target_sex:
         why = t("CPL011.one_sex")
     elif ref == household.head and m.role in HEAD_BLOOD_ROLES:
-        why = t("CPL011.head_blood", role=(m.role or "").lower())
+        why = t("CPL011.head_blood", role=census_role((m.role or "").lower()))
     else:
         return
     yield finding("CPL011", "hidden_partner", rid, who=m.who, numbers=format_numbers(kids), ref=ref,

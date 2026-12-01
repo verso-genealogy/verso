@@ -72,6 +72,7 @@ from verso.core.i18n import Message
 from verso.ru.linters.issue import issue, line_text, says
 from verso.ru.messages import t
 from verso.ru.linters.checks import shared_ast
+from verso.ru.linters.words import month as said_month
 
 #: Month-block helpers → index of their first record argument.
 _BLOCKS = {"death_month": 1, "death_month_year": 2}
@@ -151,7 +152,7 @@ def _name(month: int) -> str:
 
 def _show(side: Side) -> str:
     assert side.month is not None
-    return f"{side.day} {_name(side.month)}" if side.day else _name(side.month)
+    return said_month(_name(side.month), "in", day=side.day or None)
 
 
 def impossible_days(death: Side, burial: Side,
@@ -165,9 +166,7 @@ def impossible_days(death: Side, burial: Side,
                 out.append(says("DBD002", f"{word}_no_month", day=side.day))
             continue
         if side.day > _month_length(side.month, year):
-            where = _name(side.month)
-            if side.month == 2 and year is not None:
-                where += f" {year}"
+            where = said_month(_name(side.month), "prep", year=year if side.month == 2 else None)
             out.append(says("DBD002", f"{word}_month", day=side.day, month=where))
     return out
 

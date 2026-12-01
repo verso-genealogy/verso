@@ -41,6 +41,7 @@ from typing import Any
 from verso.ru.dsl.records.external_sources import WwiDocumentType, WwiiDocumentType
 from verso.ru.linters.issue import says
 from verso.ru.linters.checks import shared_ast
+from verso.ru.linters.words import either
 
 # Accepted source_url hosts per kind. A судимость links either to the Familio
 # vss catalog page or to the RSL viewer the scan is re-hosted from (record-only
@@ -117,7 +118,7 @@ def check_file_structured(path: Path) -> list[dict[str, Any]]:
             else:
                 hosts = PAMYAT_HOSTS
             if url is not None and not any(h in url for h in hosts):
-                expected = " or ".join(f"'{h}'" for h in hosts)
+                expected = either([f"'{h}'" for h in hosts])
                 issues.append({
                     "level": "error",
                     "line": url_kw.value.lineno,

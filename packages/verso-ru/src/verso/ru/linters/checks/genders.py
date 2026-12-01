@@ -9,6 +9,7 @@ from verso.ru.gender import Gender
 from verso.ru.naming import get_gender_from_name, modernize_orthography
 from verso.ru.linters.issue import issue as finding, line_text, says
 from verso.ru.linters.checks import shared_ast
+from verso.ru.linters.words import expected as expected_role
 
 RELATIONSHIP_GENDER: dict[str, Gender] = {
     'FATHER': Gender.MALE, 'HUSBAND': Gender.MALE, 'SON': Gender.MALE,
@@ -159,7 +160,8 @@ class GenderChecker(shared_ast.Visitor):
         actual = _person_gender(person_node)
         if actual is None or actual == expected:
             return
-        said = says("GND001", "mismatch", expected=expected.name, role=role, actual=actual.name)
+        said = says("GND001", "mismatch", expected=expected.name, role=expected_role(role, expected.name),
+                     actual=actual.name)
         self.errors.append(f"{self.filepath}:{person_node.lineno}: {said['message']}")
 
         issue: dict[str, object] = {"line": person_node.lineno, **said}

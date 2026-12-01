@@ -13,7 +13,7 @@ from verso.ru.linters.checks.status_words import DAT, GEN, role_word, who
 LOCALES = Path(status_words.__file__).parents[2] / "locales"
 ROLES = ("father", "mother", "husband", "wife", "son", "daughter", "brother", "sister", "child",
          "newborn_male", "newborn_female", "deceased_male", "deceased_female", "groom", "bride",
-         "godfather", "godmother", "surety", "witness", "relative", "household_member")
+         "godfather", "godmother", "surety", "witness", "relative", "relative_female", "household_member")
 
 
 def _roles(lang: str) -> dict[str, dict[str, str]]:
@@ -34,6 +34,11 @@ def test_english_has_no_cases():
     assert all(set(forms) == {"nom", "nom_capital"} for forms in table.values())
     with i18n.use("en"):
         assert (str(role_word("husband", GEN)), str(role_word("husband", DAT, capital=True))) == ("husband", "Husband")
+
+
+def test_the_words_of_the_params_know_every_role():
+    from verso.ru.linters.words import ROLES as SAID
+    assert SAID == frozenset(ROLES)
 
 
 def test_a_role_is_named_by_its_id():

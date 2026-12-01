@@ -52,6 +52,7 @@ from verso.ru.linters.checks.census_redundancy import (
 from verso.ru.linters.checks.file_bindings import module_bindings, record_defaults_call
 from verso.ru.linters.issue import as_dict, issue as finding, line_text, in_order
 from verso.ru.linters.checks import shared_ast
+from verso.ru.linters.words import census_role
 
 # person(name_orig, patr_orig, last_name_orig, name_modern_orth, patr_old,
 #        last_name_modern_orth, residence, status, gender, ...) — status is
@@ -155,7 +156,7 @@ def _collect(tree: ast.AST, lines: list[str]) -> list[dict[str, object]]:
             role = (m.role or "").lower()
             fix = _status_fix(m.person, lines)
             issues.append(as_dict(finding("CSR001", "redundant", explicit.lineno, level="error", fix=fix or None,
-                                        status=ast.unparse(explicit), role=role or "member", field=field)))
+                                        status=ast.unparse(explicit), role=census_role(role or "member"), field=field)))
 
     issues.sort(key=in_order)
     return issues

@@ -145,6 +145,7 @@ from verso.ru.linters.on_json.walk import (
     ADOPTED, FileView, Finding, Rule, as_int, as_text, finding, finding_of, gender_from_name, member_gender, member_name, only,
     personas, slot_of, status_name)
 from verso.ru.messages import t
+from verso.ru.linters import words
 from verso.ru.naming import (
     derive_old_patronymic, derive_patronymic, feminize_surname, masculinize_surname, modernize_orthography)
 from verso.ru.relationship import Relationship, gender_from_relationship
@@ -416,8 +417,9 @@ def vsr001(view: FileView) -> Iterator[Finding]:
         kept = _kept_parent(view, record, {p["id"] for p, *_ in repeated})
         for persona, slot, explicit, field in repeated:
             if persona["id"] != kept:
-                yield finding("VSR001", "redundant", record["id"], status=_expression(explicit), slot=slot.kwarg,
-                              verb=verb, field=field)
+                yield finding("VSR001", "redundant", record["id"], status=_expression(explicit),
+                              slot=words.slot(slot.kwarg, verb, field), verb=words.book(verb),
+                              field=field)
 
 
 # --- RVR001: a record's reviewed= that restates the record set's -----------------------------------------------
@@ -487,11 +489,11 @@ def _surname_findings(rid: str, written: Mapping[str, Any], derived: str, role: 
     modern = as_text(written.get("last_name_modern_orth"))
     eff = _eff_modern(written)
     if orig is not None and eff == derived:
-        yield finding("BRD003", "surname", rid, orig_val=orig, role=role)
+        yield finding("BRD003", "surname", rid, orig_val=orig, role=words.role(role))
     elif orig is None and modern is not None and eff == derived:
-        yield finding("BRD005", "modern_surname", rid, eff=eff, role=role)
+        yield finding("BRD005", "modern_surname", rid, eff=eff, role=words.role(role))
     elif orig is None and modern is None:
-        yield finding("BRD006", "in_book", rid, role=role)
+        yield finding("BRD006", "in_book", rid, role=words.role(role))
 
 
 def _residence_findings(rid: str, written: Mapping[str, Any], derived: str | None, reason: Message) -> Iterator[Finding]:
@@ -658,7 +660,7 @@ def _family_surname(m: _Line, source: _Line, head: _Line | None, by_number: Mapp
 def _surnames(rid: str, m: _Line, derived: str) -> Iterator[Finding]:
     """`census_redundancy._surname_issues`: an explicit current surname equal to the household's (CRD001 the modern
     one, CRD002 the old one; CRD003 is the old one by position)."""
-    suffix = t("census.surname_matches_head", role=(m.role or "").lower())
+    suffix = t("census.surname_matches_head", role=words.census_role((m.role or "").lower()))
     if as_text(m.person.get("last_name_modern_orth")) == derived:
         yield finding("CRD001", "modern_surname", rid, derived=derived, suffix=suffix)
         return
@@ -684,7 +686,7 @@ def _patronymics(rid: str, m: _Line, source: _Line) -> Iterator[Finding]:
     explicit = as_text(m.person.get("patr_orig"))
     tier = patronymic_tier(explicit, gen_orig, gen_modern) if explicit is not None else None
     if explicit is not None and tier is not None:
-        yield finding("CRD005", "patronymic_orig", rid, val=explicit, role=(m.role or "").lower(),
+        yield finding("CRD005", "patronymic_orig", rid, val=explicit, role=words.census_role((m.role or "").lower()),
                       adv=t("census.patronymic_advisory") if tier == "modernize" else "")
 
 
@@ -754,7 +756,7 @@ def csr001(view: FileView) -> Iterator[Finding]:
             effective, field = (female, "status_female") if gender == _FEMALE and female is not None else (male, "status_male")
             if effective is not None and explicit == effective:
                 yield finding("CSR001", "redundant", record["id"], status=_expression(explicit),
-                              role=line.role.lower() if line.role else "member", field=field)
+                              role=words.census_role(line.role.lower() if line.role else "member"), field=field)
 
 
 RULES: dict[str, Rule] = {
