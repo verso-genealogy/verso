@@ -199,10 +199,23 @@ gen_capital = "Члена двора"
 dat = "члену двора"
 dat_capital = "Члену двора"
 
+[forms.book.birth]
+nom = "книга рождений"
+gen = "книги рождений"
+
+[forms.book.marriage]
+nom = "книга браков"
+gen = "книги браков"
+
+[forms.book.death]
+nom = "книга смертей"
+gen = "книги смертей"
+
 [words]
 who = "{role} ({name})"
 offer = "«{words}» ({constant})"
 either = "{some} или {last}"
+numbered = "{word} {number}"
 
 [residence]
 census_village = "село переписи"
@@ -2027,7 +2040,7 @@ bound_words = "{kwarg}={name} (= \"{text}\") — не в современной 
 redundant = "лишний status={status} (статус {slot} совпадает с умолчанием {verb}: {field})"
 
 [CSR001]
-redundant = "лишний status={status} (статус {role} совпадает с умолчанием переписи: {field})"
+redundant = "лишний status={status} ({role}: статус совпадает с умолчанием переписи, {field})"
 
 [SLC003]
 default = "лишний cause_of_death=\"{value}\" (уже в RecordDefaults)"
@@ -2181,7 +2194,7 @@ undeclared_groom = "в комментарии witness{n} «по жениху» �
 repeated_groom = "комментарий witness{n} повторяет «по жениху» при side=Side.GROOM — уберите слова, выгрузка пишет их сама"
 undeclared_bride = "в комментарии witness{n} «по невесте» — объявите side=Side.BRIDE и уберите слова"
 repeated_bride = "комментарий witness{n} повторяет «по невесте» при side=Side.BRIDE — уберите слова, выгрузка пишет их сама"
-record_comment = "комментарий записи называет стороны поручителей — объявите side= у каждого названного witness"
+record_comment = "комментарий записи называет стороны поручителей — объявите side= каждому названному поручителю"
 
 [WSD006]
 too_many_groom = "поручителей «по жениху»: {count}, а колонок на сторону в справочнике Familio: {columns} — лишние не выгружаются"

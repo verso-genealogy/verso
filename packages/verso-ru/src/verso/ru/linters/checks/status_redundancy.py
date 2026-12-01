@@ -30,6 +30,7 @@ from verso.ru.linters.checks.file_bindings import module_bindings, record_defaul
 from verso.ru.linters.checks.newborn_status import load_bearing_parent
 from verso.ru.linters.issue import as_dict, issue, line_text, in_order
 from verso.ru.linters.checks import shared_ast
+from verso.ru.linters import words
 
 # person(name_orig, patr_orig, last_name_orig, name_modern_orth, ...)
 _NAME_ORIG_INDEX = 0
@@ -212,8 +213,9 @@ def _collect(tree: ast.AST, lines: list[str]) -> list[dict[str, object]]:
                     continue
                 fix = _status_fix(person, lines)
                 issues.append(as_dict(issue("VSR001", "redundant", explicit.lineno, level="error",
-                                            fix=fix or None, status=ast.unparse(explicit), slot=slot.kwarg,
-                                            verb=verb, field=field)))
+                                            fix=fix or None, status=ast.unparse(explicit),
+                                            slot=words.slot(slot.kwarg, verb, field),
+                                            verb=words.book(verb), field=field)))
     issues.sort(key=in_order)
     return issues
 

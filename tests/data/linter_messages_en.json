@@ -71,13 +71,13 @@
   "json": {
    "census_redundancy": {
     "0": "redundant last_name_orig=\"Индюшев\" (son surname matches head's family surname; advisory — removal changes the document text)",
-    "1": "redundant surname \"Индюшева\" (daughter_in_law surname matches head's family surname; advisory — removal changes the document text)"
+    "1": "redundant surname \"Индюшева\" (daughter-in-law surname matches head's family surname; advisory — removal changes the document text)"
    }
   },
   "text": {
    "census_redundancy": {
     "0": "<file>:7: redundant last_name_orig=\"Индюшев\" (son surname matches head's family surname; advisory — removal changes the document text)",
-    "1": "<file>:8: redundant surname \"Индюшева\" (daughter_in_law surname matches head's family surname; advisory — removal changes the document text)"
+    "1": "<file>:8: redundant surname \"Индюшева\" (daughter-in-law surname matches head's family surname; advisory — removal changes the document text)"
    }
   }
  },
@@ -125,7 +125,7 @@
     "0": "redundant status=\"KAZ_MALE\" (already in RecordDefaults)"
    },
    "status_redundancy": {
-    "0": "[VSR001] redundant status=KAZ_MALE (witness1 status matches death default status_male)"
+    "0": "[VSR001] redundant status=KAZ_MALE (witness 1 status matches death default status_male)"
    }
   },
   "text": {
@@ -133,7 +133,7 @@
     "0": "<file>:7: redundant status=\"KAZ_MALE\" (already in RecordDefaults)"
    },
    "status_redundancy": {
-    "0": "<file>:7: [VSR001] redundant status=KAZ_MALE (witness1 status matches death default status_male)"
+    "0": "<file>:7: [VSR001] redundant status=KAZ_MALE (witness 1 status matches death default status_male)"
    }
   }
  },
@@ -526,12 +526,12 @@
  "2aa90251e62d/sample.py": {
   "json": {
    "witness_side_advisory": {
-    "0": "[WSD003] the record's comment names the sureties' sides — declare side= on each witness it names"
+    "0": "[WSD003] the record's comment names the sureties' sides — declare side= on each surety it names"
    }
   },
   "text": {
    "witness_side_advisory": {
-    "0": "<file>:7: [WSD003] the record's comment names the sureties' sides — declare side= on each witness it names"
+    "0": "<file>:7: [WSD003] the record's comment names the sureties' sides — declare side= on each surety it names"
    }
   }
  },
@@ -931,12 +931,12 @@
  "399e9db24a56/sample.py": {
   "json": {
    "status_redundancy": {
-    "0": "[VSR001] redundant status=KAZ_MALE (witness1 status matches marriage default status_male)"
+    "0": "[VSR001] redundant status=KAZ_MALE (surety 1 status matches marriage default status_male)"
    }
   },
   "text": {
    "status_redundancy": {
-    "0": "<file>:7: [VSR001] redundant status=KAZ_MALE (witness1 status matches marriage default status_male)"
+    "0": "<file>:7: [VSR001] redundant status=KAZ_MALE (surety 1 status matches marriage default status_male)"
    }
   }
  },
@@ -1165,7 +1165,7 @@
  "4bb118472173/sample.py": {
   "json": {
    "external_sources": {
-    "0": "ESC001 source_url host should contain 'pamyat-naroda.ru' or 'podvignaroda.ru' or 'obd-memorial.ru' for wwii_record(); got 'x'"
+    "0": "ESC001 source_url host should contain 'pamyat-naroda.ru', 'podvignaroda.ru' or 'obd-memorial.ru' for wwii_record(); got 'x'"
    },
    "marital_status": {
     "0": "MST001 unknown marital_status \"в браке\" — use a verso.ru.dsl.marital_status constant (MARRIED, SINGLE, WIDOWER, WIDOW, …)"
@@ -1173,7 +1173,7 @@
   },
   "text": {
    "external_sources": {
-    "0": "<file>:1: ESC001 source_url host should contain 'pamyat-naroda.ru' or 'podvignaroda.ru' or 'obd-memorial.ru' for wwii_record(); got 'x'"
+    "0": "<file>:1: ESC001 source_url host should contain 'pamyat-naroda.ru', 'podvignaroda.ru' or 'obd-memorial.ru' for wwii_record(); got 'x'"
    },
    "marital_status": {
     "0": "<file>:1: MST001 unknown marital_status \"в браке\" — use a verso.ru.dsl.marital_status constant (MARRIED, SINGLE, WIDOWER, WIDOW, …)"
@@ -1201,9 +1201,9 @@
    },
    "status_redundancy": {
     "0": "[VSR001] redundant status=KAZ_MALE (father status matches birth default status_male)",
-    "1": "[VSR001] redundant status=KAZ_MALE (god_parent1 status matches birth default status_male)",
-    "2": "[VSR001] redundant status=KAZ_FEMALE (god_parent2 status matches birth default status_female)",
-    "3": "[VSR001] redundant status=KAZ_FEMALE (god_parent3 status matches birth default status_female)"
+    "1": "[VSR001] redundant status=KAZ_MALE (godfather 1 status matches birth default status_male)",
+    "2": "[VSR001] redundant status=KAZ_FEMALE (godmother 2 status matches birth default status_female)",
+    "3": "[VSR001] redundant status=KAZ_FEMALE (godmother 3 status matches birth default status_female)"
    }
   },
   "text": {
@@ -1214,9 +1214,9 @@
    },
    "status_redundancy": {
     "0": "<file>:7: [VSR001] redundant status=KAZ_MALE (father status matches birth default status_male)",
-    "1": "<file>:8: [VSR001] redundant status=KAZ_MALE (god_parent1 status matches birth default status_male)",
-    "2": "<file>:9: [VSR001] redundant status=KAZ_FEMALE (god_parent2 status matches birth default status_female)",
-    "3": "<file>:10: [VSR001] redundant status=KAZ_FEMALE (god_parent3 status matches birth default status_female)"
+    "1": "<file>:8: [VSR001] redundant status=KAZ_MALE (godfather 1 status matches birth default status_male)",
+    "2": "<file>:9: [VSR001] redundant status=KAZ_FEMALE (godmother 2 status matches birth default status_female)",
+    "3": "<file>:10: [VSR001] redundant status=KAZ_FEMALE (godmother 3 status matches birth default status_female)"
    }
   }
  },
@@ -1932,7 +1932,7 @@
     "0": "redundant status=\"PEASANT_MALE\" (already in RecordDefaults)"
    },
    "status_redundancy": {
-    "0": "[VSR001] redundant status=PEASANT_MALE (god_parent1 status matches birth default status_male)"
+    "0": "[VSR001] redundant status=PEASANT_MALE (godfather 1 status matches birth default status_male)"
    }
   },
   "text": {
@@ -1940,7 +1940,7 @@
     "0": "<file>:15: redundant status=\"PEASANT_MALE\" (already in RecordDefaults)"
    },
    "status_redundancy": {
-    "0": "<file>:15: [VSR001] redundant status=PEASANT_MALE (god_parent1 status matches birth default status_male)"
+    "0": "<file>:15: [VSR001] redundant status=PEASANT_MALE (godfather 1 status matches birth default status_male)"
    }
   }
  },
@@ -3009,12 +3009,12 @@
  "e0a002e46a88/sample.py": {
   "json": {
    "external_sources": {
-    "0": "ESC001 source_url host should contain 'pamyat-naroda.ru' or 'podvignaroda.ru' or 'obd-memorial.ru' for wwii_record(); got 'https://gwar.mil.ru/heroes/x'"
+    "0": "ESC001 source_url host should contain 'pamyat-naroda.ru', 'podvignaroda.ru' or 'obd-memorial.ru' for wwii_record(); got 'https://gwar.mil.ru/heroes/x'"
    }
   },
   "text": {
    "external_sources": {
-    "0": "<file>:1: ESC001 source_url host should contain 'pamyat-naroda.ru' or 'podvignaroda.ru' or 'obd-memorial.ru' for wwii_record(); got 'https://gwar.mil.ru/heroes/x'"
+    "0": "<file>:1: ESC001 source_url host should contain 'pamyat-naroda.ru', 'podvignaroda.ru' or 'obd-memorial.ru' for wwii_record(); got 'https://gwar.mil.ru/heroes/x'"
    }
   }
  },
@@ -3537,7 +3537,7 @@
     "0": "redundant status=\"KAZ_MALE\" (already in RecordDefaults)"
    },
    "status_redundancy": {
-    "0": "[VSR001] redundant status=KAZ_MALE (witness1 status matches marriage default status_male)"
+    "0": "[VSR001] redundant status=KAZ_MALE (surety 1 status matches marriage default status_male)"
    }
   },
   "text": {
@@ -3545,7 +3545,7 @@
     "0": "<file>:7: redundant status=\"KAZ_MALE\" (already in RecordDefaults)"
    },
    "status_redundancy": {
-    "0": "<file>:7: [VSR001] redundant status=KAZ_MALE (witness1 status matches marriage default status_male)"
+    "0": "<file>:7: [VSR001] redundant status=KAZ_MALE (surety 1 status matches marriage default status_male)"
    }
   }
  },

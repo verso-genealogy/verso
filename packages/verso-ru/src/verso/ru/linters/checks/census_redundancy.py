@@ -74,6 +74,7 @@ from verso.ru.linters.issue import as_dict, issue as finding, line_text, says, i
 from verso.core.i18n import Message
 from verso.ru.messages import t
 from verso.ru.linters.checks import shared_ast
+from verso.ru.linters.words import census_role
 
 # Role classification as plain strings (CensusRole member names, e.g. "WIFE").
 _MARRIED_WOMEN = {r.name for r in _MARRIED_WOMEN_ROLES}
@@ -347,7 +348,7 @@ def _surname_issues(m: _Member, derived: str,
     assert m.person is not None
     role = (m.role or "").lower()
     pkw = _kwargs(m.person)
-    suffix = t("census.surname_matches_head", role=role)
+    suffix = t("census.surname_matches_head", role=census_role(role))
     # kwarg form: last_name_modern_orth
     modern_kw = pkw.get("last_name_modern_orth")
     if modern_kw is not None and _string_literal(modern_kw.value) == derived:
@@ -454,7 +455,7 @@ def _patronymic_issue(m: _Member, source: _Member,
                 adv = _patr_advisory() if tier == "modernize" else ""
                 issue: dict[str, object] = {
                     "line": orig_kw.value.lineno,
-                    **says("CRD005", "patronymic_orig", val=val, role=role, adv=adv),
+                    **says("CRD005", "patronymic_orig", val=val, role=census_role(role), adv=adv),
                     "level": "warn",
                     "fix": _remove_kwarg_fix(m.person, "patr_orig", lines)}
                 return [issue]
@@ -468,7 +469,7 @@ def _patronymic_issue(m: _Member, source: _Member,
                 adv = _patr_advisory() if tier == "modernize" else ""
                 issue = {
                     "line": m.person.args[1].lineno,
-                    **says("CRD006", "patronymic", val=val, role=role, adv=adv),
+                    **says("CRD006", "patronymic", val=val, role=census_role(role), adv=adv),
                     "level": "warn",
                     "fix": _remove_arg_fix(m.person, 1, "patr_orig", lines)}
                 return [issue]

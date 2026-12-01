@@ -236,7 +236,7 @@ undeclared_groom = "witness{n}'s comment says «по жениху» — declare 
 repeated_groom = "witness{n}'s comment repeats «по жениху» of side=Side.GROOM — drop the words, the export writes them"
 undeclared_bride = "witness{n}'s comment says «по невесте» — declare side=Side.BRIDE and drop the words"
 repeated_bride = "witness{n}'s comment repeats «по невесте» of side=Side.BRIDE — drop the words, the export writes them"
-record_comment = "the record's comment names the sureties' sides — declare side= on each witness it names"
+record_comment = "the record's comment names the sureties' sides — declare side= on each surety it names"
 
 [WSD006]
 too_many_groom = "{count} sureties «по жениху» — the Familio справочник has {columns} columns per side, the rest are not exported"
@@ -436,10 +436,20 @@ nom_capital = "Relative"
 nom = "household member"
 nom_capital = "Household member"
 
+[forms.book.birth]
+nom = "birth"
+
+[forms.book.marriage]
+nom = "marriage"
+
+[forms.book.death]
+nom = "death"
+
 [words]
 who = "{role} ({name})"
 offer = "«{words}» ({constant})"
 either = "{some} or {last}"
+numbered = "{word} {number}"
 
 [residence]
 census_village = "the census's village"

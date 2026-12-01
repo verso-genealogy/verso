@@ -24,22 +24,22 @@ class TestMarriageGenders(unittest.TestCase):
     def test_female_named_groom_detected(self):
         code = 'marriage(1, 2, groom=person("Мария"), bride=person("Иван"))'
         errors = check_code(code)
-        self.assertTrue(any('groom' in e for e in errors))
+        self.assertTrue(any('для жениха' in e for e in errors))
 
     def test_male_named_bride_detected(self):
         code = 'marriage(1, 2, groom=person("Иван"), bride=person("Петр"))'
         errors = check_code(code)
-        self.assertTrue(any('bride' in e for e in errors))
+        self.assertTrue(any('для невесты' in e for e in errors))
 
     def test_explicit_female_gender_on_groom_detected(self):
         code = 'marriage(1, 2, groom=person("Иван", gender=Gender.FEMALE), bride=person("Мария"))'
         errors = check_code(code)
-        self.assertTrue(any('groom' in e for e in errors))
+        self.assertTrue(any('для жениха' in e for e in errors))
 
     def test_explicit_male_gender_on_bride_detected(self):
         code = 'marriage(1, 2, groom=person("Иван"), bride=person("Мария", gender=Gender.MALE))'
         errors = check_code(code)
-        self.assertTrue(any('bride' in e for e in errors))
+        self.assertTrue(any('для невесты' in e for e in errors))
 
     def test_correct_marriage_no_error(self):
         code = 'marriage(1, 2, groom=person("Иван"), bride=person("Мария"))'
@@ -72,22 +72,22 @@ class TestBirthGenders(unittest.TestCase):
     def test_male_record_female_child_detected(self):
         code = 'birth(1, Gender.MALE, 1, 2, child=person("Мария"))'
         errors = check_code(code)
-        self.assertTrue(any('child' in e for e in errors))
+        self.assertTrue(any('для ребёнка' in e for e in errors))
 
     def test_female_record_male_child_detected(self):
         code = 'birth(1, Gender.FEMALE, 1, 2, child=person("Иван"))'
         errors = check_code(code)
-        self.assertTrue(any('child' in e for e in errors))
+        self.assertTrue(any('для ребёнка' in e for e in errors))
 
     def test_female_named_father_detected(self):
         code = 'birth(1, Gender.MALE, 1, 2, child=person("Иван"), father=person("Мария"))'
         errors = check_code(code)
-        self.assertTrue(any('father' in e for e in errors))
+        self.assertTrue(any('для отца' in e for e in errors))
 
     def test_male_named_mother_detected(self):
         code = 'birth(1, Gender.MALE, 1, 2, child=person("Иван"), mother=person("Петр"))'
         errors = check_code(code)
-        self.assertTrue(any('mother' in e for e in errors))
+        self.assertTrue(any('для матери' in e for e in errors))
 
     def test_correct_birth_no_error(self):
         code = 'birth(1, Gender.MALE, 1, 2, child=person("Иван"), father=person("Петр"), mother=person("Мария"))'
@@ -110,12 +110,12 @@ class TestDeathGenders(unittest.TestCase):
     def test_male_record_female_deceased_detected(self):
         code = 'death(1, Gender.MALE, 1, 2, deceased=person("Мария"))'
         errors = check_code(code)
-        self.assertTrue(any('deceased' in e for e in errors))
+        self.assertTrue(any('для умерш' in e for e in errors))
 
     def test_female_record_male_deceased_detected(self):
         code = 'death(1, Gender.FEMALE, 1, 2, deceased=person("Иван"))'
         errors = check_code(code)
-        self.assertTrue(any('deceased' in e for e in errors))
+        self.assertTrue(any('для умерш' in e for e in errors))
 
     def test_correct_male_death_no_error(self):
         code = 'death(1, Gender.MALE, 1, 2, deceased=person("Иван"))'
@@ -133,12 +133,12 @@ class TestDeathRelationshipGenders(unittest.TestCase):
     def test_female_relative_with_father_relationship_detected(self):
         code = 'death(1, Gender.MALE, 1, 2, relatives=[relative(person("Мария"), Relationship.FATHER)])'
         errors = check_code(code)
-        self.assertTrue(any('relative' in e for e in errors))
+        self.assertTrue(any('для родственника' in e for e in errors))
 
     def test_male_relative_with_father_relationship_no_error(self):
         code = 'death(1, Gender.MALE, 1, 2, relatives=[relative(person("Иван"), Relationship.FATHER)])'
         errors = check_code(code)
-        self.assertFalse(any('relative' in e for e in errors))
+        self.assertFalse(any('для родственника' in e for e in errors))
 
     def test_unknown_name_with_father_relationship_no_error(self):
         code = 'death(1, Gender.MALE, 1, 2, relatives=[relative(person("?"), Relationship.FATHER)])'
@@ -151,12 +151,12 @@ class TestBirthRelativesGenders(unittest.TestCase):
     def test_female_relative_with_father_detected(self):
         code = 'birth(1, Gender.MALE, 1, 2, relatives=[relative(person("Мария"), Relationship.FATHER)])'
         errors = check_code(code)
-        self.assertTrue(any('relative' in e for e in errors))
+        self.assertTrue(any('для родственника' in e for e in errors))
 
     def test_male_relative_with_father_no_error(self):
         code = 'birth(1, Gender.MALE, 1, 2, relatives=[relative(person("Иван"), Relationship.FATHER)])'
         errors = check_code(code)
-        self.assertFalse(any('relative' in e for e in errors))
+        self.assertFalse(any('для родственника' in e for e in errors))
 
 
 def structured(code: str) -> list[dict[str, object]]:
@@ -178,8 +178,8 @@ def span(line: str, issue: dict[str, object]) -> str:
 
 
 def for_role(issues: list[dict[str, object]], role: str) -> dict[str, object]:
-    """Helper: the single issue whose message names `role`."""
-    return next(i for i in issues if role in str(i['message']))
+    """Helper: the single issue whose param `role` is `role` (the slot's id, in any language)."""
+    return next(i for i in issues if getattr(i['message'], 'params', {}).get('role') == role)
 
 
 class TestStructuredIssues(unittest.TestCase):
@@ -192,7 +192,7 @@ class TestStructuredIssues(unittest.TestCase):
         self.assertEqual(len(issues), 1)
         self.assertEqual(issues[0]['level'], 'error')
         self.assertEqual(issues[0]['line'], 1)
-        self.assertIn('для mother ожидается FEMALE', str(issues[0]['message']))
+        self.assertIn('для матери ожидается FEMALE', str(issues[0]['message']))
 
     def test_columns_span_the_whole_kwarg_argument(self):
         code = 'birth(1, Gender.MALE, mother=person("Иван"))\n'
@@ -321,7 +321,7 @@ class TestMainFunction(unittest.TestCase):
                 main()
             finally:
                 sys.stderr = orig_stderr
-            self.assertIn('groom', captured.getvalue())
+            self.assertIn('для жениха', captured.getvalue())
         finally:
             sys.argv = orig_argv
             path.unlink()

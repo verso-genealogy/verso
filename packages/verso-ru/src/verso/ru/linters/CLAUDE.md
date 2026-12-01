@@ -21,6 +21,11 @@ text, carrying `code`, `variant`, `params`, `token`.
   message itself (`t()`), and a role is named by its id and rendered from the catalog's forms
   (`status_words.role_word`/`who` → `forms.role.<id>.<case>`: `nom`, `gen`, `dat` and their
   capitals in Russian, `nom` alone in English). In `--json` a nested message is `{key, params}`.
+- **A param that is an id said as a word** — a role, a slot, a book, a list of hosts — is a `Said`
+  (`linters/words.py`): the id as a `str`, which is what `--json` and the baseline key read, and the
+  catalog's word in the text (`words.census_role`, `role`, `expected`, `slot`, `book`, `either`). Never
+  interpolate such an id into a Russian template bare: it printed «статус son», «'a' or 'b'». A
+  nested message instead would move the param, and with it every baselined finding's key.
 - **token** is what the finding is about — the word a reader points at: VS Code and IntelliJ
   narrow the highlight by it (after `col`/`end_col` and `fix`, before the message's quotes), and
   Verso's offers answer a refusal by it. Give one wherever the finding is about a word of the line.

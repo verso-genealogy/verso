@@ -100,7 +100,7 @@ class TestBirthAndDeathVerbs(_Harness):
             defaults=_MF,
         ))
         self.assertTrue(
-            any("[VSR001]" in e and "лишний status=KAZ_MALE" in e and "birth" in e
+            any("[VSR001]" in e and "лишний status=KAZ_MALE" in e and "книги рождений" in e
                 for e in errs), errs)
 
     def test_death_relative_status_matching_status_male_is_flagged(self):
@@ -112,7 +112,7 @@ class TestBirthAndDeathVerbs(_Harness):
             defaults=_MF,
         ))
         self.assertTrue(
-            any("[VSR001]" in e and "лишний status=KAZ_MALE" in e and "death" in e
+            any("[VSR001]" in e and "лишний status=KAZ_MALE" in e and "книги смертей" in e
                 for e in errs), errs)
 
 
@@ -293,7 +293,7 @@ class TestNewbornStatusSource(_Harness):
             defaults=_KAZ,
         ))
         self.assertEqual(len(errs), 1, errs)
-        self.assertIn("статус mother", errs[0])
+        self.assertIn("статус матери", errs[0])
 
     def test_of_two_redundant_parents_the_father_is_kept(self):
         # Removing both would hand the child the default; removing the
@@ -306,7 +306,7 @@ class TestNewbornStatusSource(_Harness):
             defaults=_KAZ,
         ))
         self.assertEqual(len(errs), 1, errs)
-        self.assertIn("статус mother", errs[0])
+        self.assertIn("статус матери", errs[0])
 
     def test_father_whose_status_the_mother_would_give_too_is_flagged(self):
         # Without the father's status the child derives from the mother's,
@@ -319,7 +319,7 @@ class TestNewbornStatusSource(_Harness):
             defaults="status_male=KAZENNYJ_PEASANT_MALE, status_female=KAZENNYJ_PEASANT_FEMALE",
         ))
         self.assertEqual(len(errs), 1, errs)
-        self.assertIn("статус father", errs[0])
+        self.assertIn("статус отца", errs[0])
 
     def test_parent_of_a_newborn_with_a_written_status_is_flagged(self):
         errs = self._check(_birth(
@@ -329,7 +329,7 @@ class TestNewbornStatusSource(_Harness):
             defaults=_KAZ,
         ))
         self.assertEqual(len(errs), 1, errs)
-        self.assertIn("статус father", errs[0])
+        self.assertIn("статус отца", errs[0])
 
     def test_parent_with_a_status_the_file_cannot_resolve_is_not_flagged(self):
         # An unknown constant may derive anything: keep it rather than guess.

@@ -35,6 +35,7 @@ from typing import Any
 from verso.ru.linters.checks.external_sources import AWARD_MEMBER_NAMES, CRIMINAL_HOSTS, GWAR_HOSTS, PAMYAT_HOSTS
 from verso.ru.linters.checks.witness_side import PER_SIDE_COLUMNS, SIDE_WORD, words_side
 from verso.ru.linters.on_json.walk import FileView, Finding, Rule, as_text, finding, only, personas
+from verso.ru.linters.words import either
 
 __all__ = ["RULES"]
 
@@ -239,7 +240,7 @@ def _cards_found(view: FileView) -> Iterator[Finding]:
         if (url := as_text(written.get("source_url"))) is not None:
             hosts = _HOSTS[verb]
             if not any(h in url for h in hosts):
-                expected = " or ".join(f"'{h}'" for h in hosts)
+                expected = either([f"'{h}'" for h in hosts])
                 yield finding("ESC001", "host", rid, expected=expected, func=verb, url=repr(url))
         if verb != "criminal_record":
             member = _member(written.get("document_type"))

@@ -48,6 +48,7 @@ from verso.ru.linters.issue import as_dict, issue as finding, line_text, says
 from verso.core.i18n import Message
 from verso.ru.messages import t
 from verso.ru.linters.checks import shared_ast
+from verso.ru.linters import words
 
 
 def _call_func_name(node: ast.Call) -> str | None:
@@ -191,13 +192,13 @@ def _redundancy_issues(person_node: ast.Call, derived: str | None,
         if orig_kw is not None:  # kwarg form → remove_kwarg fix
             return [{
                 "line": orig_kw.value.lineno,
-                **says("BRD003", "surname", orig_val=orig_val, role=role),
+                **says("BRD003", "surname", orig_val=orig_val, role=words.role(role)),
                 "fix": _kwarg_fix(orig_kw, lines),
             }]
         # positional form → flag without a (broken) kwarg fix
         return [{
             "line": person_node.lineno,
-            **says("BRD004", "surname_positional", role=role, orig_val=orig_val),
+            **says("BRD004", "surname_positional", role=words.role(role), orig_val=orig_val),
             "fix": None,
         }]
 
@@ -205,7 +206,7 @@ def _redundancy_issues(person_node: ast.Call, derived: str | None,
     if orig_val is None and modern_kw is not None and eff == derived:
         return [{
             "line": modern_kw.value.lineno,
-            **says("BRD005", "modern_surname", eff=eff, role=role),
+            **says("BRD005", "modern_surname", eff=eff, role=words.role(role)),
             "fix": _kwarg_fix(modern_kw, lines),
         }]
 
@@ -213,7 +214,7 @@ def _redundancy_issues(person_node: ast.Call, derived: str | None,
     if not has_surname:
         return [{
             "line": in_book.value.lineno,
-            **says("BRD006", "in_book", role=role),
+            **says("BRD006", "in_book", role=words.role(role)),
             "fix": _kwarg_fix(in_book, lines),
         }]
 

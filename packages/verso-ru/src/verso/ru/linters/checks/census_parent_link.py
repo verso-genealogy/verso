@@ -209,6 +209,7 @@ from verso.core.i18n import Message
 from verso.ru.linters.issue import issue, line_text, says
 from verso.ru.messages import t
 from verso.ru.linters.checks import shared_ast
+from verso.ru.linters.words import census_role
 
 _TARGETS = {"member", "CensusMember"}
 
@@ -592,7 +593,7 @@ def _check_cpl011(m: ast.Call, members: dict[int, ast.Call],
     if m_sex is not None and m_sex == t_sex:
         why = t("CPL011.one_sex")
     elif ref == _head_number(members) and role in HEAD_BLOOD_ROLES:
-        why = t("CPL011.head_blood", role=role.lower())
+        why = t("CPL011.head_blood", role=census_role(role.lower()))
     else:
         return []
     pin = _kwarg_range(m, "ref_member", lines)
