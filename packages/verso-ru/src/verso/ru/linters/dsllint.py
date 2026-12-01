@@ -33,6 +33,7 @@ import verso.ru.linters.checks.census_parent_link as check_census_parent_link
 import verso.ru.linters.checks.deaths_residence as check_deaths_residence
 import verso.ru.linters.checks.deaths_relatives as check_deaths_relatives
 import verso.ru.linters.checks.deaths_burial_date as check_deaths_burial_date
+import verso.ru.linters.checks.day_without_month as check_day_without_month
 import verso.ru.linters.checks.parent_status as check_parent_status
 import verso.ru.linters.checks.marriage_residence as check_marriage_residence
 import verso.ru.linters.checks.reviewed_redundancy as check_reviewed_redundancy
@@ -187,6 +188,9 @@ class Linter:
 # reading. ZGS003-ZGS005 are advisory: each asks whether the book really writes it so.
 # dsl_imports (IMP001) is hard from birth: the codemod left every DSL file on the
 # facade, its catalogs and corpus.statuses, and a v0 import no longer loads.
+# day_without_month (DWM001) is advisory: a day with no month is a contradiction — the book wrote the month, at
+# the head of the column or on an earlier leaf — but each finding is set right against its scan, not by a fix, and
+# the corpus it was written for held such records when it came. It becomes hard once that corpus reaches zero.
 # divorces (DVC001) is advisory: DSL v1 still takes a divorce's marriage as text (deprecated, refused from
 # 0.2), and a corpus that wrote it moves to `EventDate` on a commit of its own; the quick fix offers the date.
 LINTERS: tuple[Linter, ...] = (
@@ -201,6 +205,7 @@ LINTERS: tuple[Linter, ...] = (
     Linter("deaths_residence", check_deaths_residence.check_file_structured, check_deaths_residence.check_file),
     Linter("deaths_relatives", check_deaths_relatives.check_file_structured, check_deaths_relatives.check_file),
     Linter("deaths_burial_date", check_deaths_burial_date.check_file_structured, check_deaths_burial_date.check_file),
+    Linter("day_without_month", check_day_without_month.check_file_structured, check_day_without_month.check_file, advisory=True),
     Linter("marriage_residence", check_marriage_residence.check_file_structured, check_marriage_residence.check_file),
     Linter("parent_status", check_parent_status.check_file_structured, check_parent_status.check_file),
     Linter("census_redundancy", check_census_redundancy.check_file_structured, check_census_redundancy.check_file, advisory=True),

@@ -219,6 +219,31 @@ kwarg is the real fix — build it with the first such record, of which the corp
 itself buries first («померъ 9 | погребенъ 8»). An empty
 string is no reason, as in `Death` and the facts layer.
 
+## `day_without_month` — DWM001
+
+A record writes a day — of the birth, the christening, the death, the burial, the wedding, the divorce — and
+nothing gives the day its month: it stands in no month section and writes no `b_month=`/`k_month=`/`d_month=`/
+`w_month=` of its own. Every reader downstream then says «the 25th, month not written».
+
+It is a contradiction, not an omission: the book that wrote the day wrote its month, at the head of the leaf's
+month column or on an earlier leaf when a month runs on. The shape behind it is a `page()` opened for a new leaf
+without its month section — the reader carried the records over and left the month on the last leaf. Its first
+corpus run found such records in two years of one parish, each under a month its scans show (at the head of the
+leaf in one book; in the other a month heading only where the month changes, and a line of the month's total
+closing it), and one more elsewhere.
+
+The month is resolved as the DSL resolves it: a section fills a month only where the record writes none, and
+reaches a record through any `page()` or `book()` between them. A section whose month the check cannot read as `Month.X` is
+taken to give one. **A section of `None` is a declaration** — `marriage_month(None, …)`: the reader looked and the
+book has no month (one book heads its marriages with two years at once and writes the day alone) — and is
+quiet. So is a day of `0` (an empty column), a record bound to a name, whose section the check does not follow, and
+a record that spreads `**kwargs`, which may carry its month.
+
+On records JSON it is class `source`: a section of `None` leaves no trace in the export (a section of a month is
+kept in `written.context`), so a record in a section of `None` reads as a record in none, and only the source tells the declaration from the slip.
+
+Advisory: each finding is set right against its scan, not by a fix. It becomes hard once the corpus reaches zero.
+
 ## `marriage_residence` — MRA001
 
 A party and their own parent with explicit DIFFERING villages — one household before the

@@ -20,6 +20,7 @@
 | `census_redundancy` | CRD001, CRD002, CRD003, CRD004, CRD005, CRD006 | CRD001 — линтер на AST, отмечающий лишние аргументы фамилии и отчества у `person()` в `member()` переписи, когда `CensusHousehold.__init__` сам вывел бы то же значение из главы двора, мужа или отца. |
 | `census_status_redundancy` | CSR001 | CSR001 — линтер на AST, отмечающий лишний явный ``status=`` у ``person()`` в ``member()`` переписи, когда объемлющий ``census_records(..., defaults=RecordDefaults(...))`` дал бы тот же статус по умолчанию. |
 | `civil_register` | ZGS001, ZGS002, ZGS003, ZGS004, ZGS005, ZGS006 | Линтер на AST (ZGS001–ZGS006) для книги гражданской регистрации — `civil=True`. |
+| `day_without_month` | DWM001 | Линтер на AST (DWM001) для записи, в которой день есть, а месяца нет. |
 | `deaths_burial_date` | DBD001, DBD002 | Линтер на AST для двух дат записи `death()`: смерти и погребения. |
 | `deaths_relatives` | DRL001 | Линтер на AST, следящий, чтобы в записи `death()` был не больше ОДНОГО родственника. |
 | `deaths_residence` | DRA001, DRA002 | Линтер на AST, сверяющий место жительства умершего и родственников, названных в записи `death()`. |

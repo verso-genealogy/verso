@@ -224,6 +224,12 @@ needs = ["names"]
 stand_down = "source_date_error"
 note = "a death or burial day its month does not have; the month and the year derived"
 
+[DWM001]
+class = "source"
+severity = "warn"
+scope = "source"
+note = "a record's day with no month and no month section; a section of month None declares the book wrote none, and leaves no trace in the export"
+
 [MRA001]
 class = "written"
 severity = "refuse"

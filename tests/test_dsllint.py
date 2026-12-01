@@ -71,7 +71,7 @@ p = person(
             self.assertEqual(linters, {
                 "single_line_calls", "genders", "names", "relationship_ref",
                 "ages", "hidden_flag", "parent_member", "birth_redundancy",
-                "deaths_residence", "deaths_relatives", "deaths_burial_date",
+                "deaths_residence", "deaths_relatives", "deaths_burial_date", "day_without_month",
                 "marriage_residence", "parent_status",
                 "census_redundancy", "census_status_redundancy", "census_age",
                 "census_member_lines",
@@ -117,7 +117,7 @@ class TestCliJsonOutput(unittest.TestCase):
             )
             data = json.loads(result.stdout)
             self.assertIsInstance(data, list)
-            self.assertEqual(len(data), 37)
+            self.assertEqual(len(data), 38)
         finally:
             p.unlink()
 
