@@ -199,23 +199,93 @@ gen_capital = "Члена двора"
 dat = "члену двора"
 dat_capital = "Члену двора"
 
+[forms.role.relative_female]
+nom = "родственница"
+nom_capital = "Родственница"
+gen = "родственницы"
+gen_capital = "Родственницы"
+dat = "родственнице"
+dat_capital = "Родственнице"
+
 [forms.book.birth]
-nom = "книга рождений"
-gen = "книги рождений"
+nom = "книга родившихся"
+gen = "книги родившихся"
 
 [forms.book.marriage]
-nom = "книга браков"
-gen = "книги браков"
+nom = "книга бракосочетавшихся"
+gen = "книги бракосочетавшихся"
 
 [forms.book.death]
-nom = "книга смертей"
-gen = "книги смертей"
+nom = "книга умерших"
+gen = "книги умерших"
+
+[forms.month.january]
+nom = "январь"
+gen = "января"
+prep = "январе"
+
+[forms.month.february]
+nom = "февраль"
+gen = "февраля"
+prep = "феврале"
+
+[forms.month.march]
+nom = "март"
+gen = "марта"
+prep = "марте"
+
+[forms.month.april]
+nom = "апрель"
+gen = "апреля"
+prep = "апреле"
+
+[forms.month.may]
+nom = "май"
+gen = "мая"
+prep = "мае"
+
+[forms.month.june]
+nom = "июнь"
+gen = "июня"
+prep = "июне"
+
+[forms.month.july]
+nom = "июль"
+gen = "июля"
+prep = "июле"
+
+[forms.month.august]
+nom = "август"
+gen = "августа"
+prep = "августе"
+
+[forms.month.september]
+nom = "сентябрь"
+gen = "сентября"
+prep = "сентябре"
+
+[forms.month.october]
+nom = "октябрь"
+gen = "октября"
+prep = "октябре"
+
+[forms.month.november]
+nom = "ноябрь"
+gen = "ноября"
+prep = "ноябре"
+
+[forms.month.december]
+nom = "декабрь"
+gen = "декабря"
+prep = "декабре"
 
 [words]
 who = "{role} ({name})"
 offer = "«{words}» ({constant})"
 either = "{some} или {last}"
 numbered = "{word} {number}"
+day_month = "{day} {month}"
+in_month = "в {month}"
 
 [residence]
 census_village = "село переписи"

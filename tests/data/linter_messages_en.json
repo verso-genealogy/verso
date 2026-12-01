@@ -210,12 +210,12 @@
  "108185fc06d3/sample.py": {
   "json": {
    "deaths_burial_date": {
-    "0": "[DBD001] burial 8 MAY precedes death 9 MAY: swapped days? — or a burial in the next month the record does not state: b_month=Month.JUNE (if the book itself buries first, declare source_date_error=)"
+    "0": "[DBD001] burial 8 May precedes death 9 May: swapped days? — or a burial in the next month the record does not state: b_month=Month.JUNE (if the book itself buries first, declare source_date_error=)"
    }
   },
   "text": {
    "deaths_burial_date": {
-    "0": "<file>:2: [DBD001] burial 8 MAY precedes death 9 MAY: swapped days? — or a burial in the next month the record does not state: b_month=Month.JUNE (if the book itself buries first, declare source_date_error=)"
+    "0": "<file>:2: [DBD001] burial 8 May precedes death 9 May: swapped days? — or a burial in the next month the record does not state: b_month=Month.JUNE (if the book itself buries first, declare source_date_error=)"
    }
   }
  },
@@ -943,12 +943,12 @@
  "39eb748c6d43/sample.py": {
   "json": {
    "deaths_burial_date": {
-    "0": "[DBD001] burial AUGUST precedes death 2 SEPTEMBER: d_month=Month.SEPTEMBER overrides the block but b_month still inherits Month.AUGUST — if the override belongs to the burial, move it to b_month= (if the book itself buries first, declare source_date_error=)"
+    "0": "[DBD001] burial in August precedes death 2 September: d_month=Month.SEPTEMBER overrides the block but b_month still inherits Month.AUGUST — if the override belongs to the burial, move it to b_month= (if the book itself buries first, declare source_date_error=)"
    }
   },
   "text": {
    "deaths_burial_date": {
-    "0": "<file>:3: [DBD001] burial AUGUST precedes death 2 SEPTEMBER: d_month=Month.SEPTEMBER overrides the block but b_month still inherits Month.AUGUST — if the override belongs to the burial, move it to b_month= (if the book itself buries first, declare source_date_error=)"
+    "0": "<file>:3: [DBD001] burial in August precedes death 2 September: d_month=Month.SEPTEMBER overrides the block but b_month still inherits Month.AUGUST — if the override belongs to the burial, move it to b_month= (if the book itself buries first, declare source_date_error=)"
    }
   }
  },
@@ -1015,12 +1015,12 @@
  "3ff7144b36b3/sample.py": {
   "json": {
    "deaths_burial_date": {
-    "0": "[DBD001] burial 8 MARCH precedes death 9 MARCH: swapped days? — or a burial in the next month the record does not state: b_month=Month.APRIL (if the book itself buries first, declare source_date_error=)"
+    "0": "[DBD001] burial 8 March precedes death 9 March: swapped days? — or a burial in the next month the record does not state: b_month=Month.APRIL (if the book itself buries first, declare source_date_error=)"
    }
   },
   "text": {
    "deaths_burial_date": {
-    "0": "<file>:3: [DBD001] burial 8 MARCH precedes death 9 MARCH: swapped days? — or a burial in the next month the record does not state: b_month=Month.APRIL (if the book itself buries first, declare source_date_error=)"
+    "0": "<file>:3: [DBD001] burial 8 March precedes death 9 March: swapped days? — or a burial in the next month the record does not state: b_month=Month.APRIL (if the book itself buries first, declare source_date_error=)"
    }
   }
  },
@@ -1359,12 +1359,12 @@
  "551c4da223f3/sample.py": {
   "json": {
    "deaths_burial_date": {
-    "0": "[DBD001] burial 1 AUGUST precedes death 31 AUGUST: swapped days? — or a burial in the next month the record does not state: b_month=Month.SEPTEMBER (if the book itself buries first, declare source_date_error=)"
+    "0": "[DBD001] burial 1 August precedes death 31 August: swapped days? — or a burial in the next month the record does not state: b_month=Month.SEPTEMBER (if the book itself buries first, declare source_date_error=)"
    }
   },
   "text": {
    "deaths_burial_date": {
-    "0": "<file>:3: [DBD001] burial 1 AUGUST precedes death 31 AUGUST: swapped days? — or a burial in the next month the record does not state: b_month=Month.SEPTEMBER (if the book itself buries first, declare source_date_error=)"
+    "0": "<file>:3: [DBD001] burial 1 August precedes death 31 August: swapped days? — or a burial in the next month the record does not state: b_month=Month.SEPTEMBER (if the book itself buries first, declare source_date_error=)"
    }
   }
  },
@@ -1645,12 +1645,12 @@
  "6a547765479f/sample.py": {
   "json": {
    "deaths_burial_date": {
-    "0": "[DBD001] burial 28 APRIL precedes death 2 MAY: b_month=Month.APRIL names a month before the death's (if the book itself buries first, declare source_date_error=)"
+    "0": "[DBD001] burial 28 April precedes death 2 May: b_month=Month.APRIL names a month before the death's (if the book itself buries first, declare source_date_error=)"
    }
   },
   "text": {
    "deaths_burial_date": {
-    "0": "<file>:3: [DBD001] burial 28 APRIL precedes death 2 MAY: b_month=Month.APRIL names a month before the death's (if the book itself buries first, declare source_date_error=)"
+    "0": "<file>:3: [DBD001] burial 28 April precedes death 2 May: b_month=Month.APRIL names a month before the death's (if the book itself buries first, declare source_date_error=)"
    }
   }
  },
@@ -1743,12 +1743,12 @@
  "75dfca185f46/sample.py": {
   "json": {
    "deaths_burial_date": {
-    "0": "[DBD001] burial 2 JANUARY precedes death 31 DECEMBER: a death() has one year for both dates (there is no burial year, unlike birth(k_year=)), so a burial past New Year reads as January of the SAME year, before the death — leave the date that falls outside the record's year undated and state it in comment="
+    "0": "[DBD001] burial 2 January precedes death 31 December: a death() has one year for both dates (there is no burial year, unlike birth(k_year=)), so a burial past New Year reads as January of the SAME year, before the death — leave the date that falls outside the record's year undated and state it in comment="
    }
   },
   "text": {
    "deaths_burial_date": {
-    "0": "<file>:3: [DBD001] burial 2 JANUARY precedes death 31 DECEMBER: a death() has one year for both dates (there is no burial year, unlike birth(k_year=)), so a burial past New Year reads as January of the SAME year, before the death — leave the date that falls outside the record's year undated and state it in comment="
+    "0": "<file>:3: [DBD001] burial 2 January precedes death 31 December: a death() has one year for both dates (there is no burial year, unlike birth(k_year=)), so a burial past New Year reads as January of the SAME year, before the death — leave the date that falls outside the record's year undated and state it in comment="
    }
   }
  },
@@ -1965,12 +1965,12 @@
  "8936abd32c60/sample.py": {
   "json": {
    "deaths_burial_date": {
-    "0": "[DBD001] burial 1 AUGUST precedes death 30 SEPTEMBER: d_month=Month.SEPTEMBER overrides the block but b_month still inherits Month.AUGUST — if the override belongs to the burial, move it to b_month= (if the book itself buries first, declare source_date_error=)"
+    "0": "[DBD001] burial 1 August precedes death 30 September: d_month=Month.SEPTEMBER overrides the block but b_month still inherits Month.AUGUST — if the override belongs to the burial, move it to b_month= (if the book itself buries first, declare source_date_error=)"
    }
   },
   "text": {
    "deaths_burial_date": {
-    "0": "<file>:3: [DBD001] burial 1 AUGUST precedes death 30 SEPTEMBER: d_month=Month.SEPTEMBER overrides the block but b_month still inherits Month.AUGUST — if the override belongs to the burial, move it to b_month= (if the book itself buries first, declare source_date_error=)"
+    "0": "<file>:3: [DBD001] burial 1 August precedes death 30 September: d_month=Month.SEPTEMBER overrides the block but b_month still inherits Month.AUGUST — if the override belongs to the burial, move it to b_month= (if the book itself buries first, declare source_date_error=)"
    }
   }
  },
@@ -2127,12 +2127,12 @@
  "93b377812910/sample.py": {
   "json": {
    "deaths_burial_date": {
-    "0": "[DBD002] death day 29: FEBRUARY 1801 has no day 29 — a misread day, or a record under the wrong month block (if the book itself writes it, declare source_date_error=)"
+    "0": "[DBD002] death day 29: February 1801 has no day 29 — a misread day, or a record under the wrong month block (if the book itself writes it, declare source_date_error=)"
    }
   },
   "text": {
    "deaths_burial_date": {
-    "0": "<file>:3: [DBD002] death day 29: FEBRUARY 1801 has no day 29 — a misread day, or a record under the wrong month block (if the book itself writes it, declare source_date_error=)"
+    "0": "<file>:3: [DBD002] death day 29: February 1801 has no day 29 — a misread day, or a record under the wrong month block (if the book itself writes it, declare source_date_error=)"
    }
   }
  },
@@ -3021,12 +3021,12 @@
  "e0b573aa3761/sample.py": {
   "json": {
    "deaths_burial_date": {
-    "0": "[DBD001] burial 8 JANUARY precedes death 9 JANUARY: swapped days? — or a burial in the next month the record does not state: b_month=Month.FEBRUARY (if the book itself buries first, declare source_date_error=)"
+    "0": "[DBD001] burial 8 January precedes death 9 January: swapped days? — or a burial in the next month the record does not state: b_month=Month.FEBRUARY (if the book itself buries first, declare source_date_error=)"
    }
   },
   "text": {
    "deaths_burial_date": {
-    "0": "<file>:3: [DBD001] burial 8 JANUARY precedes death 9 JANUARY: swapped days? — or a burial in the next month the record does not state: b_month=Month.FEBRUARY (if the book itself buries first, declare source_date_error=)"
+    "0": "<file>:3: [DBD001] burial 8 January precedes death 9 January: swapped days? — or a burial in the next month the record does not state: b_month=Month.FEBRUARY (if the book itself buries first, declare source_date_error=)"
    }
   }
  },
@@ -3300,12 +3300,12 @@
  "ec89c59898c7/sample.py": {
   "json": {
    "deaths_burial_date": {
-    "0": "[DBD001] burial 2 DECEMBER precedes death 31 DECEMBER: swapped days? — or a burial past New Year, which a death() has one year for both dates (there is no burial year, unlike birth(k_year=)), so a burial past New Year reads as January of the SAME year, before the death: leave b_day=None and state the burial in comment="
+    "0": "[DBD001] burial 2 December precedes death 31 December: swapped days? — or a burial past New Year, which a death() has one year for both dates (there is no burial year, unlike birth(k_year=)), so a burial past New Year reads as January of the SAME year, before the death: leave b_day=None and state the burial in comment="
    }
   },
   "text": {
    "deaths_burial_date": {
-    "0": "<file>:3: [DBD001] burial 2 DECEMBER precedes death 31 DECEMBER: swapped days? — or a burial past New Year, which a death() has one year for both dates (there is no burial year, unlike birth(k_year=)), so a burial past New Year reads as January of the SAME year, before the death: leave b_day=None and state the burial in comment="
+    "0": "<file>:3: [DBD001] burial 2 December precedes death 31 December: swapped days? — or a burial past New Year, which a death() has one year for both dates (there is no burial year, unlike birth(k_year=)), so a burial past New Year reads as January of the SAME year, before the death: leave b_day=None and state the burial in comment="
    }
   }
  },
@@ -3360,12 +3360,12 @@
  "f172b4d74e3f/sample.py": {
   "json": {
    "deaths_burial_date": {
-    "0": "[DBD002] death day 31: NOVEMBER has no day 31 — a misread day, or a record under the wrong month block (if the book itself writes it, declare source_date_error=)"
+    "0": "[DBD002] death day 31: November has no day 31 — a misread day, or a record under the wrong month block (if the book itself writes it, declare source_date_error=)"
    }
   },
   "text": {
    "deaths_burial_date": {
-    "0": "<file>:3: [DBD002] death day 31: NOVEMBER has no day 31 — a misread day, or a record under the wrong month block (if the book itself writes it, declare source_date_error=)"
+    "0": "<file>:3: [DBD002] death day 31: November has no day 31 — a misread day, or a record under the wrong month block (if the book itself writes it, declare source_date_error=)"
    }
   }
  },
@@ -3552,12 +3552,12 @@
  "ff9fcca09605/sample.py": {
   "json": {
    "deaths_burial_date": {
-    "0": "[DBD002] burial day 30: FEBRUARY 1890 has no day 30 — a misread day, or a record under the wrong month block (if the book itself writes it, declare source_date_error=)"
+    "0": "[DBD002] burial day 30: February 1890 has no day 30 — a misread day, or a record under the wrong month block (if the book itself writes it, declare source_date_error=)"
    }
   },
   "text": {
    "deaths_burial_date": {
-    "0": "<file>:3: [DBD002] burial day 30: FEBRUARY 1890 has no day 30 — a misread day, or a record under the wrong month block (if the book itself writes it, declare source_date_error=)"
+    "0": "<file>:3: [DBD002] burial day 30: February 1890 has no day 30 — a misread day, or a record under the wrong month block (if the book itself writes it, declare source_date_error=)"
    }
   }
  }

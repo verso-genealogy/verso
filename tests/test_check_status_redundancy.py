@@ -100,7 +100,7 @@ class TestBirthAndDeathVerbs(_Harness):
             defaults=_MF,
         ))
         self.assertTrue(
-            any("[VSR001]" in e and "лишний status=KAZ_MALE" in e and "книги рождений" in e
+            any("[VSR001]" in e and "лишний status=KAZ_MALE" in e and "книги родившихся" in e
                 for e in errs), errs)
 
     def test_death_relative_status_matching_status_male_is_flagged(self):
@@ -112,7 +112,7 @@ class TestBirthAndDeathVerbs(_Harness):
             defaults=_MF,
         ))
         self.assertTrue(
-            any("[VSR001]" in e and "лишний status=KAZ_MALE" in e and "книги смертей" in e
+            any("[VSR001]" in e and "лишний status=KAZ_MALE" in e and "книги умерших" in e
                 for e in errs), errs)
 
 

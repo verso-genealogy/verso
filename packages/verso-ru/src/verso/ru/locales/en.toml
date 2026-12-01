@@ -436,6 +436,10 @@ nom_capital = "Relative"
 nom = "household member"
 nom_capital = "Household member"
 
+[forms.role.relative_female]
+nom = "relative"
+nom_capital = "Relative"
+
 [forms.book.birth]
 nom = "birth"
 
@@ -445,11 +449,49 @@ nom = "marriage"
 [forms.book.death]
 nom = "death"
 
+[forms.month.january]
+nom = "January"
+
+[forms.month.february]
+nom = "February"
+
+[forms.month.march]
+nom = "March"
+
+[forms.month.april]
+nom = "April"
+
+[forms.month.may]
+nom = "May"
+
+[forms.month.june]
+nom = "June"
+
+[forms.month.july]
+nom = "July"
+
+[forms.month.august]
+nom = "August"
+
+[forms.month.september]
+nom = "September"
+
+[forms.month.october]
+nom = "October"
+
+[forms.month.november]
+nom = "November"
+
+[forms.month.december]
+nom = "December"
+
 [words]
 who = "{role} ({name})"
 offer = "«{words}» ({constant})"
 either = "{some} or {last}"
 numbered = "{word} {number}"
+day_month = "{day} {month}"
+in_month = "in {month}"
 
 [residence]
 census_village = "the census's village"

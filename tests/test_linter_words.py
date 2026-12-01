@@ -12,7 +12,7 @@ import pytest
 from verso.core import i18n
 from verso.ru.linters import baseline
 from verso.ru.linters.issue import Issue, neutral
-from verso.ru.linters.words import Said, book, census_role, either, expected, role, slot
+from verso.ru.linters.words import Said, book, census_role, either, expected, month, role, slot
 from verso.ru.messages import t
 
 _LATIN = re.compile(r"[A-Za-z]")
@@ -56,6 +56,30 @@ def test_a_census_role(value: str, ru: str, en: str):
 
 def test_a_census_role_no_role_has_stays_as_written():
     assert type(census_role("bailiff")) is str and census_role("bailiff") == "bailiff"
+    assert census_role("SON") == "SON" and _in("ru", census_role("SON")) == "сын"
+
+
+def test_a_role_the_catalog_has_no_form_of_stays_as_written():
+    assert type(role("god_parent1")) is str and role("god_parent1") == "god_parent1"
+    assert type(expected("witness1", "MALE")) is str
+
+
+@pytest.mark.parametrize(("said", "kept", "ru", "en"), [
+    (month("MAY", "in", day=8), "8 MAY", "8 мая", "8 May"),
+    (month("AUGUST", "in"), "AUGUST", "в августе", "in August"),
+    (month("FEBRUARY", "prep", year=1801), "FEBRUARY 1801", "феврале 1801", "February 1801"),
+    (month("JUNE", "prep"), "JUNE", "июне", "June"),
+])
+def test_a_month(said: str, kept: str, ru: str, en: str):
+    """DBD001/DBD002 printed the DSL's `Month` names in the Russian text: «погребение 8 MAY»."""
+    assert said == kept and _in("ru", said) == ru and _in("en", said) == en
+
+
+def test_a_relative_of_a_woman_is_said_in_her_sex():
+    assert _in("ru", expected("relative", "FEMALE")) == "родственницы"
+    assert _in("ru", slot("relative", "death", "status_female")) == "родственницы"
+    assert _in("ru", slot("relative", "death", "status_male")) == "родственника"
+    assert _in("en", expected("relative", "FEMALE")) == "relative"
 
 
 def test_hosts_join_with_the_languages_or():
@@ -72,6 +96,7 @@ def test_hosts_join_with_the_languages_or():
     ("bride", "marriage", "status_bride", "невесты", "bride"),
     ("witness3", "marriage", "status_male", "поручителя 3", "surety 3"),
     ("witness1", "death", "status_male", "свидетеля 1", "witness 1"),
+    ("relative", "birth", "status_male", "родственника", "relative"),
     ("god_parent1", "birth", "status_male", "восприемника 1", "godfather 1"),
     ("god_parent3", "birth", "status_female", "восприемницы 3", "godmother 3"),
 ])
@@ -81,7 +106,7 @@ def test_a_slot_of_a_vital_record(kwarg: str, verb: str, field: str, ru: str, en
 
 
 def test_a_book_and_an_expected_role():
-    assert _in("ru", book("death")) == "книги смертей" and _in("en", book("death")) == "death"
+    assert _in("ru", book("death")) == "книги умерших" and _in("en", book("death")) == "death"
     assert _in("ru", expected("deceased", "FEMALE")) == "умершей"
     assert _in("ru", expected("deceased", "MALE")) == "умершего"
     assert _in("en", expected("deceased", "FEMALE")) == "the deceased"
@@ -118,7 +143,8 @@ def test_every_said_param_of_the_samples_speaks_its_language():
     from tests.test_linter_issue import _before, _issues
     found = [(getattr(issue["message"], "code", ""), said) for rel in sorted(_before()) for issue in _issues(rel)
              for said in _said_params(getattr(issue["message"], "params", {}))]
-    assert {code for code, _ in found} >= {"ESC001", "CSR001", "CRD003", "CRD006", "BRD003", "GND001", "VSR001"}
+    assert {code for code, _ in found} >= {"ESC001", "CSR001", "CRD003", "CRD006", "BRD003", "GND001", "VSR001",
+                                           "DBD001", "DBD002"}
     for code, said in found:
         russian = _in("ru", said)
         assert (" or " not in russian) if code == "ESC001" else not _LATIN.search(russian), (code, russian)

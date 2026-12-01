@@ -150,11 +150,11 @@ class DeathRegisteredFirst(unittest.TestCase):
 
     def test_a_civil_book_says_registration(self):
         [line] = self._hard(self._deaths())
-        self.assertIn("[DBD001] регистрация 2 APRIL раньше смерти 11 APRIL в книге ЗАГС", line)
+        self.assertIn("[DBD001] регистрация 2 апреля раньше смерти 11 апреля в книге ЗАГС", line)
 
     def test_a_parish_book_still_says_burial(self):
         [line] = self._hard(self._deaths(civil=False, church="Никольская"))
-        self.assertIn("[DBD001] погребение 2 APRIL раньше смерти 11 APRIL: дни перепутаны?", line)
+        self.assertIn("[DBD001] погребение 2 апреля раньше смерти 11 апреля: дни перепутаны?", line)
 
 
 class ParentAgesInTheComment(_Check):
