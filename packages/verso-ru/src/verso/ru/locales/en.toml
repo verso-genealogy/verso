@@ -272,6 +272,10 @@ death_month = "death day {day}: {month} has no day {day} — a misread day, or a
 burial_no_month = "burial day {day}: no month has day {day}"
 burial_month = "burial day {day}: {month} has no day {day} — a misread day, or a record under the wrong month block (if the book itself writes it, declare source_date_error=)"
 
+[DWM001]
+record = "a day with no month ({days}): the record is in no {section}() and writes no {months} — the month heads the column on this leaf or an earlier one; if the book has none either, declare {section}(None, …)"
+divorce = "a day with no month ({days}): the record is in no {section}() and writes no {months} — write the month from the act"
+
 [DBD001]
 precedes = "burial {burial} precedes death {death}: {hint}"
 registration_precedes = "registration {registration} precedes death {death} in a civil registry book — swapped days, or a registration in a later month the record does not state (b_month=)"

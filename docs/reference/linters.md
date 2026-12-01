@@ -20,6 +20,7 @@ The baseline ratchet (`dsllint --baseline FILE`) keeps a row per advisory findin
 | `census_redundancy` | CRD001, CRD002, CRD003, CRD004, CRD005, CRD006 | CRD001 — AST linter that flags redundant surname / patronymic arguments on a census `member()`'s `person()` when `CensusHousehold.__init__` would auto-derive the identical value from the household head / husband / father. |
 | `census_status_redundancy` | CSR001 | CSR001 — AST linter that flags a redundant explicit ``status=`` on a census ``member()``'s ``person()`` when the enclosing ``census_records(..., defaults=RecordDefaults(...))`` would apply the identical status by default. |
 | `civil_register` | ZGS001, ZGS002, ZGS003, ZGS004, ZGS005, ZGS006 | AST-based linter (ZGS001–ZGS006) for a book of the civil registry — `civil=True`. |
+| `day_without_month` | DWM001 | AST-based linter (DWM001) for a record that writes a day and no month. |
 | `deaths_burial_date` | DBD001, DBD002 | AST-based linter for the two dates of a `death()` record: death and burial. |
 | `deaths_relatives` | DRL001 | AST-based linter guarding the ONE-relative limit of `death()` records. |
 | `deaths_residence` | DRA001, DRA002 | AST-based linter that checks residence alignment between the deceased and the relative(s) named in a `death()` record. |

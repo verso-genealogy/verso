@@ -143,6 +143,12 @@ stepanchikovo_deaths_1852 = death_records(
 The two births are № 4 of the boys and № 4 of the girls. The second father's patronymic is not in the
 entry, so it is `None`, and what his wedding says of it is his comment.
 
+Every record that writes a day stands in a month section, through any `page()` between them, or writes its
+month itself (`b_month=`, `k_month=`, `d_month=`, `w_month=`). The book wrote the month: at the head of the
+month column of the leaf, or on an earlier leaf when a month runs on — so a new `page()` opens with the month
+section again. Where the book truly writes none, say so with a section of `None`, `marriage_month(None, …)`.
+A day left with no month is DWM001.
+
 ## When a file is done
 
 A file is handed over when:

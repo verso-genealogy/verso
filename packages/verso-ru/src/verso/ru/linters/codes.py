@@ -25,6 +25,7 @@ LINTER_CODES: dict[str, tuple[str, ...]] = {
     "deaths_residence": ("DRA001", "DRA002"),
     "deaths_relatives": ("DRL001",),
     "deaths_burial_date": ("DBD001", "DBD002"),
+    "day_without_month": ("DWM001",),
     "marriage_residence": ("MRA001",),
     "parent_status": ("PSA001", "PSA002", "PSA003", "PSA004"),
     "census_redundancy": ("CRD001", "CRD002", "CRD003", "CRD004", "CRD005", "CRD006"),
