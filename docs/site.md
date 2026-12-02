@@ -109,7 +109,8 @@ the prose leads to that page; a link to a DSL file leads to its book on the site
 into the workspace leads to the repository (`--repo-url`), and is refused where none is named. A
 link out of the workspace, a link to nothing and an image are refused, and so is a page that is a
 link to another file (a symlink); raw HTML in the text is shown as text. The front page's paragraph about the settlement is `--summary`, else the first
-paragraph of `history.md`.
+paragraph of `history.md` as plain text, on one line: a paragraph written on several lines has its lines
+joined by a space.
 
 A heading's id is GitHub's — its text in lower case, everything but letters, digits, `_`, `-` and spaces
 dropped, each space a hyphen, a heading met again numbered (`-1`) — so a link to a section

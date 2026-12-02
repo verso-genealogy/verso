@@ -98,6 +98,17 @@ def test_the_settlements_summary_is_the_historys_first_paragraph(workspace: Path
     assert prose.first_paragraph(workspace / "Маниловка" / "docs") == "Село стоит на реке с давних пор."
 
 
+@pytest.mark.parametrize(("text", "summary"), [
+    ("Село стоит\nна реке\nс давних пор.", "Село стоит на реке с давних пор."),
+    ("Село стоит  \nна реке.", "Село стоит на реке."),
+    ("Село стоит\\\nна *реке*\n[давно](places.md).", "Село стоит на реке давно."),
+], ids=["soft", "hard-by-spaces", "hard-by-backslash"])
+def test_a_paragraph_written_on_several_lines_is_one_line_of_summary(workspace: Path, text: str, summary: str) -> None:
+    docs = workspace / "Маниловка" / "docs"
+    (docs / "history.md").write_text(f"# История\n\n{text}\n\nДальше.\n", encoding="utf-8")
+    assert prose.first_paragraph(docs) == summary
+
+
 @pytest.mark.parametrize(("heading", "slug"), [
     ("Первые книги", "первые-книги"), ("Храмы", "храмы"), ("Церковь св. Николая (1791–1894)", "церковь-св-николая-17911894"),
     ("Что не сохранилось?", "что-не-сохранилось"), ("ГАТО, ф. 12", "гато-ф-12"), ("snake_case и дефис-слово", "snake_case-и-дефис-слово"),

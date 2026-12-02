@@ -200,7 +200,10 @@ def render(page: Page, docs: Path, site: Site, ctx: Context, workspace: Path) ->
 
 
 def first_paragraph(docs: Path | None) -> str | None:
-    """The opening paragraph of `history.md`, plain: the settlement's summary where none is given."""
+    """The opening paragraph of `history.md`, plain: the settlement's summary where none is given.
+
+    A paragraph written on several lines is one line here: a line break, soft or hard, is a space.
+    """
     if docs is None or not (docs / "history.md").is_file():
         return None
     reader = _reader()
@@ -208,6 +211,11 @@ def first_paragraph(docs: Path | None) -> str | None:
     for place, token in enumerate(tokens):
         if token.type == "paragraph_open":
             inline = tokens[place + 1]
-            return "".join(child.content for child in inline.children or ()
-                           if child.type in ("text", "code_inline", "softbreak")).strip() or None
+            return _one_line(inline).strip() or None
     return None
+
+
+def _one_line(inline: Any) -> str:
+    """A paragraph's words on one line, without the markup: a line break, soft or hard, is a space."""
+    return "".join(" " if child.type in ("softbreak", "hardbreak") else child.content
+                   for child in inline.children or () if child.type in ("text", "code_inline", "softbreak", "hardbreak"))
