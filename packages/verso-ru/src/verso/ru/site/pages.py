@@ -276,10 +276,10 @@ def _count(count: int) -> str:
 
 def years_index(site: Site, ui: Ui, ctx: Context) -> str:
     """The years: each with its books, its records by kind — a column for each kind the dated books hold, in the
-    order a year lists them (births, marriages, deaths, divorces, households, the listed), where they are more than
-    one — their total, and, where
-    any dated record is, those not yet read against their scans. A count is the records' (a household of a revision
-    is one), as a book's page counts them."""
+    order a year lists them (births, marriages, deaths, divorces, households, the listed), unless one kind alone would
+    repeat the total — the total, and, where a dated book holds a record not yet read against its scan, how many of
+    the year's are not. A count is the records' (a household of a revision is one), as a book's page counts them; the
+    cards have no year and stand below the table."""
     path = "years/"
     up = shell.root(path)
     home = home_parish(site)
@@ -306,7 +306,7 @@ def years_index(site: Site, ui: Ui, ctx: Context) -> str:
                 + "".join(f"<li>{_book_link(b, ui, up)}</li>" for b in undated) + "</ul>")
     head = "".join(f"<th>{E(str(label))}</th>" for label in (
         t("site.col.year"), t("site.nav.books"), *map(_kind_label, kinds),
-        t("site.col.records"), *((t("site.unreviewed"),) if unread else ())))
+        t("site.years.total"), *((t("site.unreviewed"),) if unread else ())))
     body = (f'<h1>{E(str(t("site.nav.years")))}</h1><div class="scroll"><table><thead><tr>{head}</tr></thead>'
             f'<tbody>{"".join(rows)}</tbody></table></div>{tail}')
     return shell.page(str(t("site.nav.years")), body, ctx=ctx, path=path)

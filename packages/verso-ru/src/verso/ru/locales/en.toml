@@ -2167,6 +2167,7 @@ toc = "Archives and funds"
 
 [site.years]
 undated = "Books with no year"
+total = "total"
 
 [site.years.kind]
 birth = "births"
@@ -2174,7 +2175,7 @@ marriage = "marriages"
 death = "deaths"
 divorce = "divorces"
 household = "households"
-listed = "listed"
+listed = "in lists"
 
 [site.names]
 surnames = "Surnames"

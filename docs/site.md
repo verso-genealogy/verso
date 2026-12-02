@@ -66,9 +66,9 @@ or shelfmark — and never with a rebuild: the same records make the same bytes.
 make one path are refused, naming both.
 
 The years' page gives each year its books and counts its records: by kind, a column for each kind the dated books
-hold where they hold more than one (births, marriages, deaths, divorces, households, the listed — a household of a
-revision is one record), their total, and, where any record is not yet read against its scan, how many of the year's
-are not. A year with none of a kind leaves its cell empty.
+hold unless one kind alone would repeat the total (births, marriages, deaths, divorces, households, those in lists —
+a household of a revision is one record), the total, and, where a dated book holds a record not yet read against its
+scan, how many of the year's are not. The cards have no year: they stand below the table and are not counted. A year with none of a kind leaves its cell empty.
 
 The books' page opens with its contents: each archive, and its funds beside it, leads to its heading
 below. The headings' anchors are made of the shelfmark, not of its words on the page, so a link to a fund
