@@ -139,7 +139,7 @@ class Linter:
 # scribe's spelling, classification fields are modern). Its 91 first findings
 # (Маниловка 77, Глуповы Горы 13, Заманиловка 1) were rewritten in the same wave.
 # name_orthography (NOR001) is advisory from birth (2026-12-03): a name of a book before the reform in two
-# orthographies («Иванъ Петров»). The corpus it was written for held 563 when it came, 456 of them in one list whose
+# orthographies («Иванъ Петров»). The corpus it was written for held 642 when it came, 511 of them in one list whose
 # scribe wrote both forms on one page — the source's, kept as checked. `--fix --hard-signs` writes the sign; a bare
 # `--fix` does not.
 # military_status (MIL001) is advisory for now (2026-11-26): a soldier's status written as free text

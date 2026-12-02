@@ -98,14 +98,42 @@ class TestNor001(unittest.TestCase):
         with i18n.use("en"):
             self.assertIn("«Иванъ Петровъ»", str(message))
 
+    def test_an_old_letter_in_a_word_without_its_hard_sign_is_both(self):
+        """«Ѳедор»: an old letter and no final ъ — the word contradicts itself, and its old form takes the sign."""
+        issues = _found(_book('person("Ѳедор", "Лукич")'))
+        self.assertEqual([(i["message"].token, i["message"].params["old"]) for i in issues],
+                         [("Ѳедор", "Ѳедоръ Лукичъ")])
+        issues = _found(_book('person("Иванъ", "Петровъ", "Небывалѣв")'))
+        self.assertEqual([i["message"].params["old"] for i in issues], ["Иванъ Петровъ Небывалѣвъ"])
+
+    def test_a_part_with_a_doubt_anywhere_says_nothing(self):
+        self.assertEqual(_found(_book('person("Иванъ", "Петров ?")')), [])
+        self.assertEqual(_found(_book('person("Иванъ", "Петров (?)")')), [])
+
+    def test_capitals_keep_their_case(self):
+        issues = _found(_book('person("ИВАНЪ", "ПЕТРОВ")'))
+        self.assertEqual([i["message"].params["old"] for i in issues], ["ИВАНЪ ПЕТРОВЪ"])
+
+    def test_two_letters_on_a_consonant_are_no_word_without_its_sign(self):
+        """«Ив» is cut short, not a word the scribe closed."""
+        self.assertEqual(_found(_book('person("Иванъ", "Ив")')), [])
+
+    def test_a_civil_flag_held_in_a_name_is_read(self):
+        src = "CIVIL = True\n" + _book('person("Иванъ", "Петров")', year="1916").replace(")\n", ", civil=CIVIL)\n")
+        self.assertEqual(_found(src), [])
+        src = "CIVIL = False\n" + _book('person("Иванъ", "Петров")', year="1916").replace(")\n", ", civil=CIVIL)\n")
+        self.assertEqual(len(_found(src)), 1)
+
 
 class TestOldForm(unittest.TestCase):
     def test_a_word_on_a_consonant_takes_the_hard_sign(self):
         self.assertEqual(check.old_form("Петров"), "Петровъ")
         self.assertEqual(check.old_form("Небываловъ-Вымыслов"), "Небываловъ-Вымысловъ")
+        self.assertEqual(check.old_form("Ѳедор"), "Ѳедоръ")
+        self.assertEqual(check.old_form("ПЕТРОВ"), "ПЕТРОВЪ")
 
     def test_anything_else_is_left_as_written(self):
-        for word in ("Петровъ", "Марія", "Андрей", "Лазарь", "Ив?", "П", "Петр.", "Ivan"):
+        for word in ("Петровъ", "Марія", "Андрей", "Лазарь", "Ив?", "П", "Ив", "Петр.", "Ivan", "Петров ?"):
             self.assertEqual(check.old_form(word), word)
 
 

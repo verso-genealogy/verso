@@ -3,22 +3,24 @@
 The DSL keeps the scribe's spelling of a name (`person()`'s `name_orig`, `patr_orig`, `last_name_orig`), and a
 scribe before the 1918 reform closed a word on a consonant with a hard sign: «Иванъ Петровъ». A name whose words
 disagree — one in the old orthography (a final ъ, or ѣ, і, ѳ, ѵ, ѯ, ѱ), another on a consonant with no ъ, «Иванъ
-Петров» — contradicts itself: most often the hand that typed it dropped the sign, sometimes the scribe did. The
+Петров», or one word in both, «Ѳедор» — contradicts itself: most often the hand that typed it dropped the sign, sometimes the scribe did. The
 finding names the old form, a hard sign written to each such word; ѣ, і, ѳ, ѵ it does not guess — a word on a
 vowel says nothing either way — and the message asks to check them against the scan.
 
-A contradiction, not an omission: a name all in the new orthography is no finding. A word says nothing that carries
-«?», a letter that is not Cyrillic or a full stop, or is one letter; a double surname is read word by word. A
-surname the book does not write (`last_name_in_book=False`) is the transcriber's and says nothing.
+A contradiction, not an omission: a name all in the new orthography is no finding. A part that carries «?» anywhere
+says nothing; nor does a word with a letter that is not Cyrillic or a full stop, a single letter, or two letters on a
+consonant (cut short: «Ив»); a double surname is read word by word, a word in capitals takes Ъ. A surname the book
+does not write (`last_name_in_book=False`) is the transcriber's and says nothing.
 
 Only a book before the reform: a record set (`birth_records` … `name_list_records`) whose year, written as a number,
-is before 1918 and that is not `civil=True` — a civil book's old letters are ZGS005's, the other way round. A
+is before 1918 and that is not `civil=True` (a literal or a constant the file binds; a flag the check cannot read
+keeps the book unread) — a civil book's old letters are ZGS005's, the other way round. A
 status's spelling is SOR001's. A person outside a record set, or in an external source's cards, is not read.
 
 `dsllint --fix --hard-signs` writes the hard sign the finding names (`hard_signs`); a bare `--fix` does not: a
 scribe's own inconsistency is the source's, and a corpus keeps it where it has checked it.
 
-Measured on the corpus it was written for (2026-12-03): 563 findings in five villages of six, 456 of them in one
+Measured on the corpus it was written for (2026-12-03): 642 findings in five villages of six, 511 of them in one
 list of 1917 whose scribe wrote both forms on one page — advisory, under the baseline.
 
 Run:
@@ -36,6 +38,7 @@ from typing import Any
 
 from verso.ru.domain.orthography import CONSONANTS
 from verso.ru.linters.checks import shared_ast
+from verso.ru.linters.checks.file_bindings import module_bindings
 from verso.ru.linters.issue import as_dict, issue
 
 #: The first year of the reformed orthography (decrees of December 1917 and October 1918).
@@ -53,22 +56,31 @@ _WORD = re.compile(rf"[а-яёА-ЯЁ{_OLD_LETTERS}]{{2,}}")  # i18n: content �
 _PARTS = re.compile(r"([\s\-]+)")
 
 
-def spelling(word: str) -> str | None:
-    """`old` (a final ъ after a consonant, or an old letter), `new` (a consonant with no ъ), or None: the word says
-    nothing — it ends on a vowel, ь or й, or is no plain Cyrillic word of two letters or more."""
+def spelling(word: str) -> frozenset[str]:
+    """What a word says: `old` (an old letter, or a final ъ after a consonant), `new` (a word of three letters or more
+    on a consonant with no ъ), both («Ѳедор») or nothing — a word on a vowel, ь or й, or no plain Cyrillic word of two
+    letters or more («Ив?», «Петр.», «П»)."""
     if not _WORD.fullmatch(word):
-        return None
-    if any(c in _OLD_LETTERS for c in word) or (word[-1] == "ъ" and word[-2] in CONSONANTS):  # i18n: content
-        return "old"
-    if word[-1] in CONSONANTS:
-        return "new"
-    return None
+        return frozenset()
+    said: set[str] = set()
+    if any(c in _OLD_LETTERS for c in word) or (word[-1] in "ъЪ" and word[-2] in CONSONANTS):  # i18n: content
+        said.add("old")
+    if word[-1] in CONSONANTS and len(word) > 2:
+        said.add("new")
+    return frozenset(said)
+
+
+def _sign(word: str) -> str:
+    """The hard sign in the word's case."""
+    return "Ъ" if word.isupper() else "ъ"  # i18n: content — the hard sign: vocabulary
 
 
 def old_form(text: str) -> str:
-    """The text with a hard sign written to each word on a consonant: «Небываловъ-Вымыслов» → «…-Вымысловъ»."""
-    return "".join(part + "ъ" if spelling(part) == "new" else part  # i18n: content
-                   for part in _PARTS.split(text))
+    """The text with a hard sign written to each word on a consonant: «Небываловъ-Вымыслов» → «…-Вымысловъ». A part
+    with a doubt («Петров ?») is left as written."""
+    if "?" in text:
+        return text
+    return "".join(part + _sign(part) if "new" in spelling(part) else part for part in _PARTS.split(text))
 
 
 @dataclass(frozen=True)
@@ -80,16 +92,17 @@ class Mixed:
 
 
 def mixed(parts: Sequence[tuple[str, bool]]) -> Mixed | None:
-    """The finding of a name's parts — each its text and whether the book writes it — or None."""
+    """The finding of a name's parts — each its text and whether the book writes it — or None. A part not written by
+    the book, or holding a doubt («?») anywhere, says nothing."""
     old = new = None
     for text, written in parts:
-        if not written:
+        if not written or "?" in text:
             continue
         for word in _PARTS.split(text):
             said = spelling(word)
-            if said == "old":
+            if "old" in said:
                 old = old or word
-            elif said == "new":
+            if "new" in said:
                 new = new or word
     if old is None or new is None:
         return None
@@ -114,10 +127,14 @@ def _arg(call: ast.Call, name: str, index: int) -> ast.expr | None:
     return call.args[index] if len(call.args) > index else None
 
 
-def _before_reform(book: ast.Call) -> bool:
-    """A set whose year, written as a number, is before the reform, and not a civil book."""
+def _before_reform(book: ast.Call, bindings: dict[str, ast.expr]) -> bool:
+    """A set whose year, written as a number, is before the reform, and not a civil book. `civil=` is read as a
+    literal or a constant the file binds; one the check cannot read keeps the book unread."""
     for kw in book.keywords:
-        if kw.arg == "civil" and isinstance(kw.value, ast.Constant) and kw.value.value is True:
+        if kw.arg != "civil":
+            continue
+        flag = bindings.get(kw.value.id) if isinstance(kw.value, ast.Name) else kw.value
+        if not isinstance(flag, ast.Constant) or flag.value is True:
             return False
     year = _arg(book, "year", SETS[_call_name(book) or ""])
     return isinstance(year, ast.Constant) and type(year.value) is int and year.value < REFORM_YEAR
@@ -143,11 +160,12 @@ def _written(person: ast.Call) -> list[tuple[ast.Constant, bool]]:
 def persons(tree: ast.AST) -> Iterator[tuple[ast.Call, list[tuple[ast.Constant, bool]], Mixed]]:
     """Each `person()` of a book before the reform whose name is in two orthographies: the call, its parts' literals
     and the finding."""
+    bindings = module_bindings(tree)
     for book in shared_ast.walk(tree):
         if _call_name(book) not in SETS:
             continue
         assert isinstance(book, ast.Call)
-        if not _before_reform(book):
+        if not _before_reform(book, bindings):
             continue
         for node in shared_ast.walk(book):
             if _call_name(node) != "person":

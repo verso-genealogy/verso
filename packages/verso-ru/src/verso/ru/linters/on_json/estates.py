@@ -39,7 +39,8 @@ What the checks read off the SYNTAX alone has no JSON counterpart, and the walk 
   the positional ones first, then the keywords in the order the source wrote them.
 * NOR001 reads the book's year as the walk reads ZGS003's — a year held in a name is the value here, nothing to the
   check, which reads a number — and every persona of a record, where the check reads the `person()` calls written
-  inside the set's call.
+  inside the set's call. Its `civil=` is the value here; the check reads a literal or a constant the file binds, and
+  leaves a book whose flag it cannot read (`civil=flag()`) unread.
 * PAF001 reads `patr_orig`, else `patr_old`; the check stops at a keyword `patr_orig=None` and does not read
   `patr_old` then.
 * CAI002: a `departure_year`, `departure_reason`, `previous_age` written as a keyword none (or reached by position)
