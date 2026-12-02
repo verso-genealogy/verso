@@ -62,7 +62,9 @@ What it reads, and the rules it applies:
    re-keys is read with `geni union get` (`geni profile unions` returns only
    web ids) and a husk — no partners, no children — is reported: a union the
    config keeps that Geni emptied means the hand-written block points the wrong
-   way. `--run-after` merges the godparents, then detaches. `--check-unions`
+   way. `--run-after` merges the godparents, then detaches — a member of
+   several unions by the web id of the union (`geni profile unions`), which a
+   short id cannot name there for go-geni. `--check-unions`
    is that union check alone, read-only.
 
 Read-only by default: it reads the plan and the config and prints commands.
@@ -706,6 +708,7 @@ class GeniClient(Protocol):
     def union(self, union_id: str) -> dict[str, Any]: ...
     def merge(self, keep: str, dup: str) -> str: ...
     def detach(self, profile_id: str, union_id: str) -> str: ...
+    def web_unions(self, profile_id: str) -> list[dict[str, Any]]: ...
 
 
 class GeniCli:
@@ -731,6 +734,10 @@ class GeniCli:
 
     def detach(self, profile_id: str, union_id: str) -> str:
         return self._run("profile", "detach-union", "-yes", profile_id, union_id).strip()
+
+    def web_unions(self, profile_id: str) -> list[dict[str, Any]]:
+        """The profile's unions as Geni's tree view lists them, each with its web id (`geni profile unions`)."""
+        return json.loads(self._run("profile", "unions", profile_id)).get("unions") or []
 
 
 _MERGED = re.compile(r"(profile-\d+) merged into (profile-\d+)")
@@ -886,12 +893,64 @@ def check_unions(watches: Sequence[UnionWatch], geni: GeniClient) -> list[str]:
     return lines
 
 
+def _guid(member: str) -> str:
+    """A tree view's member, or a profile's guid, as go-geni compares them: the number alone."""
+    return member.removeprefix("profile-g").removeprefix("profile-")
+
+
+def _short_union(url: str) -> str:
+    """`https://www.geni.com/api/union-123` (what `profile get` lists) → `union-123`."""
+    return url.rstrip("/").rsplit("/", 1)[-1]
+
+
+def detach_id(geni: GeniClient, who: str, union_id: str, union: Mapping[str, Any]) -> str:
+    """The union id `geni profile detach-union` is to get: `union_id` itself where `who` stands in one union;
+    where in several, the web id of the one whose members are `union`'s.
+
+    go-geni resolves a short id by the union's children and one shared partner — and a one-partner union a
+    plan forgets is matched twice by that rule when the couple's union holds the same children (refused as
+    ambiguous). Here the partners must be the same too, a tree view's placeholder partner (`-…`, a slot the
+    API omits) aside, and nothing looser is tried: detaching from the wrong union takes a child from the family
+    the plan keeps. A RuntimeError, naming the unions, where the tree view lacks one of the profile's unions
+    or where not exactly one of them holds `union`'s members."""
+    unions = {_short_union(u) for u in geni.profile(who).get("unions") or []}
+    if len(unions) <= 1:
+        return union_id
+    by_hand = (f"read `geni profile unions {who}` and detach by the web id: "
+               f"geni profile detach-union -yes {who} <web-id>")
+    partners, children = (frozenset(_member_guid(geni, m) for m in union.get(k) or [])
+                          for k in ("partners", "children"))
+    listed = geni.web_unions(who)
+    web_ids = sorted({str(w.get("web_id")) for w in listed})
+    if len(web_ids) < len(unions):
+        raise RuntimeError(f"the tree view lists {len(web_ids)} union(s) of {who} ({', '.join(web_ids) or 'none'}), "
+                           f"the API {len(unions)}: the union to leave may be the one it lacks — {by_hand}")
+    same = sorted({str(w.get("web_id")) for w in listed
+                   if frozenset(map(_guid, w.get("children") or [])) == children
+                   and frozenset(g for g in map(_guid, w.get("partners") or []) if not g.startswith("-")) == partners})
+    if len(same) == 1:
+        return same[0]
+    if same:
+        raise RuntimeError(f"{union_id}'s members are those of {len(same)} unions of {who} "
+                           f"({', '.join(same)}) — refusing to guess; {by_hand}")
+    raise RuntimeError(f"none of the {len(web_ids)} union(s) the tree view lists for {who} "
+                       f"({', '.join(web_ids)}) holds {union_id}'s members — {by_hand}")
+
+
+def _member_guid(geni: GeniClient, member: str) -> str:
+    guid = geni.profile(member).get("guid")
+    if not guid:
+        raise RuntimeError(f"{member}, a member of the union, has no guid on Geni: the tree view cannot be read "
+                           "against it")
+    return _guid(str(guid))
+
+
 def run_detaches(detaches: Iterable[Detach], geni: GeniClient, log: Log, *,
                  pause: float = 1.0, sleep: Callable[[float], None] = time.sleep,
                  say: Callable[[str], None] = print) -> int:
-    """Detach each member (re-read through merged_into), then read every union
-    detached from: one left with nothing is the husk the plan expects (an example run: a
-    union emptied once its three children went)."""
+    """Detach each member (re-read through merged_into) — by the union's web id where the member stands in
+    several unions (`detach_id`) —, then read every union detached from: one left with nothing is the husk
+    the plan expects (an example run: a union emptied once its three children went)."""
     failures = 0
     emptied: list[str] = []
     for d in detaches:
@@ -903,7 +962,8 @@ def run_detaches(detaches: Iterable[Detach], geni: GeniClient, log: Log, *,
                 log.write(phase=AFTER, action="detach", keep=d.union_id, dup=who,
                           status="skipped", result="not a member")
                 continue
-            result = geni.detach(who, d.union_id)
+            target = detach_id(geni, who, d.union_id, members)
+            result = geni.detach(who, target)
         except RuntimeError as e:
             failures += 1
             say(f"FAILED  detach {d.profile_id} from {d.union_id}: {e}")
@@ -911,7 +971,8 @@ def run_detaches(detaches: Iterable[Detach], geni: GeniClient, log: Log, *,
                       status="failed", result=str(e))
             sleep(pause)
             continue
-        say(f"detach  {who} from {d.union_id}: {result}")
+        via = f" (web id {target})" if target != d.union_id else ""
+        say(f"detach  {who} from {d.union_id}{via}: {result}")
         log.write(phase=AFTER, action="detach", keep=d.union_id, dup=who,
                   status="detached", result=result)
         if d.union_id not in emptied:
