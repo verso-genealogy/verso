@@ -261,24 +261,52 @@ def _year_labels(books: list[Book], home: set[str], ui: Ui) -> list[str]:
             for b, q_, label in zip(books, said, first, strict=True)]
 
 
+def _kind_label(kind: str) -> str:
+    labels = {"birth": t("site.years.kind.birth"), "marriage": t("site.years.kind.marriage"),
+              "death": t("site.years.kind.death"), "divorce": t("site.years.kind.divorce"),
+              "household": t("site.years.kind.household"), "listed": t("site.years.kind.listed")}
+    return str(labels[kind])
+
+
+def _count(count: int) -> str:
+    """A cell of the years' counts: the number grouped, nothing for none — a year with no deaths reads as an empty
+    column, not as a row of zeros."""
+    return grouped(count) if count else ""
+
+
 def years_index(site: Site, ui: Ui, ctx: Context) -> str:
+    """The years: each with its books, its records by kind — a column for each kind the dated books hold, in the
+    order a year lists them (births, marriages, deaths, divorces, households, the listed), where they are more than
+    one — their total, and, where
+    any dated record is, those not yet read against their scans. A count is the records' (a household of a revision
+    is one), as a book's page counts them."""
     path = "years/"
     up = shell.root(path)
     home = home_parish(site)
+    dated = [b for b in site.books if b.year is not None]
+    kinds = [kind for kind in model.KINDS if any(b.kind == kind for b in dated)]
+    if len(kinds) < 2 and all(b.kind in model.KINDS for b in dated):
+        kinds = []                                   # one kind: its column would repeat the total
+    unread = any(b.unreviewed for b in dated)
     rows: list[str] = []
     for year in site.years:
         found = [b for b in site.books if b.year == year]
         links = ", ".join(_book_link(b, ui, up, label) for b, label in zip(
             found, _year_labels(found, {home, site.village}, ui), strict=True))
+        cells = "".join(f'<td class="n">{_count(sum(len(b.entries) for b in found if b.kind == kind))}</td>'
+                        for kind in kinds)
         total = sum(len(b.entries) for b in found)
-        rows.append(f'<tr><td><a href="{year}/">{year}</a></td><td>{links}</td><td class="n">{grouped(total)}</td></tr>')
+        tail_cell = f'<td class="n">{_count(sum(b.unreviewed for b in found))}</td>' if unread else ""
+        rows.append(f'<tr><td><a href="{year}/">{year}</a></td><td>{links}</td>{cells}'
+                    f'<td class="n">{grouped(total)}</td>{tail_cell}</tr>')
     undated = [b for b in site.books if b.year is None]
     tail = ""
     if undated:
         tail = (f'<h2>{E(str(t("site.years.undated")))}</h2><ul>'
                 + "".join(f"<li>{_book_link(b, ui, up)}</li>" for b in undated) + "</ul>")
     head = "".join(f"<th>{E(str(label))}</th>" for label in (
-        t("site.col.year"), t("site.nav.books"), t("site.col.records")))
+        t("site.col.year"), t("site.nav.books"), *map(_kind_label, kinds),
+        t("site.col.records"), *((t("site.unreviewed"),) if unread else ())))
     body = (f'<h1>{E(str(t("site.nav.years")))}</h1><div class="scroll"><table><thead><tr>{head}</tr></thead>'
             f'<tbody>{"".join(rows)}</tbody></table></div>{tail}')
     return shell.page(str(t("site.nav.years")), body, ctx=ctx, path=path)

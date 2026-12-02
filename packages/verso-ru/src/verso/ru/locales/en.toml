@@ -2168,6 +2168,14 @@ toc = "Archives and funds"
 [site.years]
 undated = "Books with no year"
 
+[site.years.kind]
+birth = "births"
+marriage = "marriages"
+death = "deaths"
+divorce = "divorces"
+household = "households"
+listed = "listed"
+
 [site.names]
 surnames = "Surnames"
 patronymics = "By patronymic"

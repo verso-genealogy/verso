@@ -1976,6 +1976,14 @@ toc = "Архивы и фонды"
 [site.years]
 undated = "Книги без года"
 
+[site.years.kind]
+birth = "рождения"
+marriage = "браки"
+death = "смерти"
+divorce = "разводы"
+household = "дворы"
+listed = "в списках"
+
 [site.names]
 surnames = "Фамилии"
 patronymics = "По отчеству"
