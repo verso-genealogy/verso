@@ -1975,6 +1975,13 @@ toc = "Архивы и фонды"
 
 [site.years]
 undated = "Книги без года"
+total = "всего"
+
+[site.years.kind]
+birth = "рождения"
+marriage = "браки"
+death = "смерти"
+other = "прочее"
 
 [site.names]
 surnames = "Фамилии"
