@@ -205,8 +205,11 @@ unions place differently is a CONFLICT: neither is ever run, and either exits 1.
 
 It runs the merges itself only when told: `--run-before` the merges before the apply, `--run-after` those
 after it and the detaches, each a second apart (`--pause`), logged to `<village>/_merge_plan_log.tsv`, each
-checked first so a merge already done is skipped. `--check-unions` reads the unions. A merge on Geni cannot
-be undone.
+checked first so a merge already done is skipped. A profile that stands in several unions is detached by the
+web id of the one to leave (`geni profile unions`): the union whose partners and children are those of the
+plan's union, read on Geni. Where none or several match, or the tree view lists fewer unions than the API, the
+detach fails and names the unions: it never guesses.
+`--check-unions` reads the unions. A merge on Geni cannot be undone.
 
 ```
 verso conflict-capture --village Степанчиково

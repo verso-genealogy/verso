@@ -365,6 +365,11 @@ def _quiet(_: str) -> None:
     pass
 
 
+def _guid(profile_id: str) -> str:
+    """An invented guid of a short profile id: Geni's are another number."""
+    return "6000" + profile_id.removeprefix("profile-")
+
+
 class FakeGeni:
     """Geni as far as merge_plan talks to it. `flip` lists keeps Geni absorbs."""
 
@@ -374,9 +379,17 @@ class FakeGeni:
         self.flip = flip or set()
         self.unions = unions or {}
         self.calls: list[tuple[str, ...]] = []
+        self.profile_unions: dict[str, list[str]] = {}   # what `profile get` lists (API urls)
+        self.web: dict[str, list[dict[str, Any]]] = {}    # what `profile unions` lists (the tree view)
+        self.web_ids: dict[str, str] = {}                 # a web id → the short id of its union
 
     def profile(self, profile_id: str) -> dict[str, Any]:
-        return {"id": profile_id, "merged_into": self.merged_into.get(profile_id)}
+        return {"id": profile_id, "merged_into": self.merged_into.get(profile_id),
+                "guid": _guid(profile_id), "unions": self.profile_unions.get(profile_id, [])}
+
+    def web_unions(self, profile_id: str) -> list[dict[str, Any]]:
+        self.calls.append(("unions", profile_id))
+        return self.web.get(profile_id, [])
 
     def union(self, union_id: str) -> dict[str, Any]:
         return self.unions.get(union_id, {"id": union_id})
@@ -389,7 +402,7 @@ class FakeGeni:
 
     def detach(self, profile_id: str, union_id: str) -> str:
         self.calls.append(("detach", profile_id, union_id))
-        u = self.unions[union_id]
+        u = self.unions[self.web_ids.get(union_id, union_id)]
         u["children"] = [c for c in u.get("children") or [] if c != profile_id]
         return json.dumps({"status": "detached"})
 
@@ -514,3 +527,143 @@ def test_z2_flips_carry_into_the_after_apply_work() -> None:
                     mp.Log(None), pause=0, say=_quiet)
     assert ("detach", "profile-1000035", "union-200033") in geni.calls
     assert unions["union-200033"]["children"] == []
+
+
+# ── Detach by the web id where a profile stands in two unions ─────────────
+
+_API = "https://www.geni.com/api/"
+
+
+def _two_parent_unions() -> FakeGeni:
+    """A son in the father's one-parent union the plan forgot (union-300001) and in the couple's union the plan
+    keeps (union-300002): the same child, a partner shared — go-geni's own match finds both."""
+    son, father, mother = "profile-3000001", "profile-3000002", "profile-3000003"
+    geni = FakeGeni(unions={"union-300001": {"id": "union-300001", "partners": [father], "children": [son]},
+                            "union-300002": {"id": "union-300002", "partners": [father, mother], "children": [son]}})
+    geni.profile_unions[son] = [_API + "union-300001", _API + "union-300002"]
+    geni.web[son] = [
+        {"web_id": "6000000999000000002", "partners": [_guid(father), _guid(mother)], "children": [_guid(son)]},
+        {"web_id": "6000000999000000001", "partners": [_guid(father)], "children": [_guid(son)]},
+        {"web_id": "6000000999000000001", "partners": [_guid(father)], "children": [_guid(son)]},  # repeated
+    ]
+    geni.web_ids = {"6000000999000000001": "union-300001", "6000000999000000002": "union-300002"}
+    return geni
+
+
+def test_a_detach_from_one_of_two_unions_goes_by_the_web_id() -> None:
+    geni = _two_parent_unions()
+    said: list[str] = []
+    failures = mp.run_detaches([mp.Detach("profile-3000001", "union-300001", "geni_union.x", "why")], geni,
+                               mp.Log(None), pause=0, say=said.append)
+    assert failures == 0
+    assert geni.calls == [("unions", "profile-3000001"), ("detach", "profile-3000001", "6000000999000000001")]
+    assert said[0].startswith("detach  profile-3000001 from union-300001 (web id 6000000999000000001): ")
+    assert said[-1] == "union-300001: still holds profile-3000002"           # the father's alone, as before
+
+
+def test_a_detach_from_a_profiles_only_union_keeps_the_short_id() -> None:
+    geni = _two_parent_unions()
+    geni.profile_unions["profile-3000001"] = [_API + "union-300001"]
+    mp.run_detaches([mp.Detach("profile-3000001", "union-300001", "geni_union.x", "why")], geni,
+                    mp.Log(None), pause=0, say=_quiet)
+    assert geni.calls == [("detach", "profile-3000001", "union-300001")]
+
+
+def test_a_tree_view_placeholder_partner_does_not_hide_the_union() -> None:
+    geni = _two_parent_unions()
+    geni.web["profile-3000001"][1]["partners"].append("-123456789f")      # a slot the API omits
+    mp.run_detaches([mp.Detach("profile-3000001", "union-300001", "geni_union.x", "why")], geni,
+                    mp.Log(None), pause=0, say=_quiet)
+    assert ("detach", "profile-3000001", "6000000999000000001") in geni.calls
+
+
+def test_a_web_id_no_union_answers_is_a_failure_that_says_so(tmp_path: Path) -> None:
+    geni = _two_parent_unions()
+    geni.web["profile-3000001"][1]["children"] = []
+    geni.web["profile-3000001"][2]["children"] = ["6000999"]          # one web id, listed with other members
+    said: list[str] = []
+    log = mp.Log(tmp_path / "log.tsv")
+    failures = mp.run_detaches([mp.Detach("profile-3000001", "union-300001", "geni_union.x", "why")], geni,
+                               log, pause=0, say=said.append)
+    assert failures == 1
+    assert not any(c[0] == "detach" for c in geni.calls)
+    assert said[0] == ("FAILED  detach profile-3000001 from union-300001: none of the 2 union(s) the tree view "
+                       "lists for profile-3000001 (6000000999000000001, 6000000999000000002) holds union-300001's "
+                       "members — read "
+                       "`geni profile unions profile-3000001` and detach by the web id: "
+                       "geni profile detach-union -yes profile-3000001 <web-id>")
+    rows = list(csv.DictReader((tmp_path / "log.tsv").open(encoding="utf-8"), delimiter="\t"))
+    assert rows[0]["status"] == "failed"
+
+
+def test_two_unions_of_the_same_members_are_refused_by_name() -> None:
+    geni = _two_parent_unions()
+    twin = {"web_id": "6000000999000000003", "partners": [_guid("profile-3000002")],
+            "children": [_guid("profile-3000001")]}
+    geni.web["profile-3000001"].append(twin)
+    said: list[str] = []
+    failures = mp.run_detaches([mp.Detach("profile-3000001", "union-300001", "geni_union.x", "why")], geni,
+                               mp.Log(None), pause=0, say=said.append)
+    assert failures == 1
+    assert "union-300001's members are those of 2 unions of profile-3000001 " \
+           "(6000000999000000001, 6000000999000000003)" in said[0]
+
+
+def test_geni_cli_reads_the_tree_views_unions(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[list[str]] = []
+
+    def run(args: list[str], **_: Any) -> Any:
+        seen.append(args)
+        out = '{"profile": "6000123", "unions": null}' if args[1:3] == ["profile", "unions"] else "{}"
+        return type("Done", (), {"returncode": 0, "stdout": out, "stderr": ""})()
+    monkeypatch.setattr(mp.subprocess, "run", run)
+    assert mp.GeniCli("geni").web_unions("profile-123") == []
+    assert seen == [["geni", "profile", "unions", "profile-123"]]
+
+
+def test_the_couples_union_is_never_taken_for_the_one_the_tree_view_lacks() -> None:
+    """The forgotten union has no web id the tree view gives: only the couple's union is listed, which shares the
+    child and a partner — go-geni's own rule would take it. Refused instead."""
+    geni = _two_parent_unions()
+    geni.web["profile-3000001"] = geni.web["profile-3000001"][:1]
+    said: list[str] = []
+    assert mp.run_detaches([mp.Detach("profile-3000001", "union-300001", "geni_union.x", "why")], geni,
+                           mp.Log(None), pause=0, say=said.append) == 1
+    assert not any(c[0] == "detach" for c in geni.calls)
+    assert "the tree view lists 1 union(s) of profile-3000001 (6000000999000000002), the API 2" in said[0]
+
+
+def test_a_partner_slot_only_the_tree_view_has_does_not_match_a_partnerless_union() -> None:
+    geni = _two_parent_unions()
+    geni.unions["union-300001"]["partners"] = []
+    geni.web["profile-3000001"][1]["partners"] = ["-123456789f"]
+    geni.web["profile-3000001"][2]["partners"] = ["-123456789f"]
+    mp.run_detaches([mp.Detach("profile-3000001", "union-300001", "geni_union.x", "why")], geni,
+                    mp.Log(None), pause=0, say=_quiet)
+    assert ("detach", "profile-3000001", "6000000999000000001") in geni.calls
+    geni.calls.clear()
+    geni.unions["union-300001"]["children"] = ["profile-3000001"]   # back as it stood
+    geni.web["profile-3000001"][0]["partners"] = ["-1f"]          # now the couple's union reads partnerless too
+    assert mp.run_detaches([mp.Detach("profile-3000001", "union-300001", "geni_union.x", "why")], geni,
+                           mp.Log(None), pause=0, say=_quiet) == 1
+
+
+def test_a_member_without_a_guid_is_said(monkeypatch: pytest.MonkeyPatch) -> None:
+    geni = _two_parent_unions()
+    real = geni.profile
+
+    def profile(pid: str) -> dict[str, Any]:
+        return {**real(pid), "guid": None} if pid == "profile-3000002" else real(pid)
+    monkeypatch.setattr(geni, "profile", profile)
+    said: list[str] = []
+    mp.run_detaches([mp.Detach("profile-3000001", "union-300001", "geni_union.x", "why")], geni,
+                    mp.Log(None), pause=0, say=said.append)
+    assert "profile-3000002, a member of the union, has no guid on Geni" in said[0]
+
+
+def test_a_profile_listing_bare_union_ids_counts_them_too() -> None:
+    geni = _two_parent_unions()
+    geni.profile_unions["profile-3000001"] = ["union-300001", "union-300002", "union-300001"]
+    mp.run_detaches([mp.Detach("profile-3000001", "union-300001", "geni_union.x", "why")], geni,
+                    mp.Log(None), pause=0, say=_quiet)
+    assert ("detach", "profile-3000001", "6000000999000000001") in geni.calls
