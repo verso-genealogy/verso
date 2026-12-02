@@ -216,6 +216,12 @@ def first_paragraph(docs: Path | None) -> str | None:
 
 
 def _one_line(inline: Any) -> str:
-    """A paragraph's words on one line, without the markup: a line break, soft or hard, is a space."""
-    return "".join(" " if child.type in ("softbreak", "hardbreak") else child.content
-                   for child in inline.children or () if child.type in ("text", "code_inline", "softbreak", "hardbreak"))
+    """A paragraph's words on one line, without the markup: a line break, soft or hard, is one space, whatever
+    whitespace stood before it (a tab at a line's end, a line of a backslash alone) — the rest as written."""
+    text = ""
+    for child in inline.children or ():
+        if child.type in ("softbreak", "hardbreak"):
+            text = text.rstrip() + " "
+        elif child.type in ("text", "code_inline"):
+            text += child.content
+    return text

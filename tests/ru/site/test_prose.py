@@ -102,7 +102,12 @@ def test_the_settlements_summary_is_the_historys_first_paragraph(workspace: Path
     ("Село стоит\nна реке\nс давних пор.", "Село стоит на реке с давних пор."),
     ("Село стоит  \nна реке.", "Село стоит на реке."),
     ("Село стоит\\\nна *реке*\n[давно](places.md).", "Село стоит на реке давно."),
-], ids=["soft", "hard-by-spaces", "hard-by-backslash"])
+    ("Село стоит\t\nна реке.", "Село стоит на реке."),
+    ("Село стоит\n\\\nна реке.", "Село стоит на реке."),
+    ("Село `стоит\nна` [реке\nдавно](places.md) &amp;\nныне.", "Село стоит на реке давно & ныне."),
+    ("Село  стоит\nна реке.", "Село  стоит на реке."),
+], ids=["soft", "hard-by-spaces", "hard-by-backslash", "tab-before-break", "two-breaks", "in-markup",
+        "spaces-kept-inside-a-line"])
 def test_a_paragraph_written_on_several_lines_is_one_line_of_summary(workspace: Path, text: str, summary: str) -> None:
     docs = workspace / "Маниловка" / "docs"
     (docs / "history.md").write_text(f"# История\n\n{text}\n\nДальше.\n", encoding="utf-8")
