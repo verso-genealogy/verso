@@ -5,6 +5,7 @@ import json
 import re
 import unicodedata
 from dataclasses import replace
+from pathlib import Path
 from collections.abc import Callable
 from typing import Any
 
@@ -805,3 +806,29 @@ def test_a_modern_surname_the_card_does_not_draw_is_no_link(changed: Change, ui:
     assert member.surname == "Петров" and not model.shows_modern(member.persona)
     assert (member.entry.id, 0) not in pages.surname_links(pages.surname_pages(site))
     assert 'class="surname"' not in _with_links(site, HOUSEHOLDS, ui, ctx)
+
+
+@pytest.mark.parametrize(("url", "marked"), [
+    ("https://github.com/someone/manilovka-records", True), ("https://GitHub.com/someone/x", True),
+    ("https://www.github.com/someone/x", True), ("https://example.org/repo", False),
+    ("https://github.com.example.org/x", False), ("https://gitlab.com/someone/x", False),
+    ("https://[oops/x", False)])
+def test_the_footers_link_to_a_repository_on_github_bears_its_mark(site: model.Site, url: str, marked: bool) -> None:
+    """GitHub's mark stands before the word where the repository is on github.com alone: drawn inline in the text's
+    colour (no file, nothing fetched), hidden from a screen reader — the word beside it says the same."""
+    page = pages.front(site, Context(title="Село Маниловка", lang="ru", repo_url=url))
+    link = re.search(r'<a href="[^"]*" rel="noopener">(.*?)</a>', page).group(1)
+    assert link.endswith("репозиторий")
+    assert ("<svg" in link) is marked
+    if marked:
+        assert link.startswith('<svg class="gh" viewBox="0 0 16 16"') and 'aria-hidden="true"' in link
+        assert 'focusable="false"' in link and "fill=" not in link and "href" not in link
+
+
+def test_the_mark_is_drawn_in_the_texts_colour_and_its_licence_ships() -> None:
+    from verso.ru import site as site_package
+    css = (Path(site_package.__file__).parent / "assets" / "site.css").read_text(encoding="utf-8")
+    assert re.search(r"\.bottom \.gh \{[^}]*fill: currentColor", css)
+    assert "LICENSE.octicons.txt" in site_package.ASSETS
+    licence = (Path(site_package.__file__).parent / "assets" / "LICENSE.octicons.txt").read_text(encoding="utf-8")
+    assert licence.startswith("MIT License") and "GitHub Inc." in licence

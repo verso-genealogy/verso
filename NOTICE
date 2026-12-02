@@ -22,6 +22,10 @@ Font License, Version 1.1, its full text beside it: Onest — Copyright 2021 The
 (OFL-JetBrainsMono.txt); Noto Sans, its pre-reform letters alone — Copyright 2022 The Noto Project
 Authors (OFL-NotoSans.txt). They are cut from the fonts as github.com/google/fonts publishes them.
 
+verso-ru's site draws GitHub's mark beside the footer's link to a repository on github.com: the icon
+`mark-github` of Octicons (https://primer.style/octicons) — Copyright (c) 2025 GitHub Inc., MIT License;
+the full text is in verso/ru/site/assets/LICENSE.octicons.txt, which every built site carries.
+
 verso-app includes icons from Lucide (https://lucide.dev) — Copyright (c) Lucide Icons and
 Contributors, ISC License; the icons derived from Feather, Copyright (c) Cole Bemis, MIT License;
 the full text is in verso/app/static/LICENSE.lucide.

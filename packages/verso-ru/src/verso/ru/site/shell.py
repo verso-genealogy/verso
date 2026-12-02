@@ -9,7 +9,7 @@ from __future__ import annotations
 import html
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 from verso.ru.messages import t
 
@@ -96,6 +96,32 @@ def _theme_button() -> str:
             f'aria-label="{E(str(said["auto"]))}">{marks}</button>')
 
 
+# GitHub's mark — Octicons `mark-github`, Copyright (c) 2025 GitHub Inc., MIT License; its full text is
+# assets/LICENSE.octicons.txt, which every site carries, and NOTICE names it. Drawn in the text's colour (site.css).
+_GITHUB_MARK = (
+    "M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75"
+    "-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67"
+    "-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.0"
+    "8 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33"
+    "-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1"
+    ".3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"
+)
+_GITHUB_HOSTS = frozenset({"github.com", "www.github.com"})
+
+
+def _repo_mark(url: str) -> str:
+    """GitHub's mark before the footer's link to the repository, where the link leads to github.com: a picture of
+    the word beside it, so hidden from a screen reader."""
+    try:
+        host = urlsplit(url).hostname or ""
+    except ValueError:  # a malformed address bears no mark; its link is still written, escaped
+        return ""
+    if host.lower() not in _GITHUB_HOSTS:
+        return ""
+    return (f'<svg class="gh" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">'
+            f'<path d="{_GITHUB_MARK}"/></svg>')
+
+
 def _footer(ctx: Context, up: str, top: bool) -> str:
     parts = [f'<p class="legend"><span class="w">{E(str(t("site.legend.written_word")))}</span> — '
              f'{E(str(t("site.legend.written")))}; <span class="d">{E(str(t("site.legend.derived_word")))}</span> — '
@@ -107,7 +133,8 @@ def _footer(ctx: Context, up: str, top: bool) -> str:
         line.append(str(t("site.footer.license")) + " " + (
             f'<a href="{E(ctx.license_url)}" rel="license noopener">{name}</a>' if ctx.license_url else name))
     if ctx.repo_url:
-        line.append(f'<a href="{E(ctx.repo_url)}" rel="noopener">{E(str(t("site.footer.repo")))}</a>')
+        line.append(f'<a href="{E(ctx.repo_url)}" rel="noopener">{_repo_mark(ctx.repo_url)}'
+                    f'{E(str(t("site.footer.repo")))}</a>')
     if ctx.revision:
         line.append(E(str(t("site.footer.revision", revision=ctx.revision))))
     line.append(f'<a href="{up}search/">{E(str(t("site.nav.search")))}</a>')
