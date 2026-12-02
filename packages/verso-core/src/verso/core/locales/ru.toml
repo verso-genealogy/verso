@@ -33,7 +33,8 @@ unsafe_at = "{where}«{key}»: {problem}"
 same_as_hint = ", напишите same_as = «{hint}»"
 coordinate_not_number = "{where}«{key}»: «{name}» — ожидалось число градусов"
 coordinate_out_of_range = "{where}«{key}»: {name} = {value} — вне пределов от {low} до {high}"
-coordinates_half = "{where}«{key}»: «{name}» без «{other}» — координаты места — это оба числа"
+coordinates_half = "{where}«{key}»: «{name}» без «{other}» — пишутся оба или ни одного"
+same_as_with_coordinates = "{where}«{key}»: написание стоит там же, где его место, — пишите lat и lon у «{target}»"
 
 [records_export]
 out_is_the_root = "{out} — корень, из которого читаются записи ({env}): выгрузка стёрла бы то, что читает; запустите без {env}"

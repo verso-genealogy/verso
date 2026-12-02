@@ -173,13 +173,15 @@ def _coordinates(table: Mapping[str, Any], key: str, where: str) -> Coordinates 
     degrees: dict[str, float] = {}
     for name in COORDINATES:
         value = table[name]
-        if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+        # An int of any size is TOML's, and float() of a huge one overflows: the bound refuses it first.
+        if isinstance(value, bool) or not isinstance(value, int | float) or (isinstance(value, float)
+                                                                             and not math.isfinite(value)):
             raise PlacesError(t("places.coordinate_not_number", where=where, key=key, name=name))
         bound = _BOUNDS[name]
         if not -bound <= value <= bound:
             raise PlacesError(t("places.coordinate_out_of_range", where=where, key=key, name=name, value=value,
                                 low=-bound, high=bound))
-        degrees[name] = float(value)
+        degrees[name] = float(value) + 0.0   # -0.0 is 0.0, and prints so
     return Coordinates(degrees["lat"], degrees["lon"])
 
 
@@ -217,6 +219,9 @@ def parse(text: str, *, path: Path | None = None) -> Places:
                 raise PlacesError(t("places.expected_string", where=where, key=key, name=name))
         if "same_as" in table:
             if set(table) != {"same_as"}:
+                if set(table) - {"same_as"} <= set(COORDINATES):
+                    raise PlacesError(t("places.same_as_with_coordinates", where=where, key=key,
+                                        target=table["same_as"]))
                 raise PlacesError(t("places.same_as_with_fields", where=where, key=key))
             continue
         fields = {name: table[name].strip() for name in FIELDS if table.get(name, "").strip()}
