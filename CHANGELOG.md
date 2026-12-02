@@ -5,6 +5,53 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.61 — 2026-12-02
+
+dsllint's Russian texts are Russian throughout: a role, a slot of a record, a book, a month and the list of a source's
+hosts were printed as the English ids the code holds («статус son», «для father», «погребение 8 MAY», «'a' or 'b'»).
+Their params do not move — `dsllint --json` and a dsllint baseline's keys stay as they were, the id in its place — only
+the text, in Russian and in English: a month reads «8 May», «in August», a numbered slot «surety 3», a census role
+«daughter-in-law», a member with no role «household member», three hosts «'a', 'b' or 'c'». A corpus's CSVs,
+Terraform, records JSON and facts do not move.
+
+### Added
+
+- DWM001 (advisory): a record that writes a day and no month — in no month section and with no `b_month=`, `k_month=`, `d_month=` or `w_month=` of its own; typically a new `page()` opened without its month section. A section of `None` (`marriage_month(None, …)`) declares that the book wrote no month and is quiet. On records JSON it is the source's alone: a section of `None` leaves no trace in the export.
+- A place of `places.toml` takes its coordinates, `lat` and `lon`: both or neither, numbers of degrees within
+  their bounds (latitude −90 to 90, longitude −180 to 180), refused otherwise with the file and the place named.
+  `verso.core.places` holds them beside the place's body as `Places.coordinates` (a canonical key →
+  `Coordinates`), and `Places.coordinates_of` answers for a spelling too; all three are public (`docs/compatibility.md`). No location block carries them: a
+  corpus's Terraform, CSVs and records move no byte when it writes them. A library older than this
+  one refuses a `places.toml` that writes them: move the pin before the data.
+
+### Changed
+
+- verso-ru, dsllint: a param that names a role, a slot, a book or a month is said in the language's words, its id
+  kept as the param (`verso.ru.linters.words.Said`): ESC001's hosts join with «или» in Russian; CPL011's role, CSR001's
+  and the CRD's member role («сын», «член двора» where it said `member`), BRD003–BRD006's and GND001's role («для
+  отца», «для родственницы»), VSR001's slot and book («статус поручителя 3 совпадает с умолчанием книги
+  бракосочетавшихся»), DBD001's and DBD002's months («погребение 8 мая раньше смерти 9 мая», «в феврале 1801 нет дня
+  29») are words of the catalog (`forms.role.*`, `forms.book.*`, `forms.month.*`, `ui.enum.census_role.*`). In
+  English VSR001 names a numbered slot by its role and number («surety 3», «godmother 2»), GND001 a dead person «the
+  deceased», CSR001 a member with no role «household member», a census role is spelled as words («daughter-in-law»),
+  a month as a word («8 May», «burial in August»), and three hosts read «'a', 'b' or 'c'».
+- verso-ru, dsllint: WSD003's `record_comment` asks for `side=` on each surety the comment names (it said «witness»
+  in the Russian text).
+
+### Fixed
+
+- `verso merge-plan --run-after` detaches a profile that stands in several unions by the web id of the union
+  to leave, where it handed `geni profile detach-union` the short `union-…` id: go-geni matches a short id by
+  the children and one shared partner, so a one-parent union the plan forgets and the couple's union it keeps
+  both matched, and the detach failed as ambiguous. The web id is the one of the unions `geni profile unions`
+  lists whose partners and children are exactly the plan's union's, read on Geni; nothing looser is tried. A
+  profile in one union keeps the short id. Where none or several match, or the tree view lists fewer unions
+  than the API, the detach fails and names the unions and the command to run by hand.
+- verso-ru, the site (`verso site`): the front page's summary taken from `history.md` joins a paragraph written
+  on several lines with a space where it glued the lines together (`site.prose.first_paragraph`) — a line
+  break, soft or hard, is one space. A village whose first paragraph is one line builds the same bytes. Only
+  the site moves.
+
 ## 0.1.60 — 2026-11-30
 
 dsllint's age findings say how an age with a fraction is written — one sign, ½, ¼, ¾, ⅓ or ⅔, with no space after its
