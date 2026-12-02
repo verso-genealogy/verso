@@ -112,7 +112,11 @@ _GITHUB_HOSTS = frozenset({"github.com", "www.github.com"})
 def _repo_mark(url: str) -> str:
     """GitHub's mark before the footer's link to the repository, where the link leads to github.com: a picture of
     the word beside it, so hidden from a screen reader."""
-    if (urlsplit(url).hostname or "").lower() not in _GITHUB_HOSTS:
+    try:
+        host = urlsplit(url).hostname or ""
+    except ValueError:  # a malformed address bears no mark; its link is still written, escaped
+        return ""
+    if host.lower() not in _GITHUB_HOSTS:
         return ""
     return (f'<svg class="gh" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">'
             f'<path d="{_GITHUB_MARK}"/></svg>')

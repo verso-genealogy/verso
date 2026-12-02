@@ -4,8 +4,8 @@ import functools
 import json
 import re
 import unicodedata
-from pathlib import Path
 from dataclasses import replace
+from pathlib import Path
 from collections.abc import Callable
 from typing import Any
 
@@ -811,7 +811,8 @@ def test_a_modern_surname_the_card_does_not_draw_is_no_link(changed: Change, ui:
 @pytest.mark.parametrize(("url", "marked"), [
     ("https://github.com/someone/manilovka-records", True), ("https://GitHub.com/someone/x", True),
     ("https://www.github.com/someone/x", True), ("https://example.org/repo", False),
-    ("https://github.com.example.org/x", False), ("https://gitlab.com/someone/x", False)])
+    ("https://github.com.example.org/x", False), ("https://gitlab.com/someone/x", False),
+    ("https://[oops/x", False)])
 def test_the_footers_link_to_a_repository_on_github_bears_its_mark(site: model.Site, url: str, marked: bool) -> None:
     """GitHub's mark stands before the word where the repository is on github.com alone: drawn inline in the text's
     colour (no file, nothing fetched), hidden from a screen reader — the word beside it says the same."""
