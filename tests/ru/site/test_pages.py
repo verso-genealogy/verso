@@ -76,7 +76,7 @@ def _counts(index: str, year_: int) -> list[str]:
 def test_a_year_counts_its_records_by_kind_and_those_not_read(site: model.Site, changed: Change, ui: Ui,
                                                               ctx: Context) -> None:
     index = pages.years_index(site, ui, ctx)
-    head = re.findall(r"<th>([^<]*)</th>", index)
+    head = re.findall(r"<th[^>]*>([^<]*)</th>", index)
     kinds = [kind for kind in model.KINDS if any(b.kind == kind and b.year is not None for b in site.books)]
     assert head == ["год", "Книги", *map(pages._kind_label, kinds), "всего", "не вычитано"]
     births, marriages = site.book(BIRTHS), site.book(MARRIAGES)
@@ -91,14 +91,14 @@ def test_a_year_counts_its_records_by_kind_and_those_not_read(site: model.Site, 
                 for record in run["records"]:
                     record["review"] = "reviewed"
     read = pages.years_index(changed(all_read), ui, ctx)
-    assert "не вычитано" not in re.findall(r"<th>([^<]*)</th>", read)
+    assert "не вычитано" not in re.findall(r"<th[^>]*>([^<]*)</th>", read)
     assert len(_counts(read, 1900)) == len(kinds) + 1
 
 
 def test_a_site_of_one_kind_counts_no_kind_apart(site: model.Site, ui: Ui, ctx: Context) -> None:
     one = model.Site(site.village, tuple(b for b in site.books if b.kind == "birth"), ())
     index = pages.years_index(one, ui, ctx)
-    assert re.findall(r"<th>([^<]*)</th>", index) == ["год", "Книги", "всего", "не вычитано"]
+    assert re.findall(r"<th[^>]*>([^<]*)</th>", index) == ["год", "Книги", "всего", "не вычитано"]
 
 
 def _cells(index: str, year_: int) -> str:

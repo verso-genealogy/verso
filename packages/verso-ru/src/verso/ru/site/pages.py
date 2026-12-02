@@ -304,9 +304,9 @@ def years_index(site: Site, ui: Ui, ctx: Context) -> str:
     if undated:
         tail = (f'<h2>{E(str(t("site.years.undated")))}</h2><ul>'
                 + "".join(f"<li>{_book_link(b, ui, up)}</li>" for b in undated) + "</ul>")
-    head = "".join(f"<th>{E(str(label))}</th>" for label in (
-        t("site.col.year"), t("site.nav.books"), *map(_kind_label, kinds),
-        t("site.years.total"), *((t("site.unreviewed"),) if unread else ())))
+    head = "".join(f"<th>{E(str(label))}</th>" for label in (t("site.col.year"), t("site.nav.books"))) + "".join(
+        f'<th class="n">{E(str(label))}</th>' for label in (       # over the numbers, aligned as they are
+            *map(_kind_label, kinds), t("site.years.total"), *((t("site.unreviewed"),) if unread else ())))
     body = (f'<h1>{E(str(t("site.nav.years")))}</h1><div class="scroll"><table><thead><tr>{head}</tr></thead>'
             f'<tbody>{"".join(rows)}</tbody></table></div>{tail}')
     return shell.page(str(t("site.nav.years")), body, ctx=ctx, path=path)
