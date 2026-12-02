@@ -52,4 +52,4 @@ An unknown key or table is refused, naming the file and the key. `verso.toml` is
 
 | Table | Keys |
 |---|---|
-| `["<place>"]` | `city`, `country`, `county`, `familio`, `same_as`, `state` |
+| `["<place>"]` | `city`, `country`, `county`, `familio`, `lat`, `lon`, `same_as`, `state` |

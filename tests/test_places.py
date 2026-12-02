@@ -328,3 +328,73 @@ def test_a_changed_base_stales_an_export(tmp_path, monkeypatch):
         after = records.inputs(tmp_path)
     assert before["code"] == after["code"] and before["names/base"] != after["names/base"]
     shutil.rmtree(copy)
+
+
+def test_a_place_holds_its_coordinates_beside_its_body() -> None:
+    read = parse('["а"]\nsame_as = "А"\n\n["А"]\ncity = "село А"\nlat = 52.5\nlon = -3\n\n["Б"]\ncity = "деревня Б"\n')
+    assert read.bodies["А"] == 'city    = "село А"'                    # the HCL never carries them
+    assert read.coordinates == {"А": places.Coordinates(52.5, -3.0)}
+    assert read.coordinates_of("А") == read.coordinates_of("а") == places.Coordinates(52.5, -3.0)
+    assert read.coordinates_of("Б") is None and read.coordinates_of("В") is None
+    assert isinstance(read.coordinates["А"].lon, float)
+
+
+@pytest.mark.parametrize("lat, lon", [("90", "180"), ("-90", "-180"), ("0", "0"), ("55.123456", "37.5")])
+def test_coordinates_at_their_bounds_are_read(lat: str, lon: str) -> None:
+    read = parse(f'["А"]\ncity = "А"\nlat = {lat}\nlon = {lon}\n')
+    assert read.coordinates["А"] == places.Coordinates(float(lat), float(lon))
+
+
+@pytest.mark.parametrize("text, message", [
+    ('["А"]\ncity = "А"\nlat = "52.5"\nlon = 3.0\n', "«А»: «lat» — ожидалось число градусов"),
+    ('["А"]\ncity = "А"\nlat = 52.5\nlon = true\n', "«А»: «lon» — ожидалось число градусов"),
+    ('["А"]\ncity = "А"\nlat = nan\nlon = 3.0\n', "«А»: «lat» — ожидалось число градусов"),
+    ('["А"]\ncity = "А"\nlat = 52.5\nlon = inf\n', "«А»: «lon» — ожидалось число градусов"),
+    ('["А"]\ncity = "А"\nlat = 90.5\nlon = 3.0\n', "«А»: lat = 90.5 — вне пределов от -90 до 90"),
+    ('["А"]\ncity = "А"\nlat = 52.5\nlon = -180.01\n', "«А»: lon = -180.01 — вне пределов от -180 до 180"),
+    ('["А"]\ncity = "А"\nlat = 52.5\n', "«А»: «lat» без «lon» — пишутся оба или ни одного"),
+    ('["А"]\ncity = "А"\nlon = 3.0\n', "«А»: «lon» без «lat» — пишутся оба или ни одного"),
+    ('["А"]\nlat = 52.5\nlon = 3.0\n', "«А»: нет ни одного поля места"),
+    ('["а"]\nsame_as = "А"\nlat = 52.5\nlon = 3.0\n["А"]\ncity = "А"\n',
+     "«а»: написание стоит там же, где его место, — пишите lat и lon у «А»"),
+    ('["а"]\nsame_as = "А"\nlat = 52.5\ncity = "x"\n["А"]\ncity = "А"\n', "«а»: same_as не пишется вместе с полями"),
+    ('["А"]\ncity = "А"\nlat = 1' + "0" * 400 + '\nlon = 3.0\n', "«А»: lat = 10{400} — вне пределов от -90 до 90"),
+])
+def test_broken_coordinates_are_refused(text: str, message: str) -> None:
+    with pytest.raises(PlacesError, match=message):
+        parse(text)
+
+
+def test_coordinates_do_not_make_two_places_one() -> None:
+    with pytest.raises(PlacesError, match="у «А» и «Б» одни поля — напишите same_as"):
+        parse('["А"]\ncity = "А"\nlat = 1\nlon = 1\n["Б"]\ncity = "А"\nlat = 2\nlon = 2\n')
+
+
+def test_verify_refuses_an_edit_that_moves_a_places_coordinates() -> None:
+    old = TOML.replace('["Б"]\n', '["Б"]\nlat = 52.5\nlon = 3.0\n')
+    with pytest.raises(PlacesError, match="правка изменила место «Б»"):
+        verify(old, old.replace("lat = 52.5", "lat = 52.6"), "Б")
+
+
+def test_a_place_added_beside_coordinates_keeps_them() -> None:
+    old = TOML.replace('["Б"]\n', '["Б"]\nlat = 52.5\nlon = 3.0\n')
+    assert parse(add_place(old, "В", {"city": "село В"}, "")).coordinates_of("Б") == places.Coordinates(52.5, 3.0)
+    assert parse(add_spelling(old, "Бэ", "Б", "")).coordinates_of("Бэ") == places.Coordinates(52.5, 3.0)
+
+
+def test_coordinates_follow_a_changed_file(tmp_path: Path) -> None:
+    root = _workspace(tmp_path)
+    with use(root):
+        held = places.current()
+        assert held.coordinates == {}
+        path = root / "corpus" / places.PLACES_FILE
+        path.write_text(PLACES.replace('country = "Россия"\nfamilio', 'country = "Россия"\nlat = 1.5\nlon = 2.5\nfamilio'),
+                        encoding="utf-8")
+        os.utime(path, ns=(1, 1))
+        assert places.current() is held
+        assert held.coordinates_of("а") == places.Coordinates(1.5, 2.5)
+
+
+def test_a_coordinate_of_minus_zero_reads_as_zero() -> None:
+    read = parse('["А"]\ncity = "А"\nlat = -0.0\nlon = -0\n')
+    assert f"{read.coordinates['А'].lat},{read.coordinates['А'].lon}" == "0.0,0.0"

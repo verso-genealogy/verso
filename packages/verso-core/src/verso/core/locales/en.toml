@@ -30,6 +30,10 @@ unsafe_directive = "«%{{»"
 unsafe = "the field «{name}» holds {found} — HCL cannot carry it, rewrite the value"
 unsafe_at = "{where}«{key}»: {problem}"
 same_as_hint = ", write same_as = «{hint}»"
+coordinate_not_number = "{where}«{key}»: «{name}» — expected a number of degrees"
+coordinate_out_of_range = "{where}«{key}»: {name} = {value} — outside {low} to {high}"
+coordinates_half = "{where}«{key}»: «{name}» without «{other}» — write both, or neither"
+same_as_with_coordinates = "{where}«{key}»: a spelling is where its place is — write lat and lon on «{target}»"
 
 [records_export]
 out_is_the_root = "{out} is the root the records are read from ({env}): the export would erase what it reads; run it without {env}"

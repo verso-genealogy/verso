@@ -11,6 +11,8 @@ a table a place, or `same_as` for another spelling of one — and every reader a
 * ULC001, which refuses a place the corpus does not hold;
 * the plugins' readers of a place's attributes (ru's familio projection, a place's
   settlement UUID) and the timeline (its label);
+* a site's page of maps, by a place's coordinates (`lat`, `lon`: `Places.coordinates_of`), which
+  the translator never reads — they move no byte of a location block;
 * Verso, which adds a place (`add_place`, `add_spelling` — text in, text out, the
   result read back and refused if an old place moved) and then `reload()`s, so all
   of the above see it.
@@ -21,9 +23,11 @@ translator emits no location block.
 from __future__ import annotations
 
 import json
+import math
 import re
 import tomllib
 from collections.abc import Mapping
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -36,6 +40,9 @@ PLACES_FILE = "places.toml"
 
 
 FIELDS = ("city", "county", "state", "country")
+# A place's coordinates, in degrees (WGS 84), and what each may be: the place's own, never its body's.
+COORDINATES = ("lat", "lon")
+_BOUNDS = {"lat": 90, "lon": 180}
 _FIELD_RE = re.compile(r'\s*(city|county|state|country)\s*=\s*"(.*)"\s*$')
 
 
@@ -60,19 +67,35 @@ def render_body(fields: Mapping[str, str]) -> str:
     return ("\n" + " " * 18).join(lines)
 
 
+@dataclass(frozen=True)
+class Coordinates:
+    """Where a place is: latitude and longitude in degrees, north and east positive."""
+    lat: float
+    lon: float
+
+
 class Places:
     """Every place of a corpus: key → body, the plugins' attributes (attribute → key → value: ru's
-    `familio`, a place's settlement UUID), key → its canonical key."""
+    `familio`, a place's settlement UUID), key → its canonical key, and a canonical key → its
+    coordinates, for a place written with them."""
 
     def __init__(self, bodies: dict[str, str] | None = None, attributes: dict[str, dict[str, str]] | None = None,
-                 path: Path | None = None, canonicals: dict[str, str] | None = None) -> None:
+                 path: Path | None = None, canonicals: dict[str, str] | None = None,
+                 coordinates: dict[str, Coordinates] | None = None) -> None:
         self.bodies: dict[str, str] = bodies if bodies is not None else {}
         self.attributes: dict[str, dict[str, str]] = attributes if attributes is not None else {}
         self.path = path
         # A spelling's place is its canonical key's (`same_as`); a key given none is its own.
         self.canonicals: dict[str, str] = canonicals if canonicals is not None else {k: k for k in self.bodies}
+        self.coordinates: dict[str, Coordinates] = coordinates if coordinates is not None else {}
         self._body_to_key: dict[str, str] = {}
         self._index()
+
+    def coordinates_of(self, key: str) -> Coordinates | None:
+        """Where the place `key` names is — a spelling's are its canonical's; None for a place written
+        without them, or no place."""
+        canonical = self.canonicals.get(key)
+        return self.coordinates.get(canonical) if canonical is not None else None
 
     def _index(self) -> None:
         self._body_to_key = {self.bodies[c]: c for c in dict.fromkeys(self.canonicals.values()) if self.bodies.get(c)}
@@ -91,11 +114,12 @@ class Places:
         self.attributes.update(other.attributes)
         self.path = other.path
         self.canonicals = other.canonicals
+        self.coordinates = other.coordinates
         self._index()
 
 
 # A place's keys the core reads; the enabled plugins add their attributes (`_place_keys`).
-_PLACE_KEYS = frozenset({*FIELDS, "same_as"})
+_PLACE_KEYS = frozenset({*FIELDS, *COORDINATES, "same_as"})
 def _unsafe_names() -> tuple[tuple[str, Message], ...]:
     """What a field cannot hold — the body is HCL, written between quotes as it stands — and its
     words (the catalog's, asked at work)."""
@@ -138,6 +162,29 @@ def _canonical_of(data: Mapping[str, Any], key: str) -> str:
     return key
 
 
+def _coordinates(table: Mapping[str, Any], key: str, where: str) -> Coordinates | None:
+    """A place's `lat` and `lon`, read: both or neither, each a number of degrees within its bounds."""
+    written = [name for name in COORDINATES if name in table]
+    if not written:
+        return None
+    if len(written) == 1:
+        other = next(name for name in COORDINATES if name not in written)
+        raise PlacesError(t("places.coordinates_half", where=where, key=key, name=written[0], other=other))
+    degrees: dict[str, float] = {}
+    for name in COORDINATES:
+        value = table[name]
+        # An int of any size is TOML's, and float() of a huge one overflows: the bound refuses it first.
+        if isinstance(value, bool) or not isinstance(value, int | float) or (isinstance(value, float)
+                                                                             and not math.isfinite(value)):
+            raise PlacesError(t("places.coordinate_not_number", where=where, key=key, name=name))
+        bound = _BOUNDS[name]
+        if not -bound <= value <= bound:
+            raise PlacesError(t("places.coordinate_out_of_range", where=where, key=key, name=name, value=value,
+                                low=-bound, high=bound))
+        degrees[name] = float(value) + 0.0   # -0.0 is 0.0, and prints so
+    return Coordinates(degrees["lat"], degrees["lon"])
+
+
 def _attributes() -> tuple[str, ...]:
     """The enabled plugins' place attributes; none outside a workspace."""
     try:
@@ -159,6 +206,7 @@ def parse(text: str, *, path: Path | None = None) -> Places:
     bodies: dict[str, str] = {}
     attributes: dict[str, dict[str, str]] = {}
     canonicals: dict[str, str] = {}
+    coordinates: dict[str, Coordinates] = {}
     fields_of: dict[str, tuple[str, ...]] = {}
     for key, table in data.items():
         if not isinstance(table, dict):
@@ -167,10 +215,13 @@ def parse(text: str, *, path: Path | None = None) -> Places:
         if unknown:
             raise PlacesError(t("places.unknown_key", where=where, key=key, unknown=unknown[0]))
         for name, value in table.items():  # pyright: ignore[reportUnknownVariableType]
-            if not isinstance(value, str):
+            if name not in COORDINATES and not isinstance(value, str):
                 raise PlacesError(t("places.expected_string", where=where, key=key, name=name))
         if "same_as" in table:
             if set(table) != {"same_as"}:
+                if set(table) - {"same_as"} <= set(COORDINATES):
+                    raise PlacesError(t("places.same_as_with_coordinates", where=where, key=key,
+                                        target=table["same_as"]))
                 raise PlacesError(t("places.same_as_with_fields", where=where, key=key))
             continue
         fields = {name: table[name].strip() for name in FIELDS if table.get(name, "").strip()}
@@ -180,6 +231,9 @@ def parse(text: str, *, path: Path | None = None) -> Places:
             found = unsafe(value)
             if found:
                 raise PlacesError(t("places.unsafe_at", where=where, key=key, problem=_unsafe_message(name, found)))
+        where_is = _coordinates(table, key, where)  # pyright: ignore[reportUnknownArgumentType]
+        if where_is is not None:
+            coordinates[key] = where_is
         bodies[key] = render_body(fields)
         canonicals[key] = key
         fields_of[key] = tuple(fields.get(name, "") for name in FIELDS)
@@ -205,21 +259,21 @@ def parse(text: str, *, path: Path | None = None) -> Places:
             ordered[key] = bodies[target]
         else:
             ordered[key] = bodies[key]
-    return Places(ordered, attributes, path, {k: canonicals[k] for k in ordered})
+    return Places(ordered, attributes, path, {k: canonicals[k] for k in ordered}, coordinates)
 
 
 def verify(old: str, new: str, key: str, *, canonical: str | None = None,
            path: Path | None = None) -> Places:
-    """`new` read back: every place of `old` keeps its body, its canonical and every attribute
-    of it, and `key` is there, reading as `canonical` (itself, for a new place)."""
+    """`new` read back: every place of `old` keeps its body, its canonical, its coordinates and every
+    attribute of it, and `key` is there, reading as `canonical` (itself, for a new place)."""
     before, after = parse(old, path=path), parse(new, path=path)
     names = set(before.attributes) | set(after.attributes)
 
     def kept(places: Places, k: str) -> tuple[str | None, ...]:
         return tuple(places.attributes.get(name, {}).get(k) for name in sorted(names))
     for k, body in before.bodies.items():
-        if (after.bodies.get(k), after.canonicals.get(k), kept(after, k)) != \
-                (body, before.canonicals[k], kept(before, k)):
+        if (after.bodies.get(k), after.canonicals.get(k), kept(after, k), after.coordinates_of(k)) != \
+                (body, before.canonicals[k], kept(before, k), before.coordinates_of(k)):
             raise PlacesError(t("places.edit_moved", key=k))
     if key not in after.bodies:
         raise PlacesError(t("places.edit_lost", key=key))

@@ -52,4 +52,4 @@
 
 | Таблица | Ключи |
 |---|---|
-| `["<place>"]` | `city`, `country`, `county`, `familio`, `same_as`, `state` |
+| `["<place>"]` | `city`, `country`, `county`, `familio`, `lat`, `lon`, `same_as`, `state` |

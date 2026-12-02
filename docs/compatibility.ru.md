@@ -18,6 +18,7 @@
 | коды линтеров и формат `dsllint --json` (`code`, `params`, `token` каждой находки) | [справочник](reference/linters.ru.md) |
 | строка базы рекомендательных находок (baseline) (v2: `# baseline v2`, ключ — файл, код, параметры) | [справочник](reference/linters.ru.md) |
 | строка списка храповика вычитки | [храповик вычитки](review-ratchet.ru.md) |
+| координаты места: `lat` и `lon` в `places.toml`, а также `verso.core.places.Coordinates`, `Places.coordinates`, `Places.coordinates_of` | [рабочее пространство](workspace.ru.md#данные-корпуса) |
 | адреса сайта села: страница книги и якорь записи, составленные из её идентификатора | [сайт села](site.ru.md#страницы-и-их-адреса) |
 | инструменты сканов: `verso scans` и его подкоманды, их флаги, выход и коды выхода; имена из `__all__` модулей `verso.core.scans.*` и `verso.ru.scans.*` — и модулей под `cli`: модуль подкоманды публичен своими `HELP`, `add_arguments` и `run` и тем, что добавляет [таблица](scans.ru.md#в-python), —; `Plugin.scans` | [инструменты сканов](scans.ru.md) |
 
