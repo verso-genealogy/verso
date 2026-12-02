@@ -97,6 +97,7 @@
 "military_status" = { en = "AST-based linter (MIL001): a soldier's status written as free text.", ru = "Линтер на AST (MIL001): статус солдата, записанный свободным текстом." }
 "name_gender_agreement" = { en = "AST-based advisory linter (NGA001, NGA002): a person's surname or patronymic in the other gender's form.", ru = "Рекомендательный линтер на AST (NGA001, NGA002): фамилия или отчество человека в форме другого пола." }
 "name_lists" = { en = "AST linter for name-list DSL records (`name_list_records()` / `listed_person()` from verso.ru.dsl).", ru = "Линтер на AST для записей DSL именных списков (`name_list_records()` / `listed_person()` из verso.ru.dsl)." }
+"name_orthography" = { en = "AST-based advisory linter (NOR001): one person's name written in two orthographies.", ru = "Рекомендательный линтер на AST (NOR001): имя одного человека, написанное в двух орфографиях." }
 "names" = { en = "Lint script to check first names and patronymics in person() calls.", ru = "Скрипт-линтер, проверяющий имена и отчества в вызовах person()." }
 "newborn_status" = { en = "Which written parent status a newborn's сословие rests on.", ru = "На каком записанном статусе родителя держится сословие новорождённого." }
 "parent_member" = { en = "AST-based linter for `parent_member` misuse on census `member()` / `CensusMember(...)` calls.", ru = "Линтер на AST для неверного использования `parent_member` в вызовах `member()` / `CensusMember(...)` переписи." }

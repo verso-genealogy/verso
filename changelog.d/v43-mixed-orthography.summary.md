@@ -1,0 +1,1 @@
+`verso dsllint` and the checks of a record on records JSON gain an advisory rule, `NOR001`: a name of a book before the reform written in two orthographies is a warning, so a corpus that gates advisory findings on a baseline records the new ones. A corpus's CSVs, Terraform, records JSON and facts do not move.

@@ -19,6 +19,11 @@ about the join is wrong, the comparison catches it and the file is left alone.
 Calls carrying a `#` comment between their parentheses are skipped outright: a
 comment would swallow the rest of the line, and no AST comparison would notice
 because comments are not in the tree.
+
+A third is asked for by name (`dsllint --fix --hard-signs`), never by a bare `--fix`: a name of a book before the
+reform written in two orthographies (NOR001, «Иванъ Петров») takes the hard sign the finding names. It is a reading,
+not whitespace — a scribe may have written both forms — so a corpus runs it on the files it has checked. Each literal
+it rewrites must be a plain one-line string; the file must re-parse to the old tree with just those names changed.
 """
 from __future__ import annotations
 
@@ -28,6 +33,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import verso.ru.linters.checks.ages as ages
+import verso.ru.linters.checks.name_orthography as name_orthography
 import verso.ru.linters.checks.single_line_calls as single_line_calls
 
 # Whitespace that a join leaves behind on either side of a bracket or comma.
@@ -47,10 +53,11 @@ class FixResult:
     joined: int
     skipped: tuple[str, ...]
     fractions: int = 0          # ages written with their fractions as they are read
+    hard_signs: int = 0         # names given the hard sign NOR001 names (asked for alone)
 
     @property
     def changed(self) -> bool:
-        return self.joined > 0 or self.fractions > 0
+        return self.joined > 0 or self.fractions > 0 or self.hard_signs > 0
 
 
 def _multiline_calls(source: str) -> list[tuple[int, int, str]]:
@@ -148,22 +155,56 @@ def fix_fractions(source: str) -> tuple[str, int, list[str]]:
     return candidate, len(found), []
 
 
-def fix_file(path: Path, *, dry_run: bool = False) -> FixResult:
+def fix_hard_signs(source: str) -> tuple[str, int, list[str]]:
+    """Write the hard sign each NOR001 finding names («Иванъ Петров» → «Иванъ Петровъ»). Returns (new source, names
+    rewritten, skipped). Every literal must be a plain one-line string and the new source must parse to the old tree
+    with just those names changed; else nothing is rewritten."""
+    try:
+        found = name_orthography.hard_signs(ast.parse(source))
+    except SyntaxError:
+        return source, 0, ["SyntaxError — nothing rewritten"]
+    if not found:
+        return source, 0, []
+    lines = source.splitlines(keepends=True)
+    # Right to left on a line, so a rewrite never moves the column of the next one; the columns are bytes.
+    for h in sorted(found, key=lambda h: (h.line, h.col_offset), reverse=True):
+        raw = lines[h.line - 1].encode("utf-8")
+        literal = raw[h.col_offset:h.end_col_offset].decode("utf-8", "replace") if h.end_col_offset >= 0 else ""
+        quote = literal[:1]
+        if quote not in ("'", '"') or len(literal) < 2 or literal[-1] != quote or literal[1:-1] != h.old:
+            return source, 0, [f"line {h.line}: {h.old!r} is not a plain one-line string — nothing rewritten"]
+        lines[h.line - 1] = (raw[:h.col_offset] + (quote + h.new + quote).encode("utf-8")
+                             + raw[h.end_col_offset:]).decode("utf-8")
+    candidate = "".join(lines)
+    expected = {(h.line, h.col_offset): h.new for h in found}
+    try:
+        if ast.dump(ast.parse(candidate)) != ast.dump(_Rewritten(expected).visit(ast.parse(source))):
+            return source, 0, ["a hard sign's rewrite changed the parse tree — nothing rewritten"]
+    except SyntaxError:
+        return source, 0, ["a hard sign's rewrite produced invalid Python — nothing rewritten"]
+    return candidate, len({h.person for h in found}), []
+
+
+def fix_file(path: Path, *, dry_run: bool = False, hard_signs: bool = False) -> FixResult:
     # The file's own line endings, read and written as they are: a fix rewrites the lines it fixes, no other.
     with path.open(encoding="utf-8", newline="") as f:
         source = f.read()
     joined_source, joined, skipped = fix_source(source)
     new_source, fractions, fraction_skips = fix_fractions(joined_source)
-    if (joined or fractions) and not dry_run:
+    signs, sign_skips = 0, []
+    if hard_signs:
+        new_source, signs, sign_skips = fix_hard_signs(new_source)
+    if (joined or fractions or signs) and not dry_run:
         with path.open("w", encoding="utf-8", newline="") as f:
             f.write(new_source)
-    skips = skipped + [s for s in fraction_skips if s not in skipped]    # an unparseable file, said once
-    return FixResult(path=path, joined=joined, skipped=tuple(skips), fractions=fractions)
+    skips = list(skipped)
+    skips += [s for s in (*fraction_skips, *sign_skips) if s not in skips]    # an unparseable file, said once
+    return FixResult(path=path, joined=joined, skipped=tuple(skips), fractions=fractions, hard_signs=signs)
 
 
-def run(paths: list[Path], *, dry_run: bool = False) -> tuple[list[FixResult], int]:
-    """Fix each path. Returns (results, exit code) — non-zero only on a skip."""
-    results = [fix_file(p, dry_run=dry_run) for p in paths if p.is_file()]
+def run(paths: list[Path], *, dry_run: bool = False, hard_signs: bool = False) -> tuple[list[FixResult], int]:
+    """Fix each path (`hard_signs`: NOR001's too). Returns (results, exit code) — non-zero only on a skip."""
+    results = [fix_file(p, dry_run=dry_run, hard_signs=hard_signs) for p in paths if p.is_file()]
     skipped = sum(len(r.skipped) for r in results)
     return results, (1 if skipped else 0)
 
@@ -171,6 +212,7 @@ def run(paths: list[Path], *, dry_run: bool = False) -> tuple[list[FixResult], i
 def format_report(results: list[FixResult], *, dry_run: bool = False) -> str:
     verb = "would join" if dry_run else "joined"
     rewrite = "would rewrite" if dry_run else "rewrote"
+    sign = "would write the hard sign" if dry_run else "wrote the hard sign"
     changed = [r for r in results if r.changed]
     lines = []
     for r in changed:
@@ -178,6 +220,8 @@ def format_report(results: list[FixResult], *, dry_run: bool = False) -> str:
             lines.append(f"{r.path}: {verb} {r.joined} wrapped call(s)")
         if r.fractions:
             lines.append(f"{r.path}: {rewrite} {r.fractions} age(s) with a fraction")
+        if r.hard_signs:
+            lines.append(f"{r.path}: {sign} in {r.hard_signs} name(s)")
     for r in results:
         for reason in r.skipped:
             lines.append(f"{r.path}: SKIPPED {reason}")
@@ -190,4 +234,8 @@ def format_report(results: list[FixResult], *, dry_run: bool = False) -> str:
     if fractions:
         lines.append(f"{'' if joined else chr(10)}dsllint --fix: {rewrite} {sum(r.fractions for r in fractions)} "
                      f"age(s) with a fraction in {len(fractions)} file(s).")
+    signed = [r for r in changed if r.hard_signs]
+    if signed:
+        lines.append(f"{'' if joined or fractions else chr(10)}dsllint --fix: {sign} in "
+                     f"{sum(r.hard_signs for r in signed)} name(s) in {len(signed)} file(s).")
     return "\n".join(lines)

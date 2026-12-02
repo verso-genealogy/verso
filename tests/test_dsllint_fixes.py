@@ -211,5 +211,67 @@ class FixFractions(unittest.TestCase):
             self.assertEqual(1, len(fixes.fix_file(path).skipped))
 
 
+HARD_SIGNS = src('''
+    from verso.ru.dsl import birth, birth_records, person
+    x = birth_records("Архив", "1", "2", "3", "Примерово", "Небывалая", 1890,
+                      birth(1, father=person("Иванъ", "Петров", "Небывалов-Вымысловъ"), mother=person('Марія', 'Лукина')),
+                      birth(2, father=person("Лука", "Петров"), mother=person("Анна", "Ив?")))
+    y = birth_records("Архив", "1", "2", "3", "Примерово", "", 1926,
+                      birth(1, father=person("Иванъ", "Петров")), civil=True)
+''')
+
+
+class FixHardSigns(unittest.TestCase):
+    def test_each_word_a_finding_left_without_its_sign_takes_it(self):
+        new, rewritten, skipped = fixes.fix_hard_signs(HARD_SIGNS)
+        self.assertEqual((1, []), (rewritten, skipped))
+        self.assertIn('person("Иванъ", "Петровъ", "Небываловъ-Вымысловъ")', new)
+
+    def test_a_name_with_no_finding_is_left_as_written(self):
+        new, _, _ = fixes.fix_hard_signs(HARD_SIGNS)
+        self.assertIn('person("Лука", "Петров")', new)                  # all in the new orthography
+        self.assertIn("person('Марія', 'Лукина')", new)                 # nothing to add
+        self.assertIn('birth(1, father=person("Иванъ", "Петров")), civil=True', new)   # a civil book
+
+    def test_the_tree_changes_in_those_names_alone(self):
+        new, _, _ = fixes.fix_hard_signs(HARD_SIGNS)
+        self.assertEqual(ast.dump(ast.parse(HARD_SIGNS.replace('"Петров", "Небывалов-', '"Петровъ", "Небываловъ-'))),
+                         ast.dump(ast.parse(new)))
+
+    def test_nothing_to_rewrite(self):
+        self.assertEqual((WRAPPED, 0, []), fixes.fix_hard_signs(WRAPPED))
+
+    def test_a_literal_that_is_not_a_plain_string_is_said_and_left(self):
+        text = HARD_SIGNS.replace('"Петров", "Небывалов-Вымысловъ"', '"Петров", "Небывалов-Вымысл\\u043e\\u0432\u044a"')
+        new, rewritten, skipped = fixes.fix_hard_signs(text)
+        self.assertEqual((text, 0), (new, rewritten))
+        self.assertEqual(1, len(skipped))
+
+    def test_a_bare_fix_leaves_the_names_alone(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "births.py"
+            path.write_text(HARD_SIGNS, encoding="utf-8")
+            self.assertFalse(fixes.fix_file(path).changed)
+            self.assertEqual(HARD_SIGNS, path.read_text(encoding="utf-8"))
+
+    def test_asked_for_the_file_is_rewritten_and_the_report_says_so(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "births.py"
+            path.write_text(HARD_SIGNS, encoding="utf-8")
+            dry = fixes.fix_file(path, dry_run=True, hard_signs=True)
+            self.assertEqual(HARD_SIGNS, path.read_text(encoding="utf-8"))
+            self.assertIn("would write the hard sign in 1 name(s)", fixes.format_report([dry], dry_run=True))
+            done = fixes.fix_file(path, hard_signs=True)
+            self.assertEqual((1, True), (done.hard_signs, done.changed))
+            self.assertIn('"Петровъ"', path.read_text(encoding="utf-8"))
+            self.assertIn("wrote the hard sign in 1 name(s) in 1 file(s)", fixes.format_report([done]))
+
+    def test_the_flag_means_something_with_fix_alone(self):
+        from unittest import mock
+        from verso.ru.linters import dsllint
+        with mock.patch("sys.argv", ["dsllint", "--hard-signs", "births.py"]), self.assertRaises(SystemExit):
+            dsllint.main()
+
+
 if __name__ == "__main__":
     unittest.main()

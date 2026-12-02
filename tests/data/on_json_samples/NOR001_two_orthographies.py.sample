@@ -1,0 +1,44 @@
+# Invented: names in two orthographies in books before the reform (NOR001) — a word on a consonant without its hard
+# sign beside one with it, or beside an old letter, in a parish book, a census and a name list read by their year.
+# Quiet: a name all in one orthography, a word on a vowel, a doubtful word, a surname the book does not write, a
+# book of 1918 and a civil book.
+from verso.ru.dsl import (
+    CensusRole, Gender, birth, birth_records, census_records, death, death_records, household, listed_person, member,
+    name_list_records, page, person)
+
+births = birth_records(
+    "Госархив Примерской области", "21", "3", "201", "Примерово", "Церковь", 1880,
+    birth(1, Gender.MALE, 3, 5, child=person("Лука"),
+          father=person("Иванъ", "Петров", "Небываловъ"),
+          mother=person("Марія", "Лукина")),
+    birth(2, Gender.FEMALE, 4, 6, child=person("Анна"),
+          father=person("Ѳома", "Лукин", "Небывалов"),
+          mother=person("Анна", "Ив?")),
+    birth(3, Gender.MALE, 7, 8, child=person("Петр"),
+          father=person("Лука", "Петровъ", "Небывалов", last_name_in_book=False),
+          mother=person("Анфиса", "Иванова")),
+    birth(4, Gender.MALE, 9, 10, child=person("Иван"),
+          father=person("Петр", "Лукин", "Небывалов"),
+          mother=person("Марія", "Ѳомина")))
+
+after = death_records(
+    "Госархив Примерской области", "21", "3", "202", "Примерово", "Церковь", 1918,
+    death(1, Gender.MALE, 3, 4, deceased=person("Иванъ", "Петров", "Небывалов"), age=60))
+
+civil = death_records(
+    "Госархив Примерской области", "21", "3", "203", "Примерово", "", 1916,
+    death(1, Gender.MALE, 3, 4, deceased=person("Иванъ", "Петров", "Небывалов"), age=61),
+    civil=True)
+
+census = census_records(
+    "Госархив Примерской области", "21", "3", "204", "Примерово", 1858,
+    *page("16",
+          household("3",
+                    member(1, person("Лука", "Ѳоминъ", "Небывалов"), CensusRole.HEAD, age=60),
+                    member(2, person("Ѳома", "Лукинъ"), CensusRole.SON, ref_member=1, age=20))))
+
+lists = name_list_records(
+    "Госархив Примерской области", "21", "3", "205", "Примерово", 1906,
+    listed_person(1, person("Иван", "Лукинъ", "Небывалов-Вымысловъ"), age=40),
+    listed_person(2, person("Петръ", "Лукинъ", "Небываловъ-Вымысловъ"), age=41),
+    document_type="Список")
