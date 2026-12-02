@@ -31,6 +31,9 @@ unsafe_directive = "«%{{»"
 unsafe = "в поле «{name}» {found} — в HCL так нельзя, перепишите значение"
 unsafe_at = "{where}«{key}»: {problem}"
 same_as_hint = ", напишите same_as = «{hint}»"
+coordinate_not_number = "{where}«{key}»: «{name}» — ожидалось число градусов"
+coordinate_out_of_range = "{where}«{key}»: {name} = {value} — вне пределов от {low} до {high}"
+coordinates_half = "{where}«{key}»: «{name}» без «{other}» — координаты места — это оба числа"
 
 [records_export]
 out_is_the_root = "{out} — корень, из которого читаются записи ({env}): выгрузка стёрла бы то, что читает; запустите без {env}"

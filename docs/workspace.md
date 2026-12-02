@@ -279,7 +279,7 @@ code, never at import. Under `[corpus] dir`:
 
 | File | What | Read by |
 |---|---|---|
-| `places.toml` | a table a place: `city`, `county`, `state`, `country`, and the plugins' attributes (verso-ru's `familio`, its Familio settlement); another spelling is a table with `same_as` alone | `verso.core.places` → the translator, ULC001, Familio, the timeline |
+| `places.toml` | a table a place: `city`, `county`, `state`, `country`, the plugins' attributes (verso-ru's `familio`, its Familio settlement), and the place's coordinates `lat` and `lon` — both or neither, numbers of degrees (latitude −90 to 90, longitude −180 to 180, north and east positive), which no location block carries; another spelling is a table with `same_as` alone and is where its place is | `verso.core.places` → the translator, ULC001, Familio, the timeline; the coordinates — `Places.coordinates_of` |
 | `estates.toml` | owners and parishes: aliases, maiden families, landlords' villages, state peasants | `verso.ru.corpus_data.estates` → estate-conflicts, RTV001/RTV002 |
 | `timeline.toml` | the timeline's events | `verso.ru.corpus_data.timeline_events` |
 | `transliteration.toml` | the corpus's surnames the res_name profile spells whole | `verso.ru.naming.transliteration` |

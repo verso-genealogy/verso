@@ -295,7 +295,7 @@ ru-v2	Сорокоплехин	Sorokoplekhine	editor	as the family writes it
 
 | Файл | Что | Кто читает |
 |---|---|---|
-| `places.toml` | таблица на место: `city`, `county`, `state`, `country` и атрибуты плагинов (`familio` у verso-ru — его поселение Familio); другое написание — таблица с одним `same_as` | `verso.core.places` → транслятор, ULC001, Familio, хронология |
+| `places.toml` | таблица на место: `city`, `county`, `state`, `country`, атрибуты плагинов (`familio` у verso-ru — его поселение Familio) и координаты места `lat` и `lon` — оба или ни одного, числа градусов (широта от −90 до 90, долгота от −180 до 180, север и восток положительны), их не несёт ни один блок location; другое написание — таблица с одним `same_as`, и оно там же, где его место | `verso.core.places` → транслятор, ULC001, Familio, хронология; координаты — `Places.coordinates_of` |
 | `estates.toml` | владельцы и приходы: псевдонимы, девичьи роды, сёла помещиков, государственные крестьяне | `verso.ru.corpus_data.estates` → estate-conflicts, RTV001/RTV002 |
 | `timeline.toml` | события хронологии | `verso.ru.corpus_data.timeline_events` |
 | `transliteration.toml` | фамилии корпуса, которые профиль res_name пишет целиком | `verso.ru.naming.transliteration` |
