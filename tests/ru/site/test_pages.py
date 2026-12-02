@@ -77,13 +77,15 @@ def test_a_year_counts_its_records_by_kind_and_those_not_read(site: model.Site, 
                                                               ctx: Context) -> None:
     index = pages.years_index(site, ui, ctx)
     head = re.findall(r"<th[^>]*>([^<]*)</th>", index)
-    kinds = [kind for kind in model.KINDS if any(b.kind == kind and b.year is not None for b in site.books)]
-    assert head == ["год", "Книги", *map(pages._kind_label, kinds), "всего", "не вычитано"]
+    assert head == ["год", "Книги", "рождения", "браки", "смерти", "прочее", "всего", "не вычитано"]
     births, marriages = site.book(BIRTHS), site.book(MARRIAGES)
-    expected = {kind: "" for kind in kinds} | {"birth": str(len(births.entries)), "marriage": str(len(marriages.entries))}
-    assert _counts(index, 1900) == [*expected.values(), str(len(births.entries) + len(marriages.entries)),
-                                    str(births.unreviewed)]
-    assert _counts(index, 1828)[-1] == ""                      # a year with every record read: an empty cell
+    assert _counts(index, 1900) == [str(len(births.entries)), str(len(marriages.entries)), "", "",
+                                    str(len(births.entries) + len(marriages.entries)), str(births.unreviewed)]
+    households = sum(len(b.entries) for b in site.books if b.year == 1828)
+    assert _counts(index, 1828) == ["", "", "", str(households), str(households), ""]   # a confession list: «other»
+    for year_ in site.years:                                   # the columns sum to the total
+        counts = [int(c) if c else 0 for c in _counts(index, year_)]
+        assert sum(counts[:4]) == counts[4]
 
     def all_read(node: dict[str, Any]) -> None:
         for doc in node["documents"]:
@@ -92,13 +94,15 @@ def test_a_year_counts_its_records_by_kind_and_those_not_read(site: model.Site, 
                     record["review"] = "reviewed"
     read = pages.years_index(changed(all_read), ui, ctx)
     assert "не вычитано" not in re.findall(r"<th[^>]*>([^<]*)</th>", read)
-    assert len(_counts(read, 1900)) == len(kinds) + 1
+    assert len(_counts(read, 1900)) == 5
 
 
-def test_a_site_of_one_kind_counts_no_kind_apart(site: model.Site, ui: Ui, ctx: Context) -> None:
-    one = model.Site(site.village, tuple(b for b in site.books if b.kind == "birth"), ())
-    index = pages.years_index(one, ui, ctx)
-    assert re.findall(r"<th[^>]*>([^<]*)</th>", index) == ["год", "Книги", "всего", "не вычитано"]
+def test_a_site_of_one_column_counts_no_kind_apart(site: model.Site, ui: Ui, ctx: Context) -> None:
+    """Births alone, or the rare kinds alone (all of them «other»): one column would repeat the total."""
+    for kept in ({"birth"}, {"divorce", "household", "listed"}):
+        one = model.Site(site.village, tuple(b for b in site.books if b.kind in kept), ())
+        heads = re.findall(r"<th[^>]*>([^<]*)</th>", pages.years_index(one, ui, ctx))
+        assert heads[:3] == ["год", "Книги", "всего"]
 
 
 def _cells(index: str, year_: int) -> str:

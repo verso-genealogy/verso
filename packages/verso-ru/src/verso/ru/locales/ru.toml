@@ -1981,9 +1981,7 @@ total = "всего"
 birth = "рождения"
 marriage = "браки"
 death = "смерти"
-divorce = "разводы"
-household = "дворы"
-listed = "в списках"
+other = "прочее"
 
 [site.names]
 surnames = "Фамилии"

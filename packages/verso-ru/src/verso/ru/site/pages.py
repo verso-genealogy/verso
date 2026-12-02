@@ -261,10 +261,19 @@ def _year_labels(books: list[Book], home: set[str], ui: Ui) -> list[str]:
             for b, q_, label in zip(books, said, first, strict=True)]
 
 
+# The years' columns: the three kinds of a metric book each its own, the rest — divorces, households, the listed, a
+# kind the library does not know — one column, «other»: rare beside them, and counted in different units.
+YEAR_KINDS = ("birth", "marriage", "death")
+OTHER = "other"
+
+
+def _year_kind(book: Book) -> str:
+    return book.kind if book.kind in YEAR_KINDS else OTHER
+
+
 def _kind_label(kind: str) -> str:
     labels = {"birth": t("site.years.kind.birth"), "marriage": t("site.years.kind.marriage"),
-              "death": t("site.years.kind.death"), "divorce": t("site.years.kind.divorce"),
-              "household": t("site.years.kind.household"), "listed": t("site.years.kind.listed")}
+              "death": t("site.years.kind.death"), OTHER: t("site.years.kind.other")}
     return str(labels[kind])
 
 
@@ -275,25 +284,25 @@ def _count(count: int) -> str:
 
 
 def years_index(site: Site, ui: Ui, ctx: Context) -> str:
-    """The years: each with its books, its records by kind — a column for each kind the dated books hold, in the
-    order a year lists them (births, marriages, deaths, divorces, households, the listed), unless one kind alone would
-    repeat the total — the total, and, where a dated book holds a record not yet read against its scan, how many of
-    the year's are not. A count is the records' (a household of a revision is one), as a book's page counts them; the
-    cards have no year and stand below the table."""
+    """The years: each with its books, its records by kind — births, marriages, deaths, and every other kind in one
+    column (`YEAR_KINDS`, `OTHER`), each where the dated books hold it, unless one column alone would repeat the
+    total — the total, and, where a dated book holds a record not yet read against its scan, how many of the year's
+    are not. A count is the records' (a household of a revision is one), as a book's page counts them; the columns
+    sum to the total. The cards have no year and stand below the table."""
     path = "years/"
     up = shell.root(path)
     home = home_parish(site)
     dated = [b for b in site.books if b.year is not None]
-    kinds = [kind for kind in model.KINDS if any(b.kind == kind for b in dated)]
-    if len(kinds) < 2 and all(b.kind in model.KINDS for b in dated):
-        kinds = []                                   # one kind: its column would repeat the total
+    kinds = [kind for kind in (*YEAR_KINDS, OTHER) if any(_year_kind(b) == kind for b in dated)]
+    if len(kinds) < 2:
+        kinds = []                                   # one column would repeat the total
     unread = any(b.unreviewed for b in dated)
     rows: list[str] = []
     for year in site.years:
         found = [b for b in site.books if b.year == year]
         links = ", ".join(_book_link(b, ui, up, label) for b, label in zip(
             found, _year_labels(found, {home, site.village}, ui), strict=True))
-        cells = "".join(f'<td class="n">{_count(sum(len(b.entries) for b in found if b.kind == kind))}</td>'
+        cells = "".join(f'<td class="n">{_count(sum(len(b.entries) for b in found if _year_kind(b) == kind))}</td>'
                         for kind in kinds)
         total = sum(len(b.entries) for b in found)
         tail_cell = f'<td class="n">{_count(sum(b.unreviewed for b in found))}</td>' if unread else ""

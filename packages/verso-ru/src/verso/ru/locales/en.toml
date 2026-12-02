@@ -2173,9 +2173,7 @@ total = "total"
 birth = "births"
 marriage = "marriages"
 death = "deaths"
-divorce = "divorces"
-household = "households"
-listed = "in lists"
+other = "other"
 
 [site.names]
 surnames = "Surnames"

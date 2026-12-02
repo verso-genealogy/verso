@@ -65,10 +65,12 @@ names is named by the name itself. So an address moves when the id does — a co
 or shelfmark — and never with a rebuild: the same records make the same bytes. Two books whose ids
 make one path are refused, naming both.
 
-The years' page gives each year its books and counts its records: by kind, a column for each kind the dated books
-hold unless one kind alone would repeat the total (births, marriages, deaths, divorces, households, those in lists —
-a household of a revision is one record), the total, and, where a dated book holds a record not yet read against its
-scan, how many of the year's are not. The cards have no year: they stand below the table and are not counted. A year with none of a kind leaves its cell empty.
+The years' page gives each year its books and counts its records: births, marriages and deaths each in a column of
+its own, and every other kind — divorces, households of a revision or a confession list (a household is one record),
+those in lists — in one, «other»; a column only where the dated books hold its kind, and none at all where one column
+would repeat the total. Then the total, which the columns sum to, and, where a dated book holds a record not yet read
+against its scan, how many of the year's are not. A year with none of a kind leaves its cell empty. The cards have no
+year: they stand below the table and are not counted.
 
 The books' page opens with its contents: each archive, and its funds beside it, leads to its heading
 below. The headings' anchors are made of the shelfmark, not of its words on the page, so a link to a fund
