@@ -820,8 +820,9 @@ def write_batches(village_dir: Path, by_category: dict[str, list[str]], diff_by_
 def main() -> None:
     """Rebuild the review batches of the village in the working directory from its saved plan (`python -m` from the village)."""
     paths = plan_paths()
-    by_category = categorize(updates_of(paths.load_json()))
-    written = write_batches(paths.village_dir, by_category, diffs_by_address(paths.load_text()))
+    updates = updates_of(paths.load_json())
+    text = paths.load_text()
+    written = write_batches(paths.village_dir, categorize(updates), diffs_by_address(text))
     print(f"Wrote {written} batch files (clean format)")
 
 
