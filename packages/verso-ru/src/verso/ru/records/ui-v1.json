@@ -1676,6 +1676,12 @@
     "label": "ui.field.occupation"
    },
    {
+    "path": "orthography_note",
+    "type": "text",
+    "label": "ui.field.orthography_note",
+    "checks": true
+   },
+   {
     "path": "patronymic.modern",
     "type": "text",
     "hidden": true

@@ -275,23 +275,26 @@ def render_linters(lang: Lang) -> str:
         "Код бывает жёстким (падает сразу) или рекомендательным (его держит храповик базы, `--baseline`).\n"), lang.say(
         "`dsllint --json` prints, per file and linter, its findings: `level`, `line`, `message`, "
         "then `code`, `params` (what the DSL wrote; a part said in words is `{key, params}`) and "
-        "`token` (what the finding is about, or `null`), then `col`/`end_col` and `fix` where the "
-        "check has them. A finding is its code and params, in no language; its message is the "
-        "catalog's text in the interface's language.\n",
+        "`token` (what the finding is about, or `null`), and `identity` where the check names the finding "
+        "otherwise than by its params (NOR001: `record` and `role`, the person and not the name's text), "
+        "then `col`/`end_col` and `fix` where the check has them. A finding is its code and params — its "
+        "`identity`, where it has one — in no language; its message is the catalog's text in the "
+        "interface's language.\n",
         "`dsllint --json` печатает по файлу и линтеру его находки: `level`, `line`, `message`, "
         "затем `code`, `params` (что написал DSL; часть, сказанная словами, — `{key, params}`) и "
-        "`token` (о чём находка, или `null`), затем `col`/`end_col` и `fix`, где они есть у проверки. "
-        "Находка — это её код и параметры, ни на каком языке; её сообщение — текст каталога на языке "
-        "интерфейса.\n"), lang.say(
+        "`token` (о чём находка, или `null`), и `identity`, где проверка узнаёт находку не по параметрам "
+        "(NOR001: `record` и `role` — персона, а не текст имени), затем `col`/`end_col` и `fix`, где они есть "
+        "у проверки. Находка — это её код и параметры (её `identity`, где она есть), ни на каком языке; её "
+        "сообщение — текст каталога на языке интерфейса.\n"), lang.say(
         "The baseline ratchet (`dsllint --baseline FILE`) keeps a row per advisory finding: "
         "`CODE <tab> KEY <tab> FILE <tab> excerpt`, `KEY = sha256(file, code, params as JSON with "
-        "sorted keys, nth)[:16]` — `nth` its occurrence among identical ones — under the line "
-        "`# baseline v2`; only CODE and KEY are matched. A file without that line (v1, keyed by "
+        "sorted keys, nth)[:16]` — the `identity` in place of the params where the finding has one, `nth` its "
+        "occurrence among identical ones — under the line `# baseline v2`; only CODE and KEY are matched. A file without that line (v1, keyed by "
         "the message) is refused, and `--update-baseline` writes it anew.\n",
         "Храповик базы (`dsllint --baseline FILE`) держит по строке на рекомендательную находку: "
         "`CODE <tab> KEY <tab> FILE <tab> excerpt`, `KEY = sha256(file, code, params as JSON with "
-        "sorted keys, nth)[:16]` (`nth` — её номер среди одинаковых) под строкой "
-        "`# baseline v2`; сравниваются только CODE и KEY. Файл без этой строки (v1, с ключом по "
+        "sorted keys, nth)[:16]` (`identity` вместо параметров, где она есть у находки; `nth` — её номер среди "
+        "одинаковых) под строкой `# baseline v2`; сравниваются только CODE и KEY. Файл без этой строки (v1, с ключом по "
         "сообщению) отклоняется, а `--update-baseline` пишет его заново.\n"),
         lang.say("| Module | Codes | What it checks |", "| Модуль | Коды | Что проверяет |"), "|---|---|---|"]
     for name, source in checks.items():

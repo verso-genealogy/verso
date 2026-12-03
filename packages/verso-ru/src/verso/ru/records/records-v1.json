@@ -431,6 +431,12 @@
       "string",
       "null"
      ]
+    },
+    "orthography_note": {
+     "type": [
+      "string",
+      "null"
+     ]
     }
    },
    "additionalProperties": false
@@ -565,6 +571,12 @@
       "groom",
       "bride",
       null
+     ]
+    },
+    "orthography_note": {
+     "type": [
+      "string",
+      "null"
      ]
     }
    },

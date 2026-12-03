@@ -12,7 +12,8 @@ blocking CI while still being counted, and anything NOT in it fails — the same
 bargain `verso.ru.consolidation.stale_stubs` already makes for CST001/CST002.
 
 **Identity.** A finding is its file, its code and its params — what the DSL wrote, in no
-language (v2) — never the line number: an edit anywhere above a finding shifts its line,
+language (v2); its `identity` in their place where its linter names one (NOR001: the record and the person, so a
+name half fixed keeps its row) — never the line number: an edit anywhere above a finding shifts its line,
 and a baseline keyed on lines would go stale on every unrelated commit. Nor its text: a message
 reworded, or read in another language, keeps its row.
 `KEY = sha256(file, code, params as JSON with sorted keys, nth)[:16]`.

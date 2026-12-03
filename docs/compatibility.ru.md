@@ -15,8 +15,8 @@
 | команды `verso`, их флаги и коды выхода | [справочник](reference/commands.ru.md) |
 | ключи `verso.toml` и `village.toml` | [справочник](reference/workspace-keys.ru.md) |
 | язык интерфейса: `[i18n]`, `--lang`, `VERSO_LANG`, группа точек входа `verso.locales`, ключи каталогов и их параметры | [язык интерфейса](i18n.ru.md) |
-| коды линтеров и формат `dsllint --json` (`code`, `params`, `token` каждой находки) | [справочник](reference/linters.ru.md) |
-| строка базы рекомендательных находок (baseline) (v2: `# baseline v2`, ключ — файл, код, параметры) | [справочник](reference/linters.ru.md) |
+| коды линтеров и формат `dsllint --json` (`code`, `params`, `token`, `identity` каждой находки) | [справочник](reference/linters.ru.md) |
+| строка базы рекомендательных находок (baseline) (v2: `# baseline v2`, ключ — файл, код, параметры или `identity`) | [справочник](reference/linters.ru.md) |
 | строка списка храповика вычитки | [храповик вычитки](review-ratchet.ru.md) |
 | координаты места: `lat` и `lon` в `places.toml`, а также `verso.core.places.Coordinates`, `Places.coordinates`, `Places.coordinates_of` | [рабочее пространство](workspace.ru.md#данные-корпуса) |
 | адреса сайта села: страница книги и якорь записи, составленные из её идентификатора | [сайт села](site.ru.md#страницы-и-их-адреса) |

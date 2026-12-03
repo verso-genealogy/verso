@@ -44,7 +44,7 @@ def _entity_list(t: object) -> bool:
 
 
 def test_every_record_field_is_placed():
-    """Each of the vocabulary's 276 data fields stands in the schema or is hidden: a value class's
+    """Each of the vocabulary's 291 data fields stands in the schema or is hidden: a value class's
     fields by the field holding it, hidden, or (a book's defaults) by `books.*.defaults`."""
     schema = _schema()
     placed: dict[str, set[str]] = {"person": {f["path"] for f in schema["persona"]["fields"]}}
@@ -69,7 +69,7 @@ def test_every_record_field_is_placed():
                     assert f.name in defaults, f"{spec.code}.{f.name}"
                 continue
             assert keys[f.name] in placed.get(spec.code, set()), f"{spec.code}: {keys[f.name]}"
-    assert count == 290
+    assert count == 291
 
 
 def test_every_label_has_both_languages():

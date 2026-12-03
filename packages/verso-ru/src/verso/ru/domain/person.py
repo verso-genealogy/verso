@@ -29,7 +29,8 @@ class Person:
                  last_name_in_book: bool = True,
                  birth_last_name_modern_orth: str | None = None,
                  occupation: str | None = None,
-                 side: Side | None = None):
+                 side: Side | None = None,
+                 orthography_note: str | None = None):
 
         self.name_orig = name_orig
         self.name_modern = name_modern_orth
@@ -134,6 +135,9 @@ class Person:
         # in the translator reads it: the facts layer and the Familio справочник
         # export do.
         self.side = side
+        # The name written in two orthographies is the scan's («так в подлиннике»): NOR001 is silent on the person.
+        # Read by the linters alone; nothing generated carries it.
+        self.orthography_note = orthography_note
 
     def gender_from_status(self) -> Gender | None:
         """The gender implied by this person's status, if any.

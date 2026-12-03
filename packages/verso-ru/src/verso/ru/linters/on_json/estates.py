@@ -881,18 +881,22 @@ _DATED_BOOKS = frozenset({"births", "deaths", "marriages", "divorces", "census",
 
 def nor001(view: FileView) -> Iterator[Finding]:
     """A name of a book before the reform, not civil, whose words are in two orthographies (`name_orthography.persons`):
-    one finding a person."""
+    one finding a person, known by its persona's id; none for a person that says the scan writes it so
+    (`orthography_note=`)."""
     for doc, record in view.records(_DATED_BOOKS):
         year = as_int(doc.get("written", {}).get("year"))
         if _civil(doc) or year is None or year >= name_orthography.REFORM_YEAR:
             continue
         for persona in personas(record):
             written = view.written("person", persona)
+            if written.get(name_orthography.NOTE) not in (None, ""):
+                continue
             in_book = written.get("last_name_in_book") is not False
             parts = [(text, name != "last_name_orig" or in_book) for name, _ in name_orthography.NAME_PARTS
                      if (text := as_text(written.get(name)))]
             if (found := name_orthography.mixed(parts)) is not None:
-                yield finding("NOR001", "mixed", record["id"], token=found.token, full=found.full, old=found.old)
+                yield finding("NOR001", "mixed", record["id"], token=found.token, identity={"persona": persona["id"]},
+                              full=found.full, old=found.old)
 
 
 RULES: dict[str, Rule] = {

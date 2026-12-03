@@ -54,7 +54,7 @@ _TYPES: dict[str, TypeSpec] = {
 _PERSON = _f("""name_orig:str name_modern:str='' patr_orig:str patr_old:str='' patr_modern:str=''
     last_name:str last_name_modern:str birth_last_name_modern:str last_name_in_book:bool=True
     residence:str status:status status_defaulted:bool=False gender:Gender comment:str
-    occupation:str side:Side""")
+    occupation:str side:Side orthography_note:str""")
 _CLERGY = "priest:person deacon:person dyachok:person sexton:person"
 _BIRTH = _f(f"""record_num:intstr reviewed:bool calendar_note:str source_date_error:str
     lag_note:str father_age:age mother_age:age source_age_error:str gender:Gender b_day:int b_month:Month

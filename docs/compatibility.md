@@ -15,8 +15,8 @@ The library promises, to a corpus that is not its author's, what a corpus is wri
 | the commands of `verso`, their flags and exit codes | [reference](reference/commands.md) |
 | the keys of `verso.toml` and `village.toml` | [reference](reference/workspace-keys.md) |
 | the interface's language: `[i18n]`, `--lang`, `VERSO_LANG`, the entry point group `verso.locales`, the catalogs' keys and their parameters | [the interface's language](i18n.md) |
-| the linters' codes and the format of `dsllint --json` (each finding's `code`, `params`, `token`) | [reference](reference/linters.md) |
-| the advisory baseline's row (v2: `# baseline v2`, keyed by file, code, params) | [reference](reference/linters.md) |
+| the linters' codes and the format of `dsllint --json` (each finding's `code`, `params`, `token`, `identity`) | [reference](reference/linters.md) |
+| the advisory baseline's row (v2: `# baseline v2`, keyed by file, code, params — or `identity`) | [reference](reference/linters.md) |
 | the line of the review ratchet's list | [the review ratchet](review-ratchet.md) |
 | a place's coordinates: `lat` and `lon` of `places.toml`, and `verso.core.places.Coordinates`, `Places.coordinates`, `Places.coordinates_of` | [the workspace](workspace.md#the-corpuss-data) |
 | the addresses of a village's site: a book's page and a record's anchor, made of its id | [a village's site](site.md#the-pages-and-their-addresses) |

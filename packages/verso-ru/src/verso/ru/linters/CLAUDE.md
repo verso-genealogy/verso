@@ -435,6 +435,16 @@ letter, or two letters on a consonant («Ив», cut short); a double surname is
 is read as a literal or a constant the file binds; a flag the check cannot read keeps the book unread. A contradiction, not an omission: a name all in the new orthography is no finding. A civil book is
 ZGS005's (the reverse question), a status SOR001's.
 
+**Known by the person, not the name** (0.1.63): the finding's `identity` is `{record, role}` — the record as its call
+cites it (the function, its written number, «?» where none can be read, the sex: «birth 8 male», «household 12 / member
+3») and the parameters the person stands in («father», «relatives/person»: not its place in a list, two in one list
+are told apart by their count); on records JSON, the persona's id. A record renumbered, or its sex corrected, is cited
+anew — its persons' findings are new ones. An edit's new findings (`findings.new_findings`) and the advisory baseline's key read it in place of the
+params, which carry `full` and `old` for the message: a name half fixed, or a letter of it corrected, is the same
+finding and passes; another person's name in two orthographies is new. A record inserted elsewhere moves nothing.
+**So in the book**: `person(orthography_note="так в подлиннике")` (any words; None or "" say nothing) stands the check
+down on the person — the scribe's own two orthographies, checked against the scan — in both readers.
+
 **Advisory from birth** (2026-12-03): on the corpus it was written for 642 findings, 511 of them in one list of 1917
 whose file says the scribe wrote both forms on one page and forbids aligning them — the source's, checked. The rest:
 XVIII-century rolls (a superscript letter carries no ъ), and the hand that typed. The fix is
