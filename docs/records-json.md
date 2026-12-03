@@ -531,13 +531,14 @@ got.unanswered                        # the checks that could not be asked
   limit](#compatibility-and-reading-an-old-export)): the card reads the record unfilled.
 - **A signal refuses nothing.** It is a prompt to look at the scan again. Nothing raises for what the record holds: a
   record the factories cannot build, or a workspace with no names table, leaves the checks `unanswered`.
-- **«Так в подлиннике» is a field of the record.** `stand_down` names it: `calendar_note` (`name-days`,
+- **«Так в подлиннике» is a field of the record, or of a person.** `stand_down` names it: `calendar_note` (`name-days`,
   `wedding-calendar`), `lag_note` (the two lags), `age_note` (`wedding-ages`) — notes, the value stays believed —,
   `source_age_error` (`parent-ages`, `household-ages`), which withdraws the age it is written on, and
   `source_date_error` for a christening before the birth, a burial before the death or a divorce before the marriage
   its own act names, which withdraws that date (of a divorce: the marriage's). An
   edit that writes the field is the whole answer; `facts.signal.note_default` is the text a page may offer for it.
-  A linter's code may name such a field too: `hosted.readiness()[code].stand_down` (DBD001, DBD002).
+  A linter's code may name such a field too: `hosted.readiness()[code].stand_down` (DBD001, DBD002), or a field of
+  the person its finding is about (NOR001: `orthography_note`).
 - A message's params are text and whole numbers, so a page renders it from its copy of the catalog as Python does.
   `said`, `why` and each of `details` carry their own; `signal.key` is `said`'s key and nothing more.
 - `svyatcy_cached()` is the святцы of the current workspace, built once per names lexicon: the rows are the

@@ -334,13 +334,17 @@ def test_the_table_is_read_once_and_each_call_has_its_own(monkeypatch: pytest.Mo
 
 
 def test_stand_down_names_the_field_that_answers_a_code():
-    """`stand_down`: the key of a record's `written` that stands a code down once the scan confirms the source —
-    «так в подлиннике». A store that refuses a write for the code can offer the field instead of knowing the code."""
+    """`stand_down`: the key of a `written` that stands a code down once the scan confirms the source — «так в
+    подлиннике»: the record's, or the person's the finding is about (NOR001). A store that refuses a write for the
+    code can offer the field instead of knowing the code."""
     from verso.core.records.fields import vocabulary
 
     table = hosted.readiness()
     assert {code: row.stand_down for code, row in table.items() if row.stand_down} == {
-        "DBD001": "source_date_error", "DBD002": "source_date_error"}
+        "DBD001": "source_date_error", "DBD002": "source_date_error", "NOR001": "orthography_note"}
     keys = {key for by_attr in vocabulary().json_keys.values() for key in by_attr.values()}
     assert all(row.stand_down in keys for row in table.values() if row.stand_down)
+    # NOR001's is the person's, not the record's: the key of the class `person()` builds.
+    from verso.ru.domain.person import Person
+    assert table["NOR001"].stand_down in vocabulary().json_keys[Person].values()
     assert table["DRA001"].stand_down is None

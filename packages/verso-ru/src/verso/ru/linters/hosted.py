@@ -26,9 +26,10 @@ The table is `hosted.toml`, one row per code of `codes.LINTER_CODES`:
   inherits (the book's default, a derivation of the factory), which the fix removes. Every such code is
   `derived`, and a positional code folding into one (`as`) says it too; absent, false. Read it as
   `readiness()[code].redundant`;
-* `stand_down` — the key of a record's `written` that stands the code down once the scan confirms the source
-  («так в подлиннике»: `source_date_error` for DBD001 and DBD002). A store that refuses a write for the code can
-  offer the field without knowing the code; absent, none. Read it as `readiness()[code].stand_down`;
+* `stand_down` — the key of a `written` that stands the code down once the scan confirms the source («так в
+  подлиннике»): the record's (`source_date_error` for DBD001 and DBD002), or the person's the finding is about
+  (`orthography_note` for NOR001). A store that refuses a write for the code, or a page that marks it, can offer the
+  field without knowing the code; absent, none. Read it as `readiness()[code].stand_down`;
 * `note` — one line: what it checks and what it reads.
 
 `verso.ru.linters.on_json` walks the JSON for the codes it supports; the table says how far the
