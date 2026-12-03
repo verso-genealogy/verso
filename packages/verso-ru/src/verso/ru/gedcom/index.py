@@ -9,8 +9,9 @@ DSL object; the projection reads them off the same replayed objects `assertions_
 - a persona's node is found by its id, its `Person` by the `SlotIndex` the extractors fill;
 - a record is a draft by `verso.core.ratchet.unreviewed` — a record already on Geni included.
 
-The files are taken in their book order (`verso.core.pipeline.load.book_order`, by the DSL file each node names),
-whatever order the caller hands them in; no `index.json` is read.
+The files are taken in their book order (`verso.core.records.order.book_order`, by the DSL file each node names),
+whatever order the caller hands them in; no `index.json` is read. Nothing here imports the DSL's loader
+(`verso.core.pipeline.load`): the App's records adapter, which may not, projects through this package.
 """
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
 from verso.core import ratchet
-from verso.core.pipeline.load import book_order
+from verso.core.records.order import book_order
 from verso.core.records.ids import walk
 from verso.core.records.notes import NOTE, record_nodes
 from verso.core.records.replay import replay_file

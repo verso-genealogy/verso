@@ -9,7 +9,6 @@ the Russian books' are `verso.ru.dsl.kinds`): the core knows none of its own.
 
 from __future__ import annotations
 
-import fnmatch
 import importlib.util
 import re
 import subprocess
@@ -24,6 +23,7 @@ from verso.core import corpus_data, plugins, workspace
 from verso.core import ratchet
 from verso.core.records.sets import record_sets
 from verso.core.records.ids import RecordIds
+from verso.core.records.order import book_order as book_order  # its home since 0.1.63: no DSL loader to import
 from verso.core.targets.geni.held import ON_GENI
 
 
@@ -160,16 +160,6 @@ def village_dirs(root: Path) -> list[Path]:
                 c.is_dir() and _YEAR.match(c.name) for c in d.iterdir()):
             out.append(d)
     return out
-
-
-def book_order(path: Path) -> tuple[str, int, str]:
-    """A year's files in the order of the DSL's globs (`plugins.dsl().globs` — for the
-    Russian books, as the metric book holds them: births, marriages, deaths, then the rest,
-    in the order village.db takes them in); a file no glob names comes last."""
-    rel = f"{path.parent.name}/{path.name}"
-    globs = plugins.dsl().globs
-    kind = next((k for k, pattern in enumerate(globs) if fnmatch.fnmatch(rel, pattern)), len(globs))
-    return path.parent.name, kind, path.name
 
 
 def dsl_files(village: Path) -> list[Path]:

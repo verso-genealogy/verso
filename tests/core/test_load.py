@@ -53,6 +53,8 @@ def test_book_order_follows_the_plugins_globs(toy_workspace: Path):
     village = _village(toy_workspace)
     assert load.book_order(village / "1850" / "v_notes_1850.py") == ("1850", 0, "v_notes_1850.py")
     assert load.book_order(village / "1850" / "readme.py") == ("1850", 1, "readme.py")
+    from verso.core.records import order
+    assert load.book_order is order.book_order                     # its home is the records', no loader needed
     assert [p.name for p in load.dsl_files(village)] == ["v_notes_1850.py", "readme.py", "v_notes_1851.py"]
 
 
