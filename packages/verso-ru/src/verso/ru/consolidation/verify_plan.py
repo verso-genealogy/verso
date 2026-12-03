@@ -9,6 +9,10 @@ for destroys" review into an automated gate:
     the rest. A profile delete means a real Geni profile would be deleted: the
     keeper-pin gotcha (a record sorted to profile_names[0] alongside an
     already-in-state canonical), or a DSL rename with no moved block.
+  * 0 geni_profile replaces — the provider's Delete deletes the profile on Geni
+    and its Create makes a new one, so a replace loses the live id as a delete
+    does. The usual cause is `projects` (ForceNew): a co-author put the profile
+    in a project the config does not list.
   * 0 geni_union deletes that still hold children on Geni — destroying such a
     union detaches its children; it needs a moved (preserve the id) or a
     removed{destroy=false}. A CHILDLESS union destroy+create is within-tree-safe
@@ -288,6 +292,16 @@ def check_plan(plan: dict[str, Any], *,
                 "keeper + removed{destroy=false} the rest (check the keeper pin), "
                 "or a renamed record needs a moved block",
             ))
+        elif rtype == "geni_profile" and _is_replace(rc):
+            before = (rc.get("change") or {}).get("before") or {}
+            violations.append(Violation(
+                "error", "profile_replace", addr,
+                f"{before.get('id') or 'the profile'} would be DELETED on Geni and "
+                "created anew under a new id — usually `projects` (ForceNew): a "
+                "co-author put it in a project the config does not list. Declare "
+                "the membership (additional_info projects) or let Geni own the "
+                "field (lifecycle_ignore_changes: [\"projects\"])",
+            ))
         elif rtype == "geni_union" and _is_delete(rc):
             before = (rc.get("change") or {}).get("before") or {}
             children = before.get("children") or []
@@ -323,7 +337,7 @@ def format_report(violations: list[Violation]) -> str:
         lines.append(f"         {v.detail}")
     if not errors:
         lines.append(
-            "consolidation plan OK: no profile deletes, no union-with-children "
+            "consolidation plan OK: no profile deletes or replaces, no union-with-children "
             "destroys, no document replaces, no child left with two parents, "
             "no field emptied."
         )
