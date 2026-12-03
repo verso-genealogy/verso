@@ -25,7 +25,8 @@ make stamp v=X.Y.Z    # a version into both distributions (their `version` and t
 ```
 
 `make ci` and `.github/workflows/ci.yml` say the same thing (`tests/repo/test_kit.py` holds them
-to each other). Python ≥ 3.14; CI runs 3.14 alone, the version the classifiers name and the server runs.
+to each other). Python ≥ 3.14; CI tests on 3.14 and 3.15, the versions the classifiers name, and runs the
+standalone tests on 3.14 alone, the version the server runs.
 
 ## Layout
 

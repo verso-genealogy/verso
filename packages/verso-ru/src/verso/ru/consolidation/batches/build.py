@@ -7,27 +7,31 @@ import re
 import shutil
 from collections import defaultdict
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 from verso.ru.consolidation.plan import plan_paths
 
-_paths = plan_paths()
-ROOT = _paths.village_dir
-BATCHES_DIR = ROOT / "batches"
 BATCH_SIZE = 50
 
-plan = _paths.load_json()
-updates = [c for c in plan["resource_changes"] if c.get("change",{}).get("actions") == ["update"]]
-
-text = _paths.load_text()
 DIFF_RE = re.compile(
     r"^  # (geni_(?:profile|document|union)\.[\w-]+) will be (?:updated in-place|created|destroyed)\n"
     r"(.*?)^    \}\n",
     re.DOTALL | re.MULTILINE,
 )
-diff_by_addr = {}
-for m in DIFF_RE.finditer(text):
-    addr = m.group(1)
-    diff_by_addr[addr] = "  # " + addr + " will be updated in-place\n" + m.group(2) + "    }"
+
+
+def updates_of(plan: dict[str, Any]) -> list[dict[str, Any]]:
+    """The plan's resource changes whose only action is `update`."""
+    return [c for c in plan["resource_changes"] if c.get("change",{}).get("actions") == ["update"]]
+
+
+def diffs_by_address(text: str) -> dict[str, str]:
+    """Each resource's diff in the plan's text, by its address."""
+    diff_by_addr = {}
+    for m in DIFF_RE.finditer(text):
+        addr = m.group(1)
+        diff_by_addr[addr] = "  # " + addr + " will be updated in-place\n" + m.group(2) + "    }"
+    return diff_by_addr
 
 def _only_about_diff(b, a):
     """True iff the only field that differs between before/after is `about`.
@@ -717,22 +721,25 @@ def _doc_category(b, a):
             "location": "documents_location"}[next(iter(kinds))]
 
 
-by_category = defaultdict(list)
-for c in updates:
-    # geni_document updates are classified into their own categories; header
-    # (title / header-line description) and location-set changes are
-    # pre-approved, alone or combined.
-    if c.get("type") == "geni_document":
-        b = c.get("change", {}).get("before") or {}
-        a = c.get("change", {}).get("after") or {}
-        by_category[_doc_category(b, a)].append(c["address"])
-        continue
-    b = c.get("change",{}).get("before") or {}
-    a = c.get("change",{}).get("after") or {}
-    for cat, pred in CATEGORY_PRIORITY:
-        if pred(b, a):
-            by_category[cat].append(c["address"])
-            break
+def categorize(updates: list[dict[str, Any]]) -> dict[str, list[str]]:
+    """The updates' addresses by category, the categories in the order first met."""
+    by_category = defaultdict(list)
+    for c in updates:
+        # geni_document updates are classified into their own categories; header
+        # (title / header-line description) and location-set changes are
+        # pre-approved, alone or combined.
+        if c.get("type") == "geni_document":
+            b = c.get("change", {}).get("before") or {}
+            a = c.get("change", {}).get("after") or {}
+            by_category[_doc_category(b, a)].append(c["address"])
+            continue
+        b = c.get("change",{}).get("before") or {}
+        a = c.get("change",{}).get("after") or {}
+        for cat, pred in CATEGORY_PRIORITY:
+            if pred(b, a):
+                by_category[cat].append(c["address"])
+                break
+    return by_category
 
 AUTO_APPROVE_CATEGORIES = {
     "about_override_appendix", # appended free-form note (override.about)
@@ -755,7 +762,7 @@ AUTO_APPROVE_CATEGORIES = {
 }
 
 
-def render_batch(category, batch_num, total_batches, addrs, village):
+def render_batch(category, batch_num, total_batches, addrs, village, diff_by_addr):
     out = []
     out.append(f"# `{category}` batch {batch_num:03d} of {total_batches:03d} ({len(addrs)} resources)")
     out.append("")
@@ -787,21 +794,37 @@ def render_batch(category, batch_num, total_batches, addrs, village):
         out.append("")
     return "\n".join(out)
 
-# Wipe old per-category dirs before regenerating
-BATCHES_DIR.mkdir(exist_ok=True)
-for sub in BATCHES_DIR.iterdir():
-    if sub.is_dir():
-        shutil.rmtree(sub)
+def write_batches(village_dir: Path, by_category: dict[str, list[str]], diff_by_addr: dict[str, str]) -> int:
+    """Rewrite `village_dir`/batches: each category's folder anew, its batches in it. The count of files written."""
+    batches_dir = village_dir / "batches"
+    # Wipe old per-category dirs before regenerating
+    batches_dir.mkdir(exist_ok=True)
+    for sub in batches_dir.iterdir():
+        if sub.is_dir():
+            shutil.rmtree(sub)
 
-written = 0
-for category, addrs in by_category.items():
-    if not addrs: continue
-    cat_dir = BATCHES_DIR / category
-    cat_dir.mkdir(exist_ok=True)
-    addrs.sort()
-    batches = [addrs[i:i+BATCH_SIZE] for i in range(0, len(addrs), BATCH_SIZE)]
-    for n, batch in enumerate(batches, 1):
-        p = cat_dir / f"batch_{n:03d}.md"
-        p.write_text(render_batch(category, n, len(batches), batch, ROOT.name), encoding="utf-8")
-        written += 1
-print(f"Wrote {written} batch files (clean format)")
+    written = 0
+    for category, addrs in by_category.items():
+        if not addrs: continue
+        cat_dir = batches_dir / category
+        cat_dir.mkdir(exist_ok=True)
+        addrs.sort()
+        batches = [addrs[i:i+BATCH_SIZE] for i in range(0, len(addrs), BATCH_SIZE)]
+        for n, batch in enumerate(batches, 1):
+            p = cat_dir / f"batch_{n:03d}.md"
+            p.write_text(render_batch(category, n, len(batches), batch, village_dir.name, diff_by_addr), encoding="utf-8")
+            written += 1
+    return written
+
+
+def main() -> None:
+    """Rebuild the review batches of the village in the working directory from its saved plan (`python -m` from the village)."""
+    paths = plan_paths()
+    updates = updates_of(paths.load_json())
+    text = paths.load_text()
+    written = write_batches(paths.village_dir, categorize(updates), diffs_by_address(text))
+    print(f"Wrote {written} batch files (clean format)")
+
+
+if __name__ == "__main__":
+    main()

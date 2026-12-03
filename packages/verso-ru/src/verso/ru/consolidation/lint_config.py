@@ -334,6 +334,7 @@ def _check_top_dict(
                 message=f"{var_name} key is not a string literal",
             )
             continue
+        assert key_node is not None  # a string key implies a non-None Constant node
 
         # CCN001: duplicate canonical key.
         if key in seen_keys:
@@ -351,7 +352,6 @@ def _check_top_dict(
                 ),
             )
             continue
-        assert key_node is not None  # a string key implies a non-None Constant node
         seen_keys[key] = key_node
 
         if not isinstance(value_node, ast.Dict):

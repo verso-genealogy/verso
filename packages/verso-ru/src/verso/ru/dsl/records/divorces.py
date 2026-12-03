@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 class Divorce:
     def __init__(
             self,
-            record_num: int,
+            record_num: int | None,
             d_day: int | None = None,
             d_month: Month | None = None,
             husband: Person | None = None,
@@ -98,7 +98,7 @@ class DivorceRecords:
 
 @captures_written
 def divorce(
-        record_num: int,
+        record_num: int | None,
         d_day: int | None = None,
         d_month: Month | None = None,
         husband: Person | None = None,
