@@ -1936,6 +1936,11 @@
       "occupation",
       "POSITIONAL_OR_KEYWORD",
       "None"
+     ],
+     [
+      "orthography_note",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
      ]
     ]
    },

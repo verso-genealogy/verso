@@ -54,6 +54,9 @@ class Finding:
     token: str | None = field(default=None, compare=False)
     col: int | None = field(default=None, compare=False)
     end_col: int | None = field(default=None, compare=False)
+    # What the finding is known by where its linter names it otherwise than by its params (`issue.Issue.identity`):
+    # NOR001 by the record and the person, not the name's text.
+    identity: dict[str, Any] | None = field(default=None, compare=False)
 
     @property
     def advisory(self) -> bool:
@@ -70,7 +73,7 @@ def _finding(linter: str, issue: dict[str, Any]) -> Finding:
                    cast(Fix, issue.get("fix")) or None, code=getattr(message, "code", ""),
                    variant=getattr(message, "variant", ""), params=dict(getattr(message, "params", {})),
                    token=getattr(message, "token", None), col=col if isinstance(col, int) else None,
-                   end_col=end_col if isinstance(end_col, int) else None)
+                   end_col=end_col if isinstance(end_col, int) else None, identity=getattr(message, "identity", None))
 
 
 def lint_file(path: Path) -> list[Finding]:
@@ -91,14 +94,16 @@ def lint_text(text: str, like: Path) -> list[Finding]:
 
 def _identity(f: Finding) -> tuple[str, ...]:
     if f.code:
-        return (f.linter, f.code, f.variant, json.dumps(f.params, sort_keys=True, ensure_ascii=False))
+        known = f.params if f.identity is None else f.identity
+        return (f.linter, f.code, f.variant, json.dumps(known, sort_keys=True, ensure_ascii=False))
     return (f.linter, f.message)
 
 
 def new_findings(before: list[Finding], after: list[Finding]) -> list[Finding]:
     """What `after` has that `before` did not — line numbers aside, since an
-    edit above a finding moves it without changing it. A finding is its code and params,
-    whatever its message says; one without a code (from before the codes) is its message."""
+    edit above a finding moves it without changing it. A finding is its code and params — its `identity`, where its
+    linter names one: a name half fixed is still the person's NOR001 —, whatever its message says; one without a code
+    (from before the codes) is its message."""
     budget = Counter(_identity(f) for f in before)
     out = []
     for f in after:

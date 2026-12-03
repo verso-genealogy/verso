@@ -44,6 +44,7 @@ def person(
         last_name_in_book: bool = True,
         birth_last_name_modern_orth: str | None = None,
         occupation: str | None = None,
+        orthography_note: str | None = None,
 ) -> Person:
     return Person(name_orig,
                   patr_orig,
@@ -58,7 +59,8 @@ def person(
                   last_name_in_book=last_name_in_book,
                   birth_last_name_modern_orth=birth_last_name_modern_orth,
                   occupation=occupation,
-                  side=side)
+                  side=side,
+                  orthography_note=orthography_note)
 
 
 def page[T: (Birth, Divorce, Marriage, Death, CensusHousehold, ListedPerson)](num: str, *records: T, archive: str | None = None, fund: str | None = None, inventory: str | None = None, case: str | None = None, church: str | None = None, year: int | None = None, day: int | None = None, month: Month | None = None, reviewed: bool | None = None) -> list[T]:

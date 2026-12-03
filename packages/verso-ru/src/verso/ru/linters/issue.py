@@ -15,6 +15,10 @@ A check still answers with dicts (`as_dict`, `says`) — today's keys, `level`, 
 and `col`, `end_col`, `fix` where it has them — and its message is a `Text`: the rendered text,
 a `str` to everything that reads it, carrying its `code`, `params` and `token` for `dsllint --json`,
 the baseline and the readers that answer by code.
+
+A finding is what its params say, unless its linter names it otherwise: `identity` — params of its own, which say
+which thing the finding is about and not what it says of it — is what an edit's new findings and the advisory
+baseline know it by. NOR001 names the person, not the name's text: the name half fixed is the same finding.
 """
 from __future__ import annotations
 
@@ -38,12 +42,14 @@ class Text(str):
     variant: str = ""
     params: dict[str, Any] = {}  # noqa: RUF012 — set on each instance by `text()`
     token: str | None = None
+    identity: dict[str, Any] | None = None
     english: str = ""
 
 
 def text(found: Issue) -> Text:
     out = Text(found.message)
     out.code, out.variant, out.params, out.token = found.code, found.variant, neutral(found.params), found.token
+    out.identity = None if found.identity is None else neutral(found.identity)
     with i18n.use(i18n.SOURCE):
         out.english = found.message
     return out
@@ -67,6 +73,7 @@ class Issue:
     col: int | None = None
     end_col: int | None = None
     fix: Mapping[str, Any] | None = None
+    identity: Mapping[str, Param] | None = None
 
     @property
     def key(self) -> str:
@@ -85,8 +92,8 @@ def prefixed(code: str, text: str) -> str:
 
 def issue(code: str, variant: str, line: int | None, *, level: str = "warn", token: str | None = None,
           col: int | None = None, end_col: int | None = None, fix: Mapping[str, Any] | None = None,
-          **params: Param) -> Issue:
-    return Issue(code, variant, level, line, params, token, col, end_col, fix)
+          identity: Mapping[str, Param] | None = None, **params: Param) -> Issue:
+    return Issue(code, variant, level, line, params, token, col, end_col, fix, identity)
 
 
 def as_dict(found: Issue) -> dict[str, Any]:

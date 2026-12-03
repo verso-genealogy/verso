@@ -46,6 +46,9 @@ class Finding:
     params: dict[str, Any] = field(default_factory=dict[str, Any])
     token: str | None = None
     level: str = "warn"
+    # What the finding is known by where its rule names it otherwise than by its params (`issue.Issue.identity`):
+    # NOR001 by its persona's id, not the name's text.
+    identity: dict[str, Any] | None = None
 
 
 class NoReplay(Exception):
@@ -74,9 +77,10 @@ class ReplayRefused(Unsupported):
     `lint_records` catches this and nothing broader, to answer the rules that read no replay."""
 
 
-def finding(code: str, variant: str, record: str, token: str | None = None, **params: Param) -> Finding:
+def finding(code: str, variant: str, record: str, token: str | None = None, *,
+            identity: Mapping[str, Param] | None = None, **params: Param) -> Finding:
     """A finding of `code`; the registry gives it its level."""
-    return Finding(code, variant, record, neutral(params), token)
+    return Finding(code, variant, record, neutral(params), token, identity=None if identity is None else neutral(identity))
 
 
 def finding_of(message: Text, record: str) -> Finding:

@@ -268,13 +268,16 @@ def check_file_json(path: Path) -> list[dict[str, Any]]:
 
 def _printed(issue: dict[str, Any]) -> dict[str, Any]:
     """A finding as `--json` prints it: its code, params and token — what its message is,
-    in no language — right after the message, then the columns and the fix as the check wrote them."""
+    in no language — right after the message, and its `identity` where its linter names one (`issue.Issue.identity`),
+    then the columns and the fix as the check wrote them."""
     out: dict[str, Any] = {}
     for key, value in issue.items():
         out[key] = value
         if key == "message":
             out.update(code=getattr(value, "code", ""), params=dict(getattr(value, "params", {})),
                        token=getattr(value, "token", None))
+            if (identity := getattr(value, "identity", None)) is not None:
+                out["identity"] = dict(identity)
     return out
 
 
@@ -402,11 +405,11 @@ def main():
 def _report_against_baseline(path: Path, warnings: list[tuple[str, Any]],
                              had_errors: bool, update: bool) -> int:
     """Gate advisory findings on the baseline (`verso.ru.linters.baseline`), each by its code and
-    params."""
+    params — its `identity`, where its linter names one."""
     from verso.ru.linters import baseline as bl
 
-    findings = [bl.structured(f, code=getattr(message, "code", ""), params=dict(getattr(message, "params", {})),
-                              printed=str(message))
+    findings = [bl.structured(f, code=getattr(message, "code", ""), printed=str(message),
+                              params=dict(getattr(message, "identity", None) or getattr(message, "params", {})))
                 for line, message in warnings if (f := bl.parse_warning(line)) is not None]
     unparsed = len(warnings) - len(findings)
 

@@ -72,6 +72,7 @@ answers.
 | `calendar_note=` | `birth()`, `christening()`, `marriage()`, `divorce()` | a name out of the calendar, a wedding in a fast (of a divorce: the wedding its act names) — so in the book | notes it; the value stays believed |
 | `lag_note=` | `birth()`, `death()` | a christening or a burial long after — so in the book | notes it |
 | `age_note=` | `marriage()` | the ages at a wedding — so in the book | notes it |
+| `orthography_note=` | `person()` | a name of a book before the reform in two orthographies, «Иванъ Петров» — so in the book | stands down NOR001 on the person |
 
 A field on a call that does not take it fails the file's build (`verso export-csv`).
 

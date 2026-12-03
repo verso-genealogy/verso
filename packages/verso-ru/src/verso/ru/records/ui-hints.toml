@@ -21,6 +21,7 @@ fields = [
   { path = "surname.in_book", label = "ui.field.surname_in_book", auto = true },
   { path = "maiden_surname.modern", label = "ui.field.maiden_surname_modern", offer = { gender = "female", not_in = ["child"] } },
   { path = "occupation", label = "ui.field.occupation" },
+  { path = "orthography_note", label = "ui.field.orthography_note", checks = true },
 ]
 hidden = [
   "patronymic.modern",

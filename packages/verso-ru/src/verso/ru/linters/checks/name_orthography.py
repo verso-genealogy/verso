@@ -17,6 +17,13 @@ is before 1918 and that is not `civil=True` (a literal or a constant the file bi
 keeps the book unread) — a civil book's old letters are ZGS005's, the other way round. A
 status's spelling is SOR001's. A person outside a record set, or in an external source's cards, is not read.
 
+A finding is known by the person it is about (`identity`: the record as its call cites it — the function, the number
+it writes, the sex — and the parameter the person stands in), not by the name's text; a record renumbered, or its sex
+corrected, is cited anew: the name half fixed, or a letter
+of it corrected, is the same finding to an edit's check and to the advisory baseline; a new name in two orthographies
+is a new one. A person whose name the scan writes so says `orthography_note="так в подлиннике"` (any words): the check
+reads it and is silent, as the facts checks are on `calendar_note=`.
+
 `dsllint --fix --hard-signs` writes the hard sign the finding names (`hard_signs`); a bare `--fix` does not: a
 scribe's own inconsistency is the source's, and a corpus keeps it where it has checked it.
 
@@ -37,6 +44,7 @@ from pathlib import Path
 from typing import Any
 
 from verso.ru.domain.orthography import CONSONANTS
+from verso.ru.dsl.describe import Signature, signature
 from verso.ru.linters.checks import shared_ast
 from verso.ru.linters.checks.file_bindings import module_bindings
 from verso.ru.linters.issue import as_dict, issue
@@ -50,6 +58,12 @@ SETS: dict[str, int] = {"birth_records": 6, "death_records": 6, "marriage_record
 
 #: The parts of a name the book writes, by keyword and by place in `person()`.
 NAME_PARTS: tuple[tuple[str, int], ...] = (("name_orig", 0), ("patr_orig", 1), ("last_name_orig", 2))
+
+#: The keyword of `person()` that says the scan writes the name in two orthographies: the check is silent on it.
+NOTE = "orthography_note"
+
+#: The parameters a record's call is cited by, the first it has: its number, a household's id.
+_NUMBERS = ("record_num", "number", "family_id")
 
 _OLD_LETTERS = "ѣѢіІѳѲѵѴѯѮѱѰ"  # i18n: content — the letters of the old orthography: vocabulary
 _WORD = re.compile(rf"[а-яёА-ЯЁ{_OLD_LETTERS}]{{2,}}")  # i18n: content — a word of a name: vocabulary
@@ -147,6 +161,63 @@ def _in_book(person: ast.Call) -> bool:
     return True
 
 
+def _noted(person: ast.Call, bindings: dict[str, ast.expr]) -> bool:
+    """Whether the person says its name is written so in the scan: `orthography_note=` anything but None or "", by
+    keyword or by place, a literal or a constant the file binds; a value the check cannot read is taken for a note."""
+    note = next((arg for name, arg in _bound(person, signature("person")) if name == NOTE), None)
+    if isinstance(note, ast.Name):
+        note = bindings.get(note.id, note)
+    return note is not None and not (isinstance(note, ast.Constant) and note.value in (None, ""))
+
+
+def _bound(call: ast.Call, sig: Signature | None) -> Iterator[tuple[str | None, ast.expr]]:
+    """Each argument of the call with the parameter it binds to; None for one of `*varargs`, or of a call the DSL does
+    not describe."""
+    for i, arg in enumerate(call.args):
+        if isinstance(arg, ast.Starred) or sig is None:
+            yield None, arg
+        else:
+            yield (p.name if (p := sig.positional_param(i)) else None), arg
+    for kw in call.keywords:
+        yield kw.arg, kw.value
+
+
+def _head(call: ast.Call, sig: Signature | None) -> str | None:
+    """A record's call as it is cited: its function, the number it writes («?» where it writes none, or none the
+    check can read) and the sex where it writes one — «birth 8 male», «member 3»; None for a call that numbers
+    nothing. A record renumbered, or its sex corrected, is cited anew: its persons' findings are new ones."""
+    if sig is None or not any(sig.param(n) for n in _NUMBERS):
+        return None
+    bound = {name: arg for name, arg in _bound(call, sig) if name}
+    number = next((bound[n] for n in _NUMBERS if n in bound), None)
+    written = number.value if isinstance(number, ast.Constant) else None
+    words = [sig.func, "?" if written is None else str(written)]
+    if isinstance(sex := bound.get("gender"), ast.Attribute):
+        words.append(sex.attr.lower())
+    return " ".join(words)
+
+
+def _identities(node: ast.AST, record: tuple[str, ...] = (), role: tuple[str, ...] = ()
+                ) -> Iterator[tuple[ast.Call, dict[str, str]]]:
+    """Each `person()` under `node` with what its finding is known by: the record's calls that cite it («household 12 /
+    member 3») and the person's place in the innermost — the parameters it stands in («father», «relatives/person»;
+    not its place in a list, which moves when a relative is added before it: two in one list are told apart by
+    their count). Neither moves with a line, a record inserted elsewhere, or the name's text."""
+    if isinstance(node, ast.Call):
+        name = _call_name(node)
+        if name == "person":
+            yield node, {"record": " / ".join(record), "role": "/".join(role)}
+            return
+        sig = signature(name) if name else None
+        if (head := _head(node, sig)) is not None:
+            record, role = (*record, head), ()
+        for param, arg in _bound(node, sig):
+            yield from _identities(arg, record, (*role, param) if param else role)
+        return
+    for child in shared_ast.children(node):
+        yield from _identities(child, record, role)
+
+
 def _written(person: ast.Call) -> list[tuple[ast.Constant, bool]]:
     """The string literals of the name's parts, each with whether the book writes it."""
     out: list[tuple[ast.Constant, bool]] = []
@@ -157,9 +228,9 @@ def _written(person: ast.Call) -> list[tuple[ast.Constant, bool]]:
     return out
 
 
-def persons(tree: ast.AST) -> Iterator[tuple[ast.Call, list[tuple[ast.Constant, bool]], Mixed]]:
-    """Each `person()` of a book before the reform whose name is in two orthographies: the call, its parts' literals
-    and the finding."""
+def persons(tree: ast.AST) -> Iterator[tuple[ast.Call, list[tuple[ast.Constant, bool]], Mixed, dict[str, str]]]:
+    """Each `person()` of a book before the reform whose name is in two orthographies and says nothing of it
+    (`orthography_note=`): the call, its parts' literals, the finding and what it is known by (`_identities`)."""
     bindings = module_bindings(tree)
     for book in shared_ast.walk(tree):
         if _call_name(book) not in SETS:
@@ -167,20 +238,23 @@ def persons(tree: ast.AST) -> Iterator[tuple[ast.Call, list[tuple[ast.Constant, 
         assert isinstance(book, ast.Call)
         if not _before_reform(book, bindings):
             continue
+        known = {id(call): identity for call, identity in _identities(book)}
         for node in shared_ast.walk(book):
             if _call_name(node) != "person":
                 continue
             assert isinstance(node, ast.Call)
+            if _noted(node, bindings):
+                continue
             literals = _written(node)
             found = mixed([(str(lit.value), written) for lit, written in literals])
             if found is not None:
-                yield node, literals, found
+                yield node, literals, found, known.get(id(node), {"record": "", "role": ""})
 
 
 def _collect(tree: ast.AST) -> list[dict[str, Any]]:
-    return [as_dict(issue("NOR001", "mixed", node.lineno, level="warn", token=found.token,
+    return [as_dict(issue("NOR001", "mixed", node.lineno, level="warn", token=found.token, identity=identity,
                           full=found.full, old=found.old))
-            for node, _, found in persons(tree)]
+            for node, _, found, identity in persons(tree)]
 
 
 @dataclass(frozen=True)
@@ -198,7 +272,7 @@ class HardSign:
 def hard_signs(tree: ast.AST) -> list[HardSign]:
     """The literals `dsllint --fix --hard-signs` rewrites: each written part of a finding that a hard sign changes."""
     out: list[HardSign] = []
-    for node, literals, _ in persons(tree):
+    for node, literals, _, _ in persons(tree):
         for lit, written in literals:
             text = str(lit.value)
             if written and (new := old_form(text)) != text:

@@ -125,6 +125,54 @@ class TestNor001(unittest.TestCase):
         self.assertEqual(len(_found(src)), 1)
 
 
+class TestIdentity(unittest.TestCase):
+    """A finding is known by the record as its call cites it and the person's place in it, not by the name's text."""
+
+    def _identities(self, src: str) -> list[dict[str, str]]:
+        return [dict(i["message"].identity) for i in _found(src)]
+
+    def test_a_person_by_keyword_or_by_place(self):
+        src = ('x = birth_records("А", "1", "2", "3", "П", "Ц", 1890, birth(7, Gender.FEMALE, 1, 2, None, None, '
+               'person("Анна"), person("Иванъ", "Петров")), birth(7, Gender.MALE, mother=person("Іоаннъ", "Петров")))\n')
+        self.assertEqual(self._identities(src), [{"record": "birth 7 female", "role": "father"},
+                                                 {"record": "birth 7 male", "role": "mother"}])
+
+    def test_a_household_member_and_a_relative_in_a_list(self):
+        src = ('x = census_records("А", "1", "2", "3", "П", 1850, household("12", member(3, person("Иванъ", "Петров"))))\n'
+               'y = birth_records("А", "1", "2", "3", "П", "Ц", 1890, birth("4а", Gender.MALE, relatives=['
+               'relative(person("Анна")), relative(person("Иванъ", "Петров"))]))\n')
+        self.assertEqual(self._identities(src), [{"record": "household 12 / member 3", "role": "person"},
+                                                 {"record": "birth 4а male", "role": "relatives/person"}])
+
+    def test_a_relative_added_before_another_leaves_its_identity(self):
+        one = ('x = birth_records("А", "1", "2", "3", "П", "Ц", 1890, birth(4, Gender.MALE, relatives=['
+               '{}relative(person("Иванъ", "Петров"))]))\n')
+        self.assertEqual(self._identities(one.format("")),
+                         self._identities(one.format('relative(person("Анна")), ')))
+
+    def test_a_number_the_check_cannot_read_is_a_question_mark(self):
+        src = 'N = 3\nx = birth_records("А", "1", "2", "3", "П", "Ц", 1890, birth(N, father=person("Иванъ", "Петров")))\n'
+        self.assertEqual(self._identities(src), [{"record": "birth ?", "role": "father"}])
+        src = 'x = birth_records("А", "1", "2", "3", "П", "Ц", 1890, birth(None, Gender.MALE, father=person("Иванъ", "Петров")))\n'
+        self.assertEqual(self._identities(src), [{"record": "birth ? male", "role": "father"}])
+
+    def test_a_record_renumbered_or_its_sex_corrected_is_cited_anew(self):
+        src = 'x = birth_records("А", "1", "2", "3", "П", "Ц", 1890, birth({}, father=person("Иванъ", "Петров")))\n'
+        cited = [self._identities(src.format(head))[0]["record"] for head in ("2, Gender.MALE", "3, Gender.MALE",
+                                                                              "2, Gender.FEMALE")]
+        self.assertEqual(cited, ["birth 2 male", "birth 3 male", "birth 2 female"])
+
+    def test_the_name_scan_writes_so_is_no_finding(self):
+        self.assertEqual(_found(_book('person("Иванъ", "Петров", orthography_note="так в подлиннике")')), [])
+        for empty in ("None", '""'):
+            self.assertEqual(len(_found(_book(f'person("Иванъ", "Петров", orthography_note={empty})'))), 1, empty)
+
+    def test_a_note_held_in_a_name_is_read(self):
+        for value, found in (('"так в подлиннике"', 0), ("None", 1), ('""', 1)):
+            src = f"NOTE = {value}\n" + _book('person("Иванъ", "Петров", orthography_note=NOTE)')
+            self.assertEqual(len(_found(src)), found, value)
+
+
 class TestOldForm(unittest.TestCase):
     def test_a_word_on_a_consonant_takes_the_hard_sign(self):
         self.assertEqual(check.old_form("Петров"), "Петровъ")

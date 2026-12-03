@@ -263,6 +263,25 @@ births = birth_records(
     assert not said and sum(walked.values()) == 1
 
 
+def test_nor001_is_known_by_its_persona_and_silent_on_a_note():
+    """NOR001 of the walk is known by its persona's id, not by the name's text; a person whose name the scan writes so
+    (`orthography_note=`) is none, as to the check."""
+    text = '''
+births = birth_records(
+    "Госархив Примерской области", "21", "3", "1", "Примерово", "Церковь", 1880,
+    birth(1, Gender.MALE, 3, 5, father=person("Иванъ", "Петров"), mother=person("Анна", "Иванова")))
+'''
+    [found] = on_json.lint_records(_data(text), codes=["NOR001"])
+    assert found.identity == {"persona": found.record + "/father"}
+    noted = text.replace('person("Иванъ", "Петров")', 'person("Иванъ", "Петров", orthography_note="так в подлиннике")')
+    said, walked = _both("NOR001", noted)
+    assert not said and not walked
+    for empty in ("None", '""'):
+        said, walked = _both("NOR001", text.replace('person("Иванъ", "Петров")',
+                                                    f'person("Иванъ", "Петров", orthography_note={empty})'))
+        assert len(said) == len(walked) == 1, empty
+
+
 def test_zgs004_does_not_count_a_derived_groom_default_twice():
     """A book's `status_groom` is `status_male` unless the author wrote another: the export writes the defaults whole,
     and the walk reads an equal pair as one status, as dsllint reads the one the author wrote. The case lost is the
