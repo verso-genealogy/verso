@@ -36,6 +36,7 @@ The baseline ratchet (`dsllint --baseline FILE`) keeps a row per advisory findin
 | `military_status` | MIL001 | AST-based linter (MIL001): a soldier's status written as free text. |
 | `name_gender_agreement` | NGA001, NGA002 | AST-based advisory linter (NGA001, NGA002): a person's surname or patronymic in the other gender's form. |
 | `name_lists` | NLC001 | AST linter for name-list DSL records (`name_list_records()` / `listed_person()` from verso.ru.dsl). |
+| `name_orthography` | NOR001 | AST-based advisory linter (NOR001): one person's name written in two orthographies. |
 | `names` | NAM001, NAM002, NAM003, NAM004, NAM005 | Lint script to check first names and patronymics in person() calls. |
 | `newborn_status` | — | Which written parent status a newborn's сословие rests on. |
 | `parent_member` | PM001, PM002 | AST-based linter for `parent_member` misuse on census `member()` / `CensusMember(...)` calls. |

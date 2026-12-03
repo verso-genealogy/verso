@@ -54,7 +54,9 @@ What goes into each field, where a doubt goes, ages and dates, and when a file i
 
 `verso dsllint FILE…` runs every DSL check in one process (`--json` for tools);
 `verso dsllint --fix` repairs the one mechanical finding — a `person()` call wrapped across lines —
-and rewrites only when the file re-parses to an identical AST.
+and rewrites only when the file re-parses to an identical AST. `verso dsllint --fix --hard-signs` also writes
+the hard sign NOR001 names — a name of a book before the reform in two orthographies, «Иванъ Петров» →
+«Иванъ Петровъ»; it is a reading, so it is never part of a bare `--fix`.
 
 ## What the facade promises
 

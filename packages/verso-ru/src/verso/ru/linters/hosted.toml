@@ -528,6 +528,13 @@ severity = "refuse"
 scope = "record"
 note = "a status in the old orthography or capitalised (its constant variant is the source's)"
 
+[NOR001]
+class = "context"
+severity = "warn"
+scope = "record"
+needs = ["book"]
+note = "a name of a book before the reform in two orthographies (a final hard sign beside a word without one)"
+
 [MIL001]
 class = "written"
 severity = "warn"

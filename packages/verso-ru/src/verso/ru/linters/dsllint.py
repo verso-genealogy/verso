@@ -43,6 +43,7 @@ import verso.ru.linters.checks.civil_register as check_civil_register
 import verso.ru.linters.checks.divorces as check_divorces
 import verso.ru.linters.checks.military_status as check_military_status
 import verso.ru.linters.checks.status_orthography as check_status_orthography
+import verso.ru.linters.checks.name_orthography as check_name_orthography
 import verso.ru.linters.checks.dsl_imports as check_dsl_imports
 from verso.ru.linters.issue import as_dict, issue
 from verso.ru.messages import t
@@ -137,6 +138,10 @@ class Linter:
 # departure_reason= in pre-reform spelling (the maintainers' ruling — names keep the
 # scribe's spelling, classification fields are modern). Its 91 first findings
 # (Маниловка 77, Глуповы Горы 13, Заманиловка 1) were rewritten in the same wave.
+# name_orthography (NOR001) is advisory from birth (2026-12-03): a name of a book before the reform in two
+# orthographies («Иванъ Петров»). The corpus it was written for held 642 when it came, 511 of them in one list whose
+# scribe wrote both forms on one page — the source's, kept as checked. `--fix --hard-signs` writes the sign; a bare
+# `--fix` does not.
 # military_status (MIL001) is advisory for now (2026-11-26): a soldier's status written as free text
 # («запасный солдат», «жена запасного рядового») is a catalog constant (SOLDIER, SOLDIER_SPOUSE, …) with the
 # scribe's words in comment=. It fires on texts a corpus already holds, so a corpus baselines its findings and
@@ -222,6 +227,7 @@ LINTERS: tuple[Linter, ...] = (
     Linter("marital_status", check_marital_status.check_file_structured, check_marital_status.check_file),
     Linter("status_redundancy", check_status_redundancy.check_file_structured, check_status_redundancy.check_file),
     Linter("status_orthography", check_status_orthography.check_file_structured, check_status_orthography.check_file),
+    Linter("name_orthography", check_name_orthography.check_file_structured, check_name_orthography.check_file, advisory=True),
     Linter("military_status", check_military_status.check_file_structured, check_military_status.check_file, advisory=True),
     Linter("relative_attachment", check_relative_attachment.check_file_structured, check_relative_attachment.check_file, advisory=True),
     Linter("reviewed_redundancy", check_reviewed_redundancy.check_file_structured, check_reviewed_redundancy.check_file, advisory=True),
@@ -299,7 +305,7 @@ def _village_files(paths: list[str]) -> list[str]:
 
 def main():
     if len(sys.argv) < 2:
-        print(f"Usage: {sys.argv[0]} [--json] [--fix [--dry-run]] "
+        print(f"Usage: {sys.argv[0]} [--json] [--fix [--dry-run] [--hard-signs]] "
               f"[--baseline FILE [--update-baseline]] (--villages | <file.py> ...)", file=sys.stderr)
         return 1
 
@@ -319,15 +325,21 @@ def main():
     dry_run = "--dry-run" in args
     if dry_run:
         args.remove("--dry-run")
+    # NOR001's hard sign is a reading, not whitespace: asked for by name, never by a bare --fix.
+    hard_signs = "--hard-signs" in args
+    if hard_signs:
+        args.remove("--hard-signs")
     if fix_mode:
         from verso.ru.linters import fixes
         if villages:
             args = _village_files(args)
-        results, code = fixes.run([Path(a) for a in args], dry_run=dry_run)
+        results, code = fixes.run([Path(a) for a in args], dry_run=dry_run, hard_signs=hard_signs)
         print(fixes.format_report(results, dry_run=dry_run))
         return code
     if dry_run:
         raise SystemExit("--dry-run only means something with --fix")
+    if hard_signs:
+        raise SystemExit("--hard-signs only means something with --fix")
     # The baseline gates ADVISORY findings only, and only when asked for: the
     # IDE (--json) must keep showing every finding, and a bare run stays the
     # print-and-exit-0 tool it has always been.

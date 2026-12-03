@@ -31,7 +31,7 @@ from verso.ru.linters.checks.status_words import tables
 from verso.ru.linters.on_json import estates, walk
 
 CODES = ("PSA001", "PSA002", "PSA003", "PSA004", "RTV001", "RTV002", "PAF001", "CAI002",
-         "ZGS001", "ZGS002", "ZGS003", "ZGS004", "ZGS005", "ZGS006")
+         "ZGS001", "ZGS002", "ZGS003", "ZGS004", "ZGS005", "ZGS006", "NOR001")
 
 HEAD = """
 from verso.ru.dsl import (
@@ -236,6 +236,31 @@ deaths = death_records(
 '''
     said, walked = _both("ZGS005", text)
     assert [k[3] for k in said] == ["Лѣсовщиковъ"] and [k[3] for k in walked] == ["Ѳома"]
+
+
+def test_nor001_reads_a_year_held_in_a_name():
+    """NOR001's check reads a book's year written as a number; the JSON holds the value of a year held in a name, and
+    the walk reads it."""
+    text = '''
+YEAR = 1880
+births = birth_records(
+    "Госархив Примерской области", "21", "3", "1", "Примерово", "Церковь", YEAR,
+    birth(1, Gender.MALE, 3, 5, father=person("Иванъ", "Петров")))
+'''
+    said, walked = _both("NOR001", text)
+    assert not said and sum(walked.values()) == 1
+
+
+def test_nor001_sees_a_person_bound_outside_the_book():
+    """NOR001's check reads the `person()` calls written inside the set's call; the walk reads every persona."""
+    text = '''
+IVAN = person("Иванъ", "Петров")
+births = birth_records(
+    "Госархив Примерской области", "21", "3", "1", "Примерово", "Церковь", 1880,
+    birth(1, Gender.MALE, 3, 5, father=IVAN))
+'''
+    said, walked = _both("NOR001", text)
+    assert not said and sum(walked.values()) == 1
 
 
 def test_zgs004_does_not_count_a_derived_groom_default_twice():

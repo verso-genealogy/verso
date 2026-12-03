@@ -423,6 +423,25 @@ consonant into бес- — and names the catalog constant when the spelling is o
 «крестьянинъ собственникъ» among the commonest) were rewritten in the same
 wave, so Verso refuses a save that writes a new one.
 
+## `name_orthography` — NOR001
+
+A name of a book before the reform (`*_records` whose year, a number, is before 1918, and not `civil=True`) in two
+orthographies: one word in the old (a final ъ after a consonant, or ѣ, і, ѳ, ѵ, ѯ, ѱ), another on a consonant with no ъ —
+«Иванъ Петров» — or both in one word, «Ѳедор». The parts read are the book's own (`name_orig`, `patr_orig`, `last_name_orig`; a surname with
+`last_name_in_book=False` is the transcriber's and is not read). The finding gives the old form, a ъ written to each
+such word; ѣ, і, ѳ, ѵ are not guessed (a word on a vowel, ь or й says nothing) and the message asks to check them against
+the scan. A part with «?» anywhere says nothing; so does a word with a letter that is not Cyrillic, a full stop, a single
+letter, or two letters on a consonant («Ив», cut short); a double surname is read word by word, capitals take Ъ. `civil=`
+is read as a literal or a constant the file binds; a flag the check cannot read keeps the book unread. A contradiction, not an omission: a name all in the new orthography is no finding. A civil book is
+ZGS005's (the reverse question), a status SOR001's.
+
+**Advisory from birth** (2026-12-03): on the corpus it was written for 642 findings, 511 of them in one list of 1917
+whose file says the scribe wrote both forms on one page and forbids aligning them — the source's, checked. The rest:
+XVIII-century rolls (a superscript letter carries no ъ), and the hand that typed. The fix is
+`dsllint --fix --hard-signs`, by name only: a bare `--fix`, which a corpus runs over every village, is whitespace with
+no judgement, and would rewrite the checked list. Not caught by design: «Дементий Ильинъ» — a missing і before a vowel
+is a guess (several hundred such persons on the corpus at birth).
+
 ## `military_status` — MIL001
 
 A soldier's status written as free text: a `status=` (or its `RecordDefaults` forms) that is a string

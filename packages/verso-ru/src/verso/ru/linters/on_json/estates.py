@@ -1,7 +1,7 @@
 """The rules that read the book and the corpus's estates (class `context`, needs `book`, `estates`): the estate a
 parent and a child, or the spouses, state (PSA001-PSA004), a status against the village a person lives in (RTV001,
-RTV002), a full patronymic of a low status (PAF001), a roll's two ages against the revision gap (CAI002) and the
-books of the civil registry (ZGS001-ZGS006).
+RTV002), a full patronymic of a low status (PAF001), a roll's two ages against the revision gap (CAI002), the
+books of the civil registry (ZGS001-ZGS006) and a name in two orthographies in a book before the reform (NOR001).
 
 The book is a node of the document (`written` of a record set: its village, church, year, `civil`, `defaults`); the
 estates are those of the workspace the file is linted in (`lint_records(workspace=)`, owner decision Д2): its
@@ -37,6 +37,10 @@ What the checks read off the SYNTAX alone has no JSON counterpart, and the walk 
   only, ZGS003 both; the walk reads the book's `year`.
 * ZGS005 takes the first of the three name spellings in the order of `person()`'s parameters; the check takes
   the positional ones first, then the keywords in the order the source wrote them.
+* NOR001 reads the book's year as the walk reads ZGS003's — a year held in a name is the value here, nothing to the
+  check, which reads a number — and every persona of a record, where the check reads the `person()` calls written
+  inside the set's call. Its `civil=` is the value here; the check reads a literal or a constant the file binds, and
+  leaves a book whose flag it cannot read (`civil=flag()`) unread.
 * PAF001 reads `patr_orig`, else `patr_old`; the check stops at a keyword `patr_orig=None` and does not read
   `patr_old` then.
 * CAI002: a `departure_year`, `departure_reason`, `previous_age` written as a keyword none (or reached by position)
@@ -57,7 +61,8 @@ from verso.ru import corpus_data
 from verso.ru.domain.estates import estate_of
 from verso.ru.domain.statuses import child_status_for
 from verso.ru.gender import Gender
-from verso.ru.linters.checks import census_age, civil_register, parent_status, patronymic_form, residence_title
+from verso.ru.linters.checks import (
+    census_age, civil_register, name_orthography, parent_status, patronymic_form, residence_title)
 from verso.ru.linters.checks.status_words import (
     DAT, GEN, NAME_PARAMS, NOM, Default, counterpart, default_for, estate_words, offer, role_word, split_role, tables)
 from verso.ru.linters.on_json.census import Household, Member
@@ -868,8 +873,30 @@ def zgs006(view: FileView) -> Iterator[Finding]:
             yield finding("ZGS006", role, record["id"], token="comment")
 
 
+# --- NOR001: a name in two orthographies in a book before the reform ----------------------------------------------
+
+#: Every record set that names a year (`name_orthography.SETS`); an external source's cards name none.
+_DATED_BOOKS = frozenset({"births", "deaths", "marriages", "divorces", "census", "name_list"})
+
+
+def nor001(view: FileView) -> Iterator[Finding]:
+    """A name of a book before the reform, not civil, whose words are in two orthographies (`name_orthography.persons`):
+    one finding a person."""
+    for doc, record in view.records(_DATED_BOOKS):
+        year = as_int(doc.get("written", {}).get("year"))
+        if _civil(doc) or year is None or year >= name_orthography.REFORM_YEAR:
+            continue
+        for persona in personas(record):
+            written = view.written("person", persona)
+            in_book = written.get("last_name_in_book") is not False
+            parts = [(text, name != "last_name_orig" or in_book) for name, _ in name_orthography.NAME_PARTS
+                     if (text := as_text(written.get(name)))]
+            if (found := name_orthography.mixed(parts)) is not None:
+                yield finding("NOR001", "mixed", record["id"], token=found.token, full=found.full, old=found.old)
+
+
 RULES: dict[str, Rule] = {
     "PSA001": psa001, "PSA002": psa002, "PSA003": psa003, "PSA004": psa004, "RTV001": rtv001, "RTV002": rtv002,
     "PAF001": paf001, "CAI002": cai002, "ZGS001": zgs001, "ZGS002": zgs002, "ZGS003": zgs003, "ZGS004": zgs004,
-    "ZGS005": zgs005, "ZGS006": zgs006,
+    "ZGS005": zgs005, "ZGS006": zgs006, "NOR001": nor001,
 }

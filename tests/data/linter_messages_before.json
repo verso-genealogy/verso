@@ -5636,6 +5636,19 @@
  },
  "579531ec8a3e/sample.py": {
   "json": {
+   "name_orthography": [
+    {
+     "code": "NOR001",
+     "level": "warn",
+     "line": 5,
+     "message": "[NOR001] «Нилъ Пахомов Ладаев»: в одном имени старая орфография и новая — по-старому «Нилъ Пахомовъ Ладаевъ»; ѣ, і, ѳ, ѵ сверьте со сканом",
+     "params": {
+      "full": "Нилъ Пахомов Ладаев",
+      "old": "Нилъ Пахомовъ Ладаевъ"
+     },
+     "token": "Пахомов"
+    }
+   ],
    "reviewed_redundancy": [
     {
      "fix": {
@@ -5650,6 +5663,16 @@
    ]
   },
   "order": {
+   "name_orthography": [
+    [
+     "level",
+     "line",
+     "message",
+     "code",
+     "params",
+     "token"
+    ]
+   ],
    "reviewed_redundancy": [
     [
      "level",
@@ -5660,6 +5683,9 @@
    ]
   },
   "text": {
+   "name_orthography": [
+    "<file>:5: [NOR001] «Нилъ Пахомов Ладаев»: в одном имени старая орфография и новая — по-старому «Нилъ Пахомовъ Ладаевъ»; ѣ, і, ѳ, ѵ сверьте со сканом"
+   ],
    "reviewed_redundancy": [
     "<file>:5: [RVR001] лишний reviewed=True у listed_person() — name_list_records уже задаёт reviewed=True"
    ]
@@ -6817,6 +6843,19 @@
  },
  "6cb9acf63a71/sample.py": {
   "json": {
+   "name_orthography": [
+    {
+     "code": "NOR001",
+     "level": "warn",
+     "line": 5,
+     "message": "[NOR001] «Нилъ Пахомов Ладаев»: в одном имени старая орфография и новая — по-старому «Нилъ Пахомовъ Ладаевъ»; ѣ, і, ѳ, ѵ сверьте со сканом",
+     "params": {
+      "full": "Нилъ Пахомов Ладаев",
+      "old": "Нилъ Пахомовъ Ладаевъ"
+     },
+     "token": "Пахомов"
+    }
+   ],
    "reviewed_redundancy": [
     {
      "fix": {
@@ -6831,6 +6870,16 @@
    ]
   },
   "order": {
+   "name_orthography": [
+    [
+     "level",
+     "line",
+     "message",
+     "code",
+     "params",
+     "token"
+    ]
+   ],
    "reviewed_redundancy": [
     [
      "level",
@@ -6841,6 +6890,9 @@
    ]
   },
   "text": {
+   "name_orthography": [
+    "<file>:5: [NOR001] «Нилъ Пахомов Ладаев»: в одном имени старая орфография и новая — по-старому «Нилъ Пахомовъ Ладаевъ»; ѣ, і, ѳ, ѵ сверьте со сканом"
+   ],
    "reviewed_redundancy": [
     "<file>:5: [RVR001] лишний reviewed=True у listed_person() — page(\"6 об.\") уже задаёт reviewed=True"
    ]
@@ -7742,6 +7794,19 @@
  },
  "817e82004776/sample.py": {
   "json": {
+   "name_orthography": [
+    {
+     "code": "NOR001",
+     "level": "warn",
+     "line": 4,
+     "message": "[NOR001] «Тимонъ Пахомовъ Абдулин»: в одном имени старая орфография и новая — по-старому «Тимонъ Пахомовъ Абдулинъ»; ѣ, і, ѳ, ѵ сверьте со сканом",
+     "params": {
+      "full": "Тимонъ Пахомовъ Абдулин",
+      "old": "Тимонъ Пахомовъ Абдулинъ"
+     },
+     "token": "Абдулин"
+    }
+   ],
    "reviewed_redundancy": [
     {
      "fix": {
@@ -7756,6 +7821,16 @@
    ]
   },
   "order": {
+   "name_orthography": [
+    [
+     "level",
+     "line",
+     "message",
+     "code",
+     "params",
+     "token"
+    ]
+   ],
    "reviewed_redundancy": [
     [
      "level",
@@ -7766,6 +7841,9 @@
    ]
   },
   "text": {
+   "name_orthography": [
+    "<file>:4: [NOR001] «Тимонъ Пахомовъ Абдулин»: в одном имени старая орфография и новая — по-старому «Тимонъ Пахомовъ Абдулинъ»; ѣ, і, ѳ, ѵ сверьте со сканом"
+   ],
    "reviewed_redundancy": [
     "<file>:4: [RVR001] лишний reviewed=False у listed_person() — name_list_records уже задаёт reviewed=False"
    ]
@@ -9515,6 +9593,19 @@
  },
  "a81c96f85854/sample.py": {
   "json": {
+   "name_orthography": [
+    {
+     "code": "NOR001",
+     "level": "warn",
+     "line": 5,
+     "message": "[NOR001] «Харитонъ Игнатьев Тюфякинъ»: в одном имени старая орфография и новая — по-старому «Харитонъ Игнатьевъ Тюфякинъ»; ѣ, і, ѳ, ѵ сверьте со сканом",
+     "params": {
+      "full": "Харитонъ Игнатьев Тюфякинъ",
+      "old": "Харитонъ Игнатьевъ Тюфякинъ"
+     },
+     "token": "Игнатьев"
+    }
+   ],
    "reviewed_redundancy": [
     {
      "fix": {
@@ -9529,6 +9620,16 @@
    ]
   },
   "order": {
+   "name_orthography": [
+    [
+     "level",
+     "line",
+     "message",
+     "code",
+     "params",
+     "token"
+    ]
+   ],
    "reviewed_redundancy": [
     [
      "level",
@@ -9539,6 +9640,9 @@
    ]
   },
   "text": {
+   "name_orthography": [
+    "<file>:5: [NOR001] «Харитонъ Игнатьев Тюфякинъ»: в одном имени старая орфография и новая — по-старому «Харитонъ Игнатьевъ Тюфякинъ»; ѣ, і, ѳ, ѵ сверьте со сканом"
+   ],
    "reviewed_redundancy": [
     "<file>:5: [RVR001] лишний reviewed=False у listed_person() — page(\"8 об.\") уже задаёт reviewed=False"
    ]
@@ -10043,6 +10147,19 @@
  },
  "b23d6bfcaef5/sample.py": {
   "json": {
+   "name_orthography": [
+    {
+     "code": "NOR001",
+     "level": "warn",
+     "line": 5,
+     "message": "[NOR001] «Тимонъ Пахомовъ Абдулин»: в одном имени старая орфография и новая — по-старому «Тимонъ Пахомовъ Абдулинъ»; ѣ, і, ѳ, ѵ сверьте со сканом",
+     "params": {
+      "full": "Тимонъ Пахомовъ Абдулин",
+      "old": "Тимонъ Пахомовъ Абдулинъ"
+     },
+     "token": "Абдулин"
+    }
+   ],
    "reviewed_redundancy": [
     {
      "fix": {
@@ -10057,6 +10174,16 @@
    ]
   },
   "order": {
+   "name_orthography": [
+    [
+     "level",
+     "line",
+     "message",
+     "code",
+     "params",
+     "token"
+    ]
+   ],
    "reviewed_redundancy": [
     [
      "level",
@@ -10067,6 +10194,9 @@
    ]
   },
   "text": {
+   "name_orthography": [
+    "<file>:5: [NOR001] «Тимонъ Пахомовъ Абдулин»: в одном имени старая орфография и новая — по-старому «Тимонъ Пахомовъ Абдулинъ»; ѣ, і, ѳ, ѵ сверьте со сканом"
+   ],
    "reviewed_redundancy": [
     "<file>:6: [RVR001] лишний reviewed=True у page(\"5 об.\") — у name_list_records и так по умолчанию reviewed=True"
    ]
@@ -10663,6 +10793,19 @@
  },
  "bf375b053f1d/sample.py": {
   "json": {
+   "name_orthography": [
+    {
+     "code": "NOR001",
+     "level": "warn",
+     "line": 5,
+     "message": "[NOR001] «Тимонъ Пахомовъ Абдулин»: в одном имени старая орфография и новая — по-старому «Тимонъ Пахомовъ Абдулинъ»; ѣ, і, ѳ, ѵ сверьте со сканом",
+     "params": {
+      "full": "Тимонъ Пахомовъ Абдулин",
+      "old": "Тимонъ Пахомовъ Абдулинъ"
+     },
+     "token": "Абдулин"
+    }
+   ],
    "reviewed_redundancy": [
     {
      "fix": {
@@ -10677,6 +10820,16 @@
    ]
   },
   "order": {
+   "name_orthography": [
+    [
+     "level",
+     "line",
+     "message",
+     "code",
+     "params",
+     "token"
+    ]
+   ],
    "reviewed_redundancy": [
     [
      "level",
@@ -10687,6 +10840,9 @@
    ]
   },
   "text": {
+   "name_orthography": [
+    "<file>:5: [NOR001] «Тимонъ Пахомовъ Абдулин»: в одном имени старая орфография и новая — по-старому «Тимонъ Пахомовъ Абдулинъ»; ѣ, і, ѳ, ѵ сверьте со сканом"
+   ],
    "reviewed_redundancy": [
     "<file>:6: [RVR001] лишний reviewed=True у page(\"5 об.\") — name_list_records уже задаёт reviewed=True"
    ]
@@ -13552,6 +13708,19 @@
      "line": 7,
      "message": "лишнее отчество \"Тихоновъ\" (сын: выводится от родителя; это совет: удаление убирает дореформенную орфографию из текста документа)"
     }
+   ],
+   "name_orthography": [
+    {
+     "code": "NOR001",
+     "level": "warn",
+     "line": 7,
+     "message": "[NOR001] «Петр Тихоновъ»: в одном имени старая орфография и новая — по-старому «Петръ Тихоновъ»; ѣ, і, ѳ, ѵ сверьте со сканом",
+     "params": {
+      "full": "Петр Тихоновъ",
+      "old": "Петръ Тихоновъ"
+     },
+     "token": "Петр"
+    }
    ]
   },
   "order": {
@@ -13562,11 +13731,24 @@
      "message",
      "fix"
     ]
+   ],
+   "name_orthography": [
+    [
+     "level",
+     "line",
+     "message",
+     "code",
+     "params",
+     "token"
+    ]
    ]
   },
   "text": {
    "census_redundancy": [
     "<file>:7: лишнее отчество \"Тихоновъ\" (сын: выводится от родителя; это совет: удаление убирает дореформенную орфографию из текста документа)"
+   ],
+   "name_orthography": [
+    "<file>:7: [NOR001] «Петр Тихоновъ»: в одном имени старая орфография и новая — по-старому «Петръ Тихоновъ»; ѣ, і, ѳ, ѵ сверьте со сканом"
    ]
   }
  },
@@ -13960,6 +14142,19 @@
  },
  "fafea1f2a139/sample.py": {
   "json": {
+   "name_orthography": [
+    {
+     "code": "NOR001",
+     "level": "warn",
+     "line": 5,
+     "message": "[NOR001] «Нилъ Пахомов Ладаев»: в одном имени старая орфография и новая — по-старому «Нилъ Пахомовъ Ладаевъ»; ѣ, і, ѳ, ѵ сверьте со сканом",
+     "params": {
+      "full": "Нилъ Пахомов Ладаев",
+      "old": "Нилъ Пахомовъ Ладаевъ"
+     },
+     "token": "Пахомов"
+    }
+   ],
    "reviewed_redundancy": [
     {
      "fix": {
@@ -13984,6 +14179,16 @@
    ]
   },
   "order": {
+   "name_orthography": [
+    [
+     "level",
+     "line",
+     "message",
+     "code",
+     "params",
+     "token"
+    ]
+   ],
    "reviewed_redundancy": [
     [
      "level",
@@ -14000,6 +14205,9 @@
    ]
   },
   "text": {
+   "name_orthography": [
+    "<file>:5: [NOR001] «Нилъ Пахомов Ладаев»: в одном имени старая орфография и новая — по-старому «Нилъ Пахомовъ Ладаевъ»; ѣ, і, ѳ, ѵ сверьте со сканом"
+   ],
    "reviewed_redundancy": [
     "<file>:5: [RVR001] лишний reviewed=True у listed_person() — page(\"6 об.\") уже задаёт reviewed=True",
     "<file>:6: [RVR001] лишний reviewed=True у page(\"6 об.\") — name_list_records уже задаёт reviewed=True"
