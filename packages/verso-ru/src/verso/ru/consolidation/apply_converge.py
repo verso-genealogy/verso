@@ -15,7 +15,7 @@ make it terminate:
 **verify_plan `kind`** decides whether the loop may proceed at all. `document_replace`
 is the ONE auto-fixable category (push the text via `document_sync`, which collapses
 the replace into an in-place update). Every other category — `profile_delete`,
-`union_delete_with_children`, `union_shared_id`, `multi_parent_child`,
+`profile_replace`, `union_delete_with_children`, `union_shared_id`, `multi_parent_child`,
 `field_erasure` — means a live Geni resource would be destroyed, a conflict created or
 a value Geni holds emptied, and needs a human decision. Those halt the loop. Neither
 `force=1` nor `erase_ok=1` is ever passed.

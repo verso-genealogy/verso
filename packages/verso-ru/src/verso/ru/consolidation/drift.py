@@ -9,7 +9,8 @@ printing the fix recipe per class:
                    (add to profiles_to_consolidate, hand-author removed{destroy=false})
   PROJECT-REPLACE  projects delta forces a replace   → pin via additional_info if the
                    membership is an explicit link, else it's a co-author location-association
-                   (apply "access denied") → needs lifecycle ignore_changes / accept replace
+                   (apply "access denied") → needs lifecycle ignore_changes. Never accept the
+                   replace: it deletes the profile on Geni and creates a new one
   CONTENT          a real value differs — a name field, an event's date or place, unions, about … →
                    preserve via additional_info (last_name / GeniEvent), or update the DSL
   DERIVED-NAME     only an event's *name* recomputed («Birth of …», the rest of it identical) →
@@ -127,7 +128,7 @@ _RECIPE = {
     "MERGE": "fold into the canonical (profiles_to_consolidate + removed{destroy=false})",
     "PROJECT-REPLACE": "additional_info projects if an EXPLICIT member; a co-author "
                        "location-association can't be linked (apply access-denied) → "
-                       "lifecycle ignore_changes / accept the non-destructive replace",
+                       "lifecycle ignore_changes; the replace itself deletes the profile",
     "CONTENT": "preserve the co-author value via additional_info (last_name / GeniEvent)",
     "DERIVED-NAME": "cosmetic Geni-recomputed event name — safe to leave",
 }
@@ -184,13 +185,14 @@ def main(argv: list[str] | None = None) -> int:
             print("\n".join(sorted(buckets[cat])))
 
     # Planned replaces (delete+create) live in resource_changes, not resource_drift.
-    # They read as scary but are non-destructive (the provider re-adopts by guid);
-    # almost always projects-forced — the PROJECT-REPLACE class.
+    # A replace deletes the live resource on Geni and creates a new one under a new
+    # id (verify_plan refuses it); a profile's is almost always projects-forced —
+    # the PROJECT-REPLACE class.
     replaces = [c["address"] for c in (plan.get("resource_changes") or [])
-                if (c.get("change") or {}).get("actions") == ["delete", "create"]]
+                if sorted((c.get("change") or {}).get("actions") or []) == ["create", "delete"]]
     if replaces:
-        print(f"\n── PLANNED-REPLACE ({len(replaces)}) — non-destructive (provider "
-              f"re-adopts by guid); usually projects-forced (PROJECT-REPLACE)")
+        print(f"\n── PLANNED-REPLACE ({len(replaces)}) — DESTRUCTIVE: deletes on Geni, "
+              f"creates anew; usually projects-forced (PROJECT-REPLACE)")
         print("\n".join(f"  {a}" for a in sorted(replaces)))
     for action, label in (("create", "PLANNED-CREATE"), ("delete", "PLANNED-DELETE")):
         if planned[action]:

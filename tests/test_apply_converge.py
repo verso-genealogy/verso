@@ -16,6 +16,7 @@ from verso.ru.consolidation.apply_converge import (
 ALL_KINDS = [
     "document_replace",
     "profile_delete",
+    "profile_replace",
     "union_delete_with_children",
     "union_shared_id",
     "multi_parent_child",

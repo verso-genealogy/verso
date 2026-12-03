@@ -100,7 +100,8 @@ Geni. В сеть он не ходит: всё нужное есть в план
 | Вид | Что сделал бы план | Обычная причина и исправление |
 |---|---|---|
 | `profile_delete` | удалил бы `geni_profile` — настоящий профиль, его Geni id, его слияния и правки | res_name записи переименован без блока `moved {}` (`verso moved-blocks`), или у свода неверный keeper |
-| `union_delete_with_children` | удалил бы `geni_union`, у которого на Geni ещё есть дети, и оторвал бы их | `moved {}`, чтобы сохранить id союза, или `removed { destroy = false }` |
+| `profile_replace` | пересоздал бы `geni_profile`: провайдер удаляет профиль на Geni и создаёт новый под новым id | `projects`, которые вынуждают пересоздание: соавтор добавил профиль в проект, которого нет в конфиге, — `additional_info` с этим проектом или `lifecycle_ignore_changes: ["projects"]` |
+| `union_delete_with_children` | удалил (или пересоздал) бы `geni_union`, у которого на Geni ещё есть дети, и оторвал бы их | `moved {}`, чтобы сохранить id союза, или `removed { destroy = false }` |
 | `document_replace` | пересоздал бы `geni_document`, потеряв его id и дату | изменился текст: сначала `verso document-sync` |
 | `union_shared_id` | оставил бы два живых ресурса союза с одним Geni id (видно только в обновлённом плане) | Geni слил два союза, когда слили их супругов; один ресурс сохраняет id, остальным — `moved` или `removed` (иначе apply упадёт с «Marriage already has two partners») |
 | `multi_parent_child` | после apply поместил бы ребёнка в два родительских союза — конфликт дублей родителей на Geni, созданный самим apply | родитель записан профилем одной записи и не сведён в своего человека: добавьте запись в `profile_names` человека, затем `removed { destroy = false }` для оставшегося союза |
