@@ -999,3 +999,22 @@ def test_drafts_mark_events_and_families() -> None:
         assert c.quality == 0 and Note(vocabulary.word("draft")) in c.notes
     (family,) = [f for f in p.gedcom.families if any("/birth/f2/" in k for k in f.partners)]
     assert family.citations[0].quality == 0
+
+
+def test_the_projection_imports_no_dsl_loader(tmp_path):
+    """The App's records adapter projects through `verso.ru.gedcom` and may not import the DSL's loader: nor may the
+    package (its book order is `verso.core.records.order`'s), on import or on projecting and writing a file; the
+    command, which reads a workspace's export, may."""
+    import subprocess
+    import sys
+
+    given = tmp_path / "files.json"
+    given.write_text(json.dumps(_files(), ensure_ascii=False), encoding="utf-8")
+    script = ("import json, sys\n"
+              "from verso.ru.gedcom import GedcomOptions, project, write\n"
+              f"files = [tuple(f) for f in json.loads(open({str(given)!r}, encoding='utf-8').read())]\n"
+              f"p = project(files, village={VILLAGE!r}, options=GedcomOptions())\n"
+              "assert p.records and write(p)\n"
+              "print(sorted(m for m in sys.modules if m.startswith('verso.core.pipeline.load')))")
+    done = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, check=True)
+    assert done.stdout.strip() == "[]"
