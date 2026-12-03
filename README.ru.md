@@ -76,6 +76,7 @@ births = birth_records(
 - `verso export-csv --village V` — CSV на каждый набор записей, рядом с его файлом;
 - `verso generate-tf --village V` — профили, союзы и документы Geni в виде Terraform;
 - `verso export-records --village V` — JSON записей ([JSON записей](docs/records-json.ru.md));
+- `verso export-gedcom --village V --standard 7 --out FILE` — файл GEDCOM ([экспорт в GEDCOM](docs/gedcom.ru.md));
 - `verso site --village V --out DIR` — записи статическим сайтом, книга за книгой ([сайт села](docs/site.ru.md));
 - `verso facts`, `verso death-age`, `verso sibling-spacing`, … — проверки по записям
   ([проверки](docs/checks.ru.md), [все команды](docs/reference/commands.ru.md)).

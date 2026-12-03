@@ -97,6 +97,7 @@ COMMANDS: dict[str, str] = {
     "echz":                         "verso.ru.cli.echz",
     "estate-conflicts":             "verso.ru.consolidation.estate_conflicts",
     "export-csv":                   "verso.ru.cli.export_csv",
+    "export-gedcom":                "verso.ru.cli.export_gedcom",
     "export-records":               "verso.ru.cli.export_records",
     "facts":                        "verso.ru.cli.facts",
     "facts-snapshot":               "verso.ru.cli.facts_snapshot",

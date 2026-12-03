@@ -27,6 +27,7 @@
 "echz" = { en = "Download scans from a КАИСА electronic reading room (ЭЧЗ).", ru = "Скачивает сканы из электронного читального зала (ЭЧЗ) КАИСА." }
 "estate-conflicts" = { en = "Flag a consolidated profile whose source records disagree about its ESTATE.", ru = "Отмечает сведённый профиль, чьи исходные записи расходятся в его СОСЛОВИИ." }
 "export-csv" = { en = "`verso export-csv` — a village's CSVs, written from its DSL files.", ru = "`verso export-csv` — CSV села, написанные из его DSL-файлов." }
+"export-gedcom" = { en = "export-gedcom: a village's records as a GEDCOM file.", ru = "export-gedcom: записи села в виде файла GEDCOM." }
 "export-records" = { en = "export-records: a village's record sets as records-v1 JSON.", ru = "export-records: наборы записей села в виде JSON records-v1." }
 "facts" = { en = "Extract assertions from a village's records and ask a rule about them.", ru = "Извлекает утверждения из записей села и проверяет их одним правилом." }
 "facts-snapshot" = { en = "The findings snapshot — a ratchet on the checks that read the assertions.", ru = "Снимок находок — храповик для проверок, которые читают утверждения." }

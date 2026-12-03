@@ -1,0 +1,136 @@
+"""The file nodes of an export, replayed once and joined to the objects the facts layer reads.
+
+The facts layer's `Citation` carries no archive, shelfmark or review flag, and an assertion no pointer to the
+DSL object; the projection reads them off the same replayed objects `assertions_of` read (`Index`):
+
+- a record's id is its node's `id` — each file's record nodes (`notes.record_nodes`) zipped with the records the
+  replayed namespace walks (`ids.walk`), so a repeated number keeps the `~k` its node carries however few files
+  are handed in (a `RecordIds` recount would number it among those files alone);
+- a persona's node is found by its id, its `Person` by the `SlotIndex` the extractors fill;
+- a record is a draft by `verso.core.ratchet.unreviewed` — a record already on Geni included.
+
+The files are taken in their book order (`verso.core.pipeline.load.book_order`, by the DSL file each node names),
+whatever order the caller hands them in; no `index.json` is read.
+"""
+from __future__ import annotations
+
+from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, cast
+
+from verso.core import ratchet
+from verso.core.pipeline.load import book_order
+from verso.core.records.ids import walk
+from verso.core.records.notes import NOTE, record_nodes
+from verso.core.records.replay import replay_file
+from verso.ru.facts.extract.common import SlotIndex
+from verso.ru.facts.model import Persona
+
+if TYPE_CHECKING:
+    from verso.ru.domain import Person
+
+
+class InputRefused(ValueError):
+    """File nodes the projection cannot take: of another village than named, of several, or whose record nodes do
+    not match the records they replay. The command says so and exits 2 (a `FormatError` of the codec likewise)."""
+
+
+def record_id_of(persona_id: str) -> str:
+    """The record a persona stands in: its id without the last segment (`…/birth/m1/father` → `…/birth/m1`)."""
+    return persona_id.rsplit("/", 1)[0]
+
+
+@dataclass(frozen=True)
+class Placed:
+    """One record as the export holds it: its set, the replayed record, the leaf it stands on, its node, and the
+    file (relative path, as handed in) it came from."""
+    record_set: Any
+    record: Any
+    page: str | None
+    node: Mapping[str, Any]
+    file: str
+
+
+@dataclass
+class Index:
+    files: tuple[tuple[str, Mapping[str, Any]], ...]
+    sources: tuple[tuple[str, Any], ...]  # (file, record set) — each set once, for `assertions_of`
+    slots: SlotIndex = field(default_factory=SlotIndex)
+    _records: dict[str, Placed] = field(default_factory=dict[str, Placed])
+    _ids: dict[int, str] = field(default_factory=dict[int, str])
+    _persons: dict[str, Mapping[str, Any]] = field(default_factory=dict[str, Mapping[str, Any]])
+
+    @staticmethod
+    def of(files: Sequence[tuple[str, Mapping[str, Any]]]) -> Index:
+        ordered = tuple(sorted(files, key=lambda f: (book_order(Path(str(f[1].get("file", f[0])))), f[0])))
+        sources: list[tuple[str, Any]] = []
+        index = Index(ordered, ())
+        for rel, doc in ordered:
+            namespace = replay_file(doc)
+            seen: set[int] = set()
+            for value in namespace.values():
+                if id(value) not in seen:  # an alias is the set it names: read once
+                    seen.add(id(value))
+                    sources.append((rel, value))
+            nodes = record_nodes(doc)
+            walked = list(walk(namespace))
+            if len(walked) != len(nodes):
+                raise InputRefused(f"{rel}: {len(nodes)} record nodes, {len(walked)} records replayed")
+            pages = [run["page"] for document in doc["documents"] if "pages" in document
+                     for run in document["pages"] for _ in run["records"]]
+            for (record_set, record), node, sheet in zip(walked, nodes, pages, strict=True):
+                record_id = str(node["id"])
+                index._records[record_id] = Placed(record_set, record, sheet, node, rel)
+                index._ids[id(record)] = record_id
+                for person in node.get("persons", ()):
+                    index._persons[str(person["id"])] = person
+        index.sources = tuple(sources)
+        return index
+
+    @property
+    def village(self) -> str:
+        """The one village every file node names; none or several is `InputRefused`."""
+        villages = {str(doc.get("village")) for _, doc in self.files}
+        if len(villages) != 1:
+            raise InputRefused(f"the files name {len(villages)} villages: {sorted(villages)}")
+        return villages.pop()
+
+    def ids(self, record: object) -> str:
+        """A replayed record's id, as its node carries it (rule r1): what `assertions_of` names personas by."""
+        return self._ids[id(record)]
+
+    def records(self) -> Iterator[str]:
+        """Every record's id, in the export's order."""
+        return iter(self._records)
+
+    def record_of(self, record_id: str) -> tuple[Any, Any, str | None, Mapping[str, Any]]:
+        """(record set, record, page, node) of a record id."""
+        placed = self._records[record_id]
+        return placed.record_set, placed.record, placed.page, placed.node
+
+    def file_of(self, record_id: str) -> str:
+        return self._records[record_id].file
+
+    def person_node(self, persona_id: str) -> Mapping[str, Any] | None:
+        return self._persons.get(persona_id)
+
+    def person_of(self, persona: Persona) -> Person | None:
+        """The `Person` the extractors read `persona` from (filled by `assertions_of`)."""
+        return cast("Person | None", self.slots.object_of(persona))
+
+    def notes_of(self, record_id: str) -> tuple[str, ...]:
+        """The author's `#` notes on a record's node, in the file's order."""
+        return _texts(self._records[record_id].node)
+
+    def file_notes_of(self, path: str) -> tuple[str, ...]:
+        """The author's `#` notes on a file's node (its own and those bound to nothing), in the file's order."""
+        return next((_texts(doc) for rel, doc in self.files if rel == path), ())
+
+    def unreviewed(self, record_id: str) -> bool:
+        """A draft: `reviewed=False`, whether or not the record is already on Geni."""
+        return ratchet.unreviewed(self._records[record_id].record)
+
+
+def _texts(node: Mapping[str, Any]) -> tuple[str, ...]:
+    return tuple(str(n["text"]) for n in node.get(NOTE, ()))

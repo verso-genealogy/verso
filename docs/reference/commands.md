@@ -40,6 +40,7 @@
 | [`verso echz`](../archives.md#scans-from-a-reading-room) | `verso.ru.cli.echz` | Download scans from a КАИСА electronic reading room (ЭЧЗ). |
 | [`verso estate-conflicts`](../consolidating.md#a-join-gone-too-far) | `verso.ru.consolidation.estate_conflicts` | Flag a consolidated profile whose source records disagree about its ESTATE. |
 | `verso export-csv` | `verso.ru.cli.export_csv` | `verso export-csv` — a village's CSVs, written from its DSL files. |
+| [`verso export-gedcom`](../gedcom.md) | `verso.ru.cli.export_gedcom` | export-gedcom: a village's records as a GEDCOM file. |
 | [`verso export-records`](../records-json.md) | `verso.ru.cli.export_records` | export-records: a village's record sets as records-v1 JSON. |
 | [`verso facts`](../checks.md) | `verso.ru.cli.facts` | Extract assertions from a village's records and ask a rule about them. |
 | [`verso facts-snapshot`](../checks.md#in-a-corpuss-ci) | `verso.ru.cli.facts_snapshot` | The findings snapshot — a ratchet on the checks that read the assertions. |

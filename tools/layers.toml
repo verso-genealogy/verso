@@ -81,7 +81,7 @@ name = "ru.consolidation"
 packages = ["verso.ru.consolidation"]
 [[tier]]
 name = "ru.projections"
-packages = ["verso.ru.familio", "verso.ru.persons"]
+packages = ["verso.ru.familio", "verso.ru.gedcom", "verso.ru.persons"]
 [[tier]]
 name = "ru.entry"
 packages = ["verso.ru.cli", "verso.ru.plugin", "verso.ru.scans.cli"]

@@ -10,6 +10,8 @@ verso export-records --village V [--out DIR]   # records/<village>/<YYYY>/<file>
 verso records-schema --check | --write | --validate DIR
 ```
 
+A GEDCOM file can be written from it: [GEDCOM export](gedcom.md).
+
 ## What is written
 
 One JSON per DSL file: documents (record sets) → page runs → records → personas with roles
@@ -184,6 +186,8 @@ and without `reviewed`, so what is typed into it is read as it is typed. Replaye
   | `records.blank.roll_field` | `field` — a roll's field on a book it does not apply to (or `part` on a roll) |
   | `records.blank.roll_value` | `field`, `value` — the field and its value as Python writes it (`'1834'`) |
   | `records.blank.prev_revision` | `previous`, `year` — a previous revision not before the book's year |
+
+<a id="ids"></a>
 
 ## Ids — the rule `r1`
 

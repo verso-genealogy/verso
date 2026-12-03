@@ -1,0 +1,100 @@
+# The words a GEDCOM file shows its reader, in the corpus's language (verso.ru.gedcom.vocabulary).
+# Content, not the interface: the catalog of the interface (locales/) does not translate them.
+# A value is a str.format template; `word(key, **params)` fills it.
+
+draft = "не вычитано"
+reconstructed = "реконструирован, в книге не записан"
+
+[name]
+written = "как в записи"
+modern = "современная форма"
+
+[kin]
+unnamed = "родственник"
+
+[event]
+household = "двор № {number}"
+moved = "Убыл"
+arrived = "Прибыл"
+status = "Сословие"
+
+[age]
+# An age the record states that is not its event's: the previous figure a roll or a list carries, dated by the year
+# the facts layer gives it (the words name no revision, so they fit both), or one with no event to sit under.
+previous = "возраст в {year} году, по прежней записи: {age}"
+record = "возраст по записи: {age}"
+
+# A partner's age under a wedding or a divorce that is a word, not a number: 5.5.1 writes it as the event's note,
+# which must say whose it is. By the partner's role in the entry.
+[age.of]
+groom = "возраст жениха: {age}"
+bride = "возраст невесты: {age}"
+husband = "возраст мужа: {age}"
+wife = "возраст жены: {age}"
+
+[officiator]
+phrase = "{name}, {title}"
+# 5.5.1 has no void association: the cleric is a note on the event.
+note = "Совершал: {who}"
+
+[page]
+leaf = "л. {leaf}"
+number = "№ {number}"
+
+[shelfmark]
+fund = "Ф. {value}"
+inventory = "оп. {value}"
+case = "д. {value}"
+
+[source]
+number = "№ {number}"
+
+# The entry's kind, by its node's `kind` in the records JSON.
+[source.entry]
+birth = "Рождение"
+christening = "Крещение"
+marriage = "Брак"
+death = "Смерть"
+divorce = "Развод"
+household = "Двор"
+listed_person = "Запись"
+external_record = "Карточка"
+other = "Запись"
+
+# The book the entry stands in, where its record set names none itself.
+[source.book]
+metric = "Метрическая книга"
+civil = "Книга актов гражданского состояния"
+divorce = "Книга актов о расторжении брака"
+census = "Ревизская сказка"
+list = "Именной список"
+other = "Документ"
+
+[source.book.card]
+wwi = "Карточка участника Первой мировой войны"
+wwii = "Карточка участника Великой Отечественной войны"
+criminal = "Сведения о судимости"
+
+# A persona's role in the entry's text, by its node's `role`; a roll's member by the roll's own word.
+[role]
+child = "ребёнок"
+father = "отец"
+mother = "мать"
+godparent = "восприемник"
+witness = "поручитель"
+groom = "жених"
+bride = "невеста"
+deceased = "умерший"
+relative = "родственник"
+member = "член семьи"
+person = "лицо"
+husband = "муж"
+wife = "жена"
+priest = "священник"
+deacon = "диакон"
+dyachok = "дьячок"
+sexton = "пономарь"
+other = "лицо"
+
+[text]
+nameless = "имя не записано"

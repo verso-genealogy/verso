@@ -10,6 +10,8 @@ verso export-records --village V [--out DIR]   # records/<village>/<YYYY>/<file>
 verso records-schema --check | --write | --validate DIR
 ```
 
+Из него можно записать файл GEDCOM: [экспорт в GEDCOM](gedcom.ru.md).
+
 ## Что записывается
 
 Один JSON на файл DSL: документы (наборы записей) → серии страниц → записи → персоны с ролями
@@ -190,6 +192,8 @@ context=False)`, `replay_record` с его `context=False` по умолчани
   | `records.blank.roll_field` | `field` — поле сказки у книги, которой оно не подходит (или `part` у сказки) |
   | `records.blank.roll_value` | `field`, `value` — поле и его значение, как его пишет Python (`'1834'`) |
   | `records.blank.prev_revision` | `previous`, `year` — прошлая ревизия не раньше года книги |
+
+<a id="ids"></a>
 
 ## Идентификаторы — правило `r1`
 

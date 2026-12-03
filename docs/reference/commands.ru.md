@@ -40,6 +40,7 @@
 | [`verso echz`](../archives.ru.md#сканы-из-читального-зала) | `verso.ru.cli.echz` | Скачивает сканы из электронного читального зала (ЭЧЗ) КАИСА. |
 | [`verso estate-conflicts`](../consolidating.ru.md#свод-зашедший-слишком-далеко) | `verso.ru.consolidation.estate_conflicts` | Отмечает сведённый профиль, чьи исходные записи расходятся в его СОСЛОВИИ. |
 | `verso export-csv` | `verso.ru.cli.export_csv` | `verso export-csv` — CSV села, написанные из его DSL-файлов. |
+| [`verso export-gedcom`](../gedcom.ru.md) | `verso.ru.cli.export_gedcom` | export-gedcom: записи села в виде файла GEDCOM. |
 | [`verso export-records`](../records-json.ru.md) | `verso.ru.cli.export_records` | export-records: наборы записей села в виде JSON records-v1. |
 | [`verso facts`](../checks.ru.md) | `verso.ru.cli.facts` | Извлекает утверждения из записей села и проверяет их одним правилом. |
 | [`verso facts-snapshot`](../checks.ru.md#в-ci-корпуса) | `verso.ru.cli.facts_snapshot` | Снимок находок — храповик для проверок, которые читают утверждения. |

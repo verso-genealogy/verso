@@ -77,6 +77,7 @@ book's defaults) is derived; what it says is kept verbatim. Then:
 - `verso export-csv --village V` — a CSV per record set, beside its file;
 - `verso generate-tf --village V` — Geni profiles, unions and documents as Terraform;
 - `verso export-records --village V` — the records JSON ([records JSON](docs/records-json.md));
+- `verso export-gedcom --village V --standard 7 --out FILE` — a GEDCOM file ([GEDCOM export](docs/gedcom.md));
 - `verso site --village V --out DIR` — the records as a static site, book by book ([a village's site](docs/site.md));
 - `verso facts`, `verso death-age`, `verso sibling-spacing`, … — checks over the records
   ([the checks](docs/checks.md), [all commands](docs/reference/commands.md)).

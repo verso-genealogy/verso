@@ -89,7 +89,7 @@ class Lang:
 
 def _ordered_anchors(text: str) -> list[str]:
     """GitHub's anchors of a Markdown text's ATX headings, in order (code blocks left out); a repeated one gets
-    `-1`, `-2`, … as on GitHub."""
+    `-1`, `-2`, … as on GitHub. An anchor the text names itself, `<a id="x"></a>`, stands where it is written."""
     seen: dict[str, int] = {}
     out: list[str] = []
     fence = False
@@ -98,7 +98,10 @@ def _ordered_anchors(text: str) -> list[str]:
             fence = not fence
             continue
         m = None if fence else re.match(r" {0,3}#{1,6}\s+(.*?)\s*#*\s*$", line)
-        if m:
+        named = None if fence else re.fullmatch(r'<a id="([^"]+)"></a>', line.strip())
+        if named:
+            out.append(named.group(1))
+        elif m:
             heading = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", m.group(1)).replace("`", "")
             slug = re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
             n = seen.get(slug, 0)
@@ -150,6 +153,7 @@ GUIDES: dict[str, str] = {
     "drift": "geni.md#drift-and-stale",
     "echz": "archives.md#scans-from-a-reading-room",
     "estate-conflicts": "consolidating.md#a-join-gone-too-far",
+    "export-gedcom": "gedcom.md",
     "export-records": "records-json.md",
     "facts": "checks.md",
     "facts-snapshot": "checks.md#in-a-corpuss-ci",

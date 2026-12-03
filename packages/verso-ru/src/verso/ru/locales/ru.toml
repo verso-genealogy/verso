@@ -990,6 +990,28 @@ help_strict = "выход 1, если какой-то файл не импорт
 done = "{files}, {records} → {target}"
 skipped = "пропущено файлов: {count} (см. {where})"
 
+[cli.export_gedcom]
+description = "Выгрузить записи деревни в GEDCOM"
+help_village = "каталог деревни: берётся выгрузка records/<деревня>/ рабочей области (устаревшая отвергается)"
+help_records = "каталог с JSON records-v1 одной деревни (с index.json или без)"
+help_standard = "стандарт файла: 5.5.1 или 7"
+help_drafts = "добавить невычитанные записи, каждая помечена"
+help_names = "основная форма имени: modern (современная) или written (как в записи)"
+help_patronymic = "отчество: both — в GIVN и тегом _PATR, givn — только в GIVN, tag — только тегом"
+help_out = "файл, в который писать"
+done = "INDI {indi}, FAM {fam}, SOUR {sour}; не вычитано {left_out}; причт {clergy}"
+warnings = "предупреждение ×{count}, впервые в строке {line}: {kind}"
+problem = "ошибка: {text}"
+help_allow_skipped = "писать файл, даже если выгрузка пропустила DSL-файлы, которые не импортировались (их записей в нём не будет)"
+skipped_file = "пропущен при выгрузке: {path} — {reason}"
+no_reason = "причина не записана"
+skipped_refused = "в выгрузке пропущено файлов: {count}; их записей в GEDCOM не будет; --allow-skipped пишет файл всё равно"
+no_folder = "нет каталога {folder}"
+empty = "в {folder} нет файлов records-v1"
+unreadable = "{rel}: не читается ({error})"
+foreign = "{rel}: это не файл {schema}"
+many_villages = "в каталоге записи нескольких деревень: {villages}; нужна одна"
+
 [cli.fix_parent_ages]
 description = "Перенести возраст родителей из comment рождения (книга ЗАГС) в father_age= / mother_age="
 help_files = "файлы DSL"

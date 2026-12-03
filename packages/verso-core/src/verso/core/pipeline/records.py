@@ -327,14 +327,33 @@ def read_namespace(dsl_path: Path, *, village_dir: Path | None = None) -> dict[s
         raise StaleRecords(t("records_export.copy_changed", name=name, rel=rel, hint=_hint(name)))
     if rel in index["skipped"]:
         raise ImportError(index["skipped"][rel])
-    path = root_ / name / dsl_path.parent.name / f"{dsl_path.stem}.json"
+    doc = _read_doc(root_, name, rel, index)
+    try:
+        return decode_file(doc)
+    except (FormatError, KeyError, TypeError, ValueError) as exc:
+        raise StaleRecords(t("records_export.json_broken", name=name, rel=rel, error=type(exc).__name__, detail=exc, hint=_hint(name))) from exc
+
+
+def _read_doc(root_: Path, name: str, rel: str, index: Mapping[str, Any]) -> dict[str, Any]:
+    """The JSON of the DSL file `rel` (`<YYYY>/<stem>.py`) of an export `index` vouches for, as its node; a node
+    that is not that export's is `StaleRecords`."""
+    year, _, file = rel.partition("/")
+    path = root_ / name / year / f"{Path(file).stem}.json"
     try:
         doc = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
         raise StaleRecords(t("records_export.json_unreadable", name=name, rel=rel, error=type(exc).__name__, hint=_hint(name))) from exc
     if doc.get("schema") != SCHEMA_ID or doc.get("sha256") != index["files"].get(rel):
         raise StaleRecords(t("records_export.json_foreign", name=name, rel=rel, hint=_hint(name)))
-    try:
-        return decode_file(doc)
-    except (FormatError, KeyError, TypeError, ValueError) as exc:
-        raise StaleRecords(t("records_export.json_broken", name=name, rel=rel, error=type(exc).__name__, detail=exc, hint=_hint(name))) from exc
+    return doc
+
+
+def read_files(village_dir: Path, root_: Path) -> tuple[list[tuple[str, dict[str, Any]]], dict[str, str]]:
+    """A village's export as its file nodes — `("<YYYY>/<stem>.json", node)` in the export's order — and the DSL
+    files that did not import (path → why), none of them in the nodes. No DSL file is executed; an export that
+    is not the DSL's any more is `StaleRecords`, as when it is read in the DSL's place."""
+    name = village_dir.name
+    index = _index(root_, village_dir, name)
+    files = [(f"{rel.rpartition('/')[0]}/{Path(rel).stem}.json", _read_doc(root_, name, rel, index))
+             for rel in index["files"] if rel not in index["skipped"]]
+    return files, dict(index["skipped"])
