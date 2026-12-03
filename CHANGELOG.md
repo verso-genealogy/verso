@@ -5,6 +5,35 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.62 — 2026-12-03
+
+A village's records can be exported as GEDCOM, in standard 5.5.1 or 7, from the records JSON alone: a new command, `verso export-gedcom`, and a guide to what becomes what and to what the common genealogy programs are expected to do with it. A corpus's CSVs, Terraform, records JSON and facts do not move.
+
+`verso dsllint` and the checks of a record on records JSON gain an advisory rule, `NOR001`: a name of a book before the reform written in two orthographies is a warning, so a corpus that gates advisory findings on a baseline records the new ones. A corpus's CSVs, Terraform, records JSON and facts do not move.
+
+### Added
+
+- verso-ru: **`verso export-gedcom`** writes a village's records as a GEDCOM file, in standard 5.5.1 or 7 (`--standard`, required): `--village V` from the workspace's records export (a stale one is refused) or `--records DIR` from any folder of records JSON, with or without an `index.json`. Options: `--drafts` (the unreviewed records too, each marked), `--names modern|written`, `--patronymic both|givn|tag`, `--allow-skipped` (write the file although the export skipped DSL files that did not import; without it such an export is refused). The file is checked before it is written (exit 1 and nothing written if the check refuses it; exit 2 for an input it cannot take, such as records of another village or a file that does not decode); the check's warnings are printed one line a kind, with their count, and the command prints its counts. The projection is `verso.ru.gedcom` (`project`, `write`, `GedcomOptions`); the writers and the checker are `verso.core.targets.gedcom`. Guide: [GEDCOM export](docs/gedcom.md).
+- verso-core: `verso.core.pipeline.records.read_files` returns a village's export as file nodes after the staleness check, without executing a DSL file.
+- The site's footer (`verso site`) draws GitHub's mark — Octicons `mark-github`, MIT, its licence shipped in
+  `assets/LICENSE.octicons.txt` — before the link to the repository where `--repo-url` leads to github.com. A
+  corpus's output does not move: only a built site's pages change.
+- The site's page of years (`verso site`, `years/`) counts each year's records by kind — births, marriages and
+  deaths each in a column, every other kind (divorces, households, those in lists) in one, «other» — and the total
+  they sum to, and, where a dated book holds a record not yet proofread, how many of each year's are not. A corpus's
+  output does not move: the site is built from the records JSON and writes nothing a corpus compares.
+- verso-ru: **a name in two orthographies is flagged, as a warning.** `NOR001` (`name_orthography`): in a book before
+  the reform (a record set whose year is before 1918, not `civil=True`), a person whose name has a word in the old
+  orthography (a final ъ, ѣ, і, ѳ, ѵ) beside a word on a consonant without its ъ — «Иванъ Петров» — or both in one word, «Ѳедор». The message gives
+  the old form («Иванъ Петровъ») and asks to check ѣ, і, ѳ, ѵ against the scan, which it does not guess; a name all in
+  the new orthography, a part with a doubt («?»), a surname the book does not write and a civil book (ZGS005's) are quiet.
+  On records JSON (`linters.hosted`) too. `verso dsllint --fix --hard-signs` writes the hard sign; a bare `--fix` does
+  not, since a scribe may have written both forms.
+
+### Fixed
+
+- `verify-plan` refuses a plan that replaces a `geni_profile` (`profile_replace`): the provider deletes the profile on Geni and creates a new one, so the live id is lost as with a delete. `drift` no longer calls a replace non-destructive.
+
 ## 0.1.61 — 2026-12-02
 
 dsllint's Russian texts are Russian throughout: a role, a slot of a record, a book, a month and the list of a source's

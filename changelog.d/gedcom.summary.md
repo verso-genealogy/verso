@@ -1,1 +1,0 @@
-A village's records can be exported as GEDCOM, in standard 5.5.1 or 7, from the records JSON alone: a new command, `verso export-gedcom`, and a guide to what becomes what and to what the common genealogy programs are expected to do with it. A corpus's CSVs, Terraform, records JSON and facts do not move.
