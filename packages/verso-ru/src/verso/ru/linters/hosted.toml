@@ -533,6 +533,7 @@ class = "context"
 severity = "warn"
 scope = "record"
 needs = ["book"]
+stand_down = "orthography_note"
 note = "a name of a book before the reform in two orthographies (a final hard sign beside a word without one)"
 
 [MIL001]
