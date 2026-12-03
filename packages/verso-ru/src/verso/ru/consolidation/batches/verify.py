@@ -17,8 +17,9 @@ from collections import defaultdict
 from pathlib import Path
 from verso.core.tools import tool
 
-VILLAGE_DIR = Path.cwd()  # village dir (run from the village; apply_approved.sh cds there)
-TF_DIR = VILLAGE_DIR / "terraform" / "geni"
+def _tf_dir() -> Path:
+    """The village's Terraform module: the village is the working directory (apply_approved.sh cds there)."""
+    return Path.cwd() / "terraform" / "geni"
 
 
 def cmd_verify_plan(args: argparse.Namespace) -> int:
@@ -34,7 +35,7 @@ def cmd_verify_plan(args: argparse.Namespace) -> int:
     """
     planfile = args.planfile
     result = subprocess.run(
-        [tool("terraform"), f"-chdir={TF_DIR}", "show", "-json", planfile],
+        [tool("terraform"), f"-chdir={_tf_dir()}", "show", "-json", planfile],
         capture_output=True, text=True, check=False,
     )
     if result.returncode != 0:
