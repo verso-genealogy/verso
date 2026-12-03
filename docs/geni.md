@@ -102,7 +102,7 @@ unless `--plan` names the JSON to read.
 |---|---|---|
 | `profile_delete` | delete a `geni_profile` — a real profile, its Geni id, its merges and edits | a record's res_name renamed with no `moved {}` block (`verso moved-blocks`), or a fold whose keeper is wrong |
 | `profile_replace` | replace a `geni_profile`: the provider deletes the profile on Geni and creates a new one under a new id | `projects`, which forces a replace: a co-author put the profile in a project the config does not list — `additional_info` for that project, or `lifecycle_ignore_changes: ["projects"]` |
-| `union_delete_with_children` | delete (or replace) a `geni_union` that still holds children on Geni, detaching them | a `moved {}` to keep the union's id, or `removed { destroy = false }` |
+| `union_delete_with_children` | delete a `geni_union` that still holds children on Geni, detaching them | a `moved {}` to keep the union's id, or `removed { destroy = false }` |
 | `document_replace` | force-replace a `geni_document`, losing its id and date | the text changed: `verso document-sync` first |
 | `union_shared_id` | keep two live union resources that hold one Geni id (seen on a refreshed plan only) | Geni fused two unions when their partners were merged; one resource keeps the id, the others get a `moved` or `removed` (else the apply fails with «Marriage already has two partners») |
 | `multi_parent_child` | put one child into two parent unions after the apply — a Geni duplicate-parents conflict the apply itself creates | a parent written as a profile of one record, never folded into his person: add the record to the person's `profile_names`, then `removed { destroy = false }` the union left over |

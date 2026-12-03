@@ -1,1 +1,1 @@
-- `verify-plan` refuses a plan that replaces a `geni_profile` (`profile_replace`): the provider deletes the profile on Geni and creates a new one, so the live id is lost as with a delete. A `geni_union` replace that still holds children counts as a delete too. `drift` no longer calls a replace non-destructive.
+- `verify-plan` refuses a plan that replaces a `geni_profile` (`profile_replace`): the provider deletes the profile on Geni and creates a new one, so the live id is lost as with a delete. `drift` no longer calls a replace non-destructive.

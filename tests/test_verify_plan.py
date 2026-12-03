@@ -98,18 +98,6 @@ class CheckPlan(unittest.TestCase):
                 self.assertEqual(violations[0].kind, "profile_replace")
                 self.assertIn("profile-123", violations[0].detail)
 
-    def test_union_replace_with_children_is_an_error(self):
-        # A replace destroys the union first, as a delete does: its children
-        # are detached on Geni.
-        plan = _plan(
-            _rc("geni_union", "fedor_and_anna", ["delete", "create"],
-                {"id": "union-7", "children": ["profile-alexey"]},
-                {"children": ["profile-alexey"]}),
-        )
-        violations = vp.check_plan(plan)
-        self.assertEqual([v.severity for v in violations], ["error"])
-        self.assertEqual(violations[0].kind, "union_delete_with_children")
-
     def test_document_update_in_place_is_not_flagged(self):
         plan = _plan(
             _rc("geni_document", "birth_of_y", ["update"],

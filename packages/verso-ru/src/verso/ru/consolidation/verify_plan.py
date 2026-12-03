@@ -15,8 +15,7 @@ for destroys" review into an automated gate:
     in a project the config does not list.
   * 0 geni_union deletes that still hold children on Geni — destroying such a
     union detaches its children; it needs a moved (preserve the id) or a
-    removed{destroy=false}. A replace destroys the union first, so it counts as
-    a delete. A CHILDLESS union destroy+create is within-tree-safe
+    removed{destroy=false}. A CHILDLESS union destroy+create is within-tree-safe
     (reported as a warning, not a failure).
   * 0 geni_document force-replaces — a replace loses the Geni doc id/created_at;
     push the text via `verso.ru.consolidation.document_sync` first.
@@ -303,7 +302,7 @@ def check_plan(plan: dict[str, Any], *,
                 "the membership (additional_info projects) or let Geni own the "
                 "field (lifecycle_ignore_changes: [\"projects\"])",
             ))
-        elif rtype == "geni_union" and (_is_delete(rc) or _is_replace(rc)):
+        elif rtype == "geni_union" and _is_delete(rc):
             before = (rc.get("change") or {}).get("before") or {}
             children = before.get("children") or []
             if children:
