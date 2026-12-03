@@ -82,6 +82,34 @@ class CheckPlan(unittest.TestCase):
         self.assertEqual([v.severity for v in violations], ["error"])
         self.assertEqual(violations[0].kind, "document_replace")
 
+    def test_profile_replace_is_an_error(self):
+        # `projects` is ForceNew: a co-author adding the profile to a project
+        # plans a replace. The provider's Delete deletes the profile on Geni and
+        # its Create makes a new one — the live id is lost, as with a delete.
+        for actions in (["delete", "create"], ["create", "delete"]):
+            with self.subTest(actions=actions):
+                plan = _plan(
+                    _rc("geni_profile", "_1795_ivan_rs_2_41_family_member", actions,
+                        {"id": "profile-123", "projects": ["project-1", "project-2"]},
+                        {"projects": ["project-1"]}),
+                )
+                violations = vp.check_plan(plan)
+                self.assertEqual([v.severity for v in violations], ["error"])
+                self.assertEqual(violations[0].kind, "profile_replace")
+                self.assertIn("profile-123", violations[0].detail)
+
+    def test_union_replace_with_children_is_an_error(self):
+        # A replace destroys the union first, as a delete does: its children
+        # are detached on Geni.
+        plan = _plan(
+            _rc("geni_union", "fedor_and_anna", ["delete", "create"],
+                {"id": "union-7", "children": ["profile-alexey"]},
+                {"children": ["profile-alexey"]}),
+        )
+        violations = vp.check_plan(plan)
+        self.assertEqual([v.severity for v in violations], ["error"])
+        self.assertEqual(violations[0].kind, "union_delete_with_children")
+
     def test_document_update_in_place_is_not_flagged(self):
         plan = _plan(
             _rc("geni_document", "birth_of_y", ["update"],
