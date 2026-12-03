@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.64 — 2026-12-03
+
+The review page can offer «так в подлиннике» on a name in two orthographies. A corpus's CSVs, Terraform, records
+JSON, facts and advisory baseline do not move.
+
+### Added
+
+- NOR001's row in `hosted.toml` names its answer: `stand_down = "orthography_note"`, a field of the person the finding
+  is about, not of the record. A page that marks the finding can offer «так в подлиннике» without knowing the code.
+
 ## 0.1.63 — 2026-12-03
 
 NOR001 is known by the person, not by the name's text, and a person can say its name is written so in the book. A
