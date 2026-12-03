@@ -230,6 +230,10 @@ def _slug(heading: str) -> str:
     return re.sub(r"[^\w\- ]", "", text.strip().lower()).replace(" ", "-")
 
 
+#: An anchor a text names itself, `<a id="ids"></a>`: GitHub takes it as it takes a heading's.
+_EXPLICIT_ANCHOR = re.compile(r'<a id="([^"]+)"></a>')
+
+
 def _anchors(text: str) -> set[str]:
     """GitHub's anchors of a Markdown text's headings; a repeated one gets `-1`, `-2`, … as on GitHub."""
     seen: dict[str, int] = {}
@@ -239,7 +243,7 @@ def _anchors(text: str) -> set[str]:
         n = seen.get(slug, 0)
         seen[slug] = n + 1
         out.add(slug if n == 0 else f"{slug}-{n}")
-    return out
+    return out | set(_EXPLICIT_ANCHOR.findall("\n".join(_split(text)[0])))
 
 
 def _shape(text: str) -> dict[str, object]:
@@ -333,7 +337,7 @@ def test_a_translation_links_the_translations():
 def test_the_translation_checks_read_markdown_as_github_does():
     text = ("# A\n\n## Одна запись\n\n### Одна запись\n\nSetext\n---\n\n## See [DSL](dsl.md) `x`\n\n"
             "~~~\n# not a heading\n~~~\n")
-    assert _anchors(text) == {"a", "одна-запись", "одна-запись-1", "setext", "see-dsl-x"}
+    assert _anchors(text + '\n<a id="named"></a>\n') == {"a", "одна-запись", "одна-запись-1", "setext", "see-dsl-x", "named"}
     assert _targets('[a](x.md "t") [b](<y.md>) [c](z_(1).md) `[d](no.md)`\n\n[e]: w.md\n') == ["x.md", "y.md", "z_(1).md", "w.md"]
     assert _typed("```sh\n  pip install a   # the comment\n```\npython is prose\n") == ({"pip install a"}, set())
 

@@ -1,0 +1,1853 @@
+﻿0 HEAD
+1 GEDC
+2 VERS 7.0
+1 SOUR VERSO
+1 SCHMA
+2 TAG _PATR https://github.com/verso-genealogy/verso/blob/main/docs/gedcom.md#patr
+0 @I1@ INDI
+1 NAME Ферапонт Мардариевич /Чичиков/
+2 GIVN Ферапонт Мардариевич
+2 SURN Чичиков
+2 _PATR Мардариевич
+1 NAME Ферапонтъ Мардаріевъ /Чичиковъ/
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Ферапонтъ Мардаріевъ
+2 SURN Чичиковъ
+2 _PATR Мардаріевъ
+1 SEX M
+1 CENS
+2 TYPE двор № 3
+2 DATE JULIAN MAY 1850
+2 AGE 52y
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+2 NOTE возраст в 1834 году, по прежней записи: 36
+1 RESI
+2 DATE JULIAN 1850
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+1 ASSO @I5@
+2 ROLE OTHER
+3 PHRASE брат
+1 ASSO @I6@
+2 ROLE OTHER
+3 PHRASE внук
+1 ASSO @I9@
+2 ROLE OTHER
+3 PHRASE племянник
+1 ASSO @I10@
+2 ROLE OTHER
+3 PHRASE племянник
+1 ASSO @I11@
+2 ROLE OTHER
+3 PHRASE племянник
+1 ASSO @I12@
+2 ROLE OTHER
+3 PHRASE племянница
+1 FAMS @F1@
+1 FAMS @F2@
+1 FAMS @F3@
+1 EXID r1:Маниловка/47-3-12/1850/household/3/member1
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S1@
+2 PAGE л. 15, № 3
+2 QUAY 3
+0 @I2@ INDI
+1 NAME Евпраксия //
+2 GIVN Евпраксия
+1 NAME Евпраксія //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Евпраксія
+1 SEX F
+1 CENS
+2 TYPE двор № 3
+2 DATE JULIAN MAY 1850
+2 AGE 47y
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+1 RESI
+2 DATE JULIAN 1850
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+1 FAMS @F1@
+1 EXID r1:Маниловка/47-3-12/1850/household/3/member2
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S1@
+2 PAGE л. 15, № 3
+2 QUAY 3
+0 @I3@ INDI
+1 NAME Мелитина //
+2 GIVN Мелитина
+1 NAME Мелитина //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Мелитина
+1 SEX F
+1 CENS
+2 TYPE двор № 3
+2 DATE JULIAN MAY 1850
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+1 RESI
+2 DATE JULIAN 1850
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+1 DEAT
+2 DATE ABT JULIAN 1838
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+1 FAMS @F2@
+1 EXID r1:Маниловка/47-3-12/1850/household/3/member3
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S1@
+2 PAGE л. 15, № 3
+2 QUAY 3
+0 @I4@ INDI
+1 NAME Сосипатр Ферапонтович /Чичиков/
+2 GIVN Сосипатр Ферапонтович
+2 SURN Чичиков
+2 _PATR Ферапонтович
+1 NAME Сосипатръ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Сосипатръ
+1 SEX M
+1 CENS
+2 TYPE двор № 3
+2 DATE JULIAN MAY 1850
+2 AGE 14y
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+1 RESI
+2 DATE JULIAN 1850
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+1 FAMC @F3@
+1 EXID r1:Маниловка/47-3-12/1850/household/3/member4
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S1@
+2 PAGE л. 15, № 3
+2 QUAY 3
+0 @I5@ INDI
+1 NAME Агапит Мардариевич //
+2 GIVN Агапит Мардариевич
+2 _PATR Мардариевич
+1 NAME Агапитъ Мардаріевъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Агапитъ Мардаріевъ
+2 _PATR Мардаріевъ
+1 SEX M
+1 CENS
+2 TYPE двор № 3
+2 DATE JULIAN MAY 1850
+2 AGE 44y
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+1 RESI
+2 DATE JULIAN 1850
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+1 EXID r1:Маниловка/47-3-12/1850/household/3/member5
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S1@
+2 PAGE л. 15, № 3
+2 QUAY 3
+0 @I6@ INDI
+1 NAME Пафнутий //
+2 GIVN Пафнутий
+1 NAME Пафнутій //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Пафнутій
+1 SEX M
+1 CENS
+2 TYPE двор № 3
+2 DATE JULIAN MAY 1850
+2 AGE 3y
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+1 RESI
+2 DATE JULIAN 1850
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+1 EXID r1:Маниловка/47-3-12/1850/household/3/member6
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S1@
+2 PAGE л. 15, № 3
+2 QUAY 3
+0 @I7@ INDI
+1 NAME Ипатий Ферапонтович /Чичиков/
+2 GIVN Ипатий Ферапонтович
+2 SURN Чичиков
+2 _PATR Ферапонтович
+1 NAME Ипатій Ферапонтовъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Ипатій Ферапонтовъ
+2 _PATR Ферапонтовъ
+1 SEX M
+1 CENS
+2 TYPE двор № 3
+2 DATE JULIAN MAY 1850
+2 AGE 9y
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+1 RESI
+2 DATE JULIAN 1850
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+1 FAMC @F3@
+2 PEDI FOSTER
+1 EXID r1:Маниловка/47-3-12/1850/household/3/member7
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S1@
+2 PAGE л. 15, № 3
+2 QUAY 3
+0 @I8@ INDI
+1 NAME Варсонофий Ферапонтович /Чичиков/
+2 GIVN Варсонофий Ферапонтович
+2 SURN Чичиков
+2 _PATR Ферапонтович
+1 NAME Варсонофій //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Варсонофій
+1 SEX M
+1 CENS
+2 TYPE двор № 3
+2 DATE JULIAN MAY 1850
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+1 EVEN
+2 TYPE Убыл
+2 DATE JULIAN 1847
+2 PLAC деревня Шпонькин Бор, Ротозейский уезд, Глуповская губерния, Россия
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+2 NOTE переведенъ
+1 RESI
+2 DATE JULIAN 1850
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+1 FAMC @F3@
+1 EXID r1:Маниловка/47-3-12/1850/household/3/member8
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S1@
+2 PAGE л. 15, № 3
+2 QUAY 3
+0 @I9@ INDI
+1 NAME Мардарий //
+2 GIVN Мардарий
+1 NAME Мардарій //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Мардарій
+1 SEX M
+1 CENS
+2 TYPE двор № 3
+2 DATE JULIAN MAY 1850
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+2 NOTE возраст в 1834 году, по прежней записи: 4
+1 RESI
+2 DATE JULIAN 1850
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+1 EXID r1:Маниловка/47-3-12/1850/household/3/member9
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S1@
+2 PAGE л. 15, № 3
+2 QUAY 3
+0 @I10@ INDI
+1 NAME Евлампий //
+2 GIVN Евлампий
+1 NAME Евлампій //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Евлампій
+1 SEX M
+1 CENS
+2 TYPE двор № 3
+2 DATE JULIAN MAY 1850
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+2 NOTE возраст в 1834 году, по прежней записи: 6
+1 EVEN
+2 TYPE Убыл
+2 PLAC деревня Шпонькин Бор, Ротозейский уезд, Глуповская губерния, Россия
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+2 NOTE переведенъ
+1 RESI
+2 DATE JULIAN 1850
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+1 EXID r1:Маниловка/47-3-12/1850/household/3/member10
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S1@
+2 PAGE л. 15, № 3
+2 QUAY 3
+0 @I11@ INDI
+1 NAME Акакий //
+2 GIVN Акакий
+1 NAME Акакій //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Акакій
+1 SEX M
+1 CENS
+2 TYPE двор № 3
+2 DATE JULIAN MAY 1850
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+2 NOTE возраст в 1834 году, по прежней записи: 8
+1 EVEN
+2 TYPE Прибыл
+2 PLAC деревня Околесица, Ротозейский уезд, Глуповская губерния, Россия
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+2 NOTE купленъ
+1 RESI
+2 DATE JULIAN 1850
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+1 EXID r1:Маниловка/47-3-12/1850/household/3/member11
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S1@
+2 PAGE л. 15, № 3
+2 QUAY 3
+0 @I12@ INDI
+1 NAME Голиндуха //
+2 GIVN Голиндуха
+1 NAME Голиндуха //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Голиндуха
+1 SEX F
+1 CENS
+2 TYPE двор № 3
+2 DATE JULIAN MAY 1850
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+2 NOTE возраст по записи: 16
+1 EVEN
+2 TYPE Убыл
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+2 NOTE выдана замужъ
+1 RESI
+2 DATE JULIAN 1850
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+1 EXID r1:Маниловка/47-3-12/1850/household/3/member12
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S1@
+2 PAGE л. 15, № 3
+2 QUAY 3
+0 @I13@ INDI
+1 NAME Синклитикия Ферапонтовна //
+2 GIVN Синклитикия Ферапонтовна
+2 _PATR Ферапонтовна
+1 NAME Синклитикия Ферапонтовна /Чичикова/
+2 TYPE BIRTH
+2 GIVN Синклитикия Ферапонтовна
+2 SURN Чичикова
+1 NAME Синклитикія //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Синклитикія
+1 SEX F
+1 CENS
+2 TYPE двор № 3
+2 DATE JULIAN MAY 1850
+2 AGE 6y
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+1 RESI
+2 DATE JULIAN 1850
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S1@
+3 PAGE л. 15, № 3
+3 QUAY 3
+1 FAMC @F3@
+1 EXID r1:Маниловка/47-3-12/1850/household/3/member13
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S1@
+2 PAGE л. 15, № 3
+2 QUAY 3
+0 @I14@ INDI
+1 NAME Павел Иванович /Чичиков/
+2 GIVN Павел Иванович
+2 SURN Чичиков
+2 _PATR Иванович
+1 NAME Павелъ Ивановъ /Чичиковъ/
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Павелъ Ивановъ
+2 SURN Чичиковъ
+2 _PATR Ивановъ
+1 SEX M
+1 FAMS @F4@
+1 EXID r1:Маниловка/47-3-12/1850/marriage/5/groom
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S2@
+2 PAGE л. 20, № 5
+2 QUAY 3
+0 @I15@ INDI
+1 NAME Анна Петровна //
+2 GIVN Анна Петровна
+2 _PATR Петровна
+1 NAME Анна Петровна /Ыштымова/
+2 TYPE BIRTH
+2 GIVN Анна Петровна
+2 SURN Ыштымова
+1 NAME Анна Петрова //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Анна Петрова
+2 _PATR Петрова
+1 SEX F
+1 FAMS @F4@
+1 EXID r1:Маниловка/47-3-12/1850/marriage/5/bride
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S2@
+2 PAGE л. 20, № 5
+2 QUAY 3
+0 @I16@ INDI
+1 NAME Петр Иванович //
+2 GIVN Петр Иванович
+2 _PATR Иванович
+1 NAME Петръ Ивановъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Петръ Ивановъ
+2 _PATR Ивановъ
+1 SEX M
+1 EXID r1:Маниловка/47-3-12/1850/marriage/5/witness1
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S2@
+2 PAGE л. 20, № 5
+2 QUAY 3
+0 @I17@ INDI
+1 NAME Николай Петрович //
+2 GIVN Николай Петрович
+2 _PATR Петрович
+1 NAME Николай Петровъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Николай Петровъ
+2 _PATR Петровъ
+1 SEX M
+1 EXID r1:Маниловка/47-3-12/1850/marriage/5/witness2
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S2@
+2 PAGE л. 20, № 5
+2 QUAY 3
+0 @I18@ INDI
+1 NAME Иван //
+2 GIVN Иван
+1 NAME Иванъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Иванъ
+1 SEX M
+1 DEAT
+2 DATE JULIAN 3 MAR 1850
+2 SOUR @S3@
+3 PAGE л. 30, № 2
+3 QUAY 3
+1 BURI
+2 DATE JULIAN 5 MAR 1850
+2 ASSO @VOID@
+3 PHRASE Василій Ивановъ, священник
+3 ROLE OFFICIATOR
+2 SOUR @S3@
+3 PAGE л. 30, № 2
+3 QUAY 3
+1 ASSO @I19@
+2 ROLE OTHER
+3 PHRASE родственник
+1 EXID r1:Маниловка/47-3-12/1850/death/m2/deceased
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S3@
+2 PAGE л. 30, № 2
+2 QUAY 3
+2 NOTE Фамилия не записана.
+0 @I19@ INDI
+1 NAME Петр //
+2 GIVN Петр
+1 NAME Петръ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Петръ
+1 SEX M
+1 EXID r1:Маниловка/47-3-12/1850/death/m2/relative1
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S3@
+2 PAGE л. 30, № 2
+2 QUAY 3
+0 @I20@ INDI
+1 NAME Иван //
+2 GIVN Иван
+1 NAME Иванъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Иванъ
+1 SEX M
+1 EVEN
+2 TYPE Список
+2 DATE JULIAN 1850
+2 AGE 40y
+2 SOUR @S4@
+3 PAGE л. 2, № 1
+3 QUAY 2
+1 RESI
+2 DATE JULIAN 1850
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S4@
+3 PAGE л. 2, № 1
+3 QUAY 3
+1 EXID r1:Маниловка/--/1850/listed/1/person
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S4@
+2 PAGE л. 2, № 1
+2 QUAY 3
+0 @I21@ INDI
+1 NAME Петр //
+2 GIVN Петр
+1 NAME Петръ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Петръ
+1 SEX M
+1 EVEN
+2 TYPE Список
+2 DATE JULIAN 1851
+2 AGE 40y
+2 SOUR @S5@
+3 PAGE л. 2, № 1
+3 QUAY 2
+1 RESI
+2 DATE JULIAN 1851
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S5@
+3 PAGE л. 2, № 1
+3 QUAY 3
+1 EXID r1:Маниловка/12-3-45/1851/listed/1/person
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S5@
+2 PAGE л. 2, № 1
+2 QUAY 3
+0 @I22@ INDI
+1 NAME Фома Иванович //
+2 GIVN Фома Иванович
+2 _PATR Иванович
+1 NAME Ѳома Ивановъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Ѳома Ивановъ
+2 _PATR Ивановъ
+1 SEX M
+1 EVEN
+2 TYPE Карточка участника Первой мировой войны
+2 DATE JULIAN 1 JUN 1916
+2 SOUR @S6@
+3 QUAY 2
+1 EXID r1:Маниловка/card/wwi/foma-ivanov/person
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S6@
+2 QUAY 3
+0 @I23@ INDI
+1 NAME Иван /Сидоров/
+2 GIVN Иван
+2 SURN Сидоров
+1 NAME Иванъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Иванъ
+1 SEX M
+1 BIRT
+2 DATE JULIAN 3 JAN 1900
+2 SOUR @S7@
+3 PAGE л. 1, № 1
+3 QUAY 3
+1 CHR
+2 DATE JULIAN 4 JAN 1900
+2 ASSO @I26@
+3 ROLE GODP
+2 SOUR @S7@
+3 PAGE л. 1, № 1
+3 QUAY 3
+1 RESI
+2 DATE JULIAN 1900
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S7@
+3 PAGE л. 1, № 1
+3 QUAY 3
+1 FAMC @F5@
+1 EXID r1:Маниловка/47-9-755/1900/birth/m1/child
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S7@
+2 PAGE л. 1, № 1
+2 QUAY 3
+0 @I24@ INDI
+1 NAME Петр Иванович /Сидоров/
+2 GIVN Петр Иванович
+2 SURN Сидоров
+2 _PATR Иванович
+1 NAME Петръ Ивановъ /Сидоровъ/
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Петръ Ивановъ
+2 SURN Сидоровъ
+2 _PATR Ивановъ
+1 SEX M
+1 RESI
+2 DATE JULIAN 1900
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S7@
+3 PAGE л. 1, № 1
+3 QUAY 3
+1 CAST крестьянин
+2 TYPE Сословие
+2 SOUR @S7@
+3 PAGE л. 1, № 1
+3 QUAY 3
+1 FAMS @F5@
+1 EXID r1:Маниловка/47-9-755/1900/birth/m1/father
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S7@
+2 PAGE л. 1, № 1
+2 QUAY 3
+0 @I25@ INDI
+1 NAME Марья Петровна //
+2 GIVN Марья Петровна
+2 _PATR Петровна
+1 NAME Марья Петрова //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Марья Петрова
+2 _PATR Петрова
+1 SEX F
+1 RESI
+2 DATE JULIAN 1900
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S7@
+3 PAGE л. 1, № 1
+3 QUAY 3
+1 CAST крестьянская жена
+2 TYPE Сословие
+2 SOUR @S7@
+3 PAGE л. 1, № 1
+3 QUAY 3
+1 FAMS @F5@
+1 EXID r1:Маниловка/47-9-755/1900/birth/m1/mother
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S7@
+2 PAGE л. 1, № 1
+2 QUAY 3
+0 @I26@ INDI
+1 NAME Василий Петрович //
+2 GIVN Василий Петрович
+2 _PATR Петрович
+1 NAME Василій Петровъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Василій Петровъ
+2 _PATR Петровъ
+1 SEX M
+1 RESI
+2 DATE JULIAN 1900
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S7@
+3 PAGE л. 1, № 1
+3 QUAY 3
+1 CAST крестьянин
+2 TYPE Сословие
+2 SOUR @S7@
+3 PAGE л. 1, № 1
+3 QUAY 3
+1 FAMC @F6@
+1 EXID r1:Маниловка/47-9-755/1900/birth/m1/godparent1
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S7@
+2 PAGE л. 1, № 1
+2 QUAY 3
+0 @I27@ INDI
+1 NAME Иван Петрович /Сидоров/
+2 GIVN Иван Петрович
+2 SURN Сидоров
+2 _PATR Петрович
+1 NAME Иванъ Петровъ /Сидоровъ/
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Иванъ Петровъ
+2 SURN Сидоровъ
+2 _PATR Петровъ
+1 SEX M
+1 RESI
+2 DATE JULIAN 1900
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S7@
+3 PAGE л. 1, № 1
+3 QUAY 3
+1 CAST крестьянин
+2 TYPE Сословие
+2 SOUR @S7@
+3 PAGE л. 1, № 1
+3 QUAY 3
+1 FAMS @F6@
+1 EXID r1:Маниловка/47-9-755/1900/birth/m1/relative1
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S7@
+2 PAGE л. 1, № 1
+2 QUAY 3
+0 @I28@ INDI
+1 NAME Анна //
+2 GIVN Анна
+1 NAME Анна //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Анна
+1 SEX F
+1 BIRT
+2 DATE JULIAN 5 JAN 1900
+2 SOUR @S8@
+3 PAGE л. 1, № 2
+3 QUAY 0
+3 NOTE не вычитано
+1 CHR
+2 DATE JULIAN 6 JAN 1900
+2 SOUR @S8@
+3 PAGE л. 1, № 2
+3 QUAY 0
+3 NOTE не вычитано
+1 RESI
+2 DATE JULIAN 1900
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S8@
+3 PAGE л. 1, № 2
+3 QUAY 0
+3 NOTE не вычитано
+1 FAMC @F7@
+1 EXID r1:Маниловка/47-9-755/1900/birth/f2/child
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S8@
+2 PAGE л. 1, № 2
+2 QUAY 0
+2 NOTE не вычитано
+0 @I29@ INDI
+1 NAME Петр //
+2 GIVN Петр
+1 NAME Петръ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Петръ
+1 SEX M
+1 RESI
+2 DATE JULIAN 1900
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S8@
+3 PAGE л. 1, № 2
+3 QUAY 0
+3 NOTE не вычитано
+1 CAST крестьянин
+2 TYPE Сословие
+2 SOUR @S8@
+3 PAGE л. 1, № 2
+3 QUAY 0
+3 NOTE не вычитано
+1 FAMS @F7@
+1 EXID r1:Маниловка/47-9-755/1900/birth/f2/father
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S8@
+2 PAGE л. 1, № 2
+2 QUAY 0
+2 NOTE не вычитано
+0 @I30@ INDI
+1 NAME Марья //
+2 GIVN Марья
+1 NAME Марья //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Марья
+1 SEX F
+1 BIRT
+2 DATE JULIAN 7 JAN 1900
+2 SOUR @S9@
+3 PAGE л. 1, № 3
+3 QUAY 0
+3 NOTE не вычитано
+1 CHR
+2 DATE JULIAN 8 JAN 1900
+2 SOUR @S9@
+3 PAGE л. 1, № 3
+3 QUAY 0
+3 NOTE не вычитано
+1 RESI
+2 DATE JULIAN 1900
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S9@
+3 PAGE л. 1, № 3
+3 QUAY 0
+3 NOTE не вычитано
+1 FAMC @F8@
+1 EXID r1:Маниловка/47-9-755/1900/birth/f3/child
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S9@
+2 PAGE л. 1, № 3
+2 QUAY 0
+2 NOTE не вычитано
+0 @I31@ INDI
+1 NAME Иван //
+2 GIVN Иван
+1 NAME Иванъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Иванъ
+1 SEX M
+1 RESI
+2 DATE JULIAN 1900
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S9@
+3 PAGE л. 1, № 3
+3 QUAY 0
+3 NOTE не вычитано
+1 CAST крестьянин
+2 TYPE Сословие
+2 SOUR @S9@
+3 PAGE л. 1, № 3
+3 QUAY 0
+3 NOTE не вычитано
+1 FAMS @F8@
+1 EXID r1:Маниловка/47-9-755/1900/birth/f3/father
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S9@
+2 PAGE л. 1, № 3
+2 QUAY 0
+2 NOTE не вычитано
+0 @I32@ INDI
+1 NAME Петр //
+2 GIVN Петр
+1 NAME Петръ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Петръ
+1 SEX M
+1 CHR
+2 DATE JULIAN 9 JAN 1900
+2 AGE 11y
+2 SOUR @S10@
+3 PAGE л. 1об, № 4
+3 QUAY 3
+1 RESI
+2 DATE JULIAN 1900
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S10@
+3 PAGE л. 1об, № 4
+3 QUAY 3
+1 FAMC @F9@
+1 EXID r1:Маниловка/47-9-755/1900/birth/m4/child
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S10@
+2 PAGE л. 1об, № 4
+2 QUAY 3
+0 @I33@ INDI
+1 NAME Иван //
+2 GIVN Иван
+1 NAME Иванъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Иванъ
+1 SEX M
+1 RESI
+2 DATE JULIAN 1900
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S10@
+3 PAGE л. 1об, № 4
+3 QUAY 3
+1 CAST крестьянин
+2 TYPE Сословие
+2 SOUR @S10@
+3 PAGE л. 1об, № 4
+3 QUAY 3
+1 FAMS @F9@
+1 EXID r1:Маниловка/47-9-755/1900/birth/m4/father
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S10@
+2 PAGE л. 1об, № 4
+2 QUAY 3
+0 @I34@ INDI
+1 NAME Василий //
+2 GIVN Василий
+1 NAME Василій //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Василій
+1 SEX M
+1 BIRT
+2 DATE JULIAN 10 FEB 1900
+2 SOUR @S11@
+3 PAGE л. 1, № 4а
+3 QUAY 3
+1 CHR
+2 DATE JULIAN 11 FEB 1900
+2 SOUR @S11@
+3 PAGE л. 1, № 4а
+3 QUAY 3
+1 RESI
+2 DATE JULIAN 1900
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S11@
+3 PAGE л. 1, № 4а
+3 QUAY 3
+1 FAMC @F10@
+1 EXID r1:Маниловка/47-9-755/1900/birth/m4а/child
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S11@
+2 PAGE л. 1, № 4а
+2 QUAY 3
+0 @I35@ INDI
+1 NAME Иван //
+2 GIVN Иван
+1 NAME Иванъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Иванъ
+1 SEX M
+1 RESI
+2 DATE JULIAN 1900
+2 PLAC деревня Маниловка, Пустопорожский уезд, Глуповская губерния, Россия
+2 SOUR @S11@
+3 PAGE л. 1, № 4а
+3 QUAY 3
+1 CAST крестьянин
+2 TYPE Сословие
+2 SOUR @S11@
+3 PAGE л. 1, № 4а
+3 QUAY 3
+1 FAMS @F10@
+1 EXID r1:Маниловка/47-9-755/1900/birth/m4а/father
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S11@
+2 PAGE л. 1, № 4а
+2 QUAY 3
+0 @I36@ INDI
+1 NAME Иван Петрович //
+2 GIVN Иван Петрович
+2 _PATR Петрович
+1 NAME Иванъ Петровъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Иванъ Петровъ
+2 _PATR Петровъ
+1 SEX M
+1 FAMS @F11@
+1 EXID r1:Маниловка/47-9-755/1900/marriage/1/groom
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S12@
+2 PAGE л. 2, № 1
+2 QUAY 3
+0 @I37@ INDI
+1 NAME Анна Ивановна //
+2 GIVN Анна Ивановна
+2 _PATR Ивановна
+1 NAME Анна Иванова //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Анна Иванова
+2 _PATR Иванова
+1 SEX F
+1 FAMS @F11@
+1 EXID r1:Маниловка/47-9-755/1900/marriage/1/bride
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S12@
+2 PAGE л. 2, № 1
+2 QUAY 3
+0 @I38@ INDI
+1 NAME Петр Иванович //
+2 GIVN Петр Иванович
+2 _PATR Иванович
+1 NAME Петръ Ивановъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Петръ Ивановъ
+2 _PATR Ивановъ
+1 SEX M
+1 EXID r1:Маниловка/47-9-755/1900/marriage/1/witness1
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S12@
+2 PAGE л. 2, № 1
+2 QUAY 3
+0 @I39@ INDI
+1 NAME Василий Петрович //
+2 GIVN Василий Петрович
+2 _PATR Петрович
+1 NAME Василій Петровъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Василій Петровъ
+2 _PATR Петровъ
+1 SEX M
+1 EXID r1:Маниловка/47-9-755/1900/marriage/1/witness2
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S12@
+2 PAGE л. 2, № 1
+2 QUAY 3
+0 @I40@ INDI
+1 NAME Иван //
+2 GIVN Иван
+1 NAME Иванъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Иванъ
+1 SEX M
+1 DEAT
+2 DATE JULIAN 2 MAR 1913
+2 AGE 5y
+2 SOUR @S13@
+3 PAGE л. 3, № 1
+3 QUAY 3
+1 BURI
+2 DATE JULIAN 4 MAR 1913
+2 SOUR @S13@
+3 PAGE л. 3, № 1
+3 QUAY 3
+1 EXID r1:Хлестаковка/47-9-755/1913/death/m1/deceased
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S13@
+2 PAGE л. 3, № 1
+2 QUAY 3
+0 @I41@ INDI
+1 NAME Анна //
+2 GIVN Анна
+1 NAME Анна //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Анна
+1 SEX F
+1 DEAT
+2 DATE JULIAN 3 MAR 1913
+2 CAUS натуральная
+2 AGE 6m
+2 SOUR @S14@
+3 PAGE л. 3, № 2
+3 QUAY 3
+1 BURI
+2 DATE JULIAN 5 MAR 1913
+2 SOUR @S14@
+3 PAGE л. 3, № 2
+3 QUAY 3
+1 EXID r1:Хлестаковка/47-9-755/1913/death/f2/deceased
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S14@
+2 PAGE л. 3, № 2
+2 QUAY 3
+0 @I42@ INDI
+1 NAME Петр //
+2 GIVN Петр
+1 NAME Петръ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Петръ
+1 SEX M
+1 DEAT
+2 DATE JULIAN 4 MAR 1913
+2 CAUS натуральная
+2 AGE 15y 6m
+2 SOUR @S15@
+3 PAGE л. 3, № 3
+3 QUAY 3
+1 BURI
+2 DATE JULIAN 6 MAR 1913
+2 SOUR @S15@
+3 PAGE л. 3, № 3
+3 QUAY 3
+1 FAMC @F12@
+1 EXID r1:Хлестаковка/47-9-755/1913/death/m3/deceased
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S15@
+2 PAGE л. 3, № 3
+2 QUAY 3
+0 @I43@ INDI
+1 NAME Иван //
+2 GIVN Иван
+1 NAME Иванъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Иванъ
+1 SEX M
+1 FAMS @F12@
+1 EXID r1:Хлестаковка/47-9-755/1913/death/m3/relative1
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S15@
+2 PAGE л. 3, № 3
+2 QUAY 3
+0 @I44@ INDI
+1 NAME Василий //
+2 GIVN Василий
+1 NAME Василій //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Василій
+1 SEX M
+1 DEAT
+2 DATE JULIAN 5 MAR 1913
+2 CAUS горячка
+2 AGE 5y
+2 SOUR @S16@
+3 PAGE л. 3, № 4
+3 QUAY 3
+1 BURI
+2 DATE JULIAN 7 MAR 1913
+2 SOUR @S16@
+3 PAGE л. 3, № 4
+3 QUAY 3
+1 EXID r1:Хлестаковка/47-9-755/1913/death/m4/deceased
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S16@
+2 PAGE л. 3, № 4
+2 QUAY 3
+0 @I45@ INDI
+1 NAME Иван Петрович //
+2 GIVN Иван Петрович
+2 _PATR Петрович
+1 NAME Иванъ Петровъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Иванъ Петровъ
+2 _PATR Петровъ
+1 SEX M
+1 FAMS @F13@
+1 EXID r1:Заманиловка/1605-59-59/1923/divorce/1/husband
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S17@
+2 PAGE л. ?, № 1
+2 QUAY 3
+0 @I46@ INDI
+1 NAME Анна Ивановна //
+2 GIVN Анна Ивановна
+2 _PATR Ивановна
+1 NAME Анна Иванова //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Анна Иванова
+2 _PATR Иванова
+1 SEX F
+1 FAMS @F13@
+1 EXID r1:Заманиловка/1605-59-59/1923/divorce/1/wife
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S17@
+2 PAGE л. ?, № 1
+2 QUAY 3
+0 @I47@ INDI
+1 NAME Иван Петрович //
+2 GIVN Иван Петрович
+2 _PATR Петрович
+1 NAME Иванъ Петровъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Иванъ Петровъ
+2 _PATR Петровъ
+1 SEX M
+1 CENS
+2 TYPE двор № 94
+2 DATE JULIAN MAR 1828
+2 AGE 40y
+2 SOUR @S18@
+3 PAGE л. 80, № 94
+3 QUAY 3
+1 RESI
+2 DATE JULIAN 1828
+2 PLAC село Заманиловка, Ротозейский уезд, Глуповская губерния, Россия
+2 SOUR @S18@
+3 PAGE л. 80, № 94
+3 QUAY 3
+1 CAST крестьянин
+2 TYPE Сословие
+2 SOUR @S18@
+3 PAGE л. 80, № 94
+3 QUAY 3
+1 FAMC @F16@
+1 FAMS @F14@
+1 FAMS @F15@
+1 EXID r1:Заманиловка/735-265-53;стр-80/1828/household/94/member1
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S18@
+2 PAGE л. 80, № 94
+2 QUAY 3
+0 @I48@ INDI
+1 NAME Марья //
+2 GIVN Марья
+1 NAME Марья //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Марья
+1 SEX F
+1 CENS
+2 TYPE двор № 94
+2 DATE JULIAN MAR 1828
+2 AGE 35y
+2 SOUR @S18@
+3 PAGE л. 80, № 94
+3 QUAY 3
+1 RESI
+2 DATE JULIAN 1828
+2 PLAC село Заманиловка, Ротозейский уезд, Глуповская губерния, Россия
+2 SOUR @S18@
+3 PAGE л. 80, № 94
+3 QUAY 3
+1 CAST крестьянка
+2 TYPE Сословие
+2 SOUR @S18@
+3 PAGE л. 80, № 94
+3 QUAY 3
+1 FAMS @F14@
+1 EXID r1:Заманиловка/735-265-53;стр-80/1828/household/94/member2
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S18@
+2 PAGE л. 80, № 94
+2 QUAY 3
+0 @I49@ INDI
+1 NAME Петр Иванович //
+2 GIVN Петр Иванович
+2 _PATR Иванович
+1 NAME Петръ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Петръ
+1 SEX M
+1 CENS
+2 TYPE двор № 94
+2 DATE JULIAN MAR 1828
+2 AGE
+3 PHRASE 6 мес
+2 SOUR @S18@
+3 PAGE л. 80, № 94
+3 QUAY 3
+1 RESI
+2 DATE JULIAN 1828
+2 PLAC село Заманиловка, Ротозейский уезд, Глуповская губерния, Россия
+2 SOUR @S18@
+3 PAGE л. 80, № 94
+3 QUAY 3
+1 FAMC @F15@
+1 EXID r1:Заманиловка/735-265-53;стр-80/1828/household/94/member3
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S18@
+2 PAGE л. 80, № 94
+2 QUAY 3
+0 @I50@ INDI
+1 NAME Петр //
+2 GIVN Петр
+1 NAME Петръ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Петръ
+1 SEX M
+1 RESI
+2 DATE JULIAN 1828
+2 PLAC село Заманиловка, Ротозейский уезд, Глуповская губерния, Россия
+2 SOUR @S18@
+3 PAGE л. 80, № 94
+3 QUAY 1
+3 NOTE реконструирован, в книге не записан
+1 FAMS @F16@
+1 EXID r1:Заманиловка/735-265-53;стр-80/1828/household/94/member-1
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S18@
+2 PAGE л. 80, № 94
+2 QUAY 1
+2 NOTE реконструирован, в книге не записан
+0 @I51@ INDI
+1 NAME Иван Петрович /Сидоров/
+2 GIVN Иван Петрович
+2 SURN Сидоров
+2 _PATR Петрович
+1 NAME Иванъ Петровъ /Сидоровъ/
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Иванъ Петровъ
+2 SURN Сидоровъ
+2 _PATR Петровъ
+1 SEX M
+1 EVEN
+2 TYPE Список избирателей
+2 DATE JULIAN 1917
+2 AGE 40y
+2 SOUR @S19@
+3 PAGE л. 5, № 1
+3 QUAY 2
+1 RESI
+2 DATE JULIAN 1917
+2 PLAC село Горюхино, Ротозейский уезд, Глуповская губерния, Россия
+2 SOUR @S19@
+3 PAGE л. 5, № 1
+3 QUAY 3
+1 EXID r1:Горюхино/1978-5-9700/1917/listed/1/person
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S19@
+2 PAGE л. 5, № 1
+2 QUAY 3
+0 @I52@ INDI
+1 NAME Петр Иванович /Сидоров/
+2 GIVN Петр Иванович
+2 SURN Сидоров
+2 _PATR Иванович
+1 NAME Петръ Ивановъ /Сидоровъ/
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Петръ Ивановъ
+2 SURN Сидоровъ
+2 _PATR Ивановъ
+1 SEX M
+1 EVEN
+2 TYPE Список избирателей
+2 DATE JULIAN 1917
+2 SOUR @S20@
+3 PAGE л. 5, № 2
+3 QUAY 2
+1 RESI
+2 DATE JULIAN 1917
+2 PLAC село Горюхино, Ротозейский уезд, Глуповская губерния, Россия
+2 SOUR @S20@
+3 PAGE л. 5, № 2
+3 QUAY 3
+1 EXID r1:Горюхино/1978-5-9700/1917/listed/2/person
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S20@
+2 PAGE л. 5, № 2
+2 QUAY 3
+0 @I53@ INDI
+1 NAME Иван Петрович //
+2 GIVN Иван Петрович
+2 _PATR Петрович
+1 NAME Иванъ Петровъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Иванъ Петровъ
+2 _PATR Петровъ
+1 SEX M
+1 EVEN
+2 TYPE Карточка участника Первой мировой войны
+2 DATE JULIAN 3 MAY 1915
+2 SOUR @S21@
+3 QUAY 2
+1 EXID r1:Маниловка/card/wwi/chelovek_plen1/person
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S21@
+2 QUAY 3
+0 @I54@ INDI
+1 NAME Петр Иванович //
+2 GIVN Петр Иванович
+2 _PATR Иванович
+1 NAME Петръ Ивановъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Петръ Ивановъ
+2 _PATR Ивановъ
+1 SEX M
+1 EVEN
+2 TYPE Карточка участника Великой Отечественной войны
+2 DATE AFT 1943
+2 SOUR @S22@
+3 QUAY 2
+1 EXID r1:Маниловка/card/wwii/memorial-chelovek_donesenie2/person
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S22@
+2 QUAY 3
+0 @I55@ INDI
+1 NAME Василий Петрович //
+2 GIVN Василий Петрович
+2 _PATR Петрович
+1 NAME Василій Петровъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Василій Петровъ
+2 _PATR Петровъ
+1 SEX M
+1 EXID r1:Маниловка/card/criminal/rsl01001234567-page-12/person
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S23@
+2 QUAY 3
+0 @I56@ INDI
+1 NAME Николай /Чичиков/
+2 GIVN Николай
+2 SURN Чичиков
+1 NAME Николай //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Николай
+1 SEX M
+1 CHR
+2 DATE JULIAN 12 MAR 1900
+2 AGE 2y
+2 ASSO @I59@
+3 ROLE GODP
+2 ASSO @VOID@
+3 PHRASE Василій Ивановъ, священник
+3 ROLE OFFICIATOR
+2 SOUR @S24@
+3 PAGE л. 7, № 1
+3 QUAY 3
+1 FAMC @F17@
+1 EXID r1:Маниловка/47-9-755/1900/birth/m1~2/child
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S24@
+2 PAGE л. 7, № 1
+2 QUAY 3
+0 @I57@ INDI
+1 NAME Иван Петрович /Чичиков/
+2 GIVN Иван Петрович
+2 SURN Чичиков
+2 _PATR Петрович
+1 NAME Іоаннъ Петровъ /Чичиковъ/
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Іоаннъ Петровъ
+2 SURN Чичиковъ
+2 _PATR Петровъ
+1 SEX M
+1 FAMS @F17@
+1 EXID r1:Маниловка/47-9-755/1900/birth/m1~2/father
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S24@
+2 PAGE л. 7, № 1
+2 QUAY 3
+0 @I58@ INDI
+1 NAME //
+1 NAME //
+2 TYPE OTHER
+3 PHRASE как в записи
+1 SEX F
+1 FAMS @F17@
+1 EXID r1:Маниловка/47-9-755/1900/birth/m1~2/mother
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S24@
+2 PAGE л. 7, № 1
+2 QUAY 3
+0 @I59@ INDI
+1 NAME Павел Иванович //
+2 GIVN Павел Иванович
+2 _PATR Иванович
+1 NAME Павелъ Ивановъ //
+2 TYPE OTHER
+3 PHRASE как в записи
+2 GIVN Павелъ Ивановъ
+2 _PATR Ивановъ
+1 SEX M
+1 EXID r1:Маниловка/47-9-755/1900/birth/m1~2/godparent1
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 SOUR @S24@
+2 PAGE л. 7, № 1
+2 QUAY 3
+0 @F1@ FAM
+1 HUSB @I1@
+1 WIFE @I2@
+1 SOUR @S1@
+2 PAGE л. 15, № 3
+2 QUAY 3
+0 @F2@ FAM
+1 HUSB @I1@
+1 WIFE @I3@
+1 SOUR @S1@
+2 PAGE л. 15, № 3
+2 QUAY 3
+0 @F3@ FAM
+1 HUSB @I1@
+1 CHIL @I4@
+1 CHIL @I7@
+1 CHIL @I8@
+1 CHIL @I13@
+1 SOUR @S1@
+2 PAGE л. 15, № 3
+2 QUAY 3
+0 @F4@ FAM
+1 HUSB @I14@
+1 WIFE @I15@
+1 MARR
+2 DATE JULIAN 14 JAN 1850
+2 HUSB
+3 AGE 25y
+2 WIFE
+3 AGE 19y
+2 ASSO @I16@
+3 ROLE WITN
+2 ASSO @I17@
+3 ROLE WITN
+2 ASSO @VOID@
+3 PHRASE Василій Ивановъ, священник
+3 ROLE OFFICIATOR
+2 SOUR @S2@
+3 PAGE л. 20, № 5
+3 QUAY 3
+1 SOUR @S2@
+2 PAGE л. 20, № 5
+2 QUAY 3
+0 @F5@ FAM
+1 HUSB @I24@
+1 WIFE @I25@
+1 CHIL @I23@
+1 SOUR @S7@
+2 PAGE л. 1, № 1
+2 QUAY 2
+0 @F6@ FAM
+1 HUSB @I27@
+1 CHIL @I26@
+1 SOUR @S7@
+2 PAGE л. 1, № 1
+2 QUAY 3
+0 @F7@ FAM
+1 HUSB @I29@
+1 CHIL @I28@
+1 SOUR @S8@
+2 PAGE л. 1, № 2
+2 QUAY 0
+2 NOTE не вычитано
+0 @F8@ FAM
+1 HUSB @I31@
+1 CHIL @I30@
+1 SOUR @S9@
+2 PAGE л. 1, № 3
+2 QUAY 0
+2 NOTE не вычитано
+0 @F9@ FAM
+1 HUSB @I33@
+1 CHIL @I32@
+1 SOUR @S10@
+2 PAGE л. 1об, № 4
+2 QUAY 3
+0 @F10@ FAM
+1 HUSB @I35@
+1 CHIL @I34@
+1 SOUR @S11@
+2 PAGE л. 1, № 4а
+2 QUAY 3
+0 @F11@ FAM
+1 HUSB @I36@
+1 WIFE @I37@
+1 MARR
+2 DATE JULIAN 9 JAN 1900
+2 HUSB
+3 AGE
+4 PHRASE 17 л 2 мес
+2 WIFE
+3 AGE 18y
+2 ASSO @I38@
+3 ROLE WITN
+2 ASSO @I39@
+3 ROLE WITN
+2 SOUR @S12@
+3 PAGE л. 2, № 1
+3 QUAY 3
+1 SOUR @S12@
+2 PAGE л. 2, № 1
+2 QUAY 3
+0 @F12@ FAM
+1 HUSB @I43@
+1 CHIL @I42@
+1 SOUR @S15@
+2 PAGE л. 3, № 3
+2 QUAY 3
+0 @F13@ FAM
+1 HUSB @I45@
+1 WIFE @I46@
+1 DIV
+2 DATE 3 JUL 1923
+2 HUSB
+3 AGE 24y
+2 WIFE
+3 AGE 29y
+2 SOUR @S17@
+3 PAGE л. ?, № 1
+3 QUAY 3
+1 SOUR @S17@
+2 PAGE л. ?, № 1
+2 QUAY 3
+0 @F14@ FAM
+1 HUSB @I47@
+1 WIFE @I48@
+1 SOUR @S18@
+2 PAGE л. 80, № 94
+2 QUAY 3
+0 @F15@ FAM
+1 HUSB @I47@
+1 CHIL @I49@
+1 SOUR @S18@
+2 PAGE л. 80, № 94
+2 QUAY 3
+0 @F16@ FAM
+1 HUSB @I50@
+1 CHIL @I47@
+1 SOUR @S18@
+2 PAGE л. 80, № 94
+2 QUAY 1
+0 @F17@ FAM
+1 HUSB @I57@
+1 WIFE @I58@
+1 CHIL @I56@
+1 SOUR @S24@
+2 PAGE л. 7, № 1
+2 QUAY 2
+0 @S1@ SOUR
+1 TITL Двор № 3, 1850. Ревизская сказка
+1 TEXT хозяин: Ферапонтъ Мардаріевъ Чичиковъ, Маниловка
+2 CONT жена: Евпраксія, Маниловка
+2 CONT жена: Мелитина, Маниловка
+2 CONT сын: Сосипатръ, Маниловка
+2 CONT брат: Агапитъ Мардаріевъ, Маниловка
+2 CONT внук: Пафнутій, Маниловка
+2 CONT приёмный сын: Ипатій Ферапонтовъ, Маниловка
+2 CONT сын: Варсонофій, Маниловка
+2 CONT племянник: Мардарій, Маниловка
+2 CONT племянник: Евлампій, Маниловка
+2 CONT племянник: Акакій, Маниловка
+2 CONT племянница: Голиндуха, Маниловка
+2 CONT дочь: Синклитикія, Маниловка
+1 REPO @R1@
+2 CALN Ф. 47, оп. 3, д. 12
+1 EXID r1:Маниловка/47-3-12/1850/household/3
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+0 @S2@ SOUR
+1 TITL Брак № 5, 1850. Метрическая книга, Церковь
+1 TEXT жених: Павелъ Ивановъ Чичиковъ
+2 CONT невеста: Анна Петрова
+2 CONT поручитель: Петръ Ивановъ
+2 CONT поручитель: Николай Петровъ
+2 CONT священник: Василій Ивановъ, Маниловка
+1 REPO @R1@
+2 CALN Ф. 47, оп. 3, д. 12
+1 EXID r1:Маниловка/47-3-12/1850/marriage/5
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+0 @S3@ SOUR
+1 TITL Смерть № 2, 1850. Метрическая книга, Церковь
+1 TEXT умерший: Иванъ
+2 CONT родственник: Петръ
+2 CONT священник: Василій Ивановъ, Маниловка
+1 REPO @R1@
+2 CALN Ф. 47, оп. 3, д. 12
+1 EXID r1:Маниловка/47-3-12/1850/death/m2
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 NOTE Запись приписана сбоку.
+0 @S4@ SOUR
+1 TITL Запись № 1, 1850. Список
+1 TEXT лицо: Иванъ, Маниловка
+1 EXID r1:Маниловка/--/1850/listed/1
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+0 @S5@ SOUR
+1 TITL Запись № 1, 1851. Список. Ф. 12, оп. 3, д. 45
+1 TEXT лицо: Петръ, Маниловка
+1 EXID r1:Маниловка/12-3-45/1851/listed/1
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+0 @S6@ SOUR
+1 TITL Карточка участника Первой мировой войны, 1916. Списки участников Первой мировой войны (проект Памяти героев Великой войны 1914–1918)
+1 TEXT лицо: Ѳома Ивановъ
+1 REPO @R2@
+2 CALN Ф. 16, оп. 3, д. 77, Шкаф 2, ящик 9
+1 EXID r1:Маниловка/card/wwi/foma-ivanov
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 NOTE Список № 5, https://example.org/cards/foma-ivanov/
+0 @S7@ SOUR
+1 TITL Рождение № 1, 1900. Метрическая книга, Церковь
+1 TEXT ребёнок: Иванъ, Маниловка
+2 CONT отец: Петръ Ивановъ Сидоровъ, крестьянин, Маниловка
+2 CONT мать: Марья Петрова, крестьянская жена, Маниловка
+2 CONT восприемник: Василій Петровъ, крестьянин, Маниловка
+2 CONT родственник: Иванъ Петровъ Сидоровъ, крестьянин, Маниловка
+1 REPO @R1@
+2 CALN Ф. 47, оп. 9, д. 755
+1 EXID r1:Маниловка/47-9-755/1900/birth/m1
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 NOTE строка с 
+2 CONT  и «"»
+0 @S8@ SOUR
+1 TITL Рождение № 2, 1900. Метрическая книга, Церковь
+1 TEXT ребёнок: Анна, Маниловка
+2 CONT отец: Петръ, крестьянин, Маниловка
+1 REPO @R1@
+2 CALN Ф. 47, оп. 9, д. 755
+1 EXID r1:Маниловка/47-9-755/1900/birth/f2
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+0 @S9@ SOUR
+1 TITL Рождение № 3, 1900. Метрическая книга, Церковь
+1 TEXT ребёнок: Марья, Маниловка
+2 CONT отец: Иванъ, крестьянин, Маниловка
+1 REPO @R1@
+2 CALN Ф. 47, оп. 9, д. 755
+1 EXID r1:Маниловка/47-9-755/1900/birth/f3
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+0 @S10@ SOUR
+1 TITL Крещение № 4, 1900. Метрическая книга, Церковь
+1 TEXT ребёнок: Петръ, Маниловка
+2 CONT отец: Иванъ, крестьянин, Маниловка
+1 REPO @R1@
+2 CALN Ф. 47, оп. 9, д. 755
+1 EXID r1:Маниловка/47-9-755/1900/birth/m4
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+0 @S11@ SOUR
+1 TITL Рождение № 4а, 1900. Метрическая книга, Церковь
+1 TEXT ребёнок: Василій, Маниловка
+2 CONT отец: Иванъ, крестьянин, Маниловка
+1 REPO @R1@
+2 CALN Ф. 47, оп. 9, д. 755
+1 EXID r1:Маниловка/47-9-755/1900/birth/m4а
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+0 @S12@ SOUR
+1 TITL Брак № 1, 1900. Метрическая книга, Церковь
+1 TEXT жених: Иванъ Петровъ
+2 CONT невеста: Анна Иванова
+2 CONT поручитель: Петръ Ивановъ
+2 CONT поручитель: Василій Петровъ
+1 REPO @R1@
+2 CALN Ф. 47, оп. 9, д. 755
+1 EXID r1:Маниловка/47-9-755/1900/marriage/1
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+0 @S13@ SOUR
+1 TITL Смерть № 1, 1913. Метрическая книга, Церковь
+1 TEXT умерший: Иванъ
+1 REPO @R1@
+2 CALN Ф. 47, оп. 9, д. 755
+1 EXID r1:Хлестаковка/47-9-755/1913/death/m1
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+0 @S14@ SOUR
+1 TITL Смерть № 2, 1913. Метрическая книга, Церковь
+1 TEXT умерший: Анна
+1 REPO @R1@
+2 CALN Ф. 47, оп. 9, д. 755
+1 EXID r1:Хлестаковка/47-9-755/1913/death/f2
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+0 @S15@ SOUR
+1 TITL Смерть № 3, 1913. Метрическая книга, Церковь
+1 TEXT умерший: Петръ
+2 CONT родственник: Иванъ
+1 REPO @R1@
+2 CALN Ф. 47, оп. 9, д. 755
+1 EXID r1:Хлестаковка/47-9-755/1913/death/m3
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+0 @S16@ SOUR
+1 TITL Смерть № 4, 1913. Метрическая книга, Церковь
+1 TEXT умерший: Василій
+1 REPO @R1@
+2 CALN Ф. 47, оп. 9, д. 755
+1 EXID r1:Хлестаковка/47-9-755/1913/death/m4
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+0 @S17@ SOUR
+1 TITL Развод № 1, 1923. Книга актов о расторжении брака
+1 TEXT муж: Иванъ Петровъ
+2 CONT жена: Анна Иванова
+1 REPO @R3@
+2 CALN Ф. 1605, оп. 59, д. 59
+1 EXID r1:Заманиловка/1605-59-59/1923/divorce/1
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+0 @S18@ SOUR
+1 TITL Двор № 94, 1828. Исповедная роспись
+1 TEXT хозяин: Иванъ Петровъ, крестьянин, Заманиловка
+2 CONT жена: Марья, крестьянка, Заманиловка
+2 CONT сын: Петръ, Заманиловка
+2 CONT отец: Петръ, Заманиловка (реконструирован, в книге не записан)
+1 REPO @R4@
+2 CALN Ф. 735, оп. 265, д. 53, стр-80
+1 EXID r1:Заманиловка/735-265-53;стр-80/1828/household/94
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+0 @S19@ SOUR
+1 TITL Запись № 1, 1917. Список избирателей
+1 TEXT лицо: Иванъ Петровъ Сидоровъ, Горюхино
+1 REPO @R5@
+2 CALN Ф. 1978, оп. 5, д. 9700
+1 EXID r1:Горюхино/1978-5-9700/1917/listed/1
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+0 @S20@ SOUR
+1 TITL Запись № 2, 1917. Список избирателей
+1 TEXT лицо: Петръ Ивановъ Сидоровъ, Горюхино
+1 REPO @R5@
+2 CALN Ф. 1978, оп. 5, д. 9700
+1 EXID r1:Горюхино/1978-5-9700/1917/listed/2
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+0 @S21@ SOUR
+1 TITL Карточка участника Первой мировой войны, 1915. Списки участников Первой мировой войны (проект Памяти героев Великой войны 1914–1918)
+1 TEXT лицо: Иванъ Петровъ
+1 EXID r1:Маниловка/card/wwi/chelovek_plen1
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 NOTE https://gwar.mil.ru/heroes/chelovek_plen1/
+0 @S22@ SOUR
+1 TITL Карточка участника Великой Отечественной войны, 1943. Память народа (проект Минобороны РФ)
+1 TEXT лицо: Петръ Ивановъ
+1 EXID r1:Маниловка/card/wwii/memorial-chelovek_donesenie2
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 NOTE https://pamyat-naroda.ru/heroes/memorial-chelovek_donesenie2/
+0 @S23@ SOUR
+1 TITL Сведения о судимости. Ведомости справок о судимости 1870–1927
+1 TEXT лицо: Василій Петровъ
+1 EXID r1:Маниловка/card/criminal/rsl01001234567-page-12
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 NOTE Ведомости, вып. 1, https://viewer.rsl.ru/ru/rsl01001234567?page=12
+0 @S24@ SOUR
+1 TITL Крещение № 1, 1900. Метрическая книга, Церковь
+1 TEXT ребёнок: Николай
+2 CONT отец: Іоаннъ Петровъ Чичиковъ
+2 CONT мать: имя не записано
+2 CONT восприемник: Павелъ Ивановъ
+2 CONT священник: Василій Ивановъ, Маниловка
+1 REPO @R1@
+2 CALN Ф. 47, оп. 9, д. 755
+1 EXID r1:Маниловка/47-9-755/1900/birth/m1~2
+2 TYPE https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids
+1 NOTE Имя крестника читается неуверенно.
+1 SNOTE @N1@
+0 @R1@ REPO
+1 NAME ЦГА
+0 @R2@ REPO
+1 NAME ВИА
+0 @R3@ REPO
+1 NAME ГАПО
+0 @R4@ REPO
+1 NAME ГАРО
+0 @R5@ REPO
+1 NAME ГАТО
+0 @N1@ SNOTE Лист 7 подклеен.
+0 TRLR
