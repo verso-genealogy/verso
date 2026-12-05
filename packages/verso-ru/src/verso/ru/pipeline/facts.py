@@ -11,8 +11,8 @@ from pathlib import Path
 from typing import Any, cast
 
 from verso.ru.facts.extract.births import facts_from_births
-from verso.ru.facts.extract.common import RecordId
 from verso.ru.facts.extract.census import facts_from_census
+from verso.ru.facts.extract.common import RecordId
 from verso.ru.facts.extract.deaths import facts_from_deaths
 from verso.ru.facts.extract.divorces import facts_from_divorces
 from verso.ru.facts.extract.external_sources import facts_from_external_sources

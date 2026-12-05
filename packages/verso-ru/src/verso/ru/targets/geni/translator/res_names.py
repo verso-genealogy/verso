@@ -35,7 +35,7 @@ def _strip_last_name_token(res_name: str) -> str:
 
 
 def generate_res_name_2(year, month, day, first_name, middle_name="", last_name="",
-                        document_name="", role="", record_number: str | int | None = "",
+                        document_name="", role="", record_number: str | int = "",
                         # Callers pass "", a bare int (archive/record number)
                         # or None; `suffix_part` below treats falsy as absent
                         # and stringifies the rest.
