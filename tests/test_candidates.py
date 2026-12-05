@@ -3,6 +3,7 @@ relative-aware scorer, surname tolerance, and stub resolution."""
 import unittest
 
 from verso.ru.consolidation import candidates as f
+from tests.present import present
 
 
 def occ(given, patr, *, surname=None, gender="male", rec_type="birth",
@@ -23,6 +24,7 @@ class TestScorer(unittest.TestCase):
         t = occ("Пётр", "Фомич", spouses=[wife], record_num=1)
         c = occ("Пётр", "Фомич", spouses=[wife], record_num=9, year=1837)
         s = f.score_pair(t, c)
+        assert s is not None
         self.assertEqual(s.confidence, "high")
         self.assertGreaterEqual(s.score, 100)
         self.assertTrue(any("spouse" in e for e in s.evidence))
@@ -36,12 +38,13 @@ class TestScorer(unittest.TestCase):
                 parents=[dad], record_num=1)
         c = occ("Пётр", "Фомич", surname="Сидоров", rec_type="census",
                 role="member_4", parents=[dad], record_num=5, year=1835)
-        self.assertEqual(f.score_pair(t, c).confidence, "high")
+        self.assertEqual(present(f.score_pair(t, c)).confidence, "high")
 
     def test_name_only_is_low_and_flagged(self):
         t = occ("Пётр", "Фомич", record_num=1)
         c = occ("Пётр", "Фомич", record_num=2, year=1700)
         s = f.score_pair(t, c)
+        assert s is not None
         self.assertEqual(s.confidence, "low")
         self.assertTrue(any("name-only" in e for e in s.evidence))
 
@@ -51,6 +54,7 @@ class TestScorer(unittest.TestCase):
         c = occ("Нил", "Фокич", spouses=[("Анисья", "Зотовна")],
                 record_num=2, year=1836)
         s = f.score_pair(t, c)
+        assert s is not None
         self.assertNotEqual(s.confidence, "high")
 
     def test_patronymic_variant_rejected_by_default(self):
@@ -73,6 +77,7 @@ class TestPatronymicVariant(unittest.TestCase):
         c = occ("Фекла", "Пахомовна", gender="female", role="deceased",
                 spouses=[husband], record_num=7, year=1843)
         s = f.score_pair(t, c, allow_patronymic_variant=True)
+        assert s is not None
         self.assertEqual(s.confidence, "high")
         self.assertTrue(any("patronymic variant" in e for e in s.evidence))
 
@@ -87,6 +92,7 @@ class TestPatronymicVariant(unittest.TestCase):
         c = occ("Мария", "Фомична", gender="female", rec_type="census",
                 role="member_3", parents=[mother], record_num=2, year=1836)
         s = f.score_pair(t, c, allow_patronymic_variant=True)
+        assert s is not None
         self.assertEqual(s.confidence, "medium")
         self.assertTrue(any("half-sibling" in e for e in s.evidence))
 

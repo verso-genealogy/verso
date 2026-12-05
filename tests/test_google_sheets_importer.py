@@ -117,16 +117,19 @@ class TestPersonCall(unittest.TestCase):
 
     def test_name_patr_and_explicit_last_name(self):
         result = gsi._person_call("Иван", "Иванов", last_name="Чичиков")
+        assert result is not None
         self.assertIn('person("Иван", "Иванов"', result)
         self.assertIn('last_name_orig="Чичиков"', result)
 
     def test_status_not_in_skip_statuses_included(self):
         result = gsi._person_call("Иван", status="купец")
+        assert result is not None
         self.assertIn('status="купец"', result)
 
     def test_status_in_skip_statuses_omitted(self):
         skip = frozenset(["купец"])
         result = gsi._person_call("Иван", status="купец", skip_statuses=skip)
+        assert result is not None
         self.assertNotIn("status=", result)
 
     def test_imena_placeholder_becomes_question_mark(self):
@@ -135,12 +138,14 @@ class TestPersonCall(unittest.TestCase):
 
     def test_title_word_as_name_takes_real_name_from_patr(self):
         result = gsi._person_call("священник", "Иоанн")
+        assert result is not None
         self.assertIn('person("Иоанн"', result)
         self.assertIn('status="священник"', result)
 
     def test_patr_that_looks_like_surname_becomes_last_name_orig(self):
         # "Фиктивов" cannot be canonicalized → treated as surname
         result = gsi._person_call("Иван", "Фиктивов")
+        assert result is not None
         self.assertIn('last_name_orig="Фиктивов"', result)
         # It should NOT appear as a positional (quoted) arg before last_name_orig
         before_kwarg = result.split("last_name_orig=")[0]
@@ -152,22 +157,27 @@ class TestPersonCall(unittest.TestCase):
 
     def test_comment_included(self):
         result = gsi._person_call("Иван", comment="доп. запись")
+        assert result is not None
         self.assertIn('comment="доп. запись"', result)
 
     def test_residence_emitted_when_set(self):
         result = gsi._person_call("Иван", residence="село Другое")
+        assert result is not None
         self.assertIn('residence="село Другое"', result)
 
     def test_residence_none_omitted(self):
         result = gsi._person_call("Иван", residence=None)
+        assert result is not None
         self.assertNotIn("residence=", result)
 
     def test_residence_emitted_before_status(self):
         result = gsi._person_call("Иван", residence="село Другое", status="крестьянин")
+        assert result is not None
         self.assertLess(result.index("residence="), result.index("status="))
 
     def test_residence_emitted_after_last_name(self):
         result = gsi._person_call("Иван", last_name="Чичиков", residence="село Другое")
+        assert result is not None
         self.assertLess(result.index("last_name_orig="), result.index("residence="))
 
 

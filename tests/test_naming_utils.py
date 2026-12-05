@@ -444,11 +444,13 @@ class TestFindOldPatronymicByModern(unittest.TestCase):
         result = find_old_patronymic_by_modern("Кузьмич")
         self.assertIsNotNone(result)
         # Should return one of the old forms (Казьмин, Козьмин, etc.)
+        assert result is not None
         self.assertTrue(result.endswith("ин"), f"Expected old male form ending in -ин, got '{result}'")
 
     def test_kuzminichna_female(self):
         result = find_old_patronymic_by_modern("Кузьминична")
         self.assertIsNotNone(result)
+        assert result is not None
         self.assertTrue(result.endswith("ина"), f"Expected old female form ending in -ина, got '{result}'")
 
     def test_stepanovich(self):

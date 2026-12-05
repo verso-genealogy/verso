@@ -10,6 +10,7 @@ from verso.ru.domain import Gender, RecordDefaults, page, person
 from verso.ru.dsl.records.marriages import marriage, marriage_month, marriage_records
 from verso.ru.relationship import Relationship, Relative, relative
 from verso.ru.targets.geni.translator import Consolidation, TerraformGenerator, generate_res_name_2
+from tests.present import present
 
 
 class TestBirthTranslation(unittest.TestCase):
@@ -45,6 +46,7 @@ class TestBirthTranslation(unittest.TestCase):
 
         b = records.records[0]
         child = b.child
+        assert child is not None
         expected_res_name = generate_res_name_2(
             year=1800, month=3, day=10,
             first_name=child.get_canonical_name(),
@@ -264,8 +266,10 @@ class TestBirthTranslation(unittest.TestCase):
         self.assertIsNotNone(birth_block, f"no birth block in output:\n{output}")
         self.assertIsNotNone(baptism_block, f"no baptism block in output:\n{output}")
 
+        assert birth_block is not None
         self.assertIn("село Горюхино", birth_block.group(1),
                       "birth.location must be the father's home village (Горюхино)")
+        assert baptism_block is not None
         self.assertIn("село Собакевичево", baptism_block.group(1),
                       "baptism.location must be the parish village (Собакевичево)")
 
@@ -294,6 +298,7 @@ class TestBirthTranslation(unittest.TestCase):
         child_chunk = next(c for c in chunks if '_child"' in c.split("\n", 1)[0])
         cr = _re.search(r"current_residence = \{(.*?)\n  \}", child_chunk, _re.DOTALL)
         self.assertIsNotNone(cr, f"no current_residence in child block:\n{child_chunk}")
+        assert cr is not None
         self.assertIn("село Собакевичево", cr.group(1),
                       "child current_residence must derive from father's residence")
 
@@ -345,12 +350,14 @@ class TestBirthTranslation(unittest.TestCase):
         # Birth event: circa year = 1900 − 11 = 1889, no day/month.
         birth_block = re.search(r"birth = \{(.*?)\n  \}", output, re.DOTALL)
         self.assertIsNotNone(birth_block, f"no birth block in output:\n{output}")
+        assert birth_block is not None
         self.assertIn("circa = true", birth_block.group(1))
         self.assertIn("year  = 1889", birth_block.group(1))
         self.assertNotIn("day", birth_block.group(1))
         # Baptism event: christening day=24, month=2, year=1900.
         baptism_block = re.search(r"baptism = \{(.*?)\n  \}", output, re.DOTALL)
         self.assertIsNotNone(baptism_block, f"no baptism block in output:\n{output}")
+        assert baptism_block is not None
         self.assertIn("day   = 17", baptism_block.group(1))
         self.assertIn("month = 2", baptism_block.group(1))
         self.assertIn("year  = 1900", baptism_block.group(1))
@@ -384,10 +391,12 @@ class TestBirthTranslation(unittest.TestCase):
         # Birth event has a location but no date (no circa year either).
         birth_block = re.search(r"birth = \{(.*?)\n  \}", output, re.DOTALL)
         self.assertIsNotNone(birth_block, f"no birth block in output:\n{output}")
+        assert birth_block is not None
         self.assertNotIn("date", birth_block.group(1))
         # Baptism event carries the christening date.
         baptism_block = re.search(r"baptism = \{(.*?)\n  \}", output, re.DOTALL)
         self.assertIsNotNone(baptism_block)
+        assert baptism_block is not None
         self.assertIn("day   = 12", baptism_block.group(1))
         # Labelled крещение throughout; no рождение label and no birth-date line.
         self.assertIn("крещение", output)
@@ -2109,6 +2118,7 @@ class TestBirthTranslation(unittest.TestCase):
             r'death = \{\s*date = \{([^}]+)\}', gp_block, re.DOTALL,
         )
         self.assertIsNotNone(death_m)
+        assert death_m is not None
         death_date = re.sub(r"\s+", " ", death_m.group(1))
         self.assertIn('range = "after"', death_date)
         self.assertIn("year = 1810", death_date)
@@ -2241,6 +2251,7 @@ class TestBirthTranslation(unittest.TestCase):
             output, _re.DOTALL,
         )
         self.assertIsNotNone(block, f"no Таисия resource in:\n{output}")
+        assert block is not None
         body = block.group(1)
         self.assertIn('birth_last_name = "Свистунова"', body)
         self.assertIn('birth_last_name = "Svistunova"', body)
@@ -2273,6 +2284,7 @@ class TestBirthTranslation(unittest.TestCase):
             output, _re.DOTALL,
         )
         self.assertIsNotNone(block, f"no Евфимия resource in:\n{output}")
+        assert block is not None
         body = block.group(1)
         self.assertIn('birth_last_name = "Кувшинникова"', body)
         self.assertNotRegex(body, r'\blast_name\s+=\s+"[^"]')
@@ -2301,6 +2313,7 @@ class TestBirthTranslation(unittest.TestCase):
             output, _re.DOTALL,
         )
         self.assertIsNotNone(block, f"no Петр resource in:\n{output}")
+        assert block is not None
         body = block.group(1)
         self.assertRegex(body, r'\blast_name\s+=\s+"Егозин"')
         # birth_last_name should be absent for a son.
@@ -2401,6 +2414,7 @@ class TestBirthTranslation(unittest.TestCase):
             output, _re.DOTALL,
         )
         self.assertIsNotNone(block, f"no bride resource in:\n{output}")
+        assert block is not None
         body = block.group(1)
         self.assertIn('birth_last_name = "Сидорова"', body)
         # last_name suppressed since it would equal birth_last_name.
@@ -2424,6 +2438,7 @@ class TestConsolidation(unittest.TestCase):
         records = self._records()
         # Pre-compute child's res_name so we can target it in the move list.
         b = records.records[0]
+        assert b.child is not None
         child_res = generate_res_name_2(
             year=1800, month=3, day=10,
             first_name=b.child.get_canonical_name(),
@@ -2474,6 +2489,7 @@ class TestConsolidation(unittest.TestCase):
             probe_out,
         )
         self.assertIsNotNone(match, f"could not find father profile in probe output:\n{probe_out}")
+        assert match is not None
         father_res = match.group(1)
         consolidation = Consolidation(
             profile_move_list={father_res: "petr_consolidated"},
@@ -2512,6 +2528,7 @@ class TestConsolidation(unittest.TestCase):
             probe_out,
         )
         self.assertIsNotNone(match, f"could not find father profile; output:\n{probe_out}")
+        assert match is not None
         father_res = match.group(1)
         consolidation = Consolidation(
             profile_move_list={father_res: "petr_consolidated"},
@@ -2556,6 +2573,7 @@ class TestConsolidation(unittest.TestCase):
             probe_out,
         )
         self.assertIsNotNone(match, f"could not find godparent profile; output:\n{probe_out}")
+        assert match is not None
         gp_res = match.group(1)
         consolidation = Consolidation(
             profile_move_list={gp_res: "feodor_consolidated"},
@@ -2595,6 +2613,7 @@ class TestConsolidation(unittest.TestCase):
             r'resource "geni_profile" "(_1800_\d\d_\d\d_[^"]+_mk_births_1_father)"',
             probe_out,
         )
+        assert match is not None
         father_res = match.group(1)
         consolidation = Consolidation(profile_move_list={father_res: "petr_consolidated"})
 
@@ -2636,6 +2655,7 @@ class TestConsolidation(unittest.TestCase):
             r'resource "geni_profile" "(_1800_\d\d_\d\d_[^"]+_mk_births_1_father)"',
             probe.get_output("mk_1800_birth.tf"),
         )
+        assert match is not None
         father_res = match.group(1)
         consolidation = Consolidation(profile_move_list={father_res: "ilya_petrov"})
 
@@ -2697,7 +2717,9 @@ class TestConsolidation(unittest.TestCase):
         )
         self.assertIsNotNone(match_1800)
         self.assertIsNotNone(match_1810)
+        assert match_1800 is not None
         father_res_1800 = match_1800.group(1)
+        assert match_1810 is not None
         father_res_1810 = match_1810.group(1)
 
         consolidation = Consolidation(profile_move_list={
@@ -2755,14 +2777,14 @@ class TestConsolidation(unittest.TestCase):
         probe = TerraformGenerator(village_dir=None)
         probe.add_birth_records(r1)
         probe.add_birth_records(r2)
-        f1 = _re.search(
+        f1 = present(_re.search(
             r'resource "geni_profile" "(_1800_\d\d_\d\d_[^"]+_mk_births_1_father)"',
             probe.get_output("mk_1800_birth.tf"),
-        ).group(1)
-        f2 = _re.search(
+        )).group(1)
+        f2 = present(_re.search(
             r'resource "geni_profile" "(_1810_\d\d_\d\d_[^"]+_mk_births_1_father)"',
             probe.get_output("mk_1810_birth.tf"),
-        ).group(1)
+        )).group(1)
         consolidation = Consolidation(
             profile_move_list={f1: "petr", f2: "petr"},
         )
@@ -2819,6 +2841,7 @@ class TestConsolidationPreferencesAndOverrides(unittest.TestCase):
             probe_out,
         )
         self.assertIsNotNone(m, f"child profile not found:\n{probe_out}")
+        assert m is not None
         return records, m.group(1)
 
     def test_preference_pins_canonical_first_name_and_stores_variant(self):
@@ -2975,6 +2998,7 @@ class TestConsolidationAdditionalInfo(unittest.TestCase):
             probe_out,
         )
         self.assertIsNotNone(m)
+        assert m is not None
         return records, m.group(1)
 
     def test_additional_info_fills_last_name_and_birth_last_name(self):
@@ -3081,6 +3105,8 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
             death=self._event(date=self._date(year=1814, month=10, day=1)),
         )
         TerraformGenerator._merge_consolidated(existing, incoming)
+        assert existing.death is not None
+        assert existing.death.date is not None
         self.assertIsNone(existing.death.date.date_range)
         self.assertEqual(existing.death.date.year, 1814)
         self.assertEqual(existing.death.date.month, 10)
@@ -3111,6 +3137,8 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
             death=self._event(date=self._date(year=1804, date_range="after")),
         )
         TerraformGenerator._merge_consolidated(existing, incoming)
+        assert existing.death is not None
+        assert existing.death.date is not None
         self.assertIsNone(existing.death.date.date_range)
         self.assertEqual(existing.death.date.year, 1814)
 
@@ -3130,6 +3158,7 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
             ),
         )
         TerraformGenerator._merge_consolidated(existing, incoming)
+        assert existing.death is not None
         self.assertEqual(existing.death.location, "село Горюхино")
 
     def test_birth_between_then_between_narrows_range(self):
@@ -3149,6 +3178,8 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
             )),
         )
         TerraformGenerator._merge_consolidated(existing, incoming)
+        assert existing.birth is not None
+        assert existing.birth.date is not None
         self.assertEqual(existing.birth.date.year, 1760)
         self.assertEqual(existing.birth.date.end_year, 1794)
         self.assertEqual(existing.birth.date.date_range, "between")
@@ -3165,6 +3196,8 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
             birth=self._event(date=self._date(year=1770, circa=True)),
         )
         TerraformGenerator._merge_consolidated(existing, incoming)
+        assert existing.birth is not None
+        assert existing.birth.date is not None
         self.assertIsNone(existing.birth.date.date_range)
         self.assertEqual(existing.birth.date.year, 1770)
 
@@ -3177,6 +3210,7 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
                               location="село Неелово"),
         )
         TerraformGenerator._merge_consolidated(existing, incoming)
+        assert existing.birth is not None
         self.assertEqual(existing.birth.location, "село Неелово")
 
     def test_birth_two_circa_different_years_promote_to_between(self):
@@ -3190,7 +3224,9 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
             birth=self._event(date=self._date(year=1774, month=10, circa=True)),
         )
         TerraformGenerator._merge_consolidated(existing, incoming)
+        assert existing.birth is not None
         d = existing.birth.date
+        assert d is not None
         self.assertEqual(d.date_range, "between")
         self.assertTrue(d.circa)
         self.assertTrue(d.end_circa)
@@ -3208,7 +3244,9 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
             birth=self._event(date=self._date(year=1764, circa=True)),
         )
         TerraformGenerator._merge_consolidated(existing, incoming)
+        assert existing.birth is not None
         d = existing.birth.date
+        assert d is not None
         self.assertEqual(d.date_range, "between")
         self.assertEqual(d.year, 1764)
         self.assertEqual(d.end_year, 1774)
@@ -3223,7 +3261,9 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
             birth=self._event(date=self._date(year=1770, month=6, day=15, circa=True)),
         )
         TerraformGenerator._merge_consolidated(existing, incoming)
+        assert existing.birth is not None
         d = existing.birth.date
+        assert d is not None
         self.assertIsNone(d.date_range)
         self.assertEqual(d.year, 1770)
         self.assertEqual(d.month, 6)
@@ -3241,7 +3281,9 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
             birth=self._event(date=self._date(year=1795, circa=True)),
         )
         TerraformGenerator._merge_consolidated(existing, incoming)
+        assert existing.birth is not None
         d = existing.birth.date
+        assert d is not None
         self.assertEqual(d.date_range, "between")
         self.assertEqual(d.year, 1740)
         self.assertEqual(d.end_year, 1795)
@@ -3265,7 +3307,9 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
             birth=self._event(date=self._date(year=1807, circa=True)),
         )
         TerraformGenerator._merge_consolidated(existing, incoming)
+        assert existing.birth is not None
         d = existing.birth.date
+        assert d is not None
         self.assertEqual(d.date_range, "between")
         self.assertEqual(d.year, 1758)
         self.assertEqual(d.end_year, 1807)
@@ -3282,7 +3326,9 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
             birth=self._event(date=self._date(year=1739, circa=True)),
         )
         TerraformGenerator._merge_consolidated(existing, incoming)
+        assert existing.birth is not None
         d = existing.birth.date
+        assert d is not None
         self.assertEqual(d.date_range, "between")
         self.assertEqual(d.year, 1739)
         self.assertEqual(d.end_year, 1794)
@@ -3296,6 +3342,8 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
             death=self._event(date=self._date(year=1816, date_range="after")),
         )
         TerraformGenerator._merge_consolidated(existing, incoming)
+        assert existing.death is not None
+        assert existing.death.date is not None
         self.assertEqual(existing.death.date.year, 1816)
         self.assertEqual(existing.death.date.date_range, "after")
 
@@ -3308,7 +3356,9 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
             death=self._event(date=self._date(year=1820, date_range="before")),
         )
         TerraformGenerator._merge_consolidated(existing, incoming)
+        assert existing.death is not None
         d = existing.death.date
+        assert d is not None
         self.assertEqual(d.date_range, "between")
         self.assertEqual(d.year, 1804)
         self.assertEqual(d.end_year, 1820)
@@ -3324,7 +3374,9 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
             death=self._event(date=self._date(year=1813, circa=True)),
         )
         TerraformGenerator._merge_consolidated(existing, incoming)
+        assert existing.death is not None
         d = existing.death.date
+        assert d is not None
         self.assertEqual(d.date_range, "after")
         self.assertEqual(d.year, 1814)
 
@@ -3457,11 +3509,15 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
         )
         TerraformGenerator._merge_consolidated(existing, incoming)
         self.assertIsNotNone(existing.baptism, "baptism dropped on merge")
+        assert existing.baptism is not None
+        assert existing.baptism.date is not None
         self.assertEqual(existing.baptism.date.day, 10)
         self.assertEqual(existing.baptism.date.month, 11)
         self.assertEqual(existing.baptism.date.year, 1796)
         self.assertEqual(existing.baptism.location, "село Горюхино")
         self.assertIsNotNone(existing.burial, "burial dropped on merge")
+        assert existing.burial is not None
+        assert existing.burial.date is not None
         self.assertEqual(existing.burial.date.year, 1850)
 
     def test_union_move_list_v2_honors_canonical_orthographic_aliases(self):
@@ -3914,6 +3970,7 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
         self.assertIsNotNone(
             feodosija, "Feodosija's bucket was not created",
         )
+        assert feodosija is not None
         self.assertIn(
             "glikerija", feodosija.children or set(),
             "1838 birth was not routed to its own (Feodosija's) bucket",
@@ -3972,8 +4029,11 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
             None,
         )
         self.assertIsNotNone(target, "consolidated union missing")
+        assert target is not None
         self.assertIsNotNone(target.marriage,
                              "marriage event dropped during consolidation")
+        assert target.marriage is not None
+        assert target.marriage.date is not None
         self.assertEqual(target.marriage.date.day, 20)
         self.assertEqual(target.marriage.date.month, 1)
         self.assertEqual(target.marriage.date.year, 1826)
@@ -4005,6 +4065,7 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
         gen = TerraformGenerator(village_dir=None, consolidation=consol)
         gen._consolidated_profiles["evfimij_grigorevich_manilov"] = profile
         gen._apply_profile_overrides()
+        assert profile.about is not None
         self.assertIn("https://rgfond.ru/person/10001", profile.about)
         self.assertIn("* 13.01.1817", profile.about)
         # Original content preserved.
@@ -4039,6 +4100,7 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
         gen._consolidated_profiles["timon_lazarevich"] = profile
         gen._apply_profile_overrides()
         # Exactly ONE blank line, not TWO, between section and appendix.
+        assert profile.about is not None
         self.assertIn(
             "восприемник на крещении\n\n        Тимон Лазарев",
             profile.about,
@@ -4103,6 +4165,8 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
         gen._consolidated_profiles["emeljan_fedotovich_gorlopanov"] = profile
         gen._apply_profile_overrides()
 
+        assert profile.birth is not None
+        assert profile.birth.date is not None
         self.assertEqual(profile.birth.date.year, 1801)
         # Location MUST survive — override didn't carry one.
         self.assertEqual(profile.birth.location, "село Горюхино")
@@ -4171,11 +4235,15 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
         # Merge the wife's death record into her consolidated profile.
         TerraformGenerator._merge_consolidated(bride, wife_death_record)
         # Bride's death updates correctly.
+        assert bride.death is not None
+        assert bride.death.date is not None
         self.assertEqual(bride.death.date.year, 1832)
         self.assertEqual(bride.death.date.month, 3)
         self.assertEqual(bride.death.date.day, 1)
         self.assertEqual(bride.death.location, "село Горюхино")
         # Groom's death MUST be unchanged — the after-marker survives.
+        assert groom.death is not None
+        assert groom.death.date is not None
         self.assertEqual(groom.death.date.date_range, "after")
         self.assertEqual(groom.death.date.year, 1799)
         self.assertEqual(groom.death.date.month, 1)
@@ -4340,6 +4408,7 @@ class TestConsolidationKeyLookup(unittest.TestCase):
         )
         self.assertIsNotNone(m, f"probe failed:\n{probe_out}")
         # move_list key is the SAME shape WITHOUT the `_mizhuev_` token.
+        assert m is not None
         stripped_key = m.group(1).replace("_mizhuev_mk_births_", "_mk_births_")
         self.assertNotEqual(stripped_key, m.group(1),
                             "test fixture must actually differ by a surname token")
@@ -4380,6 +4449,7 @@ class TestConsolidationKeyLookup(unittest.TestCase):
             probe_out,
         )
         self.assertIsNotNone(m, f"probe failed:\n{probe_out}")
+        assert m is not None
         plain_key = m.group(1)
         # move_list key is the same shape WITH an extra surname token
         # between the patronymic and `_mk_`.
@@ -4425,6 +4495,7 @@ class TestConsolidationKeyLookup(unittest.TestCase):
             r'resource "geni_profile" "(_1800_\d\d_\d\d_ioann_petrovich_mk_births_1_child)"',
             probe.get_output("mk_1800_birth.tf"),
         )
+        assert m is not None
         plain_key = m.group(1)
         variant_a = plain_key.replace("_petrovich_mk_births_",
                                       "_petrovich_mizhuev_mk_births_")
@@ -4472,6 +4543,7 @@ class TestConsolidationSpellingAliases(unittest.TestCase):
             probe_out,
         )
         self.assertIsNotNone(m, f"probe failed:\n{probe_out}")
+        assert m is not None
         father_res = m.group(1)
         self.assertNotIn("_illarion_", father_res,
                          "fixture expects translator to canonicalize to single-L")
@@ -4516,6 +4588,7 @@ class TestConsolidationSpellingAliases(unittest.TestCase):
             probe_out,
         )
         self.assertIsNotNone(m)
+        assert m is not None
         canonical_key = m.group(1)
         legacy_key = canonical_key.replace("ilarion", "illarion")
 
@@ -4558,6 +4631,7 @@ class TestConsolidatedUnions(unittest.TestCase):
             rf'resource "geni_profile" "(_{year}_\d\d_\d\d_[^"]+_mk_births_{rec_num}_father)"',
             probe_out,
         )
+        assert m is not None
         return records, m.group(1)
 
     def test_family_union_routed_to_consolidated_unions_file_when_parent_consolidated(self):
@@ -4647,11 +4721,13 @@ class TestConsolidatedUnions(unittest.TestCase):
             r'resource "geni_profile" "(_1800_\d\d_\d\d_[^"]+_mk_births_1_father)"',
             probe.get_output("mk_1800_birth.tf"),
         )
+        assert m is not None
         father_res_1 = m.group(1)
         m2 = _re.search(
             r'resource "geni_profile" "(_1800_\d\d_\d\d_[^"]+_mk_births_2_father)"',
             probe.get_output("mk_1800_birth.tf"),
         )
+        assert m2 is not None
         father_res_2 = m2.group(1)
         consolidation = Consolidation(
             profile_move_list={
@@ -5048,6 +5124,7 @@ class TestMarriageTranslation(unittest.TestCase):
             output, _re.DOTALL,
         )
         self.assertIsNotNone(groom_match, f"no groom profile block; output:\n{output}")
+        assert groom_match is not None
         groom_body = groom_match.group(1)
         # Residence lookup via locations[…] — Неелово needs to be among the corpus's places.
         # In case it isn't, we still require the current_residence BLOCK to exist.
@@ -5074,6 +5151,7 @@ class TestMarriageTranslation(unittest.TestCase):
             output, _re.DOTALL,
         )
         self.assertIsNotNone(bride_match, f"no bride profile block; output:\n{output}")
+        assert bride_match is not None
         bride_body = bride_match.group(1)
         # Birth event: unknown age → "between" range 1810-60 .. 1810-13.
         self.assertIn('range     = "between"', bride_body)
@@ -5105,6 +5183,7 @@ class TestMarriageTranslation(unittest.TestCase):
             probe.get_output("mk_1810_marriage.tf"),
         )
         self.assertIsNotNone(match)
+        assert match is not None
         groom_res = match.group(1)
         consolidation = Consolidation(profile_move_list={groom_res: "ioann_petrovich"})
 
@@ -5147,6 +5226,7 @@ class TestMarriageTranslation(unittest.TestCase):
         import re as _re
         text_block = _re.search(r"text\s*=\s*<<-EOT\n(.+?)\n\s*EOT", output, _re.DOTALL)
         self.assertIsNotNone(text_block, f"no text block; output:\n{output}")
+        assert text_block is not None
         text_body = text_block.group(1)
         self.assertIn("Метрическая книга 1810: брак", text_body)
         self.assertNotIn("Метрическая книга Горюхино 1810: брак", text_body)
@@ -5193,6 +5273,7 @@ class TestMarriageTranslation(unittest.TestCase):
             output, _re.DOTALL,
         )
         self.assertIsNotNone(bride_match)
+        assert bride_match is not None
         self.assertIn("data.geni_project.neelovo.id", bride_match.group(1))
 
         # Groom lives in Горюхино (the parish) — no neelovo project.
@@ -5201,6 +5282,7 @@ class TestMarriageTranslation(unittest.TestCase):
             output, _re.DOTALL,
         )
         self.assertIsNotNone(groom_match)
+        assert groom_match is not None
         self.assertNotIn("data.geni_project.neelovo.id", groom_match.group(1))
 
     def test_unknown_day_with_known_month_still_pads_month(self):
@@ -5368,6 +5450,7 @@ class TestMarriageTranslation(unittest.TestCase):
             output, _re.DOTALL,
         )
         self.assertIsNotNone(bride_block, f"no bride profile in:\n{output}")
+        assert bride_block is not None
         block = bride_block.group(1)
         self.assertIn('last_name   = "Пеночкина"', block)
         self.assertIn('birth_last_name = "Манилова"', block)
@@ -5513,6 +5596,7 @@ class TestMarriageTranslation(unittest.TestCase):
             output, _re.DOTALL,
         )
         self.assertIsNotNone(bride_block, f"no bride profile in:\n{output}")
+        assert bride_block is not None
         block = bride_block.group(1)
         self.assertIn('birth_last_name = "Прорехина"', block)
         self.assertIn('birth_last_name = "Prorehina"', block)
@@ -5562,6 +5646,7 @@ class TestMarriageTranslation(unittest.TestCase):
             output, _re.DOTALL,
         )
         self.assertIsNotNone(bride_block)
+        assert bride_block is not None
         block = bride_block.group(1)
         self.assertIn('last_name   = "Иванова"', block)
         # No birth_last_name (flag is off, so override doesn't fire).
@@ -5741,6 +5826,7 @@ class TestMarriageParents(unittest.TestCase):
             output, _re.DOTALL,
         )
         self.assertIsNotNone(union_m, output)
+        assert union_m is not None
         union_block = union_m.group(1)
         self.assertIn(
             "geni_profile._1820_01_20_petr_alekseevich_mk_marriages_1_groom_father.id",
@@ -5845,6 +5931,7 @@ class TestMarriageParents(unittest.TestCase):
             output, _re.DOTALL,
         )
         self.assertIsNotNone(union_m, output)
+        assert union_m is not None
         union_block = union_m.group(1)
         self.assertIn(
             "geni_profile._1836_03_28_akindin_tihonovich_mk_marriages_17_bride_relative.id",
@@ -5857,6 +5944,7 @@ class TestMarriageParents(unittest.TestCase):
         # Bride is partner_2, not children.
         partners_m = _re.search(r"partners\s*=\s*\[(.+?)\]", union_block, _re.DOTALL)
         self.assertIsNotNone(partners_m, union_block)
+        assert partners_m is not None
         self.assertIn("elena_pavlovna", partners_m.group(1))
         self.assertNotIn("children", union_block,
                          f"expected no children block in widow's prior union; got:\n{union_block}")
@@ -6468,6 +6556,7 @@ class TestDeathTranslation(unittest.TestCase):
             r'resource "geni_profile" "_1820_06_07_[^"]+_mk_deaths_2_deceased"\s*{(.+?)\n}\n\n',
             output, _re.DOTALL)
         self.assertIsNotNone(deceased2, f"no deceased 2 block; output:\n{output}")
+        assert deceased2 is not None
         self.assertNotIn("Возраст:", deceased2.group(1))
 
     def test_female_deceased_about_uses_feminine_umershaya(self):
@@ -6834,12 +6923,14 @@ class TestDeathTranslation(unittest.TestCase):
             output, _re.DOTALL,
         )
         self.assertIsNotNone(doc_match, f"no death document; output:\n{output}")
+        assert doc_match is not None
         doc_body = doc_match.group(1)
 
         doc_loc = _re.search(r"\blocation = \{(.+?)\}", doc_body, _re.DOTALL)
         self.assertIsNotNone(doc_loc)
         # Parish village (records.village="Собакевичево") — NOT the deceased's
         # residence (person.residence="Горюхино").
+        assert doc_loc is not None
         self.assertIn("село Собакевичево", doc_loc.group(1))
         self.assertNotIn("село Горюхино", doc_loc.group(1))
 
@@ -7392,6 +7483,7 @@ class TestCensusTranslation(unittest.TestCase):
             r"death = \{\s*date = \{([^}]*)\}", output,
         )
         self.assertIsNotNone(death_m)
+        assert death_m is not None
         death_date = re.sub(r"\s+", " ", death_m.group(1)).strip()
         self.assertIn('range = "after"', death_date)
         self.assertIn("day = 1", death_date)
@@ -7414,6 +7506,7 @@ class TestCensusTranslation(unittest.TestCase):
             r"death = \{\s*date = \{([^}]*)\}", output,
         )
         self.assertIsNotNone(death_m)
+        assert death_m is not None
         death_date = re.sub(r"\s+", " ", death_m.group(1)).strip()
         self.assertIn('range = "after"', death_date)
         self.assertIn("year = 1762", death_date)
@@ -7456,7 +7549,7 @@ class TestCensusTranslation(unittest.TestCase):
                                        status="ясачный крестьянин"), CensusRole.NEPHEW, age=28, parent_member=4),
                       member(3, person("Гордей", "Тихонов",
                                        status="ясачный крестьянин"), CensusRole.SON, ref_member=2, age=3),
-                      member(4, person("Оска",
+                      member(4, person("Пахом",
                                        status="ясачный крестьянин"), CensusRole.BROTHER, age="?", hidden=True)),
         )
         gen = TerraformGenerator(village_dir=None)
@@ -7466,8 +7559,8 @@ class TestCensusTranslation(unittest.TestCase):
         self.assertNotIn(
             'resource "geni_union" "dometij_timonovich_rs1_1721"', out,
         )
-        # Hidden Оска's union DOES include Тихон (via parent_member=4).
-        self.assertIn('resource "geni_union" "oska__rs1-4_1721"', out)
+        # Hidden Пахом's union DOES include Тихон (via parent_member=4).
+        self.assertIn('resource "geni_union" "pahomij__rs1-4_1721"', out)
 
     def test_full_brother_only_in_stub_not_head_only(self):
         """A full BROTHER (no `сводный брат` qualifier) of HEAD belongs
@@ -7516,7 +7609,7 @@ class TestCensusTranslation(unittest.TestCase):
                                              status="ясачный крестьянин"), CensusRole.HEAD, age=34, previous_age=34),
                       member(2, person("Дмитрий",
                                        status="ясачный крестьянин"), CensusRole.SON, age=2),
-                      member(3, person("Аверкей", "Макаров",
+                      member(3, person("Евсей", "Макаров",
                                        status="ясачный крестьянин"), CensusRole.BROTHER, age=21,
                              comment="роль в оригинале: сводный брат"), member(4, person("Ермил", "Макаров",
                                                                                          status="ясачный крестьянин"),
@@ -7539,7 +7632,7 @@ class TestCensusTranslation(unittest.TestCase):
         self.assertIn("_1721_00_00_foma_tarasovich_rs_1_1_family_member.id", stub_block)
         self.assertIn("_1721_00_00_ipatij_tarasovich_rs_1_6_family_member.id", stub_block)
 
-        # Head-only union: Фома → [Аверкей, Дмитрий, Ермил] (no previous_age + ref=1).
+        # Head-only union: Фома → [Евсей, Дмитрий, Ермил] (no previous_age + ref=1).
         head_anchor = 'resource "geni_union" "foma_tarasovich_rs1_1721"'
         self.assertIn(head_anchor, out)
         idx = out.find(head_anchor)
@@ -7547,7 +7640,7 @@ class TestCensusTranslation(unittest.TestCase):
         head_block = out[idx:end]
         self.assertIn("_1721_00_00_foma_tarasovich_rs_1_1_family_member.id", head_block)
         self.assertIn("_1721_00_00_dimitrij_fomich_rs_1_2_family_member.id", head_block)
-        self.assertIn("_1721_00_00_averkij_makarovich_rs_1_3_family_member.id", head_block)
+        self.assertIn("_1721_00_00_evsevij_makarovich_rs_1_3_family_member.id", head_block)
         self.assertIn("_1721_00_00_ermil_makarovich_rs_1_4_family_member.id", head_block)
         # Петр has previous_age → NOT in head-only union.
         self.assertNotIn("_1721_00_00_ipatij_tarasovich_rs_1_6_family_member.id", head_block)
@@ -7649,7 +7742,7 @@ class TestCensusTranslation(unittest.TestCase):
             "A", "1", "1", "1", "Горюхино", 1721,
             household(None, member(1, person("Никита", "Мартынов",
                                              status="ясачный крестьянин"), CensusRole.HEAD, age="?"),
-                      member(2, person("Сакя", "Никитин",
+                      member(2, person("Лукьян", "Никитин",
                                        status="ясачный крестьянин"), CensusRole.SON, age=4)),
         )
         gen = TerraformGenerator(village_dir=None)
@@ -7661,7 +7754,7 @@ class TestCensusTranslation(unittest.TestCase):
         self.assertNotIn("death = {", head_block)
         # SON with known age still has the after-stub.
         son_block = _extract_resource_block(
-            out, "_1721_00_00_sakja_nikitich_rs_1_2_family_member",
+            out, "_1721_00_00_lukian_nikitich_rs_1_2_family_member",
         )
         self.assertIn("death = {", son_block)
 
@@ -8065,6 +8158,7 @@ class TestCensusTranslation(unittest.TestCase):
             r"birth = \{(?:[^{}]|\{[^{}]*\})*\}", block, re.DOTALL,
         )
         self.assertIsNotNone(birth_block, f"no birth block in:\n{block}")
+        assert birth_block is not None
         self.assertNotIn("location", birth_block.group(0))
 
     def test_birth_location_inferred_when_prev_revision_year_set(self):
@@ -8090,6 +8184,7 @@ class TestCensusTranslation(unittest.TestCase):
             r"birth = \{(?:[^{}]|\{[^{}]*\})*\}", block, re.DOTALL,
         )
         self.assertIsNotNone(birth_block)
+        assert birth_block is not None
         self.assertIn("location = {", birth_block.group(0))
         self.assertIn("село Горюхино", birth_block.group(0))
 
@@ -8113,6 +8208,7 @@ class TestCensusTranslation(unittest.TestCase):
             r"birth = \{(?:[^{}]|\{[^{}]*\})*\}", block, re.DOTALL,
         )
         self.assertIsNotNone(birth_block)
+        assert birth_block is not None
         self.assertIn("location = {", birth_block.group(0))
         self.assertIn("Кожемяки", birth_block.group(0))
         self.assertNotIn("село Горюхино", birth_block.group(0))
@@ -8137,6 +8233,7 @@ class TestCensusTranslation(unittest.TestCase):
             r"birth = \{(?:[^{}]|\{[^{}]*\})*\}", block, re.DOTALL,
         )
         self.assertIsNotNone(birth_block)
+        assert birth_block is not None
         self.assertNotIn("location", birth_block.group(0))
 
     def test_inference_skipped_when_member_has_arrival_reason(self):
@@ -8165,6 +8262,7 @@ class TestCensusTranslation(unittest.TestCase):
             r"birth = \{(?:[^{}]|\{[^{}]*\})*\}", block, re.DOTALL,
         )
         self.assertIsNotNone(birth_block)
+        assert birth_block is not None
         self.assertNotIn("location", birth_block.group(0))
 
     def test_household_emits_head_wife_union_with_children(self):
@@ -8336,6 +8434,7 @@ class TestCensusTranslation(unittest.TestCase):
             probe_out,
         )
         self.assertIsNotNone(head_res_m, f"head profile not found:\n{probe_out}")
+        assert head_res_m is not None
         head_res = head_res_m.group(1)
 
         consolidation = Consolidation(
@@ -8647,6 +8746,7 @@ class TestCensusMemberAboutBlock(unittest.TestCase):
         # But the death event still carries year 1812.
         death_m = re.search(r"death = \{\s*date = \{([^}]*)\}", output)
         self.assertIsNotNone(death_m)
+        assert death_m is not None
         death_date = re.sub(r"\s+", " ", death_m.group(1)).strip()
         self.assertIn("year = 1812", death_date)
 
@@ -9060,6 +9160,7 @@ class TestCensusRoleInFamilyAboutLine(unittest.TestCase):
                 (ln.strip() for ln in block.split("\n")
                  if ln.strip().startswith("Роль в семье:")), None)
             self.assertIsNotNone(line, f"member {number} has no role line")
+            assert line is not None
             self.assertTrue(
                 line.startswith(f"Роль в семье: {role_word}"),
                 f"{line!r} disagrees with table row {number} ({role_word})")
@@ -9301,6 +9402,7 @@ class TestCensusHouseholdDocument(unittest.TestCase):
             r'text\s*=\s*<<-EOT\n(.+?)\n\s+EOT', out, re.DOTALL,
         )
         self.assertIsNotNone(text_block_match)
+        assert text_block_match is not None
         text_body = text_block_match.group(1)
         # 1 table-header + 3 member `---` markers = 4 total.
         marker_count = sum(
@@ -9663,6 +9765,7 @@ class TestCensusStructuredFieldsOverrideComment(unittest.TestCase):
         ])
         death_m = re.search(r"death = \{\s*date = \{([^}]*)\}", out)
         self.assertIsNotNone(death_m)
+        assert death_m is not None
         death_date = re.sub(r"\s+", " ", death_m.group(1)).strip()
         self.assertIn("year = 1834", death_date)
         self.assertNotIn("1826", death_date)
@@ -9677,6 +9780,7 @@ class TestCensusStructuredFieldsOverrideComment(unittest.TestCase):
             r"current_residence = \{([^}]*)\}", out,
         )
         self.assertIsNotNone(current_residence_m)
+        assert current_residence_m is not None
         self.assertIn("Неелово", current_residence_m.group(1))
         self.assertNotIn("Свинорыловка", current_residence_m.group(1))
 
@@ -9716,6 +9820,7 @@ class TestCensusStructuredFieldsOverrideComment(unittest.TestCase):
         ])
         death_m = re.search(r"death = \{\s*date = \{([^}]*)\}", out)
         self.assertIsNotNone(death_m)
+        assert death_m is not None
         death_date = re.sub(r"\s+", " ", death_m.group(1)).strip()
         self.assertIn("year = 1826", death_date)
 
@@ -9731,6 +9836,7 @@ class TestCensusStructuredFieldsOverrideComment(unittest.TestCase):
         ])
         about_m = re.search(r"about = \{.*?\}", out, re.DOTALL)
         self.assertIsNotNone(about_m)
+        assert about_m is not None
         about_block = about_m.group(0)
         self.assertIn("Титул/звание:", about_block)
         # Arrival surfaces as a gt line (legacy parity).
@@ -9797,6 +9903,7 @@ class TestCensusMemberInferredBirthLocation(unittest.TestCase):
             out, "_1834_00_00_simeon_ivanovich_rs_1_2_family_member",
         )
         self.assertIsNotNone(son_loc)
+        assert son_loc is not None
         self.assertIn("Горюхино", son_loc)
 
     def test_head_without_origin_gets_parish_birth_location(self):
@@ -9808,6 +9915,7 @@ class TestCensusMemberInferredBirthLocation(unittest.TestCase):
             out, "_1834_00_00_ioann_petrovich_rs_1_1_family_member",
         )
         self.assertIsNotNone(head_loc)
+        assert head_loc is not None
         self.assertIn("Горюхино", head_loc)
 
     def test_explicit_origin_wins_over_inferred_parish(self):
@@ -9818,6 +9926,7 @@ class TestCensusMemberInferredBirthLocation(unittest.TestCase):
             out, "_1834_00_00_ioann_petrovich_rs_1_1_family_member",
         )
         self.assertIsNotNone(head_loc)
+        assert head_loc is not None
         self.assertIn("Неелово", head_loc)
         self.assertNotIn("Горюхино", head_loc)
 
@@ -9888,6 +9997,7 @@ class TestCensusMemberInferredBirthLocation(unittest.TestCase):
             out, "_1834_00_00_petr_rs_1_2_family_member",
         )
         self.assertIsNotNone(nephew_loc)
+        assert nephew_loc is not None
         self.assertIn("Горюхино", nephew_loc)
 
 
@@ -9921,6 +10031,7 @@ class TestCensusMemberDestinationFromComment(unittest.TestCase):
             comment="убыл: выдана замуж в Неелово",
         )
         self.assertIsNotNone(residence)
+        assert residence is not None
         self.assertIn("Неелово", residence)
         self.assertNotIn("Горюхино", residence)
 
@@ -9929,6 +10040,7 @@ class TestCensusMemberDestinationFromComment(unittest.TestCase):
             comment="убыл: Переведен в Неелово",
         )
         self.assertIsNotNone(residence)
+        assert residence is not None
         self.assertIn("Неелово", residence)
         self.assertNotIn("Горюхино", residence)
 
@@ -9940,6 +10052,7 @@ class TestCensusMemberDestinationFromComment(unittest.TestCase):
             comment="убыл: выдана замуж в НетТакойДеревни",
         )
         self.assertIsNotNone(residence)
+        assert residence is not None
         self.assertIn("Горюхино", residence)
 
     def test_umer_without_destination_preserves_parish_residence(self):
@@ -9949,6 +10062,7 @@ class TestCensusMemberDestinationFromComment(unittest.TestCase):
             comment="убыл: умер 1826",
         )
         self.assertIsNotNone(residence)
+        assert residence is not None
         self.assertIn("Горюхино", residence)
 
     def test_no_ubyl_marker_preserves_parish_residence(self):
@@ -9956,6 +10070,7 @@ class TestCensusMemberDestinationFromComment(unittest.TestCase):
             comment="прошлая РС: 22 лет",
         )
         self.assertIsNotNone(residence)
+        assert residence is not None
         self.assertIn("Горюхино", residence)
 
     def test_destination_respects_semicolon_segment_boundary(self):
@@ -9966,6 +10081,7 @@ class TestCensusMemberDestinationFromComment(unittest.TestCase):
             comment="убыл: выдана замуж в Неелово; прошлая РС: 22 лет",
         )
         self.assertIsNotNone(residence)
+        assert residence is not None
         self.assertIn("Неелово", residence)
         self.assertNotIn("прошлая", residence)
 
@@ -9989,9 +10105,11 @@ class TestCensusBirthYearFromPrevRevision(unittest.TestCase):
         out = gen.get_output(f"rs_{year}_1.tf")
         birth_m = re.search(r"birth = \{\s*date = \{([^}]*)\}", out)
         self.assertIsNotNone(birth_m, f"no birth block in:\n{out}")
+        assert birth_m is not None
         date = re.sub(r"\s+", " ", birth_m.group(1)).strip()
         y = re.search(r"year\s*=\s*(\d+)", date)
         self.assertIsNotNone(y, f"no year in birth date: {date}")
+        assert y is not None
         return int(y.group(1))
 
     def test_compressed_age_uses_prev_revision_formula(self):
@@ -10263,6 +10381,7 @@ class TestCensusSubFamilyUnions(unittest.TestCase):
             out, re.DOTALL,
         )
         self.assertIsNotNone(block)
+        assert block is not None
         body = block.group(0)
         self.assertIn("iosif_martynovich_rs_1_12_family_member", body)
         self.assertIn("anna_borisovna_rs_1_13_family_member", body)
@@ -10280,6 +10399,7 @@ class TestCensusSubFamilyUnions(unittest.TestCase):
             out, re.DOTALL,
         )
         self.assertIsNotNone(block)
+        assert block is not None
         body = block.group(0)
         # Children include Georgij (SON with ref_member=3).
         self.assertIn("georgij_prohorovich_rs_1_11_family_member", body)
@@ -10348,6 +10468,7 @@ class TestCensusSubFamilyUnions(unittest.TestCase):
         self.assertIsNotNone(
             m, f"could not find Тихон's profile in probe:\n{probe_out}",
         )
+        assert m is not None
         child_res = m.group(1)
 
         consolidation = Consolidation(
@@ -10392,6 +10513,7 @@ class TestCensusSubFamilyUnions(unittest.TestCase):
             probe_out,
         )
         self.assertIsNotNone(m)
+        assert m is not None
         son_res = m.group(1)
 
         consolidation = Consolidation(
@@ -10648,6 +10770,7 @@ class TestCensusHeadWifePairing(unittest.TestCase):
             ioann_union,
             "Иван+Параскева sub-family union not emitted in no-WIFE branch",
         )
+        assert ioann_union is not None
         block = ioann_union.group(1).lower()
         self.assertIn("ioann_gerasimov", block)
         self.assertTrue(
@@ -10672,6 +10795,7 @@ class TestCensusHeadWifePairing(unittest.TestCase):
             out, re.DOTALL,
         )
         self.assertIsNotNone(m, "head+wife union not emitted")
+        assert m is not None
         block = m.group(1).lower()
         self.assertIn("ioann_petrov", block)
         self.assertIn("marija", block)
@@ -10690,6 +10814,7 @@ class TestCensusHeadWifePairing(unittest.TestCase):
             out, re.DOTALL,
         )
         self.assertIsNotNone(m, "head+wife union not emitted")
+        assert m is not None
         block = m.group(1).lower()
         self.assertIn("ioann_petrov", block)
         self.assertIn("marija", block)
@@ -10724,6 +10849,7 @@ class TestCensusMultiWifeHeadTieBreak(unittest.TestCase):
             out, re.DOTALL,
         )
         self.assertIsNotNone(m, "head+wife union not emitted")
+        assert m is not None
         block = m.group(1).lower()
         # Avdotya (member 3, alive) — modern form 'evdokija'.
         self.assertIn("evdokija", block,
@@ -10733,6 +10859,7 @@ class TestCensusMultiWifeHeadTieBreak(unittest.TestCase):
             r'partners\s*=\s*\[(.*?)\]', m.group(1), re.DOTALL,
         )
         self.assertIsNotNone(partners_match)
+        assert partners_match is not None
         partners = partners_match.group(1).lower()
         self.assertNotIn("marfa", partners,
                          f"dead wife wrongly chosen as partner: {partners}")
@@ -10774,10 +10901,12 @@ class TestCensusMultiWifeHeadTieBreak(unittest.TestCase):
             r'resource "geni_union" "[^"]*" \{(.*?)\n\}', cu, re.DOTALL,
         )
         self.assertIsNotNone(m, "consolidated head+wife union not emitted")
+        assert m is not None
         partners_match = re.search(
             r'partners\s*=\s*\[(.*?)\]', m.group(1), re.DOTALL,
         )
         self.assertIsNotNone(partners_match)
+        assert partners_match is not None
         partners = partners_match.group(1).lower()
         # Marfa (dead, consolidated) preferred — moves to canonical name.
         self.assertIn("marfa_petrovna", partners,
@@ -10834,13 +10963,14 @@ class TestCensusHiddenParentSpouseInference(unittest.TestCase):
         out = _run_generator(self._stepdaughter_records(branch="wife"))
         union = self._find_gerasim_union(out)
         self.assertIsNotNone(union, "Герасим's bio-parent union not emitted")
+        assert union is not None
         block = union.group(1)
-        partners = re.search(
+        partners = present(re.search(
             r'partners\s*=\s*\[(.*?)\]', block, re.DOTALL,
-        ).group(1).lower()
-        children = re.search(
+        )).group(1).lower()
+        children = present(re.search(
             r'children\s*=\s*\[(.*?)\]', block, re.DOTALL,
-        ).group(1).lower()
+        )).group(1).lower()
         # Both bio-parents present as partners.
         self.assertIn("gerasim", partners)
         self.assertIn("ksenija", partners)
@@ -10856,10 +10986,11 @@ class TestCensusHiddenParentSpouseInference(unittest.TestCase):
         out = _run_generator(self._stepdaughter_records(branch="no_wife"))
         union = self._find_gerasim_union(out)
         self.assertIsNotNone(union, "Герасим's bio-parent union not emitted")
+        assert union is not None
         block = union.group(1)
-        partners = re.search(
+        partners = present(re.search(
             r'partners\s*=\s*\[(.*?)\]', block, re.DOTALL,
-        ).group(1).lower()
+        )).group(1).lower()
         self.assertIn("gerasim", partners)
         self.assertIn("ksenija", partners)
 
@@ -10878,6 +11009,7 @@ class TestCensusHiddenParentSpouseInference(unittest.TestCase):
         )
         self.assertIsNotNone(
             georgij_union, f"Егор sub-family union not emitted:\n{out}")
+        assert georgij_union is not None
         block = georgij_union.group(1)
         # Анисья is the step-daughter — she belongs to Герасим+Аксинья,
         # never to Егор's union.
@@ -10885,10 +11017,11 @@ class TestCensusHiddenParentSpouseInference(unittest.TestCase):
         # Sanity: she IS still linked via the biological-parent union.
         gerasim_union = self._find_gerasim_union(out)
         self.assertIsNotNone(gerasim_union)
+        assert gerasim_union is not None
         self.assertIn(
             "anisija_gerasimovna",
-            re.search(r'children\s*=\s*\[(.*?)\]',
-                      gerasim_union.group(1), re.DOTALL).group(1).lower(),
+            present(re.search(r'children\s*=\s*\[(.*?)\]',
+                      gerasim_union.group(1), re.DOTALL)).group(1).lower(),
         )
 
     def test_brother_with_parent_member_not_claimed_by_heads_parent(self):
@@ -10912,6 +11045,7 @@ class TestCensusHiddenParentSpouseInference(unittest.TestCase):
             out, re.DOTALL,
         )
         self.assertIsNotNone(shumila, f"Прохор union missing:\n{out}")
+        assert shumila is not None
         sh_block = shumila.group(1).lower()
         self.assertIn("petr", sh_block)
         # Тозяй canonicalizes to "tazej" — must NOT be Прохор's child.
@@ -10922,6 +11056,7 @@ class TestCensusHiddenParentSpouseInference(unittest.TestCase):
             out, re.DOTALL,
         )
         self.assertIsNotNone(flor, f"Гордей union missing:\n{out}")
+        assert flor is not None
         self.assertIn("tazej", flor.group(1).lower())
 
     def test_hidden_parent_without_ref_member_emits_one_partner_union(
@@ -10941,10 +11076,11 @@ class TestCensusHiddenParentSpouseInference(unittest.TestCase):
         out = _run_generator(records)
         union = self._find_gerasim_union(out)
         self.assertIsNotNone(union, "Герасим's parent union not emitted")
-        partners = re.search(
+        assert union is not None
+        partners = present(re.search(
             r'partners\s*=\s*\[(.*?)\]',
             union.group(1), re.DOTALL,
-        ).group(1).lower()
+        )).group(1).lower()
         # Only Герасим; no Аксинья paired in.
         self.assertIn("gerasim", partners)
         self.assertNotIn("ksenija", partners)
@@ -10975,14 +11111,15 @@ class TestCensusHiddenParentSpouseInference(unittest.TestCase):
         self.assertIsNotNone(
             tihon_union, "Lone-parent union for Тихон not emitted",
         )
-        partners = re.search(
+        assert tihon_union is not None
+        partners = present(re.search(
             r'partners\s*=\s*\[(.*?)\]',
             tihon_union.group(1), re.DOTALL,
-        ).group(1).lower()
-        children = re.search(
+        )).group(1).lower()
+        children = present(re.search(
             r'children\s*=\s*\[(.*?)\]',
             tihon_union.group(1), re.DOTALL,
-        ).group(1).lower()
+        )).group(1).lower()
         self.assertIn("tihon_kalinovich", partners)
         # Калина must NOT be paired in as a spouse — he's Rodion's
         # father (m3.ref_member=2 encodes lineage, not marriage).
@@ -11006,10 +11143,10 @@ class TestCensusHiddenParentSpouseInference(unittest.TestCase):
         union = self._find_gerasim_union(out)
         if union is None:
             return  # No union emitted at all — also acceptable.
-        partners = re.search(
+        partners = present(re.search(
             r'partners\s*=\s*\[(.*?)\]',
             union.group(1), re.DOTALL,
-        ).group(1).lower()
+        )).group(1).lower()
         # Hidden Аксинья must NOT be paired in.
         self.assertNotIn("ksenija", partners)
 
@@ -11059,19 +11196,20 @@ class TestCensusAscendingRoleUnion(unittest.TestCase):
         self.assertIsNotNone(
             m, "MOTHER-role union paraskeva_karpovna_rs303_1834 not emitted",
         )
+        assert m is not None
         body = m.group(1)
         # partners list must contain Прасковья's profile (and only that).
-        partners = re.search(
+        partners = present(re.search(
             r'partners\s*=\s*\[(.*?)\]', body, re.DOTALL,
-        ).group(1)
+        )).group(1)
         self.assertIn(
             "_1834_00_00_paraskeva_karpovna_rs_28_2_family_member",
             partners,
         )
         # children list must contain Савватей (head).
-        children = re.search(
+        children = present(re.search(
             r'children\s*=\s*\[(.*?)\]', body, re.DOTALL,
-        ).group(1)
+        )).group(1)
         self.assertIn(
             "_1834_00_00_savvatij_antipovich_rs_28_1_family_member",
             children,
@@ -11096,9 +11234,10 @@ class TestCensusAscendingRoleUnion(unittest.TestCase):
             out, re.DOTALL,
         )
         self.assertIsNotNone(m, "MOTHER union not emitted")
-        children = re.search(
+        assert m is not None
+        children = present(re.search(
             r'children\s*=\s*\[(.*?)\]', m.group(1), re.DOTALL,
-        ).group(1)
+        )).group(1)
         # Both head (Иван) and brother (Семен) are Анна's children.
         self.assertIn("ioann_petrovich_rs_5_1_family_member", children)
         self.assertIn("simeon_petrovich_rs_5_3_family_member", children)
@@ -11288,6 +11427,7 @@ class TestCensusHiddenHeadSkipped(unittest.TestCase):
             out, re.DOTALL,
         )
         self.assertIsNotNone(block)
+        assert block is not None
         children_match = re.search(
             r'children\s*=\s*\[(.*?)\]', block.group(1), re.DOTALL,
         )
@@ -11330,9 +11470,10 @@ class TestHiddenChildRefMemberNotSpouse(unittest.TestCase):
             out, re.DOTALL,
         )
         self.assertIsNotNone(block, "Прохор sub-family union missing")
-        partners = re.search(
+        assert block is not None
+        partners = present(re.search(
             r'partners\s*=\s*\[(.*?)\]', block.group(1), re.DOTALL,
-        ).group(1)
+        )).group(1)
         # Only Прохор as partner_1; no Степан as spurious spouse.
         self.assertNotIn("stefan_lavrentevich", partners)
         self.assertNotIn("_1834_00_00_stefan_lavrentevich", partners)
@@ -11485,6 +11626,7 @@ class TestPartnerLookupPreferConsolidatedTarget(unittest.TestCase):
         unions = self._route("_1815_01_28_wife_stub_mk_marriages_1_bride", "wife_canonical")
         canonical = unions.get("father_and_wife_canonical")
         self.assertIsNotNone(canonical)
+        assert canonical is not None
         self.assertIn("child", canonical.children or set(),
                       "partner-only source should fold into consolidated bucket")
         self.assertNotIn(
@@ -11964,9 +12106,10 @@ class TestHiddenSonsIncludedWhenNoHiddenHeadChain(unittest.TestCase):
             out, re.DOTALL,
         )
         self.assertIsNotNone(block, "ignatij_lavrovich head_only union missing")
-        children = re.search(
+        assert block is not None
+        children = present(re.search(
             r'children\s*=\s*\[(.*?)\]', block.group(1), re.DOTALL,
-        ).group(1)
+        )).group(1)
         # Both hidden SONs must appear.
         self.assertIn("ignatovich_rs_3_10_family_member", children)
         self.assertIn("admin_rs_3_11_family_member", children)
@@ -11992,6 +12135,7 @@ class TestHiddenSonsIncludedWhenNoHiddenHeadChain(unittest.TestCase):
             out, re.DOTALL,
         )
         self.assertIsNotNone(block)
+        assert block is not None
         children_match = re.search(
             r'children\s*=\s*\[(.*?)\]', block.group(1), re.DOTALL,
         )
@@ -12026,6 +12170,7 @@ class TestConsolidatedUnionNoDuplicatePartners(unittest.TestCase):
         ))
         existing = gen._consolidated_unions.get("agafija_mihajlovna")
         self.assertIsNotNone(existing)
+        assert existing is not None
         self.assertIsNone(existing.partner_1)
         self.assertEqual(existing.partner_2, "agafija_mihajlovna")
         # Step 2: later source brings agafija_mihajlovna as partner_1.
@@ -12070,6 +12215,7 @@ class TestConsolidatedUnionNoDuplicatePartners(unittest.TestCase):
         existing = gen._consolidated_unions.get("feodosija_sergeevna")
         self.assertIsNotNone(existing)
         # Must NOT fold partner_2 since it equals existing.partner_1.
+        assert existing is not None
         self.assertEqual(existing.partner_1, "feodosija_sergeevna")
         self.assertIsNone(existing.partner_2)
 
@@ -12185,10 +12331,12 @@ class TestSiblingInheritsParentFromRefMember(unittest.TestCase):
             out, re.DOTALL,
         )
         self.assertIsNotNone(block, "Дорофей's sub-family union not emitted")
+        assert block is not None
         children_match = re.search(
             r'children\s*=\s*\[(.*?)\]', block.group(1), re.DOTALL,
         )
         self.assertIsNotNone(children_match)
+        assert children_match is not None
         children = children_match.group(1)
         self.assertIn("maksim_dorofeevich_rs_3_5_family_member", children)
         self.assertIn("luka_dorofeevich_rs_3_8_family_member", children)
@@ -12774,6 +12922,7 @@ class TestDaughterInLawWifeOfDeceasedSon(unittest.TestCase):
             output, _re.DOTALL,
         )
         self.assertIsNotNone(union_m, f"Moisej's union missing in:\n{output}")
+        assert union_m is not None
         block = union_m.group(1)
         # partner_1 should be Нестор (the deceased SON), partner_2 Ирина.
         self.assertIn("nestor_timonovich", block,
@@ -12846,6 +12995,7 @@ class TestSiblingFoldedAsHeadsChild(unittest.TestCase):
             output, _re.DOTALL,
         )
         self.assertIsNotNone(union_m, f"Дарья's union missing in:\n{output}")
+        assert union_m is not None
         block = union_m.group(1)
         self.assertIn("gordij_makarovich", block,
                       f"Гордей should be a child; got:\n{block}")
@@ -12871,6 +13021,7 @@ class TestSiblingFoldedAsHeadsChild(unittest.TestCase):
             output, _re.DOTALL,
         )
         self.assertIsNotNone(union_m, output)
+        assert union_m is not None
         block = union_m.group(1)
         # Степ-sister NOT in HEAD's children.
         self.assertNotIn("aksinja", block,
@@ -12913,6 +13064,7 @@ class TestSonInLawHiddenDaughterPair(unittest.TestCase):
             output, _re.DOTALL,
         )
         self.assertIsNotNone(head_union, f"HEAD's union missing in:\n{output}")
+        assert head_union is not None
         self.assertIn("juliana_ermilovna", head_union.group(1),
                       f"Ульяна should be HEAD's daughter; got:\n{head_union.group(1)}")
 
@@ -12976,6 +13128,7 @@ class TestRoleNoneWithParentMemberHead(unittest.TestCase):
             output, re.DOTALL,
         )
         self.assertIsNotNone(head_union, f"HEAD's union missing in:\n{output}")
+        assert head_union is not None
         block = head_union.group(1)
         self.assertIn("ipatij_zaharovich", block,
                       f"Ипат (role=None, parent_member=HEAD) should be "
@@ -13012,6 +13165,7 @@ class TestWifeOfSonInLawIsHeadsDaughterViaParentMember(unittest.TestCase):
             output, re.DOTALL,
         )
         self.assertIsNotNone(head_union, f"HEAD's union missing in:\n{output}")
+        assert head_union is not None
         block = head_union.group(1)
         self.assertIn("tatiana_timofeevna", block,
                       f"Татьяна (WIFE, parent_member=HEAD) should be HEAD's "
@@ -13632,6 +13786,7 @@ class TestAdultBirthWindowRefactor(unittest.TestCase):
         for min_age, expected_end in ((6, 1832), (13, 1825), (17, 1821)):
             with self.subTest(min_age=min_age):
                 ev = adult_birth_window(1838, min_age=min_age)
+                assert ev.date is not None
                 self.assertEqual(ev.date.year, 1778)
                 self.assertEqual(ev.date.end_year, expected_end)
                 self.assertEqual(ev.date.date_range, "between")
@@ -13750,14 +13905,15 @@ class TestSyntheticEstimateDropsOutOfConsolidation(unittest.TestCase):
 
         real = GeniDate(year=1896, circa=True)
         est = self._estimate(1849, 1884)
-        self.assertIs(self._merge(est, real).date, real)
-        self.assertIs(self._merge(real, est).date, real)
+        self.assertIs(present(self._merge(est, real)).date, real)
+        self.assertIs(present(self._merge(real, est)).date, real)
 
     def test_estimate_never_widens_a_known_year(self):
         from verso.core.targets.geni.date import GeniDate
 
         real = GeniDate(year=1796, circa=True)
-        merged = self._merge(self._estimate(1810, 1818), real).date
+        merged = present(self._merge(self._estimate(1810, 1818), real)).date
+        assert merged is not None
         self.assertIsNone(merged.date_range)
         self.assertEqual(merged.year, 1796)
 
@@ -13769,8 +13925,8 @@ class TestSyntheticEstimateDropsOutOfConsolidation(unittest.TestCase):
         window = GeniDate(year=1778, end_year=1832, circa=True,
                           end_circa=True, date_range="between")
         est = self._estimate(1789, 1822)
-        self.assertIs(self._merge(window, est).date, window)
-        self.assertIs(self._merge(est, window).date, window)
+        self.assertIs(present(self._merge(window, est)).date, window)
+        self.assertIs(present(self._merge(est, window)).date, window)
 
     def test_estimate_survives_when_nothing_else_is_dated(self):
         from verso.core.targets.geni.event import GeniEvent
@@ -13778,11 +13934,13 @@ class TestSyntheticEstimateDropsOutOfConsolidation(unittest.TestCase):
         est = self._estimate(1789, 1822)
         merged = TerraformGenerator._merge_event(
             GeniEvent(date=est), GeniEvent(date=None, location="X"))
+        assert merged is not None
         self.assertIs(merged.date, est)
 
     def test_two_estimates_still_intersect(self):
-        merged = self._merge(self._estimate(1778, 1832),
-                             self._estimate(1789, 1822)).date
+        merged = present(self._merge(self._estimate(1778, 1832),
+                             self._estimate(1789, 1822))).date
+        assert merged is not None
         self.assertEqual(merged.date_range, "between")
         self.assertEqual(merged.year, 1789)
         self.assertEqual(merged.end_year, 1822)
@@ -13822,10 +13980,14 @@ class TestEstimateVsEstimateIntersects(unittest.TestCase):
         godparent_1907 = adult_birth_window(1907, min_age=6)
 
         both_mothers = self._merge(mother_1911, mother_1914)
+        assert both_mothers is not None
+        assert both_mothers.date is not None
         self.assertEqual((both_mothers.date.year, both_mothers.date.end_year),
                          (1864, 1896))
 
         merged = self._merge(both_mothers, godparent_1907)
+        assert merged is not None
+        assert merged.date is not None
         self.assertEqual((merged.date.year, merged.date.end_year), (1864, 1896),
                          "the 54-year godparent window must not replace the "
                          "tighter parent estimate")
@@ -13841,6 +14003,8 @@ class TestEstimateVsEstimateIntersects(unittest.TestCase):
         for a, b in ((window, real), (real, window)):
             with self.subTest(order=(a is window)):
                 merged = self._merge(a, b)
+                assert merged is not None
+                assert merged.date is not None
                 self.assertEqual(merged.date.year, 1819)
                 self.assertIsNone(merged.date.date_range)
 
@@ -14047,6 +14211,7 @@ class TestHouseholdUnionWiring(unittest.TestCase):
             r'resource "geni_union" "ioann_makarovich_rs1_1858" \{(.*?)\n\}',
             tf, re.S)
         self.assertIsNotNone(union)
+        assert union is not None
         self.assertIn("grigorij_ivanovich", union.group(1))
 
     def test_secondary_marriage_and_subfamily_merge_into_one_union(self):
@@ -14074,6 +14239,7 @@ class TestHouseholdUnionWiring(unittest.TestCase):
             r'resource "geni_union" "maksim_ivanovich_rs5-5_1858" \{(.*?)\n\}',
             tf, re.S)
         self.assertIsNotNone(union, names)
+        assert union is not None
         body = union.group(1)
         # Both halves survived the merge: the marriage AND the children.
         self.assertIn("darija_gerasimovna", body)

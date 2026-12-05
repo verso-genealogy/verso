@@ -49,7 +49,9 @@ class TestMarriages(unittest.TestCase):
     def test_correct_genders_no_raise(self):
         """Male groom and female bride with explicit genders → no error."""
         m = Marriage(1, 14, 1, person("Иван", gender=Gender.MALE), person("Мария", gender=Gender.FEMALE))
+        assert m.groom is not None
         self.assertEqual(m.groom.gender, Gender.MALE)
+        assert m.bride is not None
         self.assertEqual(m.bride.gender, Gender.FEMALE)
 
     def test_no_groom_no_raise(self):
@@ -75,10 +77,14 @@ class TestMarriages(unittest.TestCase):
 
         m = Marriage(1, 14, 1, groom, bride, witness1=witness1, witness2=witness2)
 
+        assert m.groom is not None
         self.assertEqual(m.groom.gender, Gender.MALE)
+        assert m.bride is not None
         self.assertEqual(m.bride.gender, Gender.FEMALE)
         # Witnesses get gender auto-detected from names
+        assert m.witness1 is not None
         self.assertEqual(m.witness1.gender, Gender.MALE)  # Петр is male
+        assert m.witness2 is not None
         self.assertEqual(m.witness2.gender, Gender.FEMALE)  # Анна is female
 
     def test_marriage_with_marriage_numbers(self):
@@ -428,6 +434,7 @@ class TestMarriages(unittest.TestCase):
 
         self.assertIsNotNone(m.groom)
         self.assertIsNone(m.bride)
+        assert m.groom is not None
         self.assertEqual(m.groom.gender, Gender.MALE)
 
     def test_marriage_edge_case_one_witness(self):
@@ -482,9 +489,11 @@ class TestMarriages(unittest.TestCase):
 
         m = marriage(1, 14, 1, groom, bride, priest=pr, sexton=sx)
 
+        assert m.priest is not None
         self.assertEqual(m.priest.name_orig, "Василій")
         self.assertEqual(m.priest.patr_orig, "Петровъ")
         self.assertEqual(m.priest.status, "священник")
+        assert m.sexton is not None
         self.assertEqual(m.sexton.name_orig, "Иванъ")
         self.assertEqual(m.sexton.patr_orig, "Сидоровъ")
         self.assertEqual(m.sexton.status, "пономарь")
@@ -853,6 +862,7 @@ class TestMarriages(unittest.TestCase):
                      person("Иван", status="отрок"),
                      person("Мария"),
                      groom_marriage_num=1)
+        assert m.groom is not None
         self.assertEqual(m.groom.status, "отрок")
 
     def test_groom_otrok_compound_status_raises(self):
@@ -888,6 +898,7 @@ class TestMarriages(unittest.TestCase):
                      person("Иван"),
                      person("Мария", status="отроковица"),
                      bride_marriage_num=1)
+        assert m.bride is not None
         self.assertEqual(m.bride.status, "отроковица")
 
     def test_bride_otrokovitsa_compound_status_raises(self):
@@ -955,7 +966,9 @@ class TestMarriageMonthHelper(unittest.TestCase):
         m = Marriage(1, 14, 1, groom, bride, witness5=w5, witness6=w6)
         self.assertIs(m.witness5, w5)
         self.assertIs(m.witness6, w6)
+        assert m.witness5 is not None
         self.assertEqual(m.witness5.gender, Gender.MALE)
+        assert m.witness6 is not None
         self.assertEqual(m.witness6.gender, Gender.MALE)
 
     def test_marriage_factory_passes_witness5_and_witness6(self):
@@ -1034,6 +1047,7 @@ class TestRelativeDrivenSurname(unittest.TestCase):
             relatives=[relative(person("Егоръ", "Никифоровъ", "Видоплясовъ"),
                                 Relationship.FATHER, "невеста")],
         )
+        assert m.bride is not None
         self.assertEqual(m.bride.last_name_modern, "Видоплясова")
         self.assertFalse(m.bride.last_name_in_book)
         self.assertFalse(m.bride.last_name)
@@ -1044,6 +1058,7 @@ class TestRelativeDrivenSurname(unittest.TestCase):
             relatives=[relative(person("Григорій", "Ивановъ", "Брюхинъ"),
                                 Relationship.FATHER, "жених")],
         )
+        assert m.groom is not None
         self.assertEqual(m.groom.last_name_modern, "Брюхин")
         self.assertFalse(m.groom.last_name_in_book)
 
@@ -1053,6 +1068,7 @@ class TestRelativeDrivenSurname(unittest.TestCase):
             relatives=[relative(person("Григорій", "Ивановъ", "Брюхинъ"),
                                 Relationship.FATHER, "жених")],
         )
+        assert m.groom is not None
         self.assertEqual(m.groom.last_name, "Семечкинъ")
         self.assertEqual(m.groom.last_name_modern, "Семечкин")
 
@@ -1064,6 +1080,7 @@ class TestRelativeDrivenSurname(unittest.TestCase):
             relatives=[relative(person("Егоръ", "Никифоровъ", "Видоплясовъ"),
                                 Relationship.FATHER, "невеста")],
         )
+        assert m.groom is not None
         self.assertFalse(m.groom.last_name_modern)
 
     def test_a_surnameless_father_derives_nothing(self):
@@ -1072,4 +1089,5 @@ class TestRelativeDrivenSurname(unittest.TestCase):
             relatives=[relative(person("Григорій", "Ивановъ"),
                                 Relationship.FATHER, "жених")],
         )
+        assert m.groom is not None
         self.assertFalse(m.groom.last_name_modern)

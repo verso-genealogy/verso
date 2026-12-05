@@ -4,6 +4,7 @@ from __future__ import annotations
 import pytest
 
 from verso.ru.parent_age_text import FATHER, MOTHER, read_comment
+from tests.present import present
 
 
 @pytest.mark.parametrize(("comment", "ages", "stays"), [
@@ -81,8 +82,8 @@ def test_the_children_s_ages_after_a_label_are_not_the_parents():
 
 
 def test_a_slash_is_a_doubt_between_two_figures():
-    assert read_comment("отцу 40/43").ages == {FATHER: 40}
-    assert read_comment("отцу 40/43").comment == "отцу 40/43"
+    assert present(read_comment("отцу 40/43")).ages == {FATHER: 40}
+    assert present(read_comment("отцу 40/43")).comment == "отцу 40/43"
 
 
 def test_a_kept_fragment_is_kept_as_written():

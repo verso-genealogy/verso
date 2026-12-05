@@ -10,6 +10,7 @@ from verso.ru.exporters.familio_spravochnik import (
     FamilioTemplateWriter, LocationRow, YearRecords, blank_places, build_spravochnik, derive_location, known_from,
     location_rows, referenced_places)
 from verso.ru.exporters.familio_template import TEMPLATE_DATA_START_ROW
+from tests.present import present
 
 PLACES = core_places.parse('''
 ["Маниловка"]
@@ -69,15 +70,17 @@ def test_derive_village():
 
 def test_derive_town_without_volost():
     row = known_from(PLACES)("Энск")
+    assert row is not None
     assert (row.type, row.district, row.volost, row.link) == ("г.", "Маниловский", "", "")
 
 
 def test_state_that_is_no_guberniya_is_kept_whole():
-    assert known_from(PLACES)("Энск").region == "Энская область"
+    assert present(known_from(PLACES)("Энск")).region == "Энская область"
 
 
 def test_derive_unknown_word_leaves_type_blank():
     row = known_from(PLACES)("Выселки")
+    assert row is not None
     assert (row.place, row.type, row.region) == ("Выселки", "", "Энская")
 
 
@@ -90,6 +93,7 @@ def test_derive_location_reads_the_fields_alone():
 
 def test_spelling_takes_its_canon():
     row = known_from(PLACES)("с. Маниловка")
+    assert row is not None
     assert row.place == "с. Маниловка"
     assert (row.district, row.volost, row.link[-2:]) == ("Маниловский", "Заманиловская", "aa")
 

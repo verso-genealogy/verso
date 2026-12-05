@@ -16,6 +16,7 @@ from verso.ru.messages import t
 from verso.ru.site import model, pages, prose
 from verso.ru.site.records import Ui
 from verso.ru.site.shell import Context
+from tests.present import present
 
 Change = Callable[[Callable[[dict[str, Any]], None]], model.Site]
 
@@ -107,11 +108,11 @@ def test_a_site_of_one_column_counts_no_kind_apart(site: model.Site, ui: Ui, ctx
 
 
 def _cells(index: str, year_: int) -> str:
-    return re.search(rf'<tr><td><a href="{year_}/">.*?</tr>', index).group(0)
+    return present(re.search(rf'<tr><td><a href="{year_}/">.*?</tr>', index)).group(0)
 
 
 def _row(index: str, year_: int) -> str:
-    return re.sub(r"<[^>]+>", "", re.search(rf'<tr><td><a href="{year_}/">.*?</tr>', index).group(0))
+    return re.sub(r"<[^>]+>", "", present(re.search(rf'<tr><td><a href="{year_}/">.*?</tr>', index)).group(0))
 
 
 def _twin(node: dict[str, Any], **written: str) -> None:
@@ -817,7 +818,7 @@ def test_the_footers_link_to_a_repository_on_github_bears_its_mark(site: model.S
     """GitHub's mark stands before the word where the repository is on github.com alone: drawn inline in the text's
     colour (no file, nothing fetched), hidden from a screen reader — the word beside it says the same."""
     page = pages.front(site, Context(title="Село Маниловка", lang="ru", repo_url=url))
-    link = re.search(r'<a href="[^"]*" rel="noopener">(.*?)</a>', page).group(1)
+    link = present(re.search(r'<a href="[^"]*" rel="noopener">(.*?)</a>', page)).group(1)
     assert link.endswith("репозиторий")
     assert ("<svg" in link) is marked
     if marked:
