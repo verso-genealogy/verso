@@ -711,7 +711,7 @@ class TestDeathPageNumber(unittest.TestCase):
 class TestDeathMonthHelper(unittest.TestCase):
     def test_death_month_sets_months(self):
         """Test that death_month helper sets death and burial months."""
-        # Create deaths without month specified (using ints instead of Month)
+        # Deaths whose months are already set: June and July
         d1 = death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, deceased=person("Иван"), witness1=None, witness2=None)
         d2 = death(2, Gender.FEMALE, 20, 21, Month.JULY, Month.JULY, deceased=person("Мария"), witness1=None, witness2=None)
 
@@ -722,7 +722,7 @@ class TestDeathMonthHelper(unittest.TestCase):
         self.assertIsInstance(june_deaths, list)
         self.assertEqual(len(june_deaths), 2)
 
-        # Verify months are set (original records had int 6 and 7)
+        # The months the records were written with (June and July) are kept
         # death_month should not overwrite if already set
         self.assertEqual(june_deaths[0].d_month, 6)  # Already was 6
         self.assertEqual(june_deaths[0].b_month, 6)  # Already was 6

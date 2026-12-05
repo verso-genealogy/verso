@@ -1,4 +1,5 @@
 import unittest
+from calendar import Month
 
 from verso.ru.dsl.records.births import Birth, birth_month_year
 from verso.ru.dsl.records.deaths import Death, death_month_year
@@ -6,7 +7,6 @@ from verso.ru.gender import Gender
 from verso.ru.domain import EventDate, Person, RecordDefaults, Status, person, page, book
 from verso.ru.dsl.records.marriages import Marriage, marriage_month_year
 from verso.ru.relationship import Relative
-from calendar import Month
 
 
 class TestGenealogy(unittest.TestCase):
@@ -456,7 +456,6 @@ class TestRecordDefaults(unittest.TestCase):
     def test_apply_to_birth_all_persons(self):
         """apply_to_birth should apply defaults to all persons in birth record"""
         from verso.ru.domain import RecordDefaults
-        from calendar import Month
 
         defaults = RecordDefaults(residence="Заманиловка")
         b = Birth(record_num=1, gender=Gender.MALE, b_day=1, k_day=2, b_month=Month.JANUARY, k_month=Month.JANUARY,
@@ -480,7 +479,6 @@ class TestRecordDefaults(unittest.TestCase):
     def test_apply_to_birth_relatives_get_defaults(self):
         """apply_to_birth should apply defaults to relative persons too"""
         from verso.ru.domain import RecordDefaults
-        from calendar import Month
         from verso.ru.relationship import Relative, Relationship
 
         defaults = RecordDefaults(residence="Горюхино", status_male="крестьянин")
@@ -497,7 +495,6 @@ class TestRecordDefaults(unittest.TestCase):
     def test_apply_to_marriage_bride_special_status(self):
         """apply_to_marriage should apply special bride status"""
         from verso.ru.domain import RecordDefaults
-        from calendar import Month
 
         defaults = RecordDefaults(
             status_male="крестьянин",
@@ -523,7 +520,6 @@ class TestRecordDefaults(unittest.TestCase):
     def test_apply_to_birth_mother_special_status(self):
         """apply_to_birth should apply special mother status only to the mother"""
         from verso.ru.domain import RecordDefaults
-        from calendar import Month
 
         defaults = RecordDefaults(
             status_female="крестьянка",
@@ -545,7 +541,6 @@ class TestRecordDefaults(unittest.TestCase):
     def test_apply_to_birth_mother_status_falls_back_to_female(self):
         """mother status should fall back to status_female when status_mother unset"""
         from verso.ru.domain import RecordDefaults
-        from calendar import Month
 
         defaults = RecordDefaults(status_female="крестьянка")
         b = Birth(record_num=1, gender=Gender.MALE, b_day=1, k_day=2,
@@ -560,7 +555,6 @@ class TestRecordDefaults(unittest.TestCase):
     def test_apply_to_birth_mother_explicit_status_preserved(self):
         """an explicit mother status must never be overwritten by status_mother"""
         from verso.ru.domain import RecordDefaults
-        from calendar import Month
 
         defaults = RecordDefaults(status_mother="законная жена крестьянина")
         b = Birth(record_num=1, gender=Gender.MALE, b_day=1, k_day=2,
@@ -578,7 +572,6 @@ class TestRecordDefaults(unittest.TestCase):
         """apply_to_death should apply defaults to all persons in death record"""
         from verso.ru.domain import RecordDefaults
         from verso.ru.relationship import Relationship
-        from calendar import Month
 
         defaults = RecordDefaults(residence="Заманиловка", status_male="крестьянин")
         d = Death(
@@ -610,7 +603,6 @@ class TestRecordDefaults(unittest.TestCase):
         this contract to omit `cause_of_death =` from the emitted
         terraform output (legacy parity)."""
         from verso.ru.domain import RecordDefaults
-        from calendar import Month
 
         defaults = RecordDefaults(
             residence="Собакевичево",
@@ -635,7 +627,6 @@ class TestRecordDefaults(unittest.TestCase):
         `cause_of_death`, propagation still works (Death.cause_of_death
         was None → picks up the default)."""
         from verso.ru.domain import RecordDefaults
-        from calendar import Month
 
         defaults = RecordDefaults(
             residence="Собакевичево",
@@ -653,7 +644,6 @@ class TestRecordDefaults(unittest.TestCase):
         """When the Death record carries an explicit `cause_of_death`,
         the default does NOT overwrite it."""
         from verso.ru.domain import RecordDefaults
-        from calendar import Month
 
         defaults = RecordDefaults(cause_of_death="натуральная")
         d = Death(
@@ -671,7 +661,6 @@ class TestRecordDefaults(unittest.TestCase):
         RecordDefaults fallback. The marker is consumed (cleared to None)
         so downstream emission omits the field."""
         from verso.ru.domain import RecordDefaults, NOT_IN_DOCUMENT
-        from calendar import Month
 
         defaults = RecordDefaults(cause_of_death="натуральная")
         d = Death(
@@ -813,7 +802,6 @@ class TestMonthYearFunctions(unittest.TestCase):
     """Test *_month_year() functions for setting year on records."""
 
     def test_birth_month_year_sets_year(self):
-        from calendar import Month
         child = Person("Иван", name_modern_orth="Иван")
         b = Birth(1, Gender.MALE, 14, 15, None, None, child, None, None, None, None)
         self.assertIsNone(b.year)
@@ -825,14 +813,12 @@ class TestMonthYearFunctions(unittest.TestCase):
         self.assertIsNone(b.year)
 
     def test_birth_month_year_does_not_override_existing_year(self):
-        from calendar import Month
         child = Person("Иван", name_modern_orth="Иван")
         b = Birth(1, Gender.MALE, 14, 15, None, None, child, None, None, None, None, year=1796)
         result = birth_month_year(Month.DECEMBER, 1797, b)
         self.assertEqual(result[0].year, 1796)
 
     def test_death_month_year_sets_year(self):
-        from calendar import Month
         deceased = Person("Петр", name_modern_orth="Петр")
         d = Death(1, Gender.MALE, 10, 12, None, None, deceased, witness1=None, witness2=None)
         self.assertIsNone(d.year)
@@ -841,7 +827,6 @@ class TestMonthYearFunctions(unittest.TestCase):
         self.assertEqual(result[0].d_month, Month.NOVEMBER)
 
     def test_marriage_month_year_sets_year(self):
-        from calendar import Month
         groom = Person("Иван", name_modern_orth="Иван")
         bride = Person("Анна", name_modern_orth="Анна")
         m = Marriage(1, 5, None, groom, bride)
@@ -851,7 +836,6 @@ class TestMonthYearFunctions(unittest.TestCase):
         self.assertEqual(result[0].w_month, Month.NOVEMBER)
 
     def test_marriage_month_year_does_not_override(self):
-        from calendar import Month
         groom = Person("Иван", name_modern_orth="Иван")
         bride = Person("Анна", name_modern_orth="Анна")
         m = Marriage(1, 5, None, groom, bride, year=1797)
@@ -859,7 +843,6 @@ class TestMonthYearFunctions(unittest.TestCase):
         self.assertEqual(result[0].year, 1797)
 
     def test_birth_month_year_none_year_acts_like_birth_month(self):
-        from calendar import Month
         child = Person("Иван", name_modern_orth="Иван")
         b = Birth(1, Gender.MALE, 14, 15, None, None, child, None, None, None, None)
         result = birth_month_year(Month.JANUARY, None, b)
@@ -966,7 +949,6 @@ class TestDivorceRecords(unittest.TestCase):
         self.assertEqual(d.wife.gender, Gender.FEMALE)
 
     def test_divorce_month(self):
-        from calendar import Month
         from verso.ru.dsl.records.divorces import Divorce, divorce_month
         d = Divorce(record_num=1, d_day=5)
         results = divorce_month(Month.JULY, d)
@@ -1023,7 +1005,6 @@ class TestInsertDivorces(unittest.TestCase):
     def test_insert_divorces_creates_divorce_row(self):
         from verso.ru.cli.all_persons import insert_divorces
         from verso.ru.dsl.records.divorces import Divorce, DivorceRecords
-        from calendar import Month
         d = Divorce(
             record_num=23, d_day=9, d_month=Month.AUGUST,
             husband=Person("Тихон", "Игнатьев", name_modern_orth="Тихон", patr_old="Игнатьев",
@@ -1050,7 +1031,6 @@ class TestInsertDivorces(unittest.TestCase):
     def test_insert_divorces_creates_persons(self):
         from verso.ru.cli.all_persons import insert_divorces
         from verso.ru.dsl.records.divorces import Divorce, DivorceRecords
-        from calendar import Month
         d = Divorce(
             record_num=5, d_day=21, d_month=Month.FEBRUARY,
             husband=Person("Савелий", name_modern_orth="Савелий",
@@ -1091,7 +1071,6 @@ class TestBirthRelativeExport(unittest.TestCase):
         """Birth with a relative should populate relative columns in CSV."""
         import csv
         import tempfile
-        from calendar import Month
         from verso.ru.exporters.csv_familio import BirthRecordsCsvFamilioExporter
         from verso.ru.dsl.records.births import birth, birth_records, birth_month
         from verso.ru.relationship import relative, Relationship
@@ -1151,7 +1130,6 @@ class TestBirthRelativeExport(unittest.TestCase):
         """Birth with 2 relatives should populate both Rel1 and Rel2 columns."""
         import csv
         import tempfile
-        from calendar import Month
         from verso.ru.exporters.csv_familio import BirthRecordsCsvFamilioExporter
         from verso.ru.dsl.records.births import birth, birth_records, birth_month
         from verso.ru.relationship import relative, Relationship

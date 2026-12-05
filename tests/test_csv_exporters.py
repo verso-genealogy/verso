@@ -1,6 +1,7 @@
 import os
 import tempfile
 import unittest
+from calendar import Month
 from pathlib import Path
 
 from verso.ru.exporters.csv import BirthRecordsCsvExporter
@@ -8,7 +9,6 @@ from verso.ru.exporters.base import RecordsExporter
 from verso.ru.domain import Person
 from verso.ru.dsl.records.births import Birth, BirthRecords
 from tests.codepaths import code_files, module_name, package_dir
-from calendar import Month
 
 
 def walked() -> list[Path]:
