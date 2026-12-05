@@ -110,10 +110,11 @@ def _collect(tree: ast.AST, lines: list[str]) -> list[dict[str, object]]:
             named = "page_labelled" if label else "page_bare"
 
             if page_kw is not None and page_value == file_level:
+                # `label` is the message's param, never one of `issue`'s own keywords.
                 issues.append(as_dict(issue("RVR001", f"{named}_{how}", page_kw.lineno, level="warn",
                                             fix=_remove_fix(page_kw, lines), value=str(page_value),
                                             records=records_name, level_set=str(file_level),
-                                            **({"label": label} if label else {}))))
+                                            **({"label": label} if label else {}))))  # pyright: ignore[reportArgumentType]
 
             effective = file_level if page_value is None else page_value
             source: tuple[str, dict[str, Any]] = (

@@ -39,7 +39,7 @@ class Relationship(StrEnum):
     STEP_FATHER = "отчим" # stepfather
 
 
-def gender_from_relationship(relationship: Relationship) -> Gender | None:
+def gender_from_relationship(relationship: Relationship | None) -> Gender | None:
     if relationship in (Relationship.FATHER, Relationship.HUSBAND, Relationship.SON,
                         Relationship.FATHER_IN_LAW, Relationship.SON_IN_LAW):
         return Gender.MALE

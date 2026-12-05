@@ -256,7 +256,7 @@ def _issues(tree: ast.AST, lines: list[str] | None = None) -> list[Issue]:
         census_year = _census_year(census)
         for m in _member_calls(census):
             issues.extend(_check_member(m, census_year, lines))
-    issues.sort(key=lambda i: i.line)
+    issues.sort(key=lambda i: i.line or 0)  # a member's finding always has its line
     return issues
 
 
@@ -273,8 +273,9 @@ def why_departed(why: str) -> Message:
 
 def _found(code: str, variant: str, line: int, pin: Mapping[str, Any], **params: Param) -> list[Issue]:
     """One finding at `line` — or where `pin` (a kwarg's range) puts it, its columns with it."""
+    # The message's params: their names are the catalog's, never `issue`'s own keywords.
     return [issue(code, variant, pin.get("line", line), level="warn", col=pin.get("col"), end_col=pin.get("end_col"),
-                  **params)]
+                  **params)]  # pyright: ignore[reportArgumentType]
 
 
 def _check_member(m: ast.Call, census_year: int | None,

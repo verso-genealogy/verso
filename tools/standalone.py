@@ -172,7 +172,7 @@ def run(*, keep: Path | None) -> int:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python tools/standalone.py", description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(prog="python tools/standalone.py", description=(__doc__ or "").split("\n\n")[0])
     parser.add_argument("--keep", type=Path, help="work here (an empty or new directory) and leave it")
     args = parser.parse_args(argv)
     print(f"standalone: HEAD {_git('rev-parse', '--short', 'HEAD')} — незакоммиченное не проверяется", flush=True)

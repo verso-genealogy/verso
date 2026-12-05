@@ -10,6 +10,7 @@ wire up the relative.
 import ast
 import re
 import sys
+from typing import Any, TypeGuard
 from pathlib import Path
 from verso.ru.linters.issue import as_dict, issue as finding, line_text, says
 from verso.ru.linters.checks import shared_ast
@@ -59,7 +60,7 @@ def suggest(ref: str) -> str | None:
     return None
 
 
-def said(ref: str) -> dict[str, object]:
+def said(ref: str) -> dict[str, Any]:
     suggestion = suggest(ref)
     if suggestion:
         return says("REL001", "suggest", ref=ref, suggestion=suggestion)
@@ -87,7 +88,7 @@ def _extract_ref(call_node: ast.Call) -> tuple[str, int] | None:
     return None
 
 
-def _is_relative_call(node: ast.AST) -> bool:
+def _is_relative_call(node: ast.AST) -> TypeGuard[ast.Call]:
     if not isinstance(node, ast.Call):
         return False
     name = getattr(node.func, "id", None) or getattr(node.func, "attr", None)

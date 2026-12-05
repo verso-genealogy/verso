@@ -160,7 +160,7 @@ def gather(version: str, date: str | None = None, root: Path = REPO) -> list[Pat
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python tools/release.py", description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(prog="python tools/release.py", description=(__doc__ or "").split("\n\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
     stamped = sub.add_parser("stamp", help="write a version into both distributions")
     stamped.add_argument("version")

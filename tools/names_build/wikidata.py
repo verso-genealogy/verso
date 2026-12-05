@@ -144,7 +144,7 @@ def link_labels(targets: list[str]) -> dict[str, dict[str, str | None]]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").partition("\n")[0])
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     template = QUERY.read_text(encoding="utf-8")
