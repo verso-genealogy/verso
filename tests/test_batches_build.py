@@ -57,8 +57,9 @@ def _tree(root: Path) -> dict[str, bytes]:
 
 def _command(monkeypatch: pytest.MonkeyPatch, *args: str) -> int:
     """`verso build-batches ARGS` in this process: the module runs fresh as `__main__`, as from a shell — not
-    over the copy this file imported (runpy warns of one in sys.modules)."""
+    over the copy this file imported (runpy warns of one in sys.modules); `verso` sets sys.argv, given back after."""
     monkeypatch.delitem(sys.modules, build.__name__, raising=False)
+    monkeypatch.setattr(sys, "argv", sys.argv[:])
     return verso(["build-batches", *args])
 
 
@@ -85,14 +86,17 @@ def test_run_from_the_village_rewrites_its_batches(tmp_path: Path, program: list
 def test_the_command_writes_what_the_module_writes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
                                                    capsys: pytest.CaptureFixture[str]):
     assert commands()["build-batches"] == "verso.ru.consolidation.batches.build"
-    by_module, by_command = _village(tmp_path / "module"), _village(tmp_path / "command")
+    by_module, by_command, given = (_village(tmp_path / name) for name in ("module", "command", "given"))
     monkeypatch.chdir(by_module)
     build.main([])
+    monkeypatch.chdir(by_command)
+    assert _command(monkeypatch) == 0
     monkeypatch.chdir(tmp_path)
-    assert _command(monkeypatch, "--village", "command/Sampleton") == 0
-    assert capsys.readouterr().out == "Wrote 4 batch files (clean format)\n" * 2
-    _rebuilt(by_command)
+    assert _command(monkeypatch, "--village", "given/Sampleton") == 0
+    assert capsys.readouterr().out == "Wrote 4 batch files (clean format)\n" * 3
+    _rebuilt(by_module)
     assert _tree(by_command) == _tree(by_module)
+    assert _tree(given) == _tree(by_module)
 
 
 def test_help_rewrites_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]):
