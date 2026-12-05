@@ -187,7 +187,8 @@ def blank_book(spec: BookSpec) -> dict[str, Any]:
     extra: dict[str, Any] = {}
     if spec.defaults is not None:
         try:
-            # The book's defaults as the caller wrote them: a key RecordDefaults lacks is refused below.
+            # The book's defaults as the caller wrote them: a key RecordDefaults lacks is refused below;
+            # a value of the wrong type is the records encoder's to refuse (FormatError), not this one's.
             extra["defaults"] = RecordDefaults(**spec.defaults)  # pyright: ignore[reportArgumentType]
         except (TypeError, ValueError) as error:
             raise BlankError("records.blank.defaults", {"error": str(error)},
