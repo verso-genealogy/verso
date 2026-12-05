@@ -137,6 +137,7 @@ class TestWwiRecord(unittest.TestCase):
         )
         self.assertEqual(r.marital_status, "женат")
         self.assertEqual(r.place_of_casualty, "у д. Глуховка")
+        assert r.casualty_date is not None
         self.assertEqual(r.casualty_date.year, 1915)
 
     def test_occupation_carried_on_person(self):
@@ -226,7 +227,9 @@ class TestWwiiRecord(unittest.TestCase):
         self.assertEqual(r.award, "Орден Красной Звезды")
         self.assertEqual(r.award_number, "45/н")
         self.assertEqual(r.draft_board, "Глухоманский РВК")
+        assert r.draft_date is not None
         self.assertEqual(r.draft_date.year, 1941)
+        assert r.feat_date is not None
         self.assertEqual(r.feat_date.year, 1943)
 
     def test_birth_date_stored(self):
@@ -236,6 +239,7 @@ class TestWwiiRecord(unittest.TestCase):
             source_url="https://pamyat-naroda.ru/heroes/person789/",
             birth_date=EventDate(1909, Month.NOVEMBER, 3),
         )
+        assert r.birth_date is not None
         self.assertEqual(r.birth_date.year, 1909)
         self.assertEqual(r.birth_date.month, Month.NOVEMBER)
         self.assertEqual(r.birth_date.day, 3)
@@ -246,6 +250,7 @@ class TestWwiiRecord(unittest.TestCase):
             source_url="https://pamyat-naroda.ru/heroes/person789/",
             birth_date=EventDate(1923),
         )
+        assert r.birth_date is not None
         self.assertEqual(r.birth_date.year, 1923)
         self.assertIsNone(r.birth_date.day)
 
@@ -876,6 +881,7 @@ class TestEventDate(unittest.TestCase):
         r = wwi_record(person("Иван", "Васильевъ", name_modern_orth="Иван"),
                        source_url="https://gwar.mil.ru/heroes/x/",
                        date=EventDate(1915, Month.AUGUST, 9))
+        assert r.date is not None
         self.assertEqual(r.date.year, 1915)
         self.assertEqual(r.event_year, 1915)        # start-date property
         self.assertEqual(r.event_month, Month.AUGUST)

@@ -293,6 +293,7 @@ class SortProfileNamesBody(unittest.TestCase):
         body = '\n            "_b",\n            "_a",\n        '
         out = cp._sort_profile_names_body(body)
         self.assertIsNotNone(out)
+        assert out is not None
         self.assertLess(out.index('"_a"'), out.index('"_b"'))
 
     def test_comment_travels_with_its_entry(self):
@@ -306,6 +307,7 @@ class SortProfileNamesBody(unittest.TestCase):
         )
         out = cp._sort_profile_names_body(body)
         self.assertIsNotNone(out)
+        assert out is not None
         self.assertLess(out.index('"_a"'), out.index('"_b"'))
         self.assertIn('# explains', out)
         self.assertLess(out.index("# explains"), out.index('"_a"'))
@@ -322,6 +324,7 @@ class SortProfileNamesBody(unittest.TestCase):
         body = '\n            "_b",\n            "_a",'
         out = cp._sort_profile_names_body(body)
         self.assertIsNotNone(out)
+        assert out is not None
         self.assertLess(out.index('"_a"'), out.index('"_b"'))
         self.assertTrue(out.endswith("        "))
 

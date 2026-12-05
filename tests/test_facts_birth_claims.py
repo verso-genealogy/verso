@@ -20,6 +20,7 @@ from verso.ru.facts.identity import IdentityKey
 from verso.ru.facts.model import (
     AgedYears, AssertionSet, BornOn, Citation, FactDate, Persona, Record, Retracted, Stated)
 from verso.core.targets.geni.date import GeniDate
+from tests.present import present
 
 
 def _cite(source_file: str, entry: int = 1) -> Citation:
@@ -346,7 +347,7 @@ class TheTreeIsReadOffTheTranslation(unittest.TestCase):
         self.assertEqual(["GeniDate(month=7, year=1710, circa=True)"],
                          [geni_date_literal(d) for d in tree.emitted(res_name) if d])
         self.assertEqual(2, len(tree.folded("canon")))
-        self.assertEqual(gen.canonical_profiles()["canon"].birth.date,
+        self.assertEqual(present(gen.canonical_profiles()["canon"].birth).date,
                          tree.shown("canon"))
 
     def test_the_printed_value_pasted_into_ignore_drops_that_birth(self):
@@ -358,7 +359,8 @@ class TheTreeIsReadOffTheTranslation(unittest.TestCase):
         assert derived is not None
         pasted = eval(geni_date_literal(derived), {"GeniDate": GeniDate})
         gen, _ = self._translate([{"birth.date": pasted}])
-        shown = gen.canonical_profiles()["canon"].birth.date
+        shown = present(gen.canonical_profiles()["canon"].birth).date
+        assert shown is not None
         self.assertEqual(geni_date_literal(self.ROLL), geni_date_literal(shown))
         self.assertEqual([], gen.redundant_ignores)
 

@@ -14,6 +14,7 @@ from verso.ru.importers.google_sheets import HEADER_ROWS
 from verso.core.workspace import use
 from verso.ru.importers import validation
 from verso.ru.importers.validation import SiteConfig
+from tests.present import present
 
 
 # The site these tests compare against: Заманиловка's, as its village.toml names it —
@@ -393,14 +394,15 @@ class TestFindCsvAndDsl(unittest.TestCase):
             root = Path(tmp).resolve()
             (root / "verso.toml").write_text('schema = 1\nvillages = ["Заманиловка"]\n', encoding="utf-8")
             with use(root):
-                self.assertTrue(find_csv(1800, "births").startswith(str(root / "Заманиловка" / "1800")))
-                self.assertTrue(find_dsl(1800, "births").startswith(str(root / "Заманиловка" / "1800")))
+                self.assertTrue(present(find_csv(1800, "births")).startswith(str(root / "Заманиловка" / "1800")))
+                self.assertTrue(present(find_dsl(1800, "births")).startswith(str(root / "Заманиловка" / "1800")))
 
     @patch("verso.ru.importers.validation.os.path.exists")
     def test_find_csv_exists(self, mock_exists):
         mock_exists.return_value = True
         result = find_csv(1800, "births")
         self.assertIsNotNone(result)
+        assert result is not None
         self.assertIn("1800", result)
         self.assertIn("births_familio.csv", result)
 
@@ -414,6 +416,7 @@ class TestFindCsvAndDsl(unittest.TestCase):
         mock_exists.return_value = True
         result = find_dsl(1800, "marriages")
         self.assertIsNotNone(result)
+        assert result is not None
         self.assertIn("zamanilovka_marriages_1800.py", result)
 
     @patch("verso.ru.importers.validation.os.path.exists")
@@ -425,6 +428,7 @@ class TestFindCsvAndDsl(unittest.TestCase):
     def test_find_csv_deaths(self, mock_exists):
         mock_exists.return_value = True
         result = find_csv(1810, "deaths")
+        assert result is not None
         self.assertIn("deaths_familio.csv", result)
 
 

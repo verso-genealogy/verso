@@ -20,6 +20,7 @@ from pathlib import Path
 
 from tests.codepaths import child_env
 from verso.ru.consolidation import candidates as f
+from tests.present import present
 
 _THIS_FILE = Path(__file__).resolve()
 
@@ -116,10 +117,10 @@ class TestSweepReportIsByteStable(unittest.TestCase):
     def test_shared_relative_evidence_is_sorted(self):
         target, all_occs = _fixture_occurrences()
         s = f.score_pair(target, all_occs[1])
-        parents = next(e for e in s.evidence if e.startswith("shared parent: "))
+        parents = next(e for e in present(s).evidence if e.startswith("shared parent: "))
         names = parents.removeprefix("shared parent: ").split(", ")
         self.assertEqual(names, sorted(names))
-        children = next(e for e in s.evidence if e.startswith("shared child: "))
+        children = next(e for e in present(s).evidence if e.startswith("shared child: "))
         names = children.removeprefix("shared child: ").split(", ")
         self.assertEqual(names, sorted(names))
 

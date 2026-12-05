@@ -20,10 +20,14 @@ class TestDeathGenderAssignment(unittest.TestCase):
 
         d = Death(1, Gender.MALE, 15, 16, 6, 6, deceased_person, relatives=[relative(relative_person, None)], witness1=witness1_person, witness2=witness2_person)
 
+        assert d.deceased is not None
         self.assertEqual(d.deceased.gender, Gender.MALE)
         # Relative and witnesses get gender auto-detected from names
+        assert d.relative is not None
         self.assertEqual(d.relative.gender, Gender.FEMALE)  # Мария is female
+        assert d.witness1 is not None
         self.assertEqual(d.witness1.gender, Gender.MALE)  # Федор is male
+        assert d.witness2 is not None
         self.assertEqual(d.witness2.gender, Gender.MALE)  # Василий is male
 
 
@@ -119,6 +123,7 @@ class TestDeathSurnameInheritance(unittest.TestCase):
     def test_deceased_son_inherits_father_surname(self):
         d = death(1, Gender.MALE, deceased=person("Петр"),
                   relatives=[relative(person("Семен", "Васильев", "Мижуев"), Relationship.FATHER)])
+        assert d.deceased is not None
         self.assertEqual(d.deceased.last_name_modern, "Мижуев")
         # As-written form stays empty: the book recorded no surname.
         self.assertIsNone(d.deceased.last_name)
@@ -128,6 +133,7 @@ class TestDeathSurnameInheritance(unittest.TestCase):
         d = death(1, Gender.FEMALE, deceased=person("Марья"),
                   relatives=[relative(person("Максим", "Федоров", "Мижуев"), Relationship.FATHER)])
         # Daughters route the inherited surname to maiden_name.
+        assert d.deceased is not None
         self.assertEqual(d.deceased.birth_last_name_modern, "Мижуева")
         self.assertIsNone(d.deceased.last_name_modern)
         self.assertIsNone(d.deceased.last_name)
@@ -135,6 +141,7 @@ class TestDeathSurnameInheritance(unittest.TestCase):
     def test_deceased_wife_inherits_feminized_husband_surname(self):
         d = death(1, Gender.FEMALE, deceased=person("Анна"),
                   relatives=[relative(person("Иван", "Петров", "Мижуев"), Relationship.HUSBAND)])
+        assert d.deceased is not None
         self.assertEqual(d.deceased.last_name_modern, "Мижуева")
         self.assertFalse(d.deceased.last_name_in_book)
         self.assertIsNone(d.deceased.last_name)
@@ -142,12 +149,14 @@ class TestDeathSurnameInheritance(unittest.TestCase):
     def test_existing_deceased_surname_not_overwritten(self):
         d = death(1, Gender.MALE, deceased=person("Петр", last_name_orig="Прорехин"),
                   relatives=[relative(person("Семен", "Васильев", "Мижуев"), Relationship.FATHER)])
+        assert d.deceased is not None
         self.assertEqual(d.deceased.last_name_modern, "Прорехин")
         self.assertEqual(d.deceased.last_name, "Прорехин")
 
     def test_no_inheritance_when_father_has_no_surname(self):
         d = death(1, Gender.MALE, deceased=person("Петр"),
                   relatives=[relative(person("Семен", "Васильев"), Relationship.FATHER)])
+        assert d.deceased is not None
         self.assertIsNone(d.deceased.last_name_modern)
         self.assertIsNone(d.deceased.birth_last_name_modern)
 
@@ -159,6 +168,7 @@ class TestDeathSurnameFromMother(unittest.TestCase):
     def test_deceased_son_takes_mothers_surname_in_masculine_form(self):
         d = death(1, Gender.MALE, deceased=person("Петр"),
                   relatives=[relative(person("Марья", "Иванова", "Ярыжкина"), Relationship.MOTHER)])
+        assert d.deceased is not None
         self.assertEqual(d.deceased.last_name_modern, "Ярыжкин")
         self.assertIsNone(d.deceased.last_name)
         self.assertIsNone(d.deceased.birth_last_name_modern)
@@ -166,30 +176,35 @@ class TestDeathSurnameFromMother(unittest.TestCase):
     def test_deceased_daughter_takes_mothers_surname_as_maiden_name(self):
         d = death(1, Gender.FEMALE, deceased=person("Анна"),
                   relatives=[relative(person("Марья", "Иванова", "Ярыжкина"), Relationship.MOTHER)])
+        assert d.deceased is not None
         self.assertEqual(d.deceased.birth_last_name_modern, "Ярыжкина")
         self.assertIsNone(d.deceased.last_name_modern)
 
     def test_written_surname_wins(self):
         d = death(1, Gender.MALE, deceased=person("Петр", last_name_orig="Прорехин"),
                   relatives=[relative(person("Марья", "Иванова", "Ярыжкина"), Relationship.MOTHER)])
+        assert d.deceased is not None
         self.assertEqual(d.deceased.last_name_modern, "Прорехин")
 
     def test_father_without_surname_gives_none(self):
         d = death(1, Gender.MALE, deceased=person("Петр"),
                   relatives=[relative(person("Семен", "Васильев"), Relationship.FATHER),
                              relative(person("Марья", "Иванова", "Ярыжкина"), Relationship.MOTHER)])
+        assert d.deceased is not None
         self.assertIsNone(d.deceased.last_name_modern)
 
     def test_father_with_surname_wins_over_mother(self):
         d = death(1, Gender.MALE, deceased=person("Петр"),
                   relatives=[relative(person("Марья", "Иванова", "Ярыжкина"), Relationship.MOTHER),
                              relative(person("Семен", "Васильев", "Мижуев"), Relationship.FATHER)])
+        assert d.deceased is not None
         self.assertEqual(d.deceased.last_name_modern, "Мижуев")
 
     def test_husband_without_surname_gives_none(self):
         d = death(1, Gender.FEMALE, deceased=person("Анна"),
                   relatives=[relative(person("Иван", "Петров"), Relationship.HUSBAND),
                              relative(person("Марья", "Иванова", "Ярыжкина"), Relationship.MOTHER)])
+        assert d.deceased is not None
         self.assertIsNone(d.deceased.last_name_modern)
         self.assertIsNone(d.deceased.birth_last_name_modern)
 
@@ -199,22 +214,26 @@ class TestDeathSurnameFromMother(unittest.TestCase):
             d = death(1, Gender.MALE, deceased=person("Петр"),
                       relatives=[relative(person("Марья", "Иванова", "Ярыжкина"), Relationship.MOTHER),
                                  relative(person("Семен", "Васильев", "Мижуев"), kin)])
+            assert d.deceased is not None
             self.assertIsNone(d.deceased.last_name_modern, kin)
 
     def test_relative_of_no_stated_relationship_gives_none(self):
         d = death(1, Gender.MALE, deceased=person("Петр"),
                   relatives=[relative(person("Марья", "Иванова", "Ярыжкина"), Relationship.MOTHER),
                              relative(person("Семен", "Васильев"), None)])
+        assert d.deceased is not None
         self.assertIsNone(d.deceased.last_name_modern)
 
     def test_mother_of_another_party_gives_none(self):
         d = death(1, Gender.MALE, deceased=person("Петр"),
                   relatives=[relative(person("Марья", "Иванова", "Ярыжкина"), Relationship.MOTHER, "свидетеля")])
+        assert d.deceased is not None
         self.assertIsNone(d.deceased.last_name_modern)
 
     def test_ambiguous_adjectival_surname_gives_son_none(self):
         d = death(1, Gender.MALE, deceased=person("Петр"),
                   relatives=[relative(person("Марья", "Иванова", "Кривая"), Relationship.MOTHER)])
+        assert d.deceased is not None
         self.assertIsNone(d.deceased.last_name_modern)
 
 
@@ -260,8 +279,11 @@ class TestDeathRecordsCollection(unittest.TestCase):
         )
 
         self.assertEqual(len(dr.records), 3)
+        assert dr.records[0].deceased is not None
         self.assertEqual(dr.records[0].deceased.name_orig, "Иван")
+        assert dr.records[1].deceased is not None
         self.assertEqual(dr.records[1].deceased.name_orig, "Мария")
+        assert dr.records[2].deceased is not None
         self.assertEqual(dr.records[2].deceased.name_orig, "Петр")
 
 
@@ -281,8 +303,10 @@ class TestDeathRecordsDefaults(unittest.TestCase):
             )
         )
 
+        assert dr.records[0].deceased is not None
         self.assertEqual(dr.records[0].deceased.residence, "Заманиловка")
         self.assertEqual(dr.records[0].deceased.status, "крестьянин")
+        assert dr.records[1].deceased is not None
         self.assertEqual(dr.records[1].deceased.residence, "Заманиловка")
         self.assertEqual(dr.records[1].deceased.status, "крестьянка")
 
@@ -310,10 +334,13 @@ class TestRecordDefaultsApplyToDeath(unittest.TestCase):
 
         defaults.apply_to_death(d)
 
+        assert d.deceased is not None
         self.assertEqual(d.deceased.residence, "Заманиловка")
         self.assertEqual(d.deceased.status, "крестьянин")
+        assert d.relative is not None
         self.assertEqual(d.relative.residence, "Заманиловка")
         self.assertEqual(d.relative.status, "крестьянка")
+        assert d.witness1 is not None
         self.assertEqual(d.witness1.residence, "Заманиловка")
         self.assertEqual(d.witness1.status, "крестьянин")
 
@@ -594,9 +621,13 @@ class TestDeathClergyFields(unittest.TestCase):
                   deacon=person("Леонтій", "Матвѣевъ"),
                   dyachok=person("Кириллъ", "Сидоровъ"),
                   sexton=person("Маркелъ", "Прокопьевъ"))
+        assert d.priest is not None
         self.assertEqual(d.priest.name_orig, "Василій")
+        assert d.deacon is not None
         self.assertEqual(d.deacon.name_orig, "Леонтій")
+        assert d.dyachok is not None
         self.assertEqual(d.dyachok.name_orig, "Кириллъ")
+        assert d.sexton is not None
         self.assertEqual(d.sexton.name_orig, "Маркелъ")
 
     def test_death_without_clergy(self):
@@ -737,6 +768,7 @@ class TestDeathRelationshipGenderValidation(unittest.TestCase):
     def test_father_with_male_person_passes(self):
         d = Death(1, Gender.MALE, 1, 2, 1, 1, person("Иван"),
                   relatives=[relative(person("Петр"), Relationship.FATHER)])
+        assert d.relative is not None
         self.assertEqual(d.relative.gender, Gender.MALE)
 
     def test_father_with_female_person_raises(self):
@@ -750,6 +782,7 @@ class TestDeathRelationshipGenderValidation(unittest.TestCase):
     def test_mother_with_female_person_passes(self):
         d = Death(1, Gender.MALE, 1, 2, 1, 1, person("Иван"),
                   relatives=[relative(person("Мария"), Relationship.MOTHER)])
+        assert d.relative is not None
         self.assertEqual(d.relative.gender, Gender.FEMALE)
 
     def test_mother_with_male_person_raises(self):
@@ -763,11 +796,13 @@ class TestDeathRelationshipGenderValidation(unittest.TestCase):
     def test_unknown_name_no_raise(self):
         d = Death(1, Gender.MALE, 1, 2, 1, 1, person("Иван"),
                   relatives=[relative(person("?"), Relationship.FATHER)])
+        assert d.relative is not None
         self.assertEqual(d.relative.gender, Gender.MALE)
 
     def test_no_relationship_no_raise(self):
         d = Death(1, Gender.MALE, 1, 2, 1, 1, person("Иван"),
                   relatives=[relative(person("Мария"), None)])
+        assert d.relative is not None
         self.assertEqual(d.relative.gender, Gender.FEMALE)
 
     def test_explicit_wrong_gender_raises(self):
@@ -808,6 +843,7 @@ class TestDeathMultipleRelatives(unittest.TestCase):
                       relative(person("Петр"), Relationship.FATHER),
                       relative(person("Мария"), Relationship.MOTHER),
                   ])
+        assert d.relative is not None
         self.assertEqual(d.relative.name_orig, "Петр")
         self.assertEqual(d.relationship, Relationship.FATHER)
 
@@ -823,6 +859,7 @@ class TestDeathMultipleRelatives(unittest.TestCase):
         d = death(1, Gender.MALE, 5, 6,
                   deceased=person("Иван"),
                   relatives=[relative(person("Василий"), Relationship.FATHER)])
+        assert d.deceased is not None
         self.assertEqual(d.deceased.patr_modern, "Васильевич")
 
     def test_gender_assignment_for_multiple_relatives(self):
@@ -862,19 +899,23 @@ class TestDeathHouseholdResidence(unittest.TestCase):
         d = death(1, Gender.MALE, 5, 6,
                   deceased=person("Иван"), age=1,
                   relatives=[relative(person("Петр", residence="Собакевичево"), Relationship.FATHER)])
+        assert d.deceased is not None
         self.assertEqual(d.deceased.residence, "Собакевичево")
 
     def test_relative_inherits_deceased_residence(self):
         d = death(1, Gender.MALE, 5, 6,
                   deceased=person("Иван", residence="Собакевичево"), age=1,
                   relatives=[relative(person("Петр"), Relationship.FATHER)])
+        assert d.relative is not None
         self.assertEqual(d.relative.residence, "Собакевичево")
 
     def test_explicit_residences_never_overwritten(self):
         d = death(1, Gender.FEMALE, 5, 6,
                   deceased=person("Мария", residence="Заманиловка"), age=17,
                   relatives=[relative(person("Петр", residence="Шпонькин Бор"), Relationship.HUSBAND)])
+        assert d.deceased is not None
         self.assertEqual(d.deceased.residence, "Заманиловка")
+        assert d.relative is not None
         self.assertEqual(d.relative.residence, "Шпонькин Бор")
 
     def test_first_relative_with_residence_is_the_anchor(self):
@@ -885,6 +926,7 @@ class TestDeathHouseholdResidence(unittest.TestCase):
                       relative(person("Мария", residence="Собакевичево"),
                                Relationship.MOTHER),
                   ])
+        assert d.deceased is not None
         self.assertEqual(d.deceased.residence, "Собакевичево")
         self.assertEqual(d.relatives[0].person.residence, "Собакевичево")
 
@@ -893,19 +935,24 @@ class TestDeathHouseholdResidence(unittest.TestCase):
         d = death(1, Gender.MALE, 5, 6, deceased=person("Иван"), age=1,
                   relatives=[relative(person("Петр", residence="Собакевичево"), Relationship.FATHER)])
         RecordDefaults(residence="Горюхино").apply_to_death(d)
+        assert d.deceased is not None
         self.assertEqual(d.deceased.residence, "Собакевичево")
+        assert d.relative is not None
         self.assertEqual(d.relative.residence, "Собакевичево")
 
     def test_witnesses_do_not_inherit(self):
         d = death(1, Gender.MALE, 5, 6, deceased=person("Иван"), age=1,
                   relatives=[relative(person("Петр", residence="Собакевичево"), Relationship.FATHER)],
                   witness1=person("Федор"))
+        assert d.witness1 is not None
         self.assertIsNone(d.witness1.residence)
 
     def test_no_residence_anywhere_stays_none(self):
         d = death(1, Gender.MALE, 5, 6, deceased=person("Иван"), age=1,
                   relatives=[relative(person("Петр"), Relationship.FATHER)])
+        assert d.deceased is not None
         self.assertIsNone(d.deceased.residence)
+        assert d.relative is not None
         self.assertIsNone(d.relative.residence)
 
 
@@ -918,6 +965,7 @@ class TestDeceasedStatusInheritance(unittest.TestCase):
         from corpus.statuses import MANILOV_LK_PEASANT_MALE, MANILOV_LK_PEASANT_SON
         d = death(1, Gender.MALE, 5, 6, deceased=person("Антон"), age=1,
                   relatives=[relative(person("Федор", status=MANILOV_LK_PEASANT_MALE), Relationship.FATHER)])
+        assert d.deceased is not None
         self.assertEqual(d.deceased.status, MANILOV_LK_PEASANT_SON)
 
     def test_deceased_daughter_form_by_gender(self):
@@ -925,6 +973,7 @@ class TestDeceasedStatusInheritance(unittest.TestCase):
             YASAK_PEASANT_DAUGHTER, YASAK_PEASANT_MALE)
         d = death(1, Gender.FEMALE, 5, 6, deceased=person("Анна"), age=1,
                   relatives=[relative(person("Петр", status=YASAK_PEASANT_MALE), Relationship.FATHER)])
+        assert d.deceased is not None
         self.assertEqual(d.deceased.status, YASAK_PEASANT_DAUGHTER)
 
     def test_proprietor_peasants_dead_child_is_a_peasant_child(self):
@@ -932,6 +981,7 @@ class TestDeceasedStatusInheritance(unittest.TestCase):
         from verso.ru.domain.statuses import PEASANT_SON, PROPRIETOR_PEASANT_MALE
         d = death(2, Gender.MALE, 6, 8, deceased=person("Лука"), age="7 мес",
                   relatives=[relative(person("Прохор", status=PROPRIETOR_PEASANT_MALE), Relationship.FATHER)])
+        assert d.deceased is not None
         self.assertEqual(d.deceased.status, PEASANT_SON)
 
     def test_mother_is_the_fallback(self):
@@ -939,6 +989,7 @@ class TestDeceasedStatusInheritance(unittest.TestCase):
             YASAK_PEASANT_FEMALE, YASAK_PEASANT_SON)
         d = death(1, Gender.MALE, 5, 6, deceased=person("Иван"), age=1,
                   relatives=[relative(person("Дарья", status=YASAK_PEASANT_FEMALE), Relationship.MOTHER)])
+        assert d.deceased is not None
         self.assertEqual(d.deceased.status, YASAK_PEASANT_SON)
 
     def test_out_of_scope_father_blocks_mother_fallback(self):
@@ -951,6 +1002,7 @@ class TestDeceasedStatusInheritance(unittest.TestCase):
                       relative(person("Дарья", status=YASAK_PEASANT_FEMALE),
                                Relationship.MOTHER),
                   ])
+        assert d.deceased is not None
         self.assertIsNone(d.deceased.status)
 
     def test_husband_is_out_of_scope(self):
@@ -959,6 +1011,7 @@ class TestDeceasedStatusInheritance(unittest.TestCase):
         from verso.ru.domain.statuses import YASAK_PEASANT_MALE
         d = death(1, Gender.FEMALE, 5, 6, deceased=person("Мария"), age=30,
                   relatives=[relative(person("Пётр", status=YASAK_PEASANT_MALE), Relationship.HUSBAND)])
+        assert d.deceased is not None
         self.assertIsNone(d.deceased.status)
 
     def test_explicit_status_never_overwritten(self):
@@ -967,6 +1020,7 @@ class TestDeceasedStatusInheritance(unittest.TestCase):
         d = death(1, Gender.MALE, 5, 6,
                   deceased=person("Иван", status=YASAK_PEASANT_SON), age=1,
                   relatives=[relative(person("Пётр", status=MANILOV_LK_PEASANT_MALE), Relationship.FATHER)])
+        assert d.deceased is not None
         self.assertEqual(d.deceased.status, YASAK_PEASANT_SON)
 
     def test_record_defaults_do_not_override_derived_status(self):
@@ -978,6 +1032,7 @@ class TestDeceasedStatusInheritance(unittest.TestCase):
                   relatives=[relative(person("Пётр", status=MANILOV_KF_PEASANT_MALE), Relationship.FATHER)]),
             defaults=RecordDefaults(status_male=YASAK_PEASANT_MALE,
                                     status_female=YASAK_PEASANT_FEMALE))
+        assert r.records[0].deceased is not None
         self.assertEqual(r.records[0].deceased.status, MANILOV_KF_PEASANT_SON)
 
 

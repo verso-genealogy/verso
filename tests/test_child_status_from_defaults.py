@@ -36,17 +36,21 @@ class Births(unittest.TestCase):
         son, daughter = _child(
             birth(1, Gender.MALE, 1, 2, child=person("Иванъ"), father=person("Петръ"), mother=person("Марія")),
             birth(2, Gender.FEMALE, 1, 2, child=person("Анна"), father=person("Петръ"), mother=person("Марія")))
+        assert son is not None
         self.assertEqual(PEASANT_SON, son.status)
+        assert daughter is not None
         self.assertEqual(PEASANT_DAUGHTER, daughter.status)
         self.assertTrue(son.status_defaulted)    # it rests on the book's default
 
     def test_with_no_father_the_mother_on_her_default_is_asked(self):
         [daughter] = _child(birth(1, Gender.FEMALE, 1, 2, child=person("Анна"), mother=person("Марія")))
+        assert daughter is not None
         self.assertEqual(PEASANT_DAUGHTER, daughter.status)
 
     def test_an_owners_book_gives_the_owners_child_form(self):
         [son] = _child(birth(1, Gender.MALE, 1, 2, child=person("Иванъ"), father=person("Петръ")),
                        defaults=RecordDefaults(status_male=GOLOVLEV_PEASANT, status_female=GOLOVLEV_PEASANT_FEMALE))
+        assert son is not None
         self.assertEqual(GOLOVLEV_PEASANT_SON, son.status)
 
     def test_a_father_out_of_scope_is_not_passed_over_for_the_mother(self):
@@ -54,11 +58,13 @@ class Births(unittest.TestCase):
         # before, rather than taking the mother's estate.
         [son] = _child(birth(1, Gender.MALE, 1, 2, child=person("Иванъ"),
                              father=person("Іоаннъ", status=PRIEST), mother=person("Марія")))
+        assert son is not None
         self.assertEqual(PEASANT_MALE, son.status)
 
     def test_a_book_with_no_statuses_leaves_the_child_without_one(self):
         [son] = _child(birth(1, Gender.MALE, 1, 2, child=person("Иванъ"), father=person("Петръ")),
                        defaults=RecordDefaults(residence="Глуповы Горы"))
+        assert son is not None
         self.assertIsNone(son.status)
 
 
@@ -66,11 +72,13 @@ class Deaths(unittest.TestCase):
     def test_a_dead_child_of_a_father_on_the_default(self):
         [daughter] = _deceased(death(1, Gender.FEMALE, 1, 2, deceased=person("Анна"), age=2,
                                      relatives=[relative(person("Петръ"), Relationship.FATHER)]))
+        assert daughter is not None
         self.assertEqual(PEASANT_DAUGHTER, daughter.status)
 
     def test_a_wife_is_not_her_husbands_child(self):
         [wife] = _deceased(death(1, Gender.FEMALE, 1, 2, deceased=person("Марія"), age=40,
                                  relatives=[relative(person("Петръ"), Relationship.HUSBAND)]))
+        assert wife is not None
         self.assertEqual(PEASANT_FEMALE, wife.status)
 
 

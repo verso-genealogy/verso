@@ -13,6 +13,7 @@ import unittest
 from verso.ru.facts.model import FactDate
 from verso.ru.facts.projection import fact_date, geni_date
 from verso.core.targets.geni.date import GeniDate
+from tests.present import present
 
 CASES = [
     GeniDate(year=1875),
@@ -74,7 +75,7 @@ class AgreesWithGeniDate(unittest.TestCase):
         self.assertIsNone(geni_date(None))
 
     def test_an_unknown_range_word_is_not_invented_into_a_bound(self):
-        self.assertIsNone(fact_date(GeniDate(year=1800, date_range="sometime")).bound)
+        self.assertIsNone(present(fact_date(GeniDate(year=1800, date_range="sometime"))).bound)
 
 
 class AJulianLeapDay(unittest.TestCase):
@@ -233,6 +234,7 @@ class TheJoinKeyIsTheAppearance(unittest.TestCase):
         profile = gen._profile_from_person(
             p, year=1875, month=3, day=5, document_name="mk_births",
             record_number="7", role="father", about=section)
+        assert profile.about is not None
         self.assertIn("<!--sd:1875-03-05-->", profile.about)
         self.assertEqual(section, gen.section_minted_for(p))
         self.assertIsNone(gen.section_minted_for(person("Иванъ", "Петровъ")))

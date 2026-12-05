@@ -4,6 +4,7 @@ necronym guard, and infant_keys bucketing."""
 import unittest
 
 from verso.ru.consolidation import candidates as f
+from tests.present import present
 
 
 def occ(given, *, patr=None, surname=None, gender="female", rec_type="birth",
@@ -66,13 +67,14 @@ class TestScoreInfantPair(unittest.TestCase):
         d = death_deceased("Мария", parents=[("Фёдор", None)], year=1913, age="1 год")
         s = f.score_infant_pair(b, d)
         self.assertIsNotNone(s)
+        assert s is not None
         self.assertEqual(s.confidence, "high")
-        self.assertTrue(any("shared parent" in e for e in s.evidence))
+        self.assertTrue(any("shared parent" in e for e in present(s).evidence))
 
     def test_symmetric_death_target(self):
         b = birth_child("Мария", parents=[self.DAD], year=1912)
         d = death_deceased("Мария", parents=[self.DAD], year=1913, age="1 год")
-        self.assertEqual(f.score_infant_pair(d, b).confidence, "high")
+        self.assertEqual(present(f.score_infant_pair(d, b)).confidence, "high")
 
     def test_contradictory_age_rejected(self):
         # necronym: a "Мария, 8 лет" who died 1913 was born ~1905, not 1912.
@@ -83,7 +85,7 @@ class TestScoreInfantPair(unittest.TestCase):
     def test_unknown_age_is_medium(self):
         b = birth_child("Мария", parents=[self.DAD], year=1919)
         d = death_deceased("Мария", parents=[self.DAD], year=1919, age=None)
-        self.assertEqual(f.score_infant_pair(b, d).confidence, "medium")
+        self.assertEqual(present(f.score_infant_pair(b, d)).confidence, "medium")
 
     def test_no_shared_parent_skipped(self):
         b = birth_child("Мария", parents=[self.DAD], year=1912)

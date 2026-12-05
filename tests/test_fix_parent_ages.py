@@ -13,6 +13,7 @@ import pytest
 from verso.ru import parent_age_text
 from verso.ru.cli import fix_parent_ages
 from verso.ru.linters import findings
+from tests.present import present
 
 HEAD = '''from verso.ru.dsl import Gender, Month, birth, birth_records, person
 
@@ -127,7 +128,7 @@ def test_the_codemod_moves_what_the_linter_finds_and_no_more(tmp_path: Path):
     zgs006 = [f for f in findings.lint_text(before, path) if f.code == "ZGS006"]
     outcome = fix_parent_ages.fix_file(path)
     assert not [f for f in findings.lint_text(path.read_text(encoding="utf-8"), path) if f.code == "ZGS006"]
-    assert len(zgs006) == sum(1 for c in comments if parent_age_text.read_comment(c) for _ in parent_age_text.read_comment(c).ages)
+    assert len(zgs006) == sum(1 for c in comments if parent_age_text.read_comment(c) for _ in present(parent_age_text.read_comment(c)).ages)
     assert outcome.births == sum(1 for c in comments if parent_age_text.read_comment(c))
 
 

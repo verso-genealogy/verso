@@ -465,10 +465,15 @@ class TestRecordDefaults(unittest.TestCase):
         defaults.apply_to_birth(b)
 
         # Check all persons got residence
+        assert b.child is not None
         self.assertEqual("Заманиловка", b.child.residence)
+        assert b.father is not None
         self.assertEqual("Заманиловка", b.father.residence)
+        assert b.mother is not None
         self.assertEqual("Заманиловка", b.mother.residence)
+        assert b.god_parent1 is not None
         self.assertEqual("Заманиловка", b.god_parent1.residence)
+        assert b.god_parent2 is not None
         self.assertEqual("Заманиловка", b.god_parent2.residence)
 
     def test_apply_to_birth_relatives_get_defaults(self):
@@ -509,7 +514,9 @@ class TestRecordDefaults(unittest.TestCase):
 
         defaults.apply_to_marriage(m)
 
+        assert m.groom is not None
         self.assertEqual("крестьянин", m.groom.status)
+        assert m.bride is not None
         self.assertEqual("крестьянская дочь", m.bride.status)  # Special bride status
 
     def test_apply_to_birth_mother_special_status(self):
@@ -529,7 +536,9 @@ class TestRecordDefaults(unittest.TestCase):
 
         defaults.apply_to_birth(b)
 
+        assert b.mother is not None
         self.assertEqual("законная жена крестьянина", b.mother.status)  # Special mother status
+        assert b.god_parent2 is not None
         self.assertEqual("крестьянка", b.god_parent2.status)  # Godmother keeps status_female
 
     def test_apply_to_birth_mother_status_falls_back_to_female(self):
@@ -544,6 +553,7 @@ class TestRecordDefaults(unittest.TestCase):
 
         defaults.apply_to_birth(b)
 
+        assert b.mother is not None
         self.assertEqual("крестьянка", b.mother.status)
 
     def test_apply_to_birth_mother_explicit_status_preserved(self):
@@ -560,6 +570,7 @@ class TestRecordDefaults(unittest.TestCase):
 
         defaults.apply_to_birth(b)
 
+        assert b.mother is not None
         self.assertEqual("солдатская жена", b.mother.status)
 
     def test_apply_to_death_all_persons(self):
@@ -582,9 +593,13 @@ class TestRecordDefaults(unittest.TestCase):
 
         defaults.apply_to_death(d)
 
+        assert d.deceased is not None
         self.assertEqual("Заманиловка", d.deceased.residence)
+        assert d.relative is not None
         self.assertEqual("Заманиловка", d.relative.residence)
+        assert d.witness1 is not None
         self.assertEqual("Заманиловка", d.witness1.residence)
+        assert d.witness2 is not None
         self.assertEqual("Заманиловка", d.witness2.residence)
 
     def test_apply_to_death_leaves_cause_none_when_default_unset(self):
@@ -710,6 +725,7 @@ class TestBookFunction(unittest.TestCase):
         result = book("12", priest, b)
 
         self.assertEqual(len(result), 1)
+        assert result[0].priest is not None
         self.assertEqual(result[0].priest.name_modern, "Харитон")
         self.assertEqual(result[0].priest.status, "священник")
         self.assertEqual(result[0].book, "12")
@@ -727,6 +743,7 @@ class TestBookFunction(unittest.TestCase):
         result = book("14", priest, d)
 
         self.assertEqual(len(result), 1)
+        assert result[0].priest is not None
         self.assertEqual(result[0].priest.name_modern, "Тимон")
         self.assertEqual(result[0].priest.status, "священник")
         self.assertEqual(result[0].book, "14")
@@ -742,6 +759,7 @@ class TestBookFunction(unittest.TestCase):
         result = book("1", priest, m)
 
         self.assertEqual(len(result), 1)
+        assert result[0].priest is not None
         self.assertEqual(result[0].priest.name_modern, "Харитон")
         self.assertEqual(result[0].book, "1")
 
@@ -756,6 +774,7 @@ class TestBookFunction(unittest.TestCase):
         result = book("12", new_priest, b)
 
         # Priest should remain the original one
+        assert result[0].priest is not None
         self.assertEqual(result[0].priest.name_modern, "Иван")
         # But book should still be set
         self.assertEqual(result[0].book, "12")
@@ -781,8 +800,10 @@ class TestBookFunction(unittest.TestCase):
         result = book("12", priest, b1, b2)
 
         self.assertEqual(len(result), 2)
+        assert result[0].priest is not None
         self.assertEqual(result[0].priest.name_modern, "Харитон")
         self.assertEqual(result[0].book, "12")
+        assert result[1].priest is not None
         self.assertEqual(result[1].priest.name_modern, "Харитон")
         self.assertEqual(result[1].book, "12")
 
@@ -911,7 +932,9 @@ class TestDivorceRecords(unittest.TestCase):
         self.assertEqual(d.d_day, 9)
         self.assertEqual(d.husband_age, 23)
         self.assertEqual(d.wife_age, 21)
+        assert d.husband is not None
         self.assertEqual(d.husband.gender, Gender.MALE)
+        assert d.wife is not None
         self.assertEqual(d.wife.gender, Gender.FEMALE)
 
     def test_divorce_with_extras(self):
@@ -936,7 +959,9 @@ class TestDivorceRecords(unittest.TestCase):
             husband=Person("Нил", "Пахомов", name_modern_orth="Нил", patr_old="Пахомов"),
             wife=Person("Татьяна", "Фокина", name_modern_orth="Татьяна", patr_old="Фокина"),
         )
+        assert d.husband is not None
         self.assertEqual(d.husband.gender, Gender.MALE)
+        assert d.wife is not None
         self.assertEqual(d.wife.gender, Gender.FEMALE)
 
     def test_divorce_month(self):
@@ -961,7 +986,9 @@ class TestDivorceRecords(unittest.TestCase):
             defaults=RecordDefaults(residence="Заманиловка"),
         )
         self.assertEqual(len(records.records), 1)
+        assert records.records[0].husband is not None
         self.assertEqual(records.records[0].husband.residence, "Заманиловка")
+        assert records.records[0].wife is not None
         self.assertEqual(records.records[0].wife.residence, "Заманиловка")
 
     def test_divorce_records_preserves_existing_residence(self):
@@ -975,7 +1002,9 @@ class TestDivorceRecords(unittest.TestCase):
             rec,
             defaults=RecordDefaults(residence="Заманиловка"),
         )
+        assert records.records[0].husband is not None
         self.assertEqual(records.records[0].husband.residence, "Шпонькин Бор")
+        assert records.records[0].wife is not None
         self.assertEqual(records.records[0].wife.residence, "Заманиловка")
 
 

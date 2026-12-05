@@ -20,10 +20,15 @@ class TestBirths(unittest.TestCase):
 
         b = Birth(1, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY, child, father, mother, god1, god2)
 
+        assert b.child is not None
         self.assertEqual(b.child.gender, Gender.MALE)
+        assert b.father is not None
         self.assertEqual(b.father.gender, Gender.MALE)
+        assert b.mother is not None
         self.assertEqual(b.mother.gender, Gender.FEMALE)
+        assert b.god_parent1 is not None
         self.assertEqual(b.god_parent1.gender, Gender.MALE)
+        assert b.god_parent2 is not None
         self.assertEqual(b.god_parent2.gender, Gender.FEMALE)
 
     def test_derive_child_patronymic(self):
@@ -95,14 +100,19 @@ class TestBirths(unittest.TestCase):
 
         # Check defaults were applied where empty (on the record in br, not original objects)
         rec = br.records[0]
+        assert rec.child is not None
         self.assertEqual(rec.child.residence, "Заманиловка")
         self.assertEqual(rec.child.status, "крестьянин")  # male child
+        assert rec.father is not None
         self.assertEqual(rec.father.residence, "Заманиловка")
         self.assertEqual(rec.father.status, "дьячок")  # not overwritten
+        assert rec.mother is not None
         self.assertEqual(rec.mother.residence, "Заманиловка")
         self.assertEqual(rec.mother.status, "крестьянка")  # female gets status_female
+        assert rec.god_parent1 is not None
         self.assertEqual(rec.god_parent1.residence, "Заманиловка")
         self.assertEqual(rec.god_parent1.status, "крестьянин")  # male
+        assert rec.god_parent2 is not None
         self.assertEqual(rec.god_parent2.residence, "Заманиловка")
         self.assertEqual(rec.god_parent2.status, "крестьянка")  # female gets status_female
 
@@ -170,6 +180,7 @@ class TestBirths(unittest.TestCase):
         mother = person("Мария", residence="Собакевичево")
         b = Birth(1, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY,
                   child, father, mother, None, None)
+        assert b.child is not None
         self.assertEqual(b.child.residence, "Собакевичево")
 
     def test_child_falls_back_to_mother_residence(self):
@@ -179,6 +190,7 @@ class TestBirths(unittest.TestCase):
         mother = person("Мария", residence="Горюхино")
         b = Birth(1, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY,
                   child, father, mother, None, None)
+        assert b.child is not None
         self.assertEqual(b.child.residence, "Горюхино")
 
     def test_child_residence_stays_none_without_parent_residence(self):
@@ -187,6 +199,7 @@ class TestBirths(unittest.TestCase):
         mother = person("Мария")
         b = Birth(1, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY,
                   child, father, mother, None, None)
+        assert b.child is not None
         self.assertIsNone(b.child.residence)
 
     def test_explicit_child_residence_not_overridden(self):
@@ -195,6 +208,7 @@ class TestBirths(unittest.TestCase):
         mother = person("Мария", residence="Собакевичево")
         b = Birth(1, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY,
                   child, father, mother, None, None)
+        assert b.child is not None
         self.assertEqual(b.child.residence, "Заманиловка")
 
     def test_csv_export_basic(self):
@@ -598,12 +612,16 @@ class TestBirthGenderValidation(unittest.TestCase):
 
     def test_correct_genders_no_raise(self):
         b = self._make_birth(Gender.MALE, child=person("Иван"), father=person("Петр"), mother=person("Мария"))
+        assert b.child is not None
         self.assertEqual(b.child.gender, Gender.MALE)
+        assert b.father is not None
         self.assertEqual(b.father.gender, Gender.MALE)
+        assert b.mother is not None
         self.assertEqual(b.mother.gender, Gender.FEMALE)
 
     def test_unknown_child_name_no_raise(self):
         b = self._make_birth(Gender.MALE, child=person("?"))
+        assert b.child is not None
         self.assertEqual(b.child.gender, Gender.MALE)
 
     def test_error_message_contains_record_num_and_name_child(self):
@@ -677,15 +695,18 @@ class TestChildStatusInheritance(unittest.TestCase):
         from corpus.statuses import SOBAKEVICH_UK_PEASANT_DAUGHTER, SOBAKEVICH_UK_PEASANT_MALE, SOBAKEVICH_UK_PEASANT_SON
         b = birth(1, Gender.MALE, child=person("Иван"),
                   father=person("Пётр", status=SOBAKEVICH_UK_PEASANT_MALE))
+        assert b.child is not None
         self.assertEqual(b.child.status, SOBAKEVICH_UK_PEASANT_SON)
         g = birth(2, Gender.FEMALE, child=person("Анна"),
                   father=person("Пётр", status=SOBAKEVICH_UK_PEASANT_MALE))
+        assert g.child is not None
         self.assertEqual(g.child.status, SOBAKEVICH_UK_PEASANT_DAUGHTER)
 
     def test_mother_is_the_fallback_when_father_absent(self):
         from verso.ru.domain.statuses import YASAK_PEASANT_GIRL, YASAK_PEASANT_SON
         b = birth(1, Gender.MALE, child=person("Фёдор"),
                   mother=person("Дарья", status=YASAK_PEASANT_GIRL))
+        assert b.child is not None
         self.assertEqual(b.child.status, YASAK_PEASANT_SON)
 
     def test_father_with_out_of_scope_status_blocks_mother_fallback(self):
@@ -695,6 +716,7 @@ class TestChildStatusInheritance(unittest.TestCase):
         b = birth(1, Gender.MALE, child=person("Семён"),
                   father=person("Пётр", status=DYACHOK),
                   mother=person("Дарья", status=YASAK_PEASANT_FEMALE))
+        assert b.child is not None
         self.assertIsNone(b.child.status)
 
     def test_proprietor_peasants_child_is_a_peasant_child(self):
@@ -702,9 +724,11 @@ class TestChildStatusInheritance(unittest.TestCase):
             PEASANT_DAUGHTER, PEASANT_SON, PROPRIETOR_PEASANT_MALE)
         b = birth(1, Gender.MALE, child=person("Иван"),
                   father=person("Пётр", status=PROPRIETOR_PEASANT_MALE))
+        assert b.child is not None
         self.assertEqual(b.child.status, PEASANT_SON)
         g = birth(2, Gender.FEMALE, child=person("Дарья"),
                   father=person("Никита", status=PROPRIETOR_PEASANT_MALE))
+        assert g.child is not None
         self.assertEqual(g.child.status, PEASANT_DAUGHTER)
 
     def test_explicit_child_status_is_never_overwritten(self):
@@ -713,6 +737,7 @@ class TestChildStatusInheritance(unittest.TestCase):
         b = birth(1, Gender.MALE,
                   child=person("Яков", status=YASAK_PEASANT_SON),
                   father=person("Пётр", status=SOBAKEVICH_UK_PEASANT_MALE))
+        assert b.child is not None
         self.assertEqual(b.child.status, YASAK_PEASANT_SON)
 
     def test_record_defaults_do_not_override_the_derived_status(self):
@@ -726,6 +751,7 @@ class TestChildStatusInheritance(unittest.TestCase):
                   father=person("Пётр", status=MANILOV_KF_PEASANT_MALE)),
             defaults=RecordDefaults(status_male=YASAK_PEASANT_MALE,
                                     status_female=YASAK_PEASANT_FEMALE))
+        assert r.records[0].child is not None
         self.assertEqual(r.records[0].child.status, MANILOV_KF_PEASANT_SON)
 
     def test_no_parents_keeps_parish_default_behaviour(self):
@@ -734,17 +760,20 @@ class TestChildStatusInheritance(unittest.TestCase):
             "a", "f", "i", "c", "Горюхино", "Ц", 1830,
             birth(1, Gender.MALE, child=person("Илья")),
             defaults=RecordDefaults(status_male=YASAK_PEASANT_MALE))
+        assert r.records[0].child is not None
         self.assertEqual(r.records[0].child.status, YASAK_PEASANT_MALE)
 
     def test_free_text_parent_status_resolves(self):
         from verso.ru.domain.statuses import YASAK_PEASANT_SON
         b = birth(1, Gender.MALE, child=person("Иван"),
                   father=person("Пётр", status="ясачный крестьянин"))
+        assert b.child is not None
         self.assertEqual(b.child.status, YASAK_PEASANT_SON)
 
     def test_unknown_free_text_parent_status_derives_nothing(self):
         b = birth(1, Gender.MALE, child=person("Иван"),
                   father=person("Пётр", status="крестьянин помещика Кузьмы Тентетникова"))
+        assert b.child is not None
         self.assertIsNone(b.child.status)
 
 
@@ -756,6 +785,7 @@ class TestMotherSurnameInheritance(unittest.TestCase):
             father=person("Петр", last_name_orig="Сидоров"),
             mother=person("Мария"),
         )
+        assert b.mother is not None
         self.assertEqual(b.mother.last_name_modern, "Сидорова")
 
     def test_inherited_mother_surname_marks_last_name_in_book_false(self):
@@ -765,6 +795,7 @@ class TestMotherSurnameInheritance(unittest.TestCase):
             father=person("Петр", last_name_orig="Сидоров"),
             mother=person("Мария"),
         )
+        assert b.mother is not None
         self.assertFalse(b.mother.last_name_in_book)
 
     def test_mother_with_explicit_surname_is_not_overridden(self):
@@ -774,6 +805,7 @@ class TestMotherSurnameInheritance(unittest.TestCase):
             father=person("Петр", last_name_orig="Сидоров"),
             mother=person("Мария", last_name_orig="Иванова"),
         )
+        assert b.mother is not None
         self.assertEqual(b.mother.last_name, "Иванова")
         self.assertEqual(b.mother.last_name_modern, "Иванова")
         self.assertTrue(b.mother.last_name_in_book)
@@ -784,6 +816,7 @@ class TestMotherSurnameInheritance(unittest.TestCase):
             child=person("Иван"),
             mother=person("Мария"),
         )
+        assert b.mother is not None
         self.assertIsNone(b.mother.last_name)
         self.assertIsNone(b.mother.last_name_modern)
 
@@ -796,6 +829,7 @@ class TestChildSurnameWithoutFather(unittest.TestCase):
 
     def test_son_takes_mothers_surname_in_masculine_form(self):
         b = birth(1, Gender.MALE, child=person("Иван"), mother=person("Мария", last_name_orig="Ярыжкина"))
+        assert b.child is not None
         self.assertEqual(b.child.last_name_modern, "Ярыжкин")
         # The book wrote no surname for the child.
         self.assertIsNone(b.child.last_name)
@@ -804,44 +838,53 @@ class TestChildSurnameWithoutFather(unittest.TestCase):
     def test_son_takes_mothers_modern_surname(self):
         b = birth(1, Gender.MALE, child=person("Иван"),
                   mother=person("Мария", last_name_orig="Ярыжкинѣ", last_name_modern_orth="Ярыжкина"))
+        assert b.child is not None
         self.assertEqual(b.child.last_name_modern, "Ярыжкин")
 
     def test_daughter_takes_mothers_surname_as_maiden_name(self):
         b = birth(1, Gender.FEMALE, child=person("Анна"), mother=person("Мария", last_name_orig="Ярыжкина"))
+        assert b.child is not None
         self.assertEqual(b.child.birth_last_name_modern, "Ярыжкина")
         self.assertIsNone(b.child.last_name_modern)
 
     def test_written_surname_of_son_wins(self):
         b = birth(1, Gender.MALE, child=person("Иван", last_name_orig="Прорехинъ"),
                   mother=person("Мария", last_name_orig="Ярыжкина"))
+        assert b.child is not None
         self.assertEqual(b.child.last_name_modern, "Прорехин")
 
     def test_modern_surname_of_son_wins(self):
         b = birth(1, Gender.MALE, child=person("Иван", last_name_modern_orth="Прорехин"),
                   mother=person("Мария", last_name_orig="Ярыжкина"))
+        assert b.child is not None
         self.assertEqual(b.child.last_name_modern, "Прорехин")
 
     def test_father_without_surname_gives_son_none(self):
         # A father is named: the son's surname is his, and he writes none.
         b = birth(1, Gender.MALE, child=person("Иван"), father=person("Петр"),
                   mother=person("Мария", last_name_orig="Ярыжкина"))
+        assert b.child is not None
         self.assertIsNone(b.child.last_name_modern)
 
     def test_father_with_surname_still_wins(self):
         b = birth(1, Gender.MALE, child=person("Иван"), father=person("Петр", last_name_orig="Сидоров"),
                   mother=person("Мария", last_name_orig="Ярыжкина"))
+        assert b.child is not None
         self.assertEqual(b.child.last_name_modern, "Сидоров")
 
     def test_mother_without_surname_gives_son_none(self):
         b = birth(1, Gender.MALE, child=person("Иван"), mother=person("Мария"))
+        assert b.child is not None
         self.assertIsNone(b.child.last_name_modern)
 
     def test_ambiguous_adjectival_surname_gives_son_none(self):
         b = birth(1, Gender.MALE, child=person("Иван"), mother=person("Мария", last_name_orig="Кривая"))
+        assert b.child is not None
         self.assertIsNone(b.child.last_name_modern)
 
     def test_no_patronymic_is_derived(self):
         b = birth(1, Gender.MALE, child=person("Иван"), mother=person("Мария", last_name_orig="Ярыжкина"))
+        assert b.child is not None
         self.assertFalse(b.child.patr_modern)
 
 
@@ -855,6 +898,7 @@ class TestGodparentSurnameFromRelative(unittest.TestCase):
                   god_parent1=person("Тарасъ", "Ивановъ"),
                   relatives=[relative(person("Иванъ", "Петровъ", "Абрамовъ"),
                                       Relationship.FATHER, "восприемника №1")])
+        assert b.god_parent1 is not None
         self.assertEqual(b.god_parent1.last_name_modern, "Абрамов")
         self.assertFalse(b.god_parent1.last_name_in_book)
 
@@ -864,6 +908,7 @@ class TestGodparentSurnameFromRelative(unittest.TestCase):
                   god_parent2=person("Матрена", "Степанова"),
                   relatives=[relative(person("Никита", "Ивановъ", "Подушкинъ"),
                                       Relationship.HUSBAND, "восприемника №2")])
+        assert b.god_parent2 is not None
         self.assertEqual(b.god_parent2.last_name_modern, "Подушкина")
         self.assertFalse(b.god_parent2.last_name_in_book)
 
@@ -873,6 +918,7 @@ class TestGodparentSurnameFromRelative(unittest.TestCase):
                   god_parent1=person("Тарасъ", "Ивановъ", "Мешочкинъ"),
                   relatives=[relative(person("Иванъ", "Петровъ", "Абрамовъ"),
                                       Relationship.FATHER, "восприемника №1")])
+        assert b.god_parent1 is not None
         self.assertEqual(b.god_parent1.last_name, "Мешочкинъ")
 
     def test_a_relative_refd_to_another_godparent_is_not_used(self):
@@ -882,6 +928,7 @@ class TestGodparentSurnameFromRelative(unittest.TestCase):
                   god_parent2=person("Матрена", "Степанова"),
                   relatives=[relative(person("Иванъ", "Петровъ", "Абрамовъ"),
                                       Relationship.FATHER, "восприемника №2")])
+        assert b.god_parent1 is not None
         self.assertFalse(b.god_parent1.last_name_modern)
 
 
@@ -895,12 +942,15 @@ class TestInfantPatronymic(unittest.TestCase):
 
     def test_son_and_daughter(self):
         son, daughter = self._birth(), self._birth(Gender.FEMALE)
+        assert son.child is not None
         self.assertEqual((son.child.patr_orig, son.child.patr_old, son.child.patr_modern), (None, "Фомин", "Фомич"))
+        assert daughter.child is not None
         self.assertEqual((daughter.child.patr_old, daughter.child.patr_modern), ("Фомина", "Фоминична"))
         self.assertTrue(son.child_patronymic_derived())
 
     def test_a_written_patronymic_stays(self):
         b = self._birth(child=person("Иванъ", "Сергѣевъ"))
+        assert b.child is not None
         self.assertEqual((b.child.patr_old, b.child.patr_modern), ("Сергеев", "Сергеевич"))
         self.assertFalse(b.child_patronymic_derived())
 
@@ -908,7 +958,9 @@ class TestInfantPatronymic(unittest.TestCase):
         b = self._birth()
         bare = b.written_child()
         self.assertIsNot(bare, b.child)
+        assert bare is not None
         self.assertEqual((bare.patr_old, bare.patr_modern, bare.name_orig), ("", "", "Иванъ"))
+        assert b.child is not None
         self.assertEqual(b.child.patr_modern, "Фомич")
 
     def test_a_patronymic_written_in_its_modern_spelling_is_the_records(self):
@@ -921,6 +973,7 @@ class TestInfantPatronymic(unittest.TestCase):
         no_father = Birth(1, Gender.MALE, 5, 6, Month.MAY, Month.MAY, child=person("Иванъ"))
         unread = self._birth(father=person("?"))
         for b in (no_father, unread):
+            assert b.child is not None
             self.assertEqual((b.child.patr_old, b.child.patr_modern), ("", ""))
             self.assertFalse(b.child_patronymic_derived())
 

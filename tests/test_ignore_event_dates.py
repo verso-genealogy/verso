@@ -47,6 +47,7 @@ class AnIgnoredDateIsDropped(unittest.TestCase):
                          birth=GeniEvent(date=FROM_ROLL)),
              GeniProfile(res_name="burial", first_name="Прасковья",
                          birth=GeniEvent(date=OVERSTATED))])
+        assert canon.birth is not None
         self.assertEqual(FROM_ROLL, canon.birth.date)
         self.assertEqual([], dead)
 
@@ -57,6 +58,7 @@ class AnIgnoredDateIsDropped(unittest.TestCase):
                          birth=GeniEvent(date=OVERSTATED)),
              GeniProfile(res_name="roll", first_name="Прасковья",
                          birth=GeniEvent(date=FROM_ROLL))])
+        assert canon.birth is not None
         self.assertEqual(FROM_ROLL, canon.birth.date)
         self.assertEqual([], dead)
 
@@ -67,6 +69,7 @@ class AnIgnoredDateIsDropped(unittest.TestCase):
                          birth=GeniEvent(date=OVERSTATED, location="Простофилино")),
              GeniProfile(res_name="roll", first_name="Прасковья",
                          birth=GeniEvent(date=FROM_ROLL))])
+        assert canon.birth is not None
         self.assertEqual("Простофилино", canon.birth.location)
         self.assertEqual(FROM_ROLL, canon.birth.date)
 
@@ -77,6 +80,7 @@ class AnIgnoredDateIsDropped(unittest.TestCase):
                          birth=GeniEvent(date=FROM_ROLL)),
              GeniProfile(res_name="burial", first_name="Прасковья",
                          birth=GeniEvent(date=OVERSTATED))])
+        assert canon.birth is not None
         self.assertNotEqual(FROM_ROLL, canon.birth.date)
 
 
