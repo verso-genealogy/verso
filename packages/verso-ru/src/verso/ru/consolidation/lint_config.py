@@ -375,7 +375,7 @@ def _check_top_dict(
         dup_seen: dict[str, ast.expr] = {}
         for k_node in value_node.keys:
             vk = _const_str(k_node)
-            if vk is None:
+            if vk is None or k_node is None:  # a `**splat` has no key node
                 continue
             first = dup_seen.get(vk)
             if first is None:
@@ -396,7 +396,8 @@ def _check_top_dict(
             )
 
         value_keys = {
-            _const_str(k): k for k in value_node.keys if _const_str(k) is not None
+            name: k for k in value_node.keys
+            if k is not None and (name := _const_str(k)) is not None
         }
 
         # CCN005: unknown schema keys.

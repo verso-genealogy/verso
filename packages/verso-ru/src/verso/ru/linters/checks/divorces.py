@@ -24,6 +24,7 @@ import ast
 import sys
 from calendar import Month
 from pathlib import Path
+from typing import Any
 
 from verso.ru.domain.event_date import EventDate, read_written_date
 from verso.ru.linters.issue import as_dict, issue
@@ -46,7 +47,7 @@ def as_code(date: EventDate) -> str:
     return f"EventDate({', '.join(parts)})"
 
 
-def said(text: str) -> dict[str, object]:
+def said(text: str) -> dict[str, Any]:
     """DVC001's finding of one text, without a place: the replacement it offers where the text reads as a date."""
     date = read_written_date(text)
     if date is None:
@@ -100,7 +101,7 @@ def _collect(tree: ast.AST, src: str | None = None) -> list[dict[str, object]]:
             continue
         if not (isinstance(value, ast.Constant) and isinstance(value.value, str)) or not value.value.strip():
             continue
-        finding = {**said(value.value), "level": "warn", "line": value.lineno}
+        finding: dict[str, object] = {**said(value.value), "level": "warn", "line": value.lineno}
         date = read_written_date(value.value)
         source = ast.get_source_segment(src, value) if src is not None else None
         on_one_line = value.lineno == value.end_lineno and value.lineno <= len(lines)

@@ -31,7 +31,7 @@ class GeniProfile:
             current_residence: str | None = None,
             occupation: str | None = None,
             projects: list[str] | None = None,
-            about: str = "",
+            about: str | None = "",
             source_date: str | None = None,
             source_date_error: str | None = None,
             source: str | None = None,

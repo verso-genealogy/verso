@@ -83,7 +83,8 @@ def _issues(path: Path) -> list[Issue]:
             _string_literal(comment.value) if comment is not None else None
         )
         if (
-            comment_text is not None
+            comment is not None
+            and comment_text is not None
             and comment_text.strip().startswith("Отсутствует в РС")  # i18n: content — the comment words the DSL writes
             and not (
                 "hidden" in kw and _is_true(kw["hidden"].value)

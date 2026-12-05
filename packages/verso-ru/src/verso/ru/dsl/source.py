@@ -525,7 +525,7 @@ def _bare(comma: cst.Comma | cst.MaybeSentinel) -> cst.Comma | cst.MaybeSentinel
     return comma
 
 
-def _remove_arg[T: (cst.Arg, cst.ImportAlias, cst.Element)](args: Sequence[T], k: int) -> list[T]:
+def _remove_arg[T: (cst.Arg, cst.ImportAlias, cst.Element, cst.BaseElement)](args: Sequence[T], k: int) -> list[T]:
     """Drop the argument at `k`; the one before takes its separator, so the
     line break (or the trailing comma) that followed it survives."""
     out = list(args)
@@ -898,7 +898,7 @@ def _moved_in_list(lst: cst.List, k: int, to: int) -> cst.List:
     return lst.with_changes(elements=out)
 
 
-def _trailing_comment(arg: cst.Arg | cst.Element) -> bool:
+def _trailing_comment(arg: cst.Arg | cst.BaseElement) -> bool:
     comma = arg.comma
     return (isinstance(comma, cst.Comma) and isinstance(ws := comma.whitespace_after, cst.ParenthesizedWhitespace)
             and ws.first_line.comment is not None)
@@ -1487,7 +1487,7 @@ def _shift_line(line: cst.EmptyLine, delta: int) -> cst.EmptyLine:
     return line if line.comment is None else line.with_changes(whitespace=_widen(line.whitespace, delta))
 
 
-def _leading_lines(args: Sequence[cst.Arg] | Sequence[cst.Element], k: int) -> list[cst.EmptyLine]:
+def _leading_lines(args: Sequence[cst.Arg | cst.Element], k: int) -> list[cst.EmptyLine]:
     """The comment (and blank) lines written above the argument at `k`: they
     sit in the separator after the one before it."""
     comma = args[k - 1].comma

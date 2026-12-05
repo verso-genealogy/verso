@@ -233,7 +233,7 @@ class CensusMember:
         # via the `is_hidden()` helper.
         self.hidden = hidden
 
-        implied_gender = ROLE_GENDER.get(role)
+        implied_gender = ROLE_GENDER.get(role) if role is not None else None
         if implied_gender and person.gender and person.gender != implied_gender:
             raise ValueError(
                 f"Gender mismatch: role '{role}' implies {implied_gender}, "
@@ -296,7 +296,7 @@ class CensusHousehold:
         head = next((m for m in self.members if m.role == CensusRole.HEAD), None)
 
         for m in self.members:
-            child_gender = _CHILD_ROLE_GENDER.get(m.role)
+            child_gender = _CHILD_ROLE_GENDER.get(m.role) if m.role is not None else None
             if child_gender is None:
                 continue                          # not a child role
             if m.person.patr_orig:

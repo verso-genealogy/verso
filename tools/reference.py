@@ -463,7 +463,7 @@ def check(out: Path = OUT) -> list[str]:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m tools.reference", description=__doc__.split("\n\n")[0])
+    parser = argparse.ArgumentParser(prog="python -m tools.reference", description=(__doc__ or "").split("\n\n")[0])
     parser.add_argument("--check", action="store_true", help="say which page is stale and write nothing")
     args = parser.parse_args(argv)
     if args.check:

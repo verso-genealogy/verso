@@ -29,7 +29,7 @@ import ast
 import re
 import sys
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from verso.ru.ages import AGE_CALLS, AGE_KWARGS, AGE_NUMBER, whole_years
 from verso.ru.linters.checks.census_redundancy import _char_col
@@ -111,7 +111,7 @@ def joined_fractions(literal: str) -> str | None:
     return fixed if fixed != literal and is_valid_age_string(fixed) else None
 
 
-def said_unknown(kwarg: str, literal: str) -> dict[str, object]:
+def said_unknown(kwarg: str, literal: str) -> dict[str, Any]:
     """AGE002: the age is not one `split_age()` reads. When only its fractions are written otherwise
     than the parser reads them, the finding names the age as it should be written (`fraction`)."""
     fixed = joined_fractions(literal)
@@ -130,7 +130,7 @@ def _integer_age_for(s: str) -> str | None:
     return whole_years(s)
 
 
-def said_age001(kwarg: str, literal: str, digits: str, func: str) -> dict[str, object]:
+def said_age001(kwarg: str, literal: str, digits: str, func: str) -> dict[str, Any]:
     if _BARE_DIGITS_RE.match(literal):
         return says("AGE001", "quoted_number", kwarg=kwarg, literal=literal, digits=digits)
     # `unit_death` was the death's own text while its document doubled the unit; it says what `unit` says now.

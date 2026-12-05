@@ -464,7 +464,7 @@ def read_familio_csv(path):
         headers = next(reader)
         rows = []
         for row in reader:
-            d: dict[object, str] = {}
+            d: dict[object, object] = {}
             for i, _h in enumerate(headers):
                 d[i] = row[i] if i < len(row) else ""
             d["_headers"] = headers

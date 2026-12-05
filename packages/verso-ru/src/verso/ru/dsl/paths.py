@@ -297,7 +297,8 @@ def opaque(func: str, call: CallView) -> list[str]:
     out: list[str] = []
     signature = sig.signature(func)
     for group in kind["groups"]:
-        attr = voc.json_attrs[cls].get(group["name"], group["name"])
+        name: str = group["name"]
+        attr = voc.json_attrs[cls].get(name, name)
         item_type = spec.field(attr).type
         assert isinstance(item_type, ListOf) and isinstance(item_type.item, type)
         item = item_type.item

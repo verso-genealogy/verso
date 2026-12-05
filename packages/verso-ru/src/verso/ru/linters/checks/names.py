@@ -109,7 +109,7 @@ class NameChecker(shared_ast.Visitor):
         # Validate gender vs status consistency
         name_gender = get_gender_from_name(name_to_check) if name_to_check else None
         patr_gender = get_gender_from_old_patronymic(
-            modernize_orthography(patr_orig) if patr_orig else None
+            modernize_orthography(patr_orig)
         ) if patr_orig else None
         # Cross-check: name gender vs patronymic gender
         if name_gender and patr_gender and name_gender != patr_gender:

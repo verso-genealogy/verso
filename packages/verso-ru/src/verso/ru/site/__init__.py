@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from contextlib import nullcontext
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib.resources import files as resources
 from pathlib import Path
 from typing import Any
@@ -69,8 +69,8 @@ def build(files: Iterable[Mapping[str, Any]], *, out: Path, village: str, title:
 def _build(site: model.Site, out: Path, ctx: Context, docs: Path | None, workspace: Path | None) -> Built:
     ui = Ui(ui_schema.load_ui())
     prose_pages = prose.listed(docs)
-    ctx = Context(**{**ctx.__dict__, "prose": tuple((page.path, page.title) for page in prose_pages),
-                     "summary": ctx.summary or (prose.first_paragraph(docs) if prose_pages else None)})
+    ctx = replace(ctx, prose=tuple((page.path, page.title) for page in prose_pages),
+                  summary=ctx.summary or (prose.first_paragraph(docs) if prose_pages else None))
     written: dict[str, str] = {}
     taken: dict[str, str] = {}
 

@@ -803,7 +803,7 @@ class TerraformGenerator:
             merged.date = incoming.date
         elif incoming.date is not None:
             merged.date = TerraformGenerator._pick_best_date(
-                copy.copy(existing.date), incoming.date,
+                copy.copy(merged.date), incoming.date,
             )
         # Location: fill in if missing. Specific dates typically carry a
         # location; range markers (census 'after', godparent-estimate
@@ -1878,7 +1878,7 @@ class TerraformGenerator:
                               role, record_number, patr_override=None,
                               gender_override=None,
                               birth=None, baptism=None, death=None, burial=None,
-                              current_residence=None, projects=None, about="",
+                              current_residence=None, projects=None, about: str | None = "",
                               cause_of_death=None,
                               res_name_suffix: str | int | None = "",
                               last_name_override=None,
@@ -3353,7 +3353,7 @@ class TerraformGenerator:
             # book itself didn't carry one either.
             from verso.ru.relationship import Relationship as _Relationship
             deceased_is_child = (
-                d.deceased is not None and not d.deceased.patr_orig
+                not d.deceased.patr_orig   # a death without a deceased was skipped above
                 and any(r.relationship in (_Relationship.FATHER, _Relationship.MOTHER)
                         for r in d.relatives if r.relationship)
             )
@@ -3374,7 +3374,6 @@ class TerraformGenerator:
             bare_comment_marker = False
             if (not deceased_is_child
                     and not rel_persons
-                    and d.deceased is not None
                     and not d.deceased.patr_orig
                     and not d.deceased.last_name):
                 canonical = d.deceased.get_canonical_name() or ""
@@ -3422,7 +3421,7 @@ class TerraformGenerator:
                 if witness is None:
                     witness_profiles.append(None)
                     continue
-                w = self._profile_from_person(witness, role=f"witness_{i}", **common)
+                w = self._profile_from_person(witness, role=f"witness_{i}", about="", **common)
                 self._emit_profile(filename, w)
                 witness_profiles.append(w)
 
@@ -4874,6 +4873,7 @@ class TerraformGenerator:
                             CensusRole.STEPSON, CensusRole.STEPDAUGHTER,
                         )
                         for c in h.members:
+                            assert head_member is not None  # the branch above asked
                             if c.number == head_member.number:
                                 continue
                             # Foster children are collected via
@@ -5443,12 +5443,14 @@ class TerraformGenerator:
             #    the earlier generator.
             #  - Long form `{head}_and_{wife}_{display_id}_{year}`
             #    fallback for DSLs that haven't been migrated yet.
+            assert head_member is not None  # refused above when missing
             short_form = _build_subfamily_union_res_name(
                 head_member, year=year,
             )
             if short_form:
                 union_res_name = short_form
             else:
+                assert head_member.person is not None  # a member always has its person
                 head_first = head_member.person.name_modern or ""
                 head_mid = head_member.person.patr_modern or ""
                 head_last = head_member.person.last_name_modern or ""
@@ -5564,6 +5566,7 @@ class TerraformGenerator:
             # the head+wife couple's union via foster_children (Geni "foster"
             # modifier), NOT as biological children. Those whose ref_member
             # names a sub-head are attached to that sub-head's union in Pass (a).
+            assert head_member is not None  # refused above when missing
             foster_res_names, foster_orig_res_names = self._foster_children_for(
                 h, member_profiles, head_member.number, head_member.number)
 
@@ -5647,6 +5650,7 @@ class TerraformGenerator:
                     )
                 if not sec_kid_res:
                     continue
+                assert head_member is not None and head_member.person is not None  # refused above when missing
                 hf = head_member.person.name_modern or ""
                 hm = head_member.person.patr_modern or ""
                 hl = head_member.person.last_name_modern or ""

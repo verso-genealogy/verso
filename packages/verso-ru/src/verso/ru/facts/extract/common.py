@@ -47,7 +47,7 @@ CLERGY_SLOTS = ("priest", "deacon", "dyachok", "sexton")
 #: A record's id (`verso.core.records.ids.RecordIds`, rule r1), asked by the record.
 RecordId = Callable[[Any], str]
 
-def fact_date(day: int | None, month: Month | None, year: int | None) -> FactDate:
+def fact_date(day: int | None, month: Month | int | None, year: int | None) -> FactDate:
     """A DSL date triple as the interval it asserts.
 
     A ZERO day or month means «not recorded», not «day nought»: that is the

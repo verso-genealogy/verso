@@ -169,8 +169,9 @@ def _walk(tree: ast.AST, dialect: CallDialect) -> tuple[list[_Found], set[int]]:
 
     def visit(node: ast.AST) -> bool:
         is_call = isinstance(node, ast.Call)
-        holds = is_call and _name(node) in calls
-        if holds:
+        holds = False
+        if is_call and _name(node) in calls:
+            holds = True
             found.append((node, tuple(stack)))
         if is_call:
             stack.append(node)

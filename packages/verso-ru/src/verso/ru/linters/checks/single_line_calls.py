@@ -140,7 +140,7 @@ class Checker(shared_ast.Visitor):
                 if kw.arg in CAUSE_OF_DEATH_KEYWORDS and isinstance(kw.value, ast.Constant):
                     literal = kw.value.value
                     const = known_cause(literal) if isinstance(literal, str) else None
-                    if const:
+                    if const and isinstance(literal, str):
                         self.const_violations.append(
                             (kw.lineno, kw.arg, literal, const,
                              self._char_col(kw.lineno, kw.col_offset)))
@@ -182,7 +182,8 @@ class Checker(shared_ast.Visitor):
                     if pfn != 'person':
                         continue
                     role = kw.arg  # e.g. 'groom', 'bride', 'witness1', 'father', etc.
-                    slots.append((kw.value, role, effective_default_status(role, defaults)))
+                    status = effective_default_status(role, defaults) if role is not None else None
+                    slots.append((kw.value, role, status))
                 # The parent whose written status the newborn's is derived from
                 # keeps it, and so does a dead child whose own a parent's would
                 # replace: see newborn_status.

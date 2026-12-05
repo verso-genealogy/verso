@@ -37,7 +37,7 @@ from verso.ru.facts.model import Assertion, AssertionSet
 
 
 @dataclass(frozen=True)
-class Contradiction:
+class Contradiction[L: Assertion, R: Assertion]:
     """Two claims of one person that the caller's test rejected.
 
     `verdict` is whatever that test returned — the rule carries it and never
@@ -45,8 +45,8 @@ class Contradiction:
     holding any.
     """
     who: IdentityKey
-    left: Assertion
-    right: Assertion
+    left: L
+    right: R
     verdict: object
 
 
@@ -74,7 +74,7 @@ def contradictions[A: Assertion, B: Assertion](
         facts: AssertionSet, *, left: type[A], right: type[B],
         identity: Identity,
         incompatible: Callable[[A, B], object | None],
-) -> list[Contradiction]:
+) -> list[Contradiction[A, B]]:
     """Pairs of one person's claims that cannot both be true.
 
     `incompatible(a, b)` returns the verdict when the two cannot stand
@@ -86,7 +86,7 @@ def contradictions[A: Assertion, B: Assertion](
     """
     lefts = held(facts, kind=left, identity=identity)
     rights = held(facts, kind=right, identity=identity)
-    found: list[Contradiction] = []
+    found: list[Contradiction[A, B]] = []
     for who, mine in lefts.items():
         if left is right:
             # One shape on both sides: an unordered pair is ONE pair of
@@ -102,7 +102,7 @@ def contradictions[A: Assertion, B: Assertion](
                         continue
                     verdict = incompatible(cast(A, b), cast(B, a))
                     if verdict is not None:
-                        found.append(Contradiction(who=who, left=b, right=a,
+                        found.append(Contradiction(who=who, left=cast(A, b), right=cast(B, a),
                                                    verdict=verdict))
             continue
         for a in mine:

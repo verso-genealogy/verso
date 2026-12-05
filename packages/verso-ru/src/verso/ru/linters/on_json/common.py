@@ -177,7 +177,8 @@ def sor001(view: FileView) -> Iterator[Finding]:
         modern = modern_spelling(text)
         constant = catalog().get(modern)
         params = {"kwarg": kwarg, "text": text, "modern": modern, **({"constant": constant} if constant else {})}
-        yield finding("SOR001", "literal_constant" if constant else "literal_words", where, token=text, **params)
+        yield finding("SOR001", "literal_constant" if constant else "literal_words", where, token=text,
+                      **params)  # pyright: ignore[reportArgumentType]  # message params, not `finding`'s keywords
 
 
 # --- MIL001: a soldier's status written as free text -------------------------------------------------

@@ -117,8 +117,8 @@ def parse_frame(name: str) -> list[Page]:
     if m and "-" in m.group("folio"):
         # `612_388об-389.jpg`: the same spread, written without parentheses.
         parts = [f.strip() for f in m.group("folio").split("-") if f.strip()]
-        matches = [_FOLIO.match(f) for f in parts]
-        if len(parts) == 2 and all(matches):
+        matches = [hit for f in parts if (hit := _FOLIO.match(f))]
+        if len(parts) == 2 and len(matches) == len(parts):
             frame = int(m.group("frame"))
             return [Page(number=int(fm.group("number")),
                          letter=fm.group("letter") or "",
@@ -132,8 +132,8 @@ def parse_frame(name: str) -> list[Page]:
         # against, so continuity is checked on the folios alone; `parse_album`
         # numbers the frames by reading order afterwards.
         parts = [f.strip() for f in stem.split("-") if f.strip()]
-        matches = [_FOLIO.match(f) for f in parts]
-        if 1 <= len(parts) <= 2 and all(matches):
+        matches = [hit for f in parts if (hit := _FOLIO.match(f))]
+        if 1 <= len(parts) <= 2 and len(matches) == len(parts):
             halves = ("L", "R") if len(parts) == 2 else ("",)
             return [Page(number=int(fm.group("number")),
                          letter=fm.group("letter") or "",

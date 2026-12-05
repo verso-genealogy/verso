@@ -251,7 +251,7 @@ def _cards_found(view: FileView) -> Iterator[Finding]:
             for name in ("award", "award_number"):      # «награда», «Номер награждения»: the catalog's
                 if written.get(name) is not None and member not in AWARD_MEMBER_NAMES:
                     yield finding("ESC004", f"{name}_{'typed' if member is not None else 'untyped'}", rid,
-                                  **({"member": member} if member is not None else {}))
+                                  **({"member": member} if member is not None else {}))  # pyright: ignore[reportArgumentType]
         else:
             original = as_text(written.get("original_text"))
             if original is not None and not original.strip():

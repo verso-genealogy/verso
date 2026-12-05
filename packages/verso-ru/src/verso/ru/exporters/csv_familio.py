@@ -226,7 +226,7 @@ class BirthRecordsCsvFamilioExporter(FamilioCsvExporter):
                 b_month_col = _v(r.b_month)
                 b_year_col = record_year
 
-            row = [
+            row: list[object] = [
                 "",  # 1. № п/п
                 birth_records.archive,  # 2. Архив
                 birth_records.fund,  # 3. Фонд
@@ -515,7 +515,7 @@ class MarriageRecordsCsvFamilioExporter(FamilioCsvExporter):
             comments.extend(comment_relatives)
             final_comment = "; ".join(comments)
 
-            row = [
+            row: list[object] = [
                 "",  # 1. № п/п (empty)
                 r.archive or marriage_records.archive,  # 2. Архив
                 r.fund or marriage_records.fund,  # 3. Фонд
@@ -690,7 +690,7 @@ class DeathRecordsCsvFamilioExporter(FamilioCsvExporter):
                     rel_str = str(extra_rel.relationship) if extra_rel.relationship else ""
                     extra_rel_strs.append(f"{rel_str}: {desc}".strip(": "))
 
-            row = [
+            row: list[object] = [
                 "",  # 1. № п/п
                 r.archive or death_records.archive,  # 2. Архив
                 r.fund or death_records.fund,  # 3. Фонд
@@ -804,7 +804,7 @@ class DivorceRecordsCsvFamilioExporter(FamilioCsvExporter):
                 comments.append(r.wife.comment)
             final_comment = "; ".join(comments)
 
-            row = [
+            row: list[object] = [
                 "",
                 divorce_records.archive,
                 divorce_records.fund,
