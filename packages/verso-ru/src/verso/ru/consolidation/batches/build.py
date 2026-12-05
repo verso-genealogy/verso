@@ -2,7 +2,14 @@
 
 Clean format: summary table at top, per-resource diff sections below
 (no HTML-inside-table-cell, which broke under stricter markdown checkers).
+
+    verso build-batches                    # from the village: its _plan.json and _plan_full.txt
+    verso build-batches --village DIR      # the village DIR's
+
+Each category's folder under the village's `batches/` is written anew; a file directly in
+`batches/` (its `apply_approved.sh`) is kept.
 """
+import argparse
 import re
 import shutil
 from collections import defaultdict
@@ -817,9 +824,13 @@ def write_batches(village_dir: Path, by_category: dict[str, list[str]], diff_by_
     return written
 
 
-def main() -> None:
-    """Rebuild the review batches of the village in the working directory from its saved plan (`python -m` from the village)."""
-    paths = plan_paths()
+def main(argv: list[str] | None = None) -> None:
+    """Rebuild the review batches of the village (the working directory, or `--village`) from its saved plan."""
+    ap = argparse.ArgumentParser(description="Split the village's saved terraform plan's 'update' actions into "
+                                             "category-grouped review batches under its batches/.")
+    ap.add_argument("--village", metavar="DIR", help="village dir (default: cwd)")
+    args = ap.parse_args(argv)
+    paths = plan_paths(args.village)
     updates = updates_of(paths.load_json())
     text = paths.load_text()
     written = write_batches(paths.village_dir, categorize(updates), diffs_by_address(text))

@@ -76,13 +76,15 @@ VILLAGE_TABLES = {name: _village_table(name) for name in ("census", "timeline", 
 
 
 # `verso <команда>` — one command for each module of the plugin that runs as a program, its name
-# with hyphens, but for three too general to stand alone (moved from verso.core.cli before 0.1.0).
+# with hyphens, but for four too general to stand alone (`build-batches`, `verify-batch`, `validate-import`,
+# `import-sheets`).
 COMMANDS: dict[str, str] = {
     "age-conflicts":                "verso.ru.consolidation.age_conflicts",
     "all-persons":                  "verso.ru.cli.all_persons",
     "apply-converge":               "verso.ru.consolidation.apply_converge",
     "audit-matches":                "verso.ru.consolidation.batches.audit_matches",
     "audit-unions":                 "verso.ru.consolidation.batches.audit_unions",
+    "build-batches":                "verso.ru.consolidation.batches.build",
     "candidates":                   "verso.ru.consolidation.candidates",
     "canonicalize-legacy-tf":       "verso.ru.cli.canonicalize_legacy_tf",
     "conflict-capture":             "verso.ru.consolidation.conflict_capture",

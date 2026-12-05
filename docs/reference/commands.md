@@ -26,6 +26,7 @@
 | [`verso apply-converge`](../geni.md#applying-until-nothing-is-left) | `verso.ru.consolidation.apply_converge` | Drive a village's terraform tree to convergence: plan → gate → apply → repeat. |
 | [`verso audit-matches`](../consolidating.md#from-a-plan) | `verso.ru.consolidation.batches.audit_matches` | Pre-apply audit: surface Geni-side pending tree/record/smart matches that touch profiles managed by this Terraform project. |
 | [`verso audit-unions`](../consolidating.md#from-a-plan) | `verso.ru.consolidation.batches.audit_unions` | Pre-apply audit: for every union the plan wants to create, ask Geni whether the same couple already has a union there. |
+| `verso build-batches` | `verso.ru.consolidation.batches.build` | Split terraform plan 'update' actions into category-grouped review batches. |
 | [`verso candidates`](../consolidating.md#finding-people-to-join) | `verso.ru.consolidation.candidates` | Proactively find consolidation candidates — for the persons of one year's record type (`--tf-file terraform/geni/mk_1840_birth.tf`, or `--year 1840 --type birth`), or for the whole village (`--sweep`, `verso candidates --sweep`). |
 | `verso canonicalize-legacy-tf` | `verso.ru.cli.canonicalize_legacy_tf` | Canonicalize legacy Terraform files to match translator output. |
 | [`verso conflict-capture`](../consolidating.md#the-geni-side) | `verso.ru.consolidation.conflict_capture` | Inspect Geni merge data-conflicts and preserve external contributors' data. |
