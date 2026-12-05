@@ -26,6 +26,7 @@
 | [`verso apply-converge`](../geni.ru.md#apply-пока-ничего-не-останется) | `verso.ru.consolidation.apply_converge` | Доводит Terraform-дерево села до сходимости: план → гейт → apply → снова. |
 | [`verso audit-matches`](../consolidating.ru.md#по-плану) | `verso.ru.consolidation.batches.audit_matches` | Проверка перед apply: показывает ожидающие на Geni совпадения (по дереву, записям, умные), которые касаются профилей этого проекта Terraform. |
 | [`verso audit-unions`](../consolidating.ru.md#по-плану) | `verso.ru.consolidation.batches.audit_unions` | Проверка перед apply: для каждого союза, который план хочет создать, спрашивает Geni, нет ли там уже союза той же пары. |
+| `verso build-batches` | `verso.ru.consolidation.batches.build` | Раскладывает действия 'update' плана Terraform по пакетам на проверку, сгруппированным по категориям. |
 | [`verso candidates`](../consolidating.ru.md#кого-соединить) | `verso.ru.consolidation.candidates` | Заранее находит кандидатов на сведение — для людей одного вида записей одного года (`--tf-file terraform/geni/mk_1840_birth.tf` или `--year 1840 --type birth`) или для всего села (`--sweep`, `verso candidates --sweep`). |
 | `verso canonicalize-legacy-tf` | `verso.ru.cli.canonicalize_legacy_tf` | Приводит старые Terraform-файлы к виду, который пишет транслятор. |
 | [`verso conflict-capture`](../consolidating.ru.md#сторона-geni) | `verso.ru.consolidation.conflict_capture` | Смотрит конфликты данных после слияний на Geni и сохраняет данные сторонних участников. |
