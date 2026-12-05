@@ -7456,7 +7456,7 @@ class TestCensusTranslation(unittest.TestCase):
                                        status="ясачный крестьянин"), CensusRole.NEPHEW, age=28, parent_member=4),
                       member(3, person("Гордей", "Тихонов",
                                        status="ясачный крестьянин"), CensusRole.SON, ref_member=2, age=3),
-                      member(4, person("Оска",
+                      member(4, person("Пахом",
                                        status="ясачный крестьянин"), CensusRole.BROTHER, age="?", hidden=True)),
         )
         gen = TerraformGenerator(village_dir=None)
@@ -7466,8 +7466,8 @@ class TestCensusTranslation(unittest.TestCase):
         self.assertNotIn(
             'resource "geni_union" "dometij_timonovich_rs1_1721"', out,
         )
-        # Hidden Оска's union DOES include Тихон (via parent_member=4).
-        self.assertIn('resource "geni_union" "oska__rs1-4_1721"', out)
+        # Hidden Пахом's union DOES include Тихон (via parent_member=4).
+        self.assertIn('resource "geni_union" "pahomij__rs1-4_1721"', out)
 
     def test_full_brother_only_in_stub_not_head_only(self):
         """A full BROTHER (no `сводный брат` qualifier) of HEAD belongs
@@ -7516,7 +7516,7 @@ class TestCensusTranslation(unittest.TestCase):
                                              status="ясачный крестьянин"), CensusRole.HEAD, age=34, previous_age=34),
                       member(2, person("Дмитрий",
                                        status="ясачный крестьянин"), CensusRole.SON, age=2),
-                      member(3, person("Аверкей", "Макаров",
+                      member(3, person("Евсей", "Макаров",
                                        status="ясачный крестьянин"), CensusRole.BROTHER, age=21,
                              comment="роль в оригинале: сводный брат"), member(4, person("Ермил", "Макаров",
                                                                                          status="ясачный крестьянин"),
@@ -7539,7 +7539,7 @@ class TestCensusTranslation(unittest.TestCase):
         self.assertIn("_1721_00_00_foma_tarasovich_rs_1_1_family_member.id", stub_block)
         self.assertIn("_1721_00_00_ipatij_tarasovich_rs_1_6_family_member.id", stub_block)
 
-        # Head-only union: Фома → [Аверкей, Дмитрий, Ермил] (no previous_age + ref=1).
+        # Head-only union: Фома → [Евсей, Дмитрий, Ермил] (no previous_age + ref=1).
         head_anchor = 'resource "geni_union" "foma_tarasovich_rs1_1721"'
         self.assertIn(head_anchor, out)
         idx = out.find(head_anchor)
@@ -7547,7 +7547,7 @@ class TestCensusTranslation(unittest.TestCase):
         head_block = out[idx:end]
         self.assertIn("_1721_00_00_foma_tarasovich_rs_1_1_family_member.id", head_block)
         self.assertIn("_1721_00_00_dimitrij_fomich_rs_1_2_family_member.id", head_block)
-        self.assertIn("_1721_00_00_averkij_makarovich_rs_1_3_family_member.id", head_block)
+        self.assertIn("_1721_00_00_evsevij_makarovich_rs_1_3_family_member.id", head_block)
         self.assertIn("_1721_00_00_ermil_makarovich_rs_1_4_family_member.id", head_block)
         # Петр has previous_age → NOT in head-only union.
         self.assertNotIn("_1721_00_00_ipatij_tarasovich_rs_1_6_family_member.id", head_block)
@@ -7649,7 +7649,7 @@ class TestCensusTranslation(unittest.TestCase):
             "A", "1", "1", "1", "Горюхино", 1721,
             household(None, member(1, person("Никита", "Мартынов",
                                              status="ясачный крестьянин"), CensusRole.HEAD, age="?"),
-                      member(2, person("Сакя", "Никитин",
+                      member(2, person("Лукьян", "Никитин",
                                        status="ясачный крестьянин"), CensusRole.SON, age=4)),
         )
         gen = TerraformGenerator(village_dir=None)
@@ -7661,7 +7661,7 @@ class TestCensusTranslation(unittest.TestCase):
         self.assertNotIn("death = {", head_block)
         # SON with known age still has the after-stub.
         son_block = _extract_resource_block(
-            out, "_1721_00_00_sakja_nikitich_rs_1_2_family_member",
+            out, "_1721_00_00_lukian_nikitich_rs_1_2_family_member",
         )
         self.assertIn("death = {", son_block)
 
