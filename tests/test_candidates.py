@@ -27,7 +27,7 @@ class TestScorer(unittest.TestCase):
         assert s is not None
         self.assertEqual(s.confidence, "high")
         self.assertGreaterEqual(s.score, 100)
-        self.assertTrue(any("spouse" in e for e in present(s).evidence))
+        self.assertTrue(any("spouse" in e for e in s.evidence))
 
     def test_shared_parent_plus_surname_is_high(self):
         # A birth record's child against the same child enumerated in a сказка.
@@ -46,7 +46,7 @@ class TestScorer(unittest.TestCase):
         s = f.score_pair(t, c)
         assert s is not None
         self.assertEqual(s.confidence, "low")
-        self.assertTrue(any("name-only" in e for e in present(s).evidence))
+        self.assertTrue(any("name-only" in e for e in s.evidence))
 
     def test_name_collision_disjoint_relatives_not_high(self):
         # The classic collision: same name+patronymic, completely different families.
@@ -79,7 +79,7 @@ class TestPatronymicVariant(unittest.TestCase):
         s = f.score_pair(t, c, allow_patronymic_variant=True)
         assert s is not None
         self.assertEqual(s.confidence, "high")
-        self.assertTrue(any("patronymic variant" in e for e in present(s).evidence))
+        self.assertTrue(any("patronymic variant" in e for e in s.evidence))
 
     def test_shared_parent_only_caps_at_medium(self):
         # Half-siblings look exactly like this: shared mother, different fathers,
@@ -94,7 +94,7 @@ class TestPatronymicVariant(unittest.TestCase):
         s = f.score_pair(t, c, allow_patronymic_variant=True)
         assert s is not None
         self.assertEqual(s.confidence, "medium")
-        self.assertTrue(any("half-sibling" in e for e in present(s).evidence))
+        self.assertTrue(any("half-sibling" in e for e in s.evidence))
 
     def test_variant_without_family_is_rejected(self):
         t = occ("Фекла", "Тимоновна", gender="female", surname="Лясаточкина")

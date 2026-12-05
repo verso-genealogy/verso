@@ -69,7 +69,7 @@ class TestScoreInfantPair(unittest.TestCase):
         self.assertIsNotNone(s)
         assert s is not None
         self.assertEqual(s.confidence, "high")
-        self.assertTrue(any("shared parent" in e for e in present(s).evidence))
+        self.assertTrue(any("shared parent" in e for e in s.evidence))
 
     def test_symmetric_death_target(self):
         b = birth_child("Мария", parents=[self.DAD], year=1912)

@@ -3107,7 +3107,6 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
         TerraformGenerator._merge_consolidated(existing, incoming)
         assert existing.death is not None
         assert existing.death.date is not None
-        assert existing.death is not None
         self.assertIsNone(existing.death.date.date_range)
         self.assertEqual(existing.death.date.year, 1814)
         self.assertEqual(existing.death.date.month, 10)
@@ -3140,7 +3139,6 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
         TerraformGenerator._merge_consolidated(existing, incoming)
         assert existing.death is not None
         assert existing.death.date is not None
-        assert existing.death is not None
         self.assertIsNone(existing.death.date.date_range)
         self.assertEqual(existing.death.date.year, 1814)
 
@@ -3182,7 +3180,6 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
         TerraformGenerator._merge_consolidated(existing, incoming)
         assert existing.birth is not None
         assert existing.birth.date is not None
-        assert existing.birth is not None
         self.assertEqual(existing.birth.date.year, 1760)
         self.assertEqual(existing.birth.date.end_year, 1794)
         self.assertEqual(existing.birth.date.date_range, "between")
@@ -3201,7 +3198,6 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
         TerraformGenerator._merge_consolidated(existing, incoming)
         assert existing.birth is not None
         assert existing.birth.date is not None
-        assert existing.birth is not None
         self.assertIsNone(existing.birth.date.date_range)
         self.assertEqual(existing.birth.date.year, 1770)
 
@@ -3348,7 +3344,6 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
         TerraformGenerator._merge_consolidated(existing, incoming)
         assert existing.death is not None
         assert existing.death.date is not None
-        assert existing.death is not None
         self.assertEqual(existing.death.date.year, 1816)
         self.assertEqual(existing.death.date.date_range, "after")
 
@@ -3516,7 +3511,6 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
         self.assertIsNotNone(existing.baptism, "baptism dropped on merge")
         assert existing.baptism is not None
         assert existing.baptism.date is not None
-        assert existing.baptism is not None
         self.assertEqual(existing.baptism.date.day, 10)
         self.assertEqual(existing.baptism.date.month, 11)
         self.assertEqual(existing.baptism.date.year, 1796)
@@ -3524,7 +3518,6 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
         self.assertIsNotNone(existing.burial, "burial dropped on merge")
         assert existing.burial is not None
         assert existing.burial.date is not None
-        assert existing.burial is not None
         self.assertEqual(existing.burial.date.year, 1850)
 
     def test_union_move_list_v2_honors_canonical_orthographic_aliases(self):
@@ -4041,7 +4034,6 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
                              "marriage event dropped during consolidation")
         assert target.marriage is not None
         assert target.marriage.date is not None
-        assert target.marriage is not None
         self.assertEqual(target.marriage.date.day, 20)
         self.assertEqual(target.marriage.date.month, 1)
         self.assertEqual(target.marriage.date.year, 1826)
@@ -4175,7 +4167,6 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
 
         assert profile.birth is not None
         assert profile.birth.date is not None
-        assert profile.birth is not None
         self.assertEqual(profile.birth.date.year, 1801)
         # Location MUST survive — override didn't carry one.
         self.assertEqual(profile.birth.location, "село Горюхино")
@@ -4246,7 +4237,6 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
         # Bride's death updates correctly.
         assert bride.death is not None
         assert bride.death.date is not None
-        assert bride.death is not None
         self.assertEqual(bride.death.date.year, 1832)
         self.assertEqual(bride.death.date.month, 3)
         self.assertEqual(bride.death.date.day, 1)
@@ -4254,7 +4244,6 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
         # Groom's death MUST be unchanged — the after-marker survives.
         assert groom.death is not None
         assert groom.death.date is not None
-        assert groom.death is not None
         self.assertEqual(groom.death.date.date_range, "after")
         self.assertEqual(groom.death.date.year, 1799)
         self.assertEqual(groom.death.date.month, 1)
@@ -9179,7 +9168,6 @@ class TestCensusRoleInFamilyAboutLine(unittest.TestCase):
                 # The table names the referenced member in the nominative; the
                 # about declines them, so compare on the given-name stem.
                 given = table_names[ref].split()[0]
-                assert line is not None
                 self.assertIn(
                     given[:-1], line,
                     f"{line!r} must name member {ref} ({table_names[ref]})")
@@ -13994,14 +13982,12 @@ class TestEstimateVsEstimateIntersects(unittest.TestCase):
         both_mothers = self._merge(mother_1911, mother_1914)
         assert both_mothers is not None
         assert both_mothers.date is not None
-        assert both_mothers is not None
         self.assertEqual((both_mothers.date.year, both_mothers.date.end_year),
                          (1864, 1896))
 
         merged = self._merge(both_mothers, godparent_1907)
         assert merged is not None
         assert merged.date is not None
-        assert merged is not None
         self.assertEqual((merged.date.year, merged.date.end_year), (1864, 1896),
                          "the 54-year godparent window must not replace the "
                          "tighter parent estimate")
@@ -14019,7 +14005,6 @@ class TestEstimateVsEstimateIntersects(unittest.TestCase):
                 merged = self._merge(a, b)
                 assert merged is not None
                 assert merged.date is not None
-                assert merged is not None
                 self.assertEqual(merged.date.year, 1819)
                 self.assertIsNone(merged.date.date_range)
 
