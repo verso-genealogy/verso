@@ -18,7 +18,7 @@ class TestDeathGenderAssignment(unittest.TestCase):
         witness1_person = person("Федор", patr_orig="Сидоров")
         witness2_person = person("Василий", patr_orig="Михайлов")
 
-        d = Death(1, Gender.MALE, 15, 16, 6, 6, deceased_person, relatives=[relative(relative_person, None)], witness1=witness1_person, witness2=witness2_person)
+        d = Death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, deceased_person, relatives=[relative(relative_person, None)], witness1=witness1_person, witness2=witness2_person)
 
         assert d.deceased is not None
         self.assertEqual(d.deceased.gender, Gender.MALE)
@@ -35,7 +35,7 @@ class TestDeathGenderValidation(unittest.TestCase):
     def test_male_record_female_explicit_deceased_raises(self):
         """Record gender MALE but deceased has explicit gender FEMALE → ValueError."""
         with self.assertRaises(ValueError) as ctx:
-            Death(1, Gender.MALE, 15, 16, 6, 6, person("Мария", gender=Gender.FEMALE))
+            Death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("Мария", gender=Gender.FEMALE))
         msg = str(ctx.exception)
         self.assertIn("record gender", msg)
         self.assertIn("deceased gender", msg)
@@ -43,7 +43,7 @@ class TestDeathGenderValidation(unittest.TestCase):
     def test_female_record_male_explicit_deceased_raises(self):
         """Record gender FEMALE but deceased has explicit gender MALE → ValueError."""
         with self.assertRaises(ValueError) as ctx:
-            Death(5, Gender.FEMALE, 10, 11, 3, 3, person("Иван", gender=Gender.MALE))
+            Death(5, Gender.FEMALE, 10, 11, Month.MARCH, Month.MARCH, person("Иван", gender=Gender.MALE))
         msg = str(ctx.exception)
         self.assertIn("record gender", msg)
         self.assertIn("deceased gender", msg)
@@ -51,68 +51,68 @@ class TestDeathGenderValidation(unittest.TestCase):
     def test_error_message_contains_record_num_and_name(self):
         """Error message includes the record number and deceased name."""
         with self.assertRaises(ValueError) as ctx:
-            Death(42, Gender.MALE, 1, 2, 1, 1, person("Анна", gender=Gender.FEMALE))
+            Death(42, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY, person("Анна", gender=Gender.FEMALE))
         msg = str(ctx.exception)
         self.assertIn("42", msg)
         self.assertIn("Анна", msg)
 
     def test_male_record_male_explicit_deceased_no_raise(self):
         """Record gender MALE and deceased has explicit gender MALE → no error."""
-        d = Death(1, Gender.MALE, 15, 16, 6, 6, person("Иван", gender=Gender.MALE))
+        d = Death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("Иван", gender=Gender.MALE))
         self.assertEqual(d.gender, Gender.MALE)
 
     def test_female_record_female_explicit_deceased_no_raise(self):
         """Record gender FEMALE and deceased has explicit gender FEMALE → no error."""
-        d = Death(2, Gender.FEMALE, 10, 11, 3, 3, person("Мария", gender=Gender.FEMALE))
+        d = Death(2, Gender.FEMALE, 10, 11, Month.MARCH, Month.MARCH, person("Мария", gender=Gender.FEMALE))
         self.assertEqual(d.gender, Gender.FEMALE)
 
     def test_male_record_auto_detected_female_name_raises(self):
         """Name-detected gender FEMALE conflicts with record gender MALE → ValueError."""
         with self.assertRaises(ValueError):
-            Death(1, Gender.MALE, 15, 16, 6, 6, person("Мария"))
+            Death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("Мария"))
 
     def test_female_record_auto_detected_male_name_raises(self):
         """Name-detected gender MALE conflicts with record gender FEMALE → ValueError."""
         with self.assertRaises(ValueError):
-            Death(1, Gender.FEMALE, 15, 16, 6, 6, person("Иван"))
+            Death(1, Gender.FEMALE, 15, 16, Month.JUNE, Month.JUNE, person("Иван"))
 
     def test_no_deceased_no_raise(self):
         """No deceased person → no validation, no error."""
-        d = Death(1, Gender.MALE, 15, 16, 6, 6, None)
+        d = Death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, None)
         self.assertIsNone(d.deceased)
 
     def test_deceased_no_detectable_gender_no_raise(self):
         """Deceased person has no detectable gender → no validation error."""
-        d = Death(1, Gender.MALE, 15, 16, 6, 6, person("?"))
+        d = Death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("?"))
         self.assertIsNotNone(d.deceased)
 
     def test_death_factory_also_raises(self):
         """death() factory propagates the ValueError from Death.__init__."""
         with self.assertRaises(ValueError):
-            death(3, Gender.MALE, 5, 6, 2, 2, person("Прасковья", gender=Gender.FEMALE))
+            death(3, Gender.MALE, 5, 6, Month.FEBRUARY, Month.FEBRUARY, person("Прасковья", gender=Gender.FEMALE))
 
 
 class TestDeathAgeField(unittest.TestCase):
     def test_death_with_age(self):
         """Test death record with age specified."""
-        d = death(1, Gender.MALE, 15, 16, 6, 6, person("Иван", patr_orig="Петров"), age=45, witness1=None, witness2=None)
+        d = death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("Иван", patr_orig="Петров"), age=45, witness1=None, witness2=None)
         self.assertEqual(d.age, 45)
 
     def test_death_without_age(self):
         """Test death record without age."""
-        d = death(1, Gender.FEMALE, 20, 21, 7, 7, person("Мария", patr_orig="Иванова"), witness1=None, witness2=None)
+        d = death(1, Gender.FEMALE, 20, 21, Month.JULY, Month.JULY, person("Мария", patr_orig="Иванова"), witness1=None, witness2=None)
         self.assertIsNone(d.age)
 
 
 class TestDeathRelationshipField(unittest.TestCase):
     def test_death_with_relationship(self):
         """Test death record with relationship field."""
-        d = death(1, Gender.MALE, 15, 16, 6, 6, person("Иван", patr_orig="Петров"), relatives=[relative(person("Мария", patr_orig="Иванова"), Relationship.WIFE)], witness1=None, witness2=None)
+        d = death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("Иван", patr_orig="Петров"), relatives=[relative(person("Мария", patr_orig="Иванова"), Relationship.WIFE)], witness1=None, witness2=None)
         self.assertEqual(d.relationship, "жена")
 
     def test_death_without_relationship(self):
         """Test death record without relationship."""
-        d = death(1, Gender.MALE, 15, 16, 6, 6, person("Иван", patr_orig="Петров"), witness1=None, witness2=None)
+        d = death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("Иван", patr_orig="Петров"), witness1=None, witness2=None)
         self.assertIsNone(d.relationship)
 
 
@@ -240,7 +240,7 @@ class TestDeathSurnameFromMother(unittest.TestCase):
 class TestDeathDSLHelpers(unittest.TestCase):
     def test_death_dsl_helper(self):
         """Test death() factory function."""
-        d = death(1, Gender.MALE, 15, 16, 6, 6, person("Иван", patr_orig="Петров"), age=45, relatives=[relative(person("Мария", patr_orig="Иванова"), Relationship.WIFE)],
+        d = death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("Иван", patr_orig="Петров"), age=45, relatives=[relative(person("Мария", patr_orig="Иванова"), Relationship.WIFE)],
                   witness1=person("Федор", patr_orig="Сидоров"), witness2=person("Василий", patr_orig="Михайлов"), comment="Test comment")
         self.assertIsInstance(d, Death)
         self.assertEqual(d.record_num, 1)
@@ -251,8 +251,8 @@ class TestDeathDSLHelpers(unittest.TestCase):
 
     def test_death_records_dsl_helper(self):
         """Test death_records() factory function."""
-        d1 = death(1, Gender.MALE, 15, 16, 6, 6, person("Иван"), witness1=None, witness2=None)
-        d2 = death(2, Gender.FEMALE, 20, 21, 7, 7, person("Мария"), witness1=None, witness2=None)
+        d1 = death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("Иван"), witness1=None, witness2=None)
+        d2 = death(2, Gender.FEMALE, 20, 21, Month.JULY, Month.JULY, person("Мария"), witness1=None, witness2=None)
 
         dr = death_records(
             "ГАТО", "Ф. 181", "Оп. 1", "Д. 123",
@@ -268,9 +268,9 @@ class TestDeathDSLHelpers(unittest.TestCase):
 class TestDeathRecordsCollection(unittest.TestCase):
     def test_death_records_collection(self):
         """Test creating a collection of death records."""
-        d1 = Death(1, Gender.MALE, 15, 16, 6, 6, person("Иван"), witness1=None, witness2=None)
-        d2 = Death(2, Gender.FEMALE, 20, 21, 7, 7, person("Мария"), witness1=None, witness2=None)
-        d3 = Death(3, Gender.MALE, 25, 26, 8, 8, person("Петр"), witness1=None, witness2=None)
+        d1 = Death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("Иван"), witness1=None, witness2=None)
+        d2 = Death(2, Gender.FEMALE, 20, 21, Month.JULY, Month.JULY, person("Мария"), witness1=None, witness2=None)
+        d3 = Death(3, Gender.MALE, 25, 26, Month.AUGUST, Month.AUGUST, person("Петр"), witness1=None, witness2=None)
 
         dr = DeathRecords(
             "ГАТО", "Ф. 181", "Оп. 1", "Д. 123",
@@ -290,8 +290,8 @@ class TestDeathRecordsCollection(unittest.TestCase):
 class TestDeathRecordsDefaults(unittest.TestCase):
     def test_death_records_defaults(self):
         """Test RecordDefaults application to death records."""
-        d1 = death(1, Gender.MALE, 15, 16, 6, 6, person("Иван"), witness1=None, witness2=None)
-        d2 = death(2, Gender.FEMALE, 20, 21, 7, 7, person("Мария"), witness1=None, witness2=None)
+        d1 = death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("Иван"), witness1=None, witness2=None)
+        d2 = death(2, Gender.FEMALE, 20, 21, Month.JULY, Month.JULY, person("Мария"), witness1=None, witness2=None)
 
         dr = death_records(
             "ГАТО", "Ф. 181", "Оп. 1", "Д. 123",
@@ -314,7 +314,7 @@ class TestDeathRecordsDefaults(unittest.TestCase):
 class TestDeathNonePersons(unittest.TestCase):
     def test_death_none_persons(self):
         """Test death record with missing relative and witnesses."""
-        d = death(1, Gender.MALE, 15, 16, 6, 6, person("Иван", patr_orig="Петров"), witness1=None, witness2=None)
+        d = death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("Иван", patr_orig="Петров"), witness1=None, witness2=None)
         self.assertIsNotNone(d.deceased)
         self.assertIsNone(d.relative)
         self.assertIsNone(d.witness1)
@@ -330,7 +330,7 @@ class TestRecordDefaultsApplyToDeath(unittest.TestCase):
             status_female="крестьянка"
         )
 
-        d = death(1, Gender.MALE, 15, 16, 6, 6, person("Иван", gender=Gender.MALE), relatives=[relative(person("Мария", gender=Gender.FEMALE), None)], witness1=person("Федор", gender=Gender.MALE), witness2=None)
+        d = death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("Иван", gender=Gender.MALE), relatives=[relative(person("Мария", gender=Gender.FEMALE), None)], witness1=person("Федор", gender=Gender.MALE), witness2=None)
 
         defaults.apply_to_death(d)
 
@@ -348,7 +348,7 @@ class TestRecordDefaultsApplyToDeath(unittest.TestCase):
 class TestDeathCSVExportBasic(unittest.TestCase):
     def test_csv_export_basic(self):
         """Test basic CSV generation with all 37 columns."""
-        d = death(1, Gender.MALE, 15, 16, 6, 6, person("Иван", patr_orig="Петров", gender=Gender.MALE), age=45, relatives=[relative(person("Мария", patr_orig="Иванова", gender=Gender.FEMALE), Relationship.WIFE)], witness1=person("Федор", patr_orig="Сидоров", gender=Gender.MALE), witness2=person("Василий", patr_orig="Михайлов", gender=Gender.MALE))
+        d = death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("Иван", patr_orig="Петров", gender=Gender.MALE), age=45, relatives=[relative(person("Мария", patr_orig="Иванова", gender=Gender.FEMALE), Relationship.WIFE)], witness1=person("Федор", patr_orig="Сидоров", gender=Gender.MALE), witness2=person("Василий", patr_orig="Михайлов", gender=Gender.MALE))
 
         dr = death_records(
             "ГАТО", "Ф. 181", "Оп. 1", "Д. 123",
@@ -385,7 +385,7 @@ class TestDeathCSVExportBasic(unittest.TestCase):
 class TestDeathCSVExportMissingData(unittest.TestCase):
     def test_csv_export_with_missing_data(self):
         """Test CSV export with missing relative and witnesses."""
-        d = death(1, Gender.MALE, 15, 16, 6, 6, person("Иван", patr_orig="Петров"), witness1=None, witness2=None)
+        d = death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("Иван", patr_orig="Петров"), witness1=None, witness2=None)
 
         dr = death_records(
             "ГАТО", "Ф. 181", "Оп. 1", "Д. 123",
@@ -414,7 +414,7 @@ class TestDeathCSVExportMissingData(unittest.TestCase):
 class TestDeathCSVExportBurialDateComment(unittest.TestCase):
     def test_csv_export_burial_date_comment(self):
         """Test auto-comment when burial date equals death date."""
-        d = death(1, Gender.MALE, 15, 15, 6, 6, person("Иван", patr_orig="Петров"), witness1=None, witness2=None)
+        d = death(1, Gender.MALE, 15, 15, Month.JUNE, Month.JUNE, person("Иван", patr_orig="Петров"), witness1=None, witness2=None)
 
         dr = death_records(
             "ГАТО", "Ф. 181", "Оп. 1", "Д. 123",
@@ -437,7 +437,7 @@ class TestDeathCSVExportBurialDateComment(unittest.TestCase):
 
     def test_csv_export_burial_date_comment_with_user_comment(self):
         """Test auto-comment combined with user comment."""
-        d = death(1, Gender.MALE, 15, 15, 6, 6, person("Иван", patr_orig="Петров"), witness1=None, witness2=None, comment="User comment")
+        d = death(1, Gender.MALE, 15, 15, Month.JUNE, Month.JUNE, person("Иван", patr_orig="Петров"), witness1=None, witness2=None, comment="User comment")
 
         dr = death_records(
             "ГАТО", "Ф. 181", "Оп. 1", "Д. 123",
@@ -464,7 +464,7 @@ class TestDeathCSVExportBurialDateComment(unittest.TestCase):
 class TestDeathCSVExportWithAge(unittest.TestCase):
     def test_csv_export_with_age(self):
         """Test CSV export with age field."""
-        d = death(1, Gender.MALE, 15, 16, 6, 6, person("Иван", patr_orig="Петров"), age=45, witness1=None, witness2=None)
+        d = death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("Иван", patr_orig="Петров"), age=45, witness1=None, witness2=None)
 
         dr = death_records(
             "ГАТО", "Ф. 181", "Оп. 1", "Д. 123",
@@ -489,7 +489,7 @@ class TestDeathCSVExportWithAge(unittest.TestCase):
 class TestDeathCSVExportWithRelationship(unittest.TestCase):
     def test_csv_export_with_relationship(self):
         """Test CSV export with relationship field."""
-        d = death(1, Gender.MALE, 15, 16, 6, 6, person("Иван", patr_orig="Петров"), relatives=[relative(person("Мария", patr_orig="Иванова"), Relationship.WIFE)], witness1=None, witness2=None)
+        d = death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("Иван", patr_orig="Петров"), relatives=[relative(person("Мария", patr_orig="Иванова"), Relationship.WIFE)], witness1=None, witness2=None)
 
         dr = death_records(
             "ГАТО", "Ф. 181", "Оп. 1", "Д. 123",
@@ -514,9 +514,9 @@ class TestDeathCSVExportWithRelationship(unittest.TestCase):
 class TestDeathCSVExportMultipleRecords(unittest.TestCase):
     def test_csv_export_multiple_records(self):
         """Test exporting multiple death records."""
-        d1 = death(1, Gender.MALE, 15, 16, 6, 6, person("Иван"), witness1=None, witness2=None)
-        d2 = death(2, Gender.FEMALE, 20, 21, 7, 7, person("Мария"), witness1=None, witness2=None)
-        d3 = death(3, Gender.MALE, 17, 18, 8, 8, person("Фока"), witness1=None, witness2=None)
+        d1 = death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("Иван"), witness1=None, witness2=None)
+        d2 = death(2, Gender.FEMALE, 20, 21, Month.JULY, Month.JULY, person("Мария"), witness1=None, witness2=None)
+        d3 = death(3, Gender.MALE, 17, 18, Month.AUGUST, Month.AUGUST, person("Фока"), witness1=None, witness2=None)
 
         dr = death_records(
             "ГАТО", "Ф. 181", "Оп. 1", "Д. 123",
@@ -546,7 +546,7 @@ class TestDeathRecordsExportMethod(unittest.TestCase):
         """Test DeathRecords.export() method directly."""
         from verso.ru.exporters.csv import DeathRecordsCsvExporter
 
-        d = death(1, Gender.MALE, 15, 16, 6, 6, person("Иван"), witness1=None, witness2=None)
+        d = death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("Иван"), witness1=None, witness2=None)
         dr = death_records(
             "ГАТО", "Ф. 181", "Оп. 1", "Д. 123",
             "Заманиловка", "Церковь", 1804, d
@@ -566,7 +566,7 @@ class TestDeathRecordsExportMethod(unittest.TestCase):
 class TestDeathCSVPersonWithoutPatronymic(unittest.TestCase):
     def test_csv_person_without_patronymic(self):
         """Test CSV export with persons missing patronymic."""
-        d = death(1, Gender.MALE, 15, 16, 6, 6, person("Иван"), relatives=[relative(person("Мария"), None)], witness1=None, witness2=None)
+        d = death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("Иван"), relatives=[relative(person("Мария"), None)], witness1=None, witness2=None)
 
         dr = death_records(
             "ГАТО", "Ф. 181", "Оп. 1", "Д. 123",
@@ -593,7 +593,7 @@ class TestDeathCSVPersonWithoutPatronymic(unittest.TestCase):
 class TestDeathEdgeCases(unittest.TestCase):
     def test_death_edge_case_only_deceased(self):
         """Test death record with only deceased, no relative or witnesses."""
-        d = death(1, Gender.MALE, 15, 16, 6, 6, person("Иван"), witness1=None, witness2=None)
+        d = death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("Иван"), witness1=None, witness2=None)
         self.assertIsNotNone(d.deceased)
         self.assertIsNone(d.relative)
         self.assertIsNone(d.witness1)
@@ -601,7 +601,7 @@ class TestDeathEdgeCases(unittest.TestCase):
 
     def test_death_edge_case_one_witness(self):
         """Test death record with only one witness."""
-        d = death(1, Gender.MALE, 15, 16, 6, 6, person("Иван"), witness1=person("Федор"), witness2=None)
+        d = death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("Иван"), witness1=person("Федор"), witness2=None)
         self.assertIsNotNone(d.deceased)
         self.assertIsNone(d.relative)
         self.assertIsNotNone(d.witness1)
@@ -685,13 +685,13 @@ class TestDeathClergyFields(unittest.TestCase):
 class TestDeathPageNumber(unittest.TestCase):
     def test_death_with_page_number(self):
         """Test death record with page number."""
-        d1 = death(1, Gender.MALE, 15, 16, 6, 6, person("Иван"), witness1=None, witness2=None, page="3")
+        d1 = death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, person("Иван"), witness1=None, witness2=None, page="3")
         self.assertEqual(d1.page, "3")
 
-        d2 = death(2, Gender.FEMALE, 20, 21, 7, 7, person("Мария"), witness1=None, witness2=None, page="3об")
+        d2 = death(2, Gender.FEMALE, 20, 21, Month.JULY, Month.JULY, person("Мария"), witness1=None, witness2=None, page="3об")
         self.assertEqual(d2.page, "3об")
 
-        d3 = death(3, Gender.MALE, 17, 18, 8, 8, person("Фока"), witness1=None, witness2=None)
+        d3 = death(3, Gender.MALE, 17, 18, Month.AUGUST, Month.AUGUST, person("Фока"), witness1=None, witness2=None)
         self.assertIsNone(d3.page)
 
     def test_month_enum_usage(self):
@@ -712,8 +712,8 @@ class TestDeathMonthHelper(unittest.TestCase):
     def test_death_month_sets_months(self):
         """Test that death_month helper sets death and burial months."""
         # Create deaths without month specified (using ints instead of Month)
-        d1 = death(1, Gender.MALE, 15, 16, 6, 6, deceased=person("Иван"), witness1=None, witness2=None)
-        d2 = death(2, Gender.FEMALE, 20, 21, 7, 7, deceased=person("Мария"), witness1=None, witness2=None)
+        d1 = death(1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE, deceased=person("Иван"), witness1=None, witness2=None)
+        d2 = death(2, Gender.FEMALE, 20, 21, Month.JULY, Month.JULY, deceased=person("Мария"), witness1=None, witness2=None)
 
         # Group by month
         june_deaths = death_month(Month.JUNE, d1, d2)
@@ -766,53 +766,53 @@ class TestDeathMonthHelper(unittest.TestCase):
 
 class TestDeathRelationshipGenderValidation(unittest.TestCase):
     def test_father_with_male_person_passes(self):
-        d = Death(1, Gender.MALE, 1, 2, 1, 1, person("Иван"),
+        d = Death(1, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY, person("Иван"),
                   relatives=[relative(person("Петр"), Relationship.FATHER)])
         assert d.relative is not None
         self.assertEqual(d.relative.gender, Gender.MALE)
 
     def test_father_with_female_person_raises(self):
         with self.assertRaises(ValueError) as ctx:
-            Death(1, Gender.MALE, 1, 2, 1, 1, person("Иван"),
+            Death(1, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY, person("Иван"),
                   relatives=[relative(person("Мария"), Relationship.FATHER)])
         msg = str(ctx.exception)
         self.assertIn("relative", msg)
         self.assertIn("MALE", msg)
 
     def test_mother_with_female_person_passes(self):
-        d = Death(1, Gender.MALE, 1, 2, 1, 1, person("Иван"),
+        d = Death(1, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY, person("Иван"),
                   relatives=[relative(person("Мария"), Relationship.MOTHER)])
         assert d.relative is not None
         self.assertEqual(d.relative.gender, Gender.FEMALE)
 
     def test_mother_with_male_person_raises(self):
         with self.assertRaises(ValueError) as ctx:
-            Death(1, Gender.MALE, 1, 2, 1, 1, person("Иван"),
+            Death(1, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY, person("Иван"),
                   relatives=[relative(person("Петр"), Relationship.MOTHER)])
         msg = str(ctx.exception)
         self.assertIn("relative", msg)
         self.assertIn("FEMALE", msg)
 
     def test_unknown_name_no_raise(self):
-        d = Death(1, Gender.MALE, 1, 2, 1, 1, person("Иван"),
+        d = Death(1, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY, person("Иван"),
                   relatives=[relative(person("?"), Relationship.FATHER)])
         assert d.relative is not None
         self.assertEqual(d.relative.gender, Gender.MALE)
 
     def test_no_relationship_no_raise(self):
-        d = Death(1, Gender.MALE, 1, 2, 1, 1, person("Иван"),
+        d = Death(1, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY, person("Иван"),
                   relatives=[relative(person("Мария"), None)])
         assert d.relative is not None
         self.assertEqual(d.relative.gender, Gender.FEMALE)
 
     def test_explicit_wrong_gender_raises(self):
         with self.assertRaises(ValueError):
-            Death(1, Gender.MALE, 1, 2, 1, 1, person("Иван"),
+            Death(1, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY, person("Иван"),
                   relatives=[relative(person("?", gender=Gender.FEMALE), Relationship.FATHER)])
 
     def test_error_message_content(self):
         with self.assertRaises(ValueError) as ctx:
-            Death(7, Gender.MALE, 1, 2, 1, 1, person("Иван"),
+            Death(7, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY, person("Иван"),
                   relatives=[relative(person("Мария"), Relationship.FATHER)])
         msg = str(ctx.exception)
         self.assertIn("7", msg)
@@ -1054,7 +1054,7 @@ class TestDeathCSVExportPersonComments(unittest.TestCase):
     def test_csv_export_keeps_the_comments_of_the_row_s_people(self):
         """The deceased's, the relative's and a witness's comment= reach the CSV's Комментарий (В15)."""
         d = death(
-            1, Gender.MALE, 15, 16, 6, 6,
+            1, Gender.MALE, 15, 16, Month.JUNE, Month.JUNE,
             person("Иван", patr_orig="Петров", gender=Gender.MALE, comment="запасный рядовой"),
             relatives=[relative(person("Мария", patr_orig="Иванова", gender=Gender.FEMALE, comment="солдатка"),
                                 Relationship.WIFE)],

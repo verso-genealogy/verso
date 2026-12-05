@@ -6,6 +6,7 @@ from verso.ru.gender import Gender
 from verso.ru.domain import EventDate, Person, RecordDefaults, Status, person, page, book
 from verso.ru.dsl.records.marriages import Marriage, marriage_month_year
 from verso.ru.relationship import Relative
+from calendar import Month
 
 
 class TestGenealogy(unittest.TestCase):
@@ -96,8 +97,8 @@ class TestGenealogy(unittest.TestCase):
         mother = Person("Мария", name_modern_orth="Мария")
 
         child_female = Person("Анна", name_modern_orth="Анна")
-        b1 = Birth(1, Gender.MALE, 1, 2, 1, 1, child, father, mother, None, None)
-        b2 = Birth(2, Gender.FEMALE, 3, 4, 2, 2, child_female, father, mother, None, None)
+        b1 = Birth(1, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY, child, father, mother, None, None)
+        b2 = Birth(2, Gender.FEMALE, 3, 4, Month.FEBRUARY, Month.FEBRUARY, child_female, father, mother, None, None)
 
         # Initially, page should be None
         self.assertIsNone(b1.page)
@@ -123,8 +124,8 @@ class TestGenealogy(unittest.TestCase):
         groom = Person("Иван", name_modern_orth="Иван")
         bride = Person("Анна", name_modern_orth="Анна")
 
-        m1 = Marriage(1, 5, 6, groom, bride)
-        m2 = Marriage(2, 7, 8, groom, bride)
+        m1 = Marriage(1, 5, Month.JUNE, groom, bride)
+        m2 = Marriage(2, 7, Month.AUGUST, groom, bride)
 
         # Initially, page should be None
         self.assertIsNone(m1.page)
@@ -151,8 +152,8 @@ class TestGenealogy(unittest.TestCase):
         relative = Person("Иван", name_modern_orth="Иван")
 
         deceased_female = Person("Мария", name_modern_orth="Мария")
-        d1 = Death(1, Gender.MALE, 10, 12, 5, 5, deceased, relatives=[Relative(relative, None)], witness1=None, witness2=None)
-        d2 = Death(2, Gender.FEMALE, 15, 17, 6, 6, deceased_female, relatives=[Relative(relative, None)], witness1=None, witness2=None)
+        d1 = Death(1, Gender.MALE, 10, 12, Month.MAY, Month.MAY, deceased, relatives=[Relative(relative, None)], witness1=None, witness2=None)
+        d2 = Death(2, Gender.FEMALE, 15, 17, Month.JUNE, Month.JUNE, deceased_female, relatives=[Relative(relative, None)], witness1=None, witness2=None)
 
         # Initially, page should be None
         self.assertIsNone(d1.page)
@@ -176,7 +177,7 @@ class TestGenealogy(unittest.TestCase):
     def test_page_function_with_single_record(self):
         # Test with a single Birth record
         child = Person("Иван", name_modern_orth="Иван")
-        b = Birth(1, Gender.MALE, 1, 2, 1, 1, child, None, None, None, None)
+        b = Birth(1, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY, child, None, None, None, None)
 
         result = page("42", b)
 
@@ -192,7 +193,7 @@ class TestGenealogy(unittest.TestCase):
     def test_page_function_preserves_existing_page(self):
         # Test that page() does NOT overwrite existing page numbers
         child = Person("Иван", name_modern_orth="Иван")
-        b = Birth(1, Gender.MALE, 1, 2, 1, 1, child, None, None, None, None, page="old_page")
+        b = Birth(1, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY, child, None, None, None, None, page="old_page")
 
         self.assertEqual(b.page, "old_page")
 
@@ -209,8 +210,8 @@ class TestGenealogy(unittest.TestCase):
     def test_page_function_with_complex_page_numbers(self):
         # Test with various page number formats (strings with ranges, etc.)
         child = Person("Иван", name_modern_orth="Иван")
-        b1 = Birth(1, Gender.MALE, 1, 2, 1, 1, child, None, None, None, None)
-        b2 = Birth(2, Gender.MALE, 1, 2, 1, 1, child, None, None, None, None)
+        b1 = Birth(1, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY, child, None, None, None, None)
+        b2 = Birth(2, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY, child, None, None, None, None)
 
         # Test with page range
         result1 = page("123-124", b1)
@@ -718,7 +719,7 @@ class TestBookFunction(unittest.TestCase):
     def test_book_sets_priest_on_birth(self):
         """book() should set priest on birth records that don't have one."""
         child = Person("Иван", name_modern_orth="Иван")
-        b = Birth(1, Gender.MALE, 1, 2, 1, 1, child, None, None, None, None)
+        b = Birth(1, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY, child, None, None, None, None)
         self.assertIsNone(b.priest)
 
         priest = person("Харитон", "Лукин")
@@ -736,7 +737,7 @@ class TestBookFunction(unittest.TestCase):
     def test_book_sets_priest_on_death(self):
         """book() should set priest on death records."""
         deceased = Person("Петр", name_modern_orth="Петр")
-        d = Death(1, Gender.MALE, 10, 12, 5, 5, deceased, witness1=None, witness2=None)
+        d = Death(1, Gender.MALE, 10, 12, Month.MAY, Month.MAY, deceased, witness1=None, witness2=None)
         self.assertIsNone(d.priest)
 
         priest = person("Тимон", "Пахомов")
@@ -752,7 +753,7 @@ class TestBookFunction(unittest.TestCase):
         """book() should set priest on marriage records."""
         groom = Person("Иван", name_modern_orth="Иван")
         bride = Person("Анна", name_modern_orth="Анна")
-        m = Marriage(1, 5, 6, groom, bride)
+        m = Marriage(1, 5, Month.JUNE, groom, bride)
         self.assertIsNone(m.priest)
 
         priest = person("Харитон", "Лукин")
@@ -767,7 +768,7 @@ class TestBookFunction(unittest.TestCase):
         """book() should not override priest if already set on a record."""
         child = Person("Иван", name_modern_orth="Иван")
         existing_priest = person("Иван", "Никитин")
-        b = Birth(1, Gender.MALE, 1, 2, 1, 1, child, None, None, None, None, priest=existing_priest)
+        b = Birth(1, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY, child, None, None, None, None, priest=existing_priest)
         self.assertIsNotNone(b.priest)
 
         new_priest = person("Харитон", "Лукин")
@@ -782,7 +783,7 @@ class TestBookFunction(unittest.TestCase):
     def test_book_does_not_override_existing_book(self):
         """book() should not override book if already set on a record."""
         child = Person("Иван", name_modern_orth="Иван")
-        b = Birth(1, Gender.MALE, 1, 2, 1, 1, child, None, None, None, None, book="existing")
+        b = Birth(1, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY, child, None, None, None, None, book="existing")
 
         priest = person("Харитон", "Лукин")
         result = book("12", priest, b)
@@ -793,8 +794,8 @@ class TestBookFunction(unittest.TestCase):
         """book() should set priest and book on all records."""
         child1 = Person("Иван", name_modern_orth="Иван")
         child2 = Person("Анна", name_modern_orth="Анна")
-        b1 = Birth(1, Gender.MALE, 1, 2, 1, 1, child1, None, None, None, None)
-        b2 = Birth(2, Gender.FEMALE, 3, 4, 2, 2, child2, None, None, None, None)
+        b1 = Birth(1, Gender.MALE, 1, 2, Month.JANUARY, Month.JANUARY, child1, None, None, None, None)
+        b2 = Birth(2, Gender.FEMALE, 3, 4, Month.FEBRUARY, Month.FEBRUARY, child2, None, None, None, None)
 
         priest = person("Харитон", "Лукин")
         result = book("12", priest, b1, b2)
