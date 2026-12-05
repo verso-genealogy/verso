@@ -23,7 +23,7 @@ ALL_KINDS = [
 ]
 
 
-def violation(kind, severity="error"):
+def violation(kind: str, severity: str = "error") -> dict[str, object]:
     return {"severity": severity, "kind": kind, "address": "x", "detail": "y"}
 
 

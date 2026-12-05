@@ -124,8 +124,8 @@ def _noted_pair(**notes: str) -> tuple[Any, Any, Any]:
     from verso.ru.dsl.records.deaths import death, death_records
     from verso.ru.dsl.records.marriages import marriage, marriage_records
 
-    lag = {"lag_note": notes["lag_note"]} if "lag_note" in notes else {}
-    age = {"age_note": notes["age_note"]} if "age_note" in notes else {}
+    lag: dict[str, Any] = {"lag_note": notes["lag_note"]} if "lag_note" in notes else {}
+    age: dict[str, Any] = {"age_note": notes["age_note"]} if "age_note" in notes else {}
     births = birth_records("ЦГА", "47", "9", "755", "Маниловка", "Церковь", 1900, *page("1", *birth_month(
         Month.JANUARY, birth(1, Gender.MALE, 3, 30, child=person("Иванъ"), father=person("Петръ"), **lag))))
     marriages = marriage_records("ЦГА", "47", "9", "755", "Маниловка", "Церковь", 1900, *page("2",

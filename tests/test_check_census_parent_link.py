@@ -2,6 +2,7 @@ import ast
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 
 import verso.ru.linters.checks.census_parent_link as check
 
@@ -14,7 +15,7 @@ def _census(*members: str, year: int = 1858) -> str:
     )
 
 
-def _collect(*members: str, year: int = 1858):
+def _collect(*members: str, year: int = 1858) -> list[dict[str, Any]]:
     return check._collect(ast.parse(_census(*members, year=year)))
 
 
@@ -510,7 +511,7 @@ class TestCpl003Range(unittest.TestCase):
         'member(2, person("Парасковья", "Лукьянова"), CensusRole.DAUGHTER_IN_LAW, ref_member=1, age=28)',
     )
 
-    def _one(self):
+    def _one(self) -> tuple[dict[str, Any], list[str]]:
         src = _census(*self.SRC_MEMBERS)
         issues = check._collect(ast.parse(src), src.splitlines())
         found = [i for i in issues if "CPL003" in str(i["message"])]
@@ -553,7 +554,7 @@ class TestCplRangesForTheRest(unittest.TestCase):
 
     def _one(self, code, *members):
         src = _census(*members)
-        issues = [i for i in check._collect(ast.parse(src), src.splitlines())
+        issues: list[dict[str, Any]] = [i for i in check._collect(ast.parse(src), src.splitlines())
                   if code in str(i["message"])]
         self.assertEqual(len(issues), 1, issues)
         f = issues[0]
@@ -903,7 +904,7 @@ class TestCpl009DanglingMemberRef(unittest.TestCase):
     def test_pins_the_offending_kwarg(self):
         src = _census(
             'member(1, person("Прохор", "Леонтьев"), CensusRole.HEAD, age=66, parent_member=16)')
-        issues = [i for i in check._collect(ast.parse(src), src.splitlines())
+        issues: list[dict[str, Any]] = [i for i in check._collect(ast.parse(src), src.splitlines())
                   if "CPL009" in str(i["message"])]
         self.assertEqual(len(issues), 1, issues)
         line = src.splitlines()[int(issues[0]["line"]) - 1]
@@ -957,7 +958,7 @@ class TestCpl010RepeatedMemberNumber(unittest.TestCase):
         src = _census(
             'member(1, person("Иванъ"), CensusRole.HEAD, age=40)',
             'member(1, person("Петръ"), CensusRole.SON, age=10)')
-        issues = [i for i in check._collect(ast.parse(src), src.splitlines())
+        issues: list[dict[str, Any]] = [i for i in check._collect(ast.parse(src), src.splitlines())
                   if "CPL010" in str(i["message"])]
         self.assertEqual(len(issues), 1, issues)
         line = src.splitlines()[int(issues[0]["line"]) - 1]
@@ -1051,7 +1052,7 @@ class TestNegativeMemberNumbers(unittest.TestCase):
     to the head, and nothing reported it."""
 
     @staticmethod
-    def _issues(code: str, *members: str) -> list[dict[str, object]]:
+    def _issues(code: str, *members: str) -> list[dict[str, Any]]:
         src = _census(*members)
         return [i for i in check._collect(ast.parse(src), src.splitlines())
                 if code in str(i["message"])]

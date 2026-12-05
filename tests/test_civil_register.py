@@ -14,6 +14,7 @@ import re
 import tempfile
 import unittest
 from calendar import Month
+from typing import Any
 
 from verso.core.records.decode import decode_file
 from verso.core.records.encode import encode_namespace
@@ -29,7 +30,7 @@ from verso.ru.facts.model import AssertionSet, BaptizedOn, BornOn, BuriedOn, Die
 from verso.ru.targets.geni.translator import TerraformGenerator
 
 
-def _flag(civil: bool) -> dict[str, bool]:
+def _flag(civil: bool) -> dict[str, Any]:
     """A parish book as one is written: without the flag."""
     return {"civil": True} if civil else {}
 

@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from verso.ru.facts.extract.births import facts_from_births
+from verso.ru.facts.extract.common import RecordId
 from verso.ru.facts.extract.census import facts_from_census
 from verso.ru.facts.extract.deaths import facts_from_deaths
 from verso.ru.facts.extract.divorces import facts_from_divorces
@@ -60,7 +61,7 @@ def unpublished_kinds() -> frozenset[str]:
 
 
 def assertions_of(sources: Any, *, village: str, slots: Any,
-                  drafts: bool = False, ids: RecordIds | None = None) -> list[Assertion]:
+                  drafts: bool = False, ids: RecordId | None = None) -> list[Assertion]:
     """What the record sets of `sources` — (source file, record set) pairs —
     assert, each extractor given the sets of its kind: a metric book's records
     one by one, each dated by its book (`_dated`), and a roll, a list or a file

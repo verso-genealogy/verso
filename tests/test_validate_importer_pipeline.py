@@ -6,6 +6,7 @@ import re
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 from verso.ru.importers.validation import (
@@ -49,7 +50,7 @@ def make_sheet_row(cols_dict, width=120):
 
 def make_csv_row(cols_dict, width=80):
     """Build a dict keyed by int index (mimicking read_familio_csv output)."""
-    d = {i: "" for i in range(width)}
+    d: dict[int | str, Any] = {i: "" for i in range(width)}
     for idx, val in cols_dict.items():
         d[idx] = val
     d["_headers"] = [f"col{i}" for i in range(width)]
@@ -1389,6 +1390,7 @@ class TestReadCsvRowsForYear(unittest.TestCase):
             {14: "1800", "_headers": []},
         ]
         rows, regen = _read_csv_rows_for_year(1800, "births")
+        assert rows is not None
         self.assertEqual(len(rows), 2)
         self.assertEqual(regen, set())
 
@@ -1411,6 +1413,7 @@ class TestReadCsvRowsForYear(unittest.TestCase):
         mock_read.side_effect = read_side
 
         rows, _ = _read_csv_rows_for_year(1785, "births")
+        assert rows is not None
         # 1 from 1785.csv + 1 carryover from 1786.csv = 2
         self.assertEqual(len(rows), 2)
 
@@ -1467,6 +1470,7 @@ class TestReadCsvRowsForYear(unittest.TestCase):
         mock_find.side_effect = lambda y, rt: f"/fake/{y}.csv" if y == 1800 else None  # type: ignore[reportUnknownLambdaType]
         mock_read.return_value = [{14: "1800", "_headers": []}]
         rows, _ = _read_csv_rows_for_year(1800, "deaths")
+        assert rows is not None
         self.assertEqual(len(rows), 1)
 
     @patch("verso.ru.importers.validation.read_familio_csv")
@@ -1476,6 +1480,7 @@ class TestReadCsvRowsForYear(unittest.TestCase):
         mock_find.side_effect = lambda y, rt: f"/fake/{y}.csv" if y == 1800 else None  # type: ignore[reportUnknownLambdaType]
         mock_read.return_value = [{13: "1800", "_headers": []}]
         rows, _ = _read_csv_rows_for_year(1800, "marriages")
+        assert rows is not None
         self.assertEqual(len(rows), 1)
 
 

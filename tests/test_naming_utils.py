@@ -192,7 +192,7 @@ class TestGenderDetection(unittest.TestCase):
     def test_get_gender_from_old_patronymic_empty(self):
         """Should return None for empty/None input"""
         self.assertIsNone(get_gender_from_old_patronymic(""))
-        self.assertIsNone(get_gender_from_old_patronymic(None))
+        self.assertIsNone(get_gender_from_old_patronymic(None))  # pyright: ignore[reportArgumentType]  # the guard against a None the type refuses
 
 
 class TestFindNameInTable(unittest.TestCase):
@@ -470,7 +470,7 @@ class TestFindOldPatronymicByModern(unittest.TestCase):
 
     def test_empty_returns_none(self):
         self.assertIsNone(find_old_patronymic_by_modern(""))
-        self.assertIsNone(find_old_patronymic_by_modern(None))
+        self.assertIsNone(find_old_patronymic_by_modern(None))  # pyright: ignore[reportArgumentType]  # the guard against a None the type refuses
 
 
 class TestPatronymicsIgnore(unittest.TestCase):
@@ -609,7 +609,7 @@ class TestFeminizeSurname(unittest.TestCase):
 
     def test_empty_returned_unchanged(self):
         self.assertEqual(feminize_surname(""), "")
-        self.assertEqual(feminize_surname(None), None)
+        self.assertEqual(feminize_surname(None), None)  # pyright: ignore[reportArgumentType]  # the guard against a None the type refuses
 
 
 

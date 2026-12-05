@@ -1,6 +1,7 @@
 import re
 import unittest
 from calendar import Month
+from typing import Any
 
 from verso.core.targets.geni.union import GeniUnion, UnionOrigin
 from verso.ru.dsl.records.births import birth, birth_month, birth_records, christening
@@ -2359,7 +2360,7 @@ class TestBirthTranslation(unittest.TestCase):
         roles), so migrating it out of `additional_info` causes no Terraform
         address churn / moved blocks."""
         def gen_output(with_maiden):
-            mother_kwargs = {"birth_last_name_modern_orth": "Кривоглазова"} if with_maiden else {}
+            mother_kwargs: dict[str, Any] = {"birth_last_name_modern_orth": "Кривоглазова"} if with_maiden else {}
             records = birth_records(
                 "A", "1", "1", "1", "Горюхино", "N",
                 1907,
@@ -3082,7 +3083,7 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
 
     def _profile(self, **kwargs):
         from verso.core.targets.geni.profile import GeniProfile
-        defaults = {"res_name": "p", "gender": "male", "alive": False, "public": True}
+        defaults: dict[str, Any] = {"res_name": "p", "gender": "male", "alive": False, "public": True}
         defaults.update(kwargs)
         return GeniProfile(**defaults)
 
@@ -9438,7 +9439,7 @@ class TestCensusMemberCommentFormatting(unittest.TestCase):
     """
 
     def _render_one(self, *, age, comment=None, origin=None,
-                    role=CensusRole.HEAD, ref_member=None):
+                    role: CensusRole | None = CensusRole.HEAD, ref_member=None):
         records = census_records(
             "A", "1", "1", "1", "Горюхино", 1834,
             household(None, member(1, person("Иван", "Иванов"), role, ref_member=ref_member, age=age, origin=origin,
@@ -10930,7 +10931,7 @@ class TestCensusHiddenParentSpouseInference(unittest.TestCase):
             "wife" — head has a paired wife (Pass (b) in the WIFE branch)
             "no_wife" — head is deceased, no wife pairing (no-WIFE Pass (b))
         """
-        head_kwargs = {}
+        head_kwargs: dict[str, Any] = {}
         if branch == "no_wife":
             head_kwargs = dict(
                 previous_age=65,

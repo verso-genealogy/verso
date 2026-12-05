@@ -2,6 +2,7 @@ import ast
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 
 import verso.ru.linters.checks.census_age as check
 
@@ -14,7 +15,7 @@ def _census(*members: str, year: int = 1857) -> str:
             f'  household(\n{inner},\n    family_id="1"))\n')
 
 
-def _collect(*members: str, year: int = 1857):
+def _collect(*members: str, year: int = 1857) -> list[dict[str, Any]]:
     src = _census(*members, year=year)
     return check._collect(ast.parse(src), src.splitlines())
 
@@ -341,7 +342,7 @@ class HighlightRange(unittest.TestCase):
     highlight. Without issue-level col/end_col the IntelliJ annotator falls
     back to highlighting the WHOLE line (DslLintAnnotator.narrowRange)."""
 
-    def _one(self, *members: str, year: int = 1857):
+    def _one(self, *members: str, year: int = 1857) -> dict[str, Any]:
         issues = _collect(*members, year=year)
         self.assertEqual(len(issues), 1, issues)
         return issues[0]

@@ -14,7 +14,7 @@ from calendar import Month
 
 from verso.ru.facts.checks.stated_age import stated_age_findings
 from verso.ru.domain import person
-from verso.ru.dsl.records.births import birth, birth_month, birth_records
+from verso.ru.dsl.records.births import Birth, birth, birth_month, birth_records
 from verso.ru.dsl.records.deaths import death, death_month, death_records
 from verso.ru.facts.extract.births import facts_from_births
 from verso.ru.facts.extract.deaths import facts_from_deaths
@@ -27,8 +27,8 @@ DAD = ("Пётр", "Ивановъ")
 
 def _facts(*, born_day: int, born_month: Month, born_year: int,
            died_day: int, died_month: Month, died_year: int,
-           age: object, child: str = "Анна",
-           extra_births: tuple[object, ...] = (),
+           age: float | str | None, child: str = "Анна",
+           extra_births: tuple[Birth, ...] = (),
            source_age_error: str | None = None,
            namesake: str | None = None,
            relationship: Relationship = Relationship.FATHER) -> AssertionSet:

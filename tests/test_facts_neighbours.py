@@ -236,7 +236,7 @@ class TheWifeWithoutASurname(unittest.TestCase):
     list entry of hers can match by name. Her husband beside her on the list
     can: his candidate's wife, named like her, is her."""
 
-    def _found(self, wife: tuple[str, ...], *, wife_age=None, husband_age=None
+    def _found(self, wife: tuple[str, str, str], *, wife_age=None, husband_age=None
                ) -> list[Reconciliation]:
         facts = _facts([(_born(1, 1895, mother=("Марія", "Семенова", "Бодаева")), "b1.py")], _list(
             listed_person(5, person(*IVAN), age=husband_age),

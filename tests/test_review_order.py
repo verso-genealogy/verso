@@ -8,7 +8,7 @@ from verso.ru.dsl.order import Place, Spot, describe, frame_text, month_of, plac
 JAN, DEC = "12:4", "40:4"
 
 
-def spot(ordinal, number, gender="м", *, key=None, group=JAN, section=1, months=(1, 1), day=1,
+def spot(ordinal, number, gender="м", *, key=None, group=JAN, section=1, months=(1, 1), day: int | None = 1,
          frame=None, kind="births", name=None, kin=None):
     return Spot(ordinal=ordinal, group=group, kind=kind, number=number, gender=gender,
                 section_month=section, months=months, day=day, key=key, frame=frame, name=name, kin=kin)
