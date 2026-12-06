@@ -45,13 +45,13 @@ _SVYATCY = Svyatcy([
 ])
 
 
-def _wedding(day: int = 1, month: Month = Month.DECEMBER, year: int | None = 1850, **more):
+def _wedding(day: int | None = 1, month: Month = Month.DECEMBER, year: int | None = 1850, **more):
     rec = marriage(3, day, month, person("Иван", "Петров"), person("Анна", "Ильина"), **more)
     rec.year = year
     return rec
 
 
-def _born(b_day: int, k_day: int, b_month: Month, k_month: Month | None = None, name: str = "Иван", gender: Gender = M,
+def _born(b_day: int | None, k_day: int, b_month: Month, k_month: Month | None = None, name: str = "Иван", gender: Gender = M,
           **more):
     return birth(1, gender, b_day, k_day, b_month, k_month or b_month, year=1850,
                  child=person(name), father=person("Петр", "Иванов"), mother=person("Анна", "Иванова"), **more)

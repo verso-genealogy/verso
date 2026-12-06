@@ -6,7 +6,7 @@ from verso.ru.gender import Gender
 from verso.ru.domain import RecordDefaults, person
 
 
-def _make_member(number, name, patr=None, role=CensusRole.SON, age=10, ref_member=None, record_number=None, hidden=False):
+def _make_member(number, name, patr=None, role=CensusRole.SON, age: int | str = 10, ref_member=None, record_number=None, hidden=False):
     p = person(name, patr) if patr else person(name)
     return member(number, p, role, ref_member=ref_member, age=age, record_number=record_number, hidden=hidden)
 

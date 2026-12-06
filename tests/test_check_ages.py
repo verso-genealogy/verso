@@ -5,6 +5,7 @@ from collections.abc import Callable
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 
 from verso.ru.ages import AGE_KWARGS
 from verso.ru.dsl.records import deaths, external_sources, marriages
@@ -199,7 +200,7 @@ class TestCheckFile(unittest.TestCase):
             'death(1, 0, 1, 1, deceased=person("X"), age="abc")\n'
         )
         try:
-            issues = check_file_structured(p)
+            issues: list[dict[str, Any]] = check_file_structured(p)
             self.assertEqual(len(issues), 1)
             issue = issues[0]
             self.assertEqual(issue["level"], "error")
@@ -211,7 +212,7 @@ class TestCheckFile(unittest.TestCase):
     def test_syntax_error_reported(self):
         p = self._write_temp("def(\n")
         try:
-            issues = check_file_structured(p)
+            issues: list[dict[str, Any]] = check_file_structured(p)
             self.assertEqual(len(issues), 1)
             self.assertIn("синтаксическая ошибка", issues[0]["message"])
         finally:

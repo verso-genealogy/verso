@@ -109,6 +109,12 @@ class _CountedRules:
         self.stamps += 1
         return self.latin
 
+    def put(self, rule: TranslitRule) -> None:
+        raise AssertionError(f"a host's rows are not written here: {rule.key}")
+
+    def remove(self, key: translit_layers.Key) -> None:
+        raise AssertionError(f"a host's rows are not written here: {key}")
+
 
 def test_the_rules_are_kept_between_names(tmp_path: Path):
     """A word's spelling is asked once a name: the rules summed are kept, and their sources' stamps are not asked again

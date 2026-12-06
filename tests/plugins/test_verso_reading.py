@@ -101,7 +101,8 @@ def test_every_skill_and_agent_names_itself_and_says_when():
     for name, path in {**skills, **agents}.items():
         meta = _frontmatter(path)
         assert meta.get("name") == name, path.relative_to(ROOT)
-        assert isinstance(meta.get("description"), str) and len(meta["description"]) > 40, path.relative_to(ROOT)
+        description = meta.get("description")
+        assert isinstance(description, str) and len(description) > 40, path.relative_to(ROOT)
 
 
 def test_a_skill_keeps_to_the_standard():

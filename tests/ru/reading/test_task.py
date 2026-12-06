@@ -338,7 +338,7 @@ def test_no_imports():
                     assert mod.startswith("verso.ru.reading"), f"{path.name} imports {mod}"
 
 
-def _members(*rows):
+def _members(*rows: tuple[object, ...]) -> list[dict[str, object]]:
     return [dict(zip(("number", "role", "of"), row, strict=True)) for row in rows]
 
 

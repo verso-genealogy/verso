@@ -51,7 +51,8 @@ def test_every_text_synced_patches_all_and_exits_0(tmp_path, monkeypatch, patche
 
 
 def test_a_failed_document_keeps_its_diff_and_the_run_fails(tmp_path, monkeypatch, patched):
-    verdicts = {"document-1": {"verdict": "unchanged"}, "document-2": {"verdict": "error", "error": "HTTP 500"}}
+    verdicts: dict[str, dict[str, object]] = {"document-1": {"verdict": "unchanged"},
+                                              "document-2": {"verdict": "error", "error": "HTTP 500"}}
     monkeypatch.setattr(document_sync, "update_one", _answering(verdicts))
     plan = _plan(tmp_path / "plan.json", "document-1", "document-2")
     assert document_sync.main(["--plan", str(plan), "--village", str(tmp_path)]) == 1
@@ -75,7 +76,7 @@ def test_no_geni_is_an_error_of_each_document(monkeypatch):
 def test_geni_answering_an_error_or_a_timeout(monkeypatch):
     monkeypatch.setattr(document_sync, "tool", str)
 
-    def refused(*a: object, **k: object) -> subprocess.CompletedProcess[str]:
+    def refused(*a: Any, **k: Any) -> subprocess.CompletedProcess[str]:
         return subprocess.CompletedProcess(list(a), 1, "", "401 Unauthorized")
     monkeypatch.setattr(subprocess, "run", refused)
     assert document_sync.update_one("document-1", "текст") == {"verdict": "error", "error": "401 Unauthorized"}
@@ -96,7 +97,7 @@ def test_state_only_run_patches_all(tmp_path, monkeypatch, patched):
 def test_json_that_is_no_object_is_an_error(monkeypatch):
     monkeypatch.setattr(document_sync, "tool", str)
 
-    def listed(*a: object, **k: object) -> subprocess.CompletedProcess[str]:
+    def listed(*a: Any, **k: Any) -> subprocess.CompletedProcess[str]:
         return subprocess.CompletedProcess(list(a), 0, "[]", "")
     monkeypatch.setattr(subprocess, "run", listed)
     assert document_sync.update_one("document-1", "текст")["verdict"] == "error"

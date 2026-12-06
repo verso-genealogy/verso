@@ -1,6 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 
 import verso.ru.linters.checks.residence_title as check_residence_title
 
@@ -320,7 +321,7 @@ class TestCheckResidenceTitle(unittest.TestCase):
         try:
             f.write(src)
             f.close()
-            issues = check_residence_title.check_file_structured(Path(f.name))
+            issues: list[dict[str, Any]] = check_residence_title.check_file_structured(Path(f.name))
         finally:
             Path(f.name).unlink()
         self.assertEqual(len(issues), 1)

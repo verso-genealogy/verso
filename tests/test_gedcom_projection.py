@@ -230,7 +230,8 @@ def test_birth_surname_whatever_the_primary_name() -> None:
     for names in ("modern", "written"):
         p = _rich_project(names=names)
         assert any(n.birth_surname == "Ыштымова" for n in _by_key(p)[bride].names)
-        for standard, word in (("5.5.1", "birth"), ("7", "BIRTH")):
+        standards: tuple[tuple[Standard, str], ...] = (("5.5.1", "birth"), ("7", "BIRTH"))
+        for standard, word in standards:
             options = GedcomOptions(standard=standard, names=names)
             text = write(project(_rich_files(), village=VILLAGE, options=options)).decode("utf-8")
             assert f" /Ыштымова/\n2 TYPE {word}\n" in text, (names, standard)

@@ -3,6 +3,7 @@
 
 import io
 import unittest
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 from verso.ru.cli.fetch_record import (
@@ -25,7 +26,7 @@ def make_sheet_row(cols_dict, width=120):
 
 def make_csv_row(headers, cols_dict):
     """Build a CSV row dict keyed by int index with given headers."""
-    d = {i: "" for i in range(len(headers))}
+    d: dict[int | str, Any] = {i: "" for i in range(len(headers))}
     for idx, val in cols_dict.items():
         d[idx] = val
     d["_headers"] = headers

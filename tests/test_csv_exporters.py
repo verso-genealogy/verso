@@ -6,7 +6,7 @@ from pathlib import Path
 
 from verso.ru.exporters.csv import BirthRecordsCsvExporter
 from verso.ru.exporters.base import RecordsExporter
-from verso.ru.domain import Person
+from verso.ru.domain import Gender, Person
 from verso.ru.dsl.records.births import Birth, BirthRecords
 from tests.codepaths import code_files, module_name, package_dir
 
@@ -18,7 +18,7 @@ def walked() -> list[Path]:
 
 class TestBirthCsvParentAges(unittest.TestCase):
     def _comment(self, **kw):
-        birth = Birth(record_num=1, gender="муж", b_day=15, k_day=16, b_month=Month.MARCH, k_month=Month.MARCH,
+        birth = Birth(record_num=1, gender=Gender.MALE, b_day=15, k_day=16, b_month=Month.MARCH, k_month=Month.MARCH,
                       child=Person("Иванъ", name_modern_orth="Иван"), father=None, mother=None,
                       god_parent1=None, god_parent2=None, **kw)
         records = BirthRecords(archive="ГАТО", fund="1", inventory="1", case="1", village="Заманиловка",
@@ -50,7 +50,7 @@ class TestBirthRecordsCsvExporter(unittest.TestCase):
         father = Person("Петръ", "Ивановъ", name_modern_orth="Петр", patr_old="Иванов", status="крестьянин")
         mother = Person("Марія", "Петрова", name_modern_orth="Мария", patr_old="Петрова")
 
-        birth_record = Birth(record_num=1, gender="муж", b_day=15, k_day=16, b_month=Month.MARCH, k_month=Month.MARCH, child=child,
+        birth_record = Birth(record_num=1, gender=Gender.MALE, b_day=15, k_day=16, b_month=Month.MARCH, k_month=Month.MARCH, child=child,
                              father=father, mother=mother, god_parent1=None, god_parent2=None)
 
         records = BirthRecords(

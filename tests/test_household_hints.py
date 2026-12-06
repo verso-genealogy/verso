@@ -137,14 +137,15 @@ def test_the_hints_read_the_fields_the_rule_names():
                 written[new] = written.pop(old)
         return out
     dvor = [renamed(x) for x in DVOR]
-    names = {"role": "r", "number": "n", "age": "a", "path": "whose"}
+    names: dict[str, Any] = {"role": "r", "number": "n", "age": "a", "path": "whose"}
     assert ref_hint(dvor, 3, **{**PARAMS, **names}) == 2
     assert ref_hint(dvor, 3, **PARAMS) is None
     assert patronymic_hint(dvor, 4, **{**ROLES, "role": "r", "number": "n", "ref": "whose"}) == "Петровъ"
     assert patronymic_hint(dvor, 4, **ROLES) is None
     moved = m(2, "Ѳедоръ", None, "son", age=20, prev=12)
     moved["link"]["written"]["prior"] = moved["link"]["written"].pop("previous_age")
-    assert age_gap(moved, 1850, **{**AGE_GAP, "previous": "prior"}) == AgeGap(16, 8)
+    prior: dict[str, Any] = {**AGE_GAP, "previous": "prior"}
+    assert age_gap(moved, 1850, **prior) == AgeGap(16, 8)
     assert age_gap(moved, 1850, **AGE_GAP) is None
 
 
