@@ -15,7 +15,7 @@ class TestMarriages(unittest.TestCase):
     def test_female_groom_explicit_raises(self):
         """Groom with explicit FEMALE gender → ValueError."""
         with self.assertRaises(ValueError) as ctx:
-            Marriage(1, 14, 1, person("Мария", gender=Gender.FEMALE), None)
+            Marriage(1, 14, Month.JANUARY, person("Мария", gender=Gender.FEMALE), None)
         msg = str(ctx.exception)
         self.assertIn("groom gender", msg)
         self.assertIn("MALE", msg)
@@ -23,7 +23,7 @@ class TestMarriages(unittest.TestCase):
     def test_male_bride_explicit_raises(self):
         """Bride with explicit MALE gender → ValueError."""
         with self.assertRaises(ValueError) as ctx:
-            Marriage(1, 14, 1, None, person("Иван", gender=Gender.MALE))
+            Marriage(1, 14, Month.JANUARY, None, person("Иван", gender=Gender.MALE))
         msg = str(ctx.exception)
         self.assertIn("bride gender", msg)
         self.assertIn("FEMALE", msg)
@@ -31,7 +31,7 @@ class TestMarriages(unittest.TestCase):
     def test_error_message_contains_record_num_and_name(self):
         """Error message includes the record number and person name."""
         with self.assertRaises(ValueError) as ctx:
-            Marriage(7, 10, 2, person("Анна", gender=Gender.FEMALE), None)
+            Marriage(7, 10, Month.FEBRUARY, person("Анна", gender=Gender.FEMALE), None)
         msg = str(ctx.exception)
         self.assertIn("7", msg)
         self.assertIn("Анна", msg)
@@ -39,16 +39,16 @@ class TestMarriages(unittest.TestCase):
     def test_female_named_groom_raises(self):
         """Groom with a female name (auto-detected FEMALE) conflicts with MALE role → ValueError."""
         with self.assertRaises(ValueError):
-            Marriage(1, 14, 1, person("Мария"), None)
+            Marriage(1, 14, Month.JANUARY, person("Мария"), None)
 
     def test_male_named_bride_raises(self):
         """Bride with a male name (auto-detected MALE) conflicts with FEMALE role → ValueError."""
         with self.assertRaises(ValueError):
-            Marriage(1, 14, 1, None, person("Иван"))
+            Marriage(1, 14, Month.JANUARY, None, person("Иван"))
 
     def test_correct_genders_no_raise(self):
         """Male groom and female bride with explicit genders → no error."""
-        m = Marriage(1, 14, 1, person("Иван", gender=Gender.MALE), person("Мария", gender=Gender.FEMALE))
+        m = Marriage(1, 14, Month.JANUARY, person("Иван", gender=Gender.MALE), person("Мария", gender=Gender.FEMALE))
         assert m.groom is not None
         self.assertEqual(m.groom.gender, Gender.MALE)
         assert m.bride is not None
@@ -56,18 +56,18 @@ class TestMarriages(unittest.TestCase):
 
     def test_no_groom_no_raise(self):
         """No groom → no validation, no error."""
-        m = Marriage(1, 14, 1, None, person("Мария", gender=Gender.FEMALE))
+        m = Marriage(1, 14, Month.JANUARY, None, person("Мария", gender=Gender.FEMALE))
         self.assertIsNone(m.groom)
 
     def test_no_bride_no_raise(self):
         """No bride → no validation, no error."""
-        m = Marriage(1, 14, 1, person("Иван", gender=Gender.MALE), None)
+        m = Marriage(1, 14, Month.JANUARY, person("Иван", gender=Gender.MALE), None)
         self.assertIsNone(m.bride)
 
     def test_marriage_factory_also_raises(self):
         """marriage() factory propagates the ValueError."""
         with self.assertRaises(ValueError):
-            marriage(3, 5, 2, person("Прасковья", gender=Gender.FEMALE), None)
+            marriage(3, 5, Month.FEBRUARY, person("Прасковья", gender=Gender.FEMALE), None)
 
     def test_marriage_automatic_gender_assignment(self):
         groom = Person("Иван", name_modern_orth="Иван")
@@ -75,7 +75,7 @@ class TestMarriages(unittest.TestCase):
         witness1 = Person("Петр", name_modern_orth="Петр")
         witness2 = Person("Анна", name_modern_orth="Анна")
 
-        m = Marriage(1, 14, 1, groom, bride, witness1=witness1, witness2=witness2)
+        m = Marriage(1, 14, Month.JANUARY, groom, bride, witness1=witness1, witness2=witness2)
 
         assert m.groom is not None
         self.assertEqual(m.groom.gender, Gender.MALE)
@@ -91,7 +91,7 @@ class TestMarriages(unittest.TestCase):
         groom = person("Фотий", patr_orig="Михайлов")
         bride = person("Анастасия", patr_orig="Антонова")
 
-        m = marriage(7, 24, 1, groom, bride, groom_marriage_num=2, bride_marriage_num=2)
+        m = marriage(7, 24, Month.JANUARY, groom, bride, groom_marriage_num=2, bride_marriage_num=2)
 
         self.assertEqual(m.groom_marriage_num, 2)
         self.assertEqual(m.bride_marriage_num, 2)
@@ -103,7 +103,7 @@ class TestMarriages(unittest.TestCase):
         groom = person("Василий", patr_orig="Прокофьев")
         bride = person("Прасковья", patr_orig="Михайлова")
 
-        m = marriage(8, 31, 1, groom, bride, bride_marriage_num=2, comment='Невеста "вдовая Михайлова"')
+        m = marriage(8, 31, Month.JANUARY, groom, bride, bride_marriage_num=2, comment='Невеста "вдовая Михайлова"')
 
         self.assertEqual(m.comment, 'Невеста "вдовая Михайлова"')
         self.assertEqual(m.bride_marriage_num, 2)
@@ -132,7 +132,7 @@ class TestMarriages(unittest.TestCase):
         w1 = person("Филипп", patr_orig="Архипов")
         w2 = person("Сидор", patr_orig="Калинин")
 
-        m = marriage(1, 14, 1, groom, bride, witness1=w1, witness2=w2)
+        m = marriage(1, 14, Month.JANUARY, groom, bride, witness1=w1, witness2=w2)
 
         self.assertIsInstance(m, Marriage)
         self.assertEqual(m.record_num, 1)
@@ -144,8 +144,8 @@ class TestMarriages(unittest.TestCase):
         self.assertIsNotNone(m.witness2)
 
     def test_marriage_records_collection(self):
-        m1 = marriage(1, 14, 1, person("Алексей"), person("Прасковья"))
-        m2 = marriage(2, 15, 1, person("Иван"), person("Мария"))
+        m1 = marriage(1, 14, Month.JANUARY, person("Алексей"), person("Прасковья"))
+        m2 = marriage(2, 15, Month.JANUARY, person("Иван"), person("Мария"))
 
         mr = marriage_records("Archive", "F", "I", "C", "Village", "Church", 1804, m1, m2)
 
@@ -163,7 +163,7 @@ class TestMarriages(unittest.TestCase):
         # Groom has explicit status, should not be overwritten
         groom.status = "дворянин"
 
-        m = marriage(1, 14, 1, groom, bride, witness1=w1, witness2=w2)
+        m = marriage(1, 14, Month.JANUARY, groom, bride, witness1=w1, witness2=w2)
 
         # Apply defaults using RecordDefaults class
         _mr = marriage_records(
@@ -187,7 +187,7 @@ class TestMarriages(unittest.TestCase):
 
     def test_marriage_none_persons(self):
         # Test with missing persons
-        m = marriage(1, 14, 1, None, None)
+        m = marriage(1, 14, Month.JANUARY, None, None)
 
         self.assertIsNone(m.groom)
         self.assertIsNone(m.bride)
@@ -206,7 +206,7 @@ class TestMarriages(unittest.TestCase):
         w1 = person("Петр")
         w2 = person("Анна")
 
-        m = Marriage(1, 1, 1, groom, bride, witness1=w1, witness2=w2)
+        m = Marriage(1, 1, Month.JANUARY, groom, bride, witness1=w1, witness2=w2)
         defaults.apply_to_marriage(m)
 
         # All persons should get the defaults
@@ -226,7 +226,7 @@ class TestMarriages(unittest.TestCase):
             w1 = person("Яковъ", patr_orig="Федоровъ", residence="Тестово", status="крестьянин", gender=Gender.MALE)
             w2 = person("Анна", patr_orig="Иванова", residence="Тестово", status="крестьянка", gender=Gender.FEMALE)
 
-            m = marriage(1, 15, 6, groom, bride, witness1=w1, witness2=w2)
+            m = marriage(1, 15, Month.JUNE, groom, bride, witness1=w1, witness2=w2)
             mr = marriage_records("Arch", "F", "I", "C", "Тестово", "Ch", 1800, m)
 
             # Export to CSV
@@ -281,7 +281,7 @@ class TestMarriages(unittest.TestCase):
             groom = person("Петръ", patr_orig="Ивановъ", gender=Gender.MALE)
             bride = person("Елена", patr_orig="Федорова", gender=Gender.FEMALE)
 
-            m = marriage(2, 20, 11, groom, bride, comment="Без свидетелей")
+            m = marriage(2, 20, Month.NOVEMBER, groom, bride, comment="Без свидетелей")
             mr = marriage_records("A", "F", "I", "C", "Village", "Ch", 1805, m,
                                   defaults=RecordDefaults(residence="Village", status_male="статус"))
 
@@ -319,7 +319,7 @@ class TestMarriages(unittest.TestCase):
             bride = person("Анна", patr_orig="Петрова", gender=Gender.FEMALE)
 
             # Second marriage for both
-            m = marriage(3, 10, 5, groom, bride, groom_marriage_num=2, bride_marriage_num=2)
+            m = marriage(3, 10, Month.MAY, groom, bride, groom_marriage_num=2, bride_marriage_num=2)
             mr = marriage_records("A", "F", "I", "C", "V", "Ch", 1810, m,
                                   defaults=RecordDefaults(residence="V", status_male="s"))
 
@@ -347,7 +347,7 @@ class TestMarriages(unittest.TestCase):
             w1 = person("Сидоръ", patr_orig="Панкратовъ", gender=Gender.MALE)
             w2 = person("Филиппъ", patr_orig="Калининъ", gender=Gender.MALE)
 
-            m = marriage(6, 24, 1, groom, bride, witness1=w1, witness2=w2)
+            m = marriage(6, 24, Month.JANUARY, groom, bride, witness1=w1, witness2=w2)
             mr = marriage_records("A", "F", "I", "C", "V", "Ch", 1804, m,
                                   defaults=RecordDefaults(residence="V", status_male="s"))
 
@@ -378,9 +378,9 @@ class TestMarriages(unittest.TestCase):
     def test_csv_export_multiple_records(self):
         """Test CSV export with multiple marriage records."""
         with tempfile.TemporaryDirectory() as tmpdir:
-            m1 = marriage(1, 1, 1, person("Иван", gender=Gender.MALE), person("Мария", gender=Gender.FEMALE))
-            m2 = marriage(2, 2, 2, person("Петр", gender=Gender.MALE), person("Анна", gender=Gender.FEMALE))
-            m3 = marriage(3, 3, 3, person("Федор", gender=Gender.MALE), person("Ксения", gender=Gender.FEMALE))
+            m1 = marriage(1, 1, Month.JANUARY, person("Иван", gender=Gender.MALE), person("Мария", gender=Gender.FEMALE))
+            m2 = marriage(2, 2, Month.FEBRUARY, person("Петр", gender=Gender.MALE), person("Анна", gender=Gender.FEMALE))
+            m3 = marriage(3, 3, Month.MARCH, person("Федор", gender=Gender.MALE), person("Ксения", gender=Gender.FEMALE))
 
             mr = marriage_records("A", "F", "I", "C", "V", "Ch", 1800, m1, m2, m3,
                                   defaults=RecordDefaults(residence="V", status_male="s"))
@@ -409,7 +409,7 @@ class TestMarriages(unittest.TestCase):
         """Test MarriageRecords.export() method directly."""
         from verso.ru.exporters.csv import MarriageRecordsCsvExporter
 
-        m = marriage(1, 10, 5, person("Иван", gender=Gender.MALE), person("Мария", gender=Gender.FEMALE))
+        m = marriage(1, 10, Month.MAY, person("Иван", gender=Gender.MALE), person("Мария", gender=Gender.FEMALE))
         mr = marriage_records("A", "F", "I", "C", "V", "Ch", 1800, m,
                               defaults=RecordDefaults(residence="V", status_male="s"))
 
@@ -430,7 +430,7 @@ class TestMarriages(unittest.TestCase):
     def test_marriage_edge_case_only_groom(self):
         """Test Marriage with only groom (bride missing)."""
         groom = person("Иван", gender=Gender.MALE)
-        m = Marriage(1, 1, 1, groom, None)
+        m = Marriage(1, 1, Month.JANUARY, groom, None)
 
         self.assertIsNotNone(m.groom)
         self.assertIsNone(m.bride)
@@ -443,7 +443,7 @@ class TestMarriages(unittest.TestCase):
         bride = person("Мария", gender=Gender.FEMALE)
         w1 = person("Иван", gender=Gender.MALE)
 
-        m = Marriage(1, 1, 1, groom, bride, witness1=w1, witness2=None)
+        m = Marriage(1, 1, Month.JANUARY, groom, bride, witness1=w1, witness2=None)
 
         self.assertIsNotNone(m.witness1)
         self.assertIsNone(m.witness2)
@@ -454,7 +454,7 @@ class TestMarriages(unittest.TestCase):
             groom = person("Иван", gender=Gender.MALE)  # No patronymic
             bride = person("Мария", patr_orig="Иванова", gender=Gender.FEMALE)
 
-            m = marriage(1, 1, 1, groom, bride)
+            m = marriage(1, 1, Month.JANUARY, groom, bride)
             mr = marriage_records("A", "F", "I", "C", "V", "Ch", 1800, m,
                                   defaults=RecordDefaults(residence="V", status_male="s"))
 
@@ -487,7 +487,7 @@ class TestMarriages(unittest.TestCase):
         pr = person("Василій", patr_orig="Петровъ")
         sx = person("Иванъ", patr_orig="Сидоровъ")
 
-        m = marriage(1, 14, 1, groom, bride, priest=pr, sexton=sx)
+        m = marriage(1, 14, Month.JANUARY, groom, bride, priest=pr, sexton=sx)
 
         assert m.priest is not None
         self.assertEqual(m.priest.name_orig, "Василій")
@@ -502,7 +502,7 @@ class TestMarriages(unittest.TestCase):
 
     def test_marriage_default_clergy_none(self):
         """Test that all four clergy fields default to None."""
-        m = marriage(1, 14, 1, person("Иван", gender=Gender.MALE), person("Мария", gender=Gender.FEMALE))
+        m = marriage(1, 14, Month.JANUARY, person("Иван", gender=Gender.MALE), person("Мария", gender=Gender.FEMALE))
 
         self.assertIsNone(m.priest)
         self.assertIsNone(m.deacon)
@@ -517,7 +517,7 @@ class TestMarriages(unittest.TestCase):
             pr = person("Василій", patr_orig="Ивановъ", comment="Священник примечание")
             sx = person("Дмитрій", patr_orig="Федоровъ")
 
-            m = marriage(1, 14, 1, groom, bride, priest=pr, sexton=sx, comment="Общий комментарий")
+            m = marriage(1, 14, Month.JANUARY, groom, bride, priest=pr, sexton=sx, comment="Общий комментарий")
             mr = marriage_records("A", "F", "I", "C", "V", "Ch", 1804, m,
                                   defaults=RecordDefaults(residence="V", status_male="s"))
 
@@ -547,7 +547,7 @@ class TestMarriages(unittest.TestCase):
             groom = person("Иванъ", patr_orig="Петровъ", gender=Gender.MALE)
             bride = person("Марія", patr_orig="Сидорова", gender=Gender.FEMALE)
 
-            m = marriage(1, 14, 1, groom, bride)
+            m = marriage(1, 14, Month.JANUARY, groom, bride)
             mr = marriage_records("A", "F", "I", "C", "V", "Ch", 1804, m,
                                   defaults=RecordDefaults(residence="V", status_male="s"))
 
@@ -570,23 +570,23 @@ class TestMarriages(unittest.TestCase):
 
     def test_marriage_with_page_number(self):
         """Test marriage record with page number."""
-        m1 = marriage(1, 14, 1, person("Иван", gender=Gender.MALE), person("Мария", gender=Gender.FEMALE), page="2")
+        m1 = marriage(1, 14, Month.JANUARY, person("Иван", gender=Gender.MALE), person("Мария", gender=Gender.FEMALE), page="2")
         self.assertEqual(m1.page, "2")
 
-        m2 = marriage(2, 15, 2, person("Петр", gender=Gender.MALE), person("Анна", gender=Gender.FEMALE), page="2об")
+        m2 = marriage(2, 15, Month.FEBRUARY, person("Петр", gender=Gender.MALE), person("Анна", gender=Gender.FEMALE), page="2об")
         self.assertEqual(m2.page, "2об")
 
-        m3 = marriage(3, 16, 3, person("Федор", gender=Gender.MALE), person("Ксения", gender=Gender.FEMALE))
+        m3 = marriage(3, 16, Month.MARCH, person("Федор", gender=Gender.MALE), person("Ксения", gender=Gender.FEMALE))
         self.assertIsNone(m3.page)
 
     def test_relatives_stored_as_list(self):
         """relatives is stored as a list, defaults to []."""
-        m = marriage(1, 14, 1, person("Иван"), person("Мария"))
+        m = marriage(1, 14, Month.JANUARY, person("Иван"), person("Мария"))
         self.assertEqual(m.relatives, [])
 
         bf = person("Петр", "Максимов", last_name_orig="Плешивцев")
         rel = relative(bf, Relationship.FATHER, "невеста")
-        m2 = marriage(2, 14, 1, person("Иван"), person("Мария"), relatives=[rel])
+        m2 = marriage(2, 14, Month.JANUARY, person("Иван"), person("Мария"), relatives=[rel])
         self.assertEqual(len(m2.relatives), 1)
         self.assertIs(m2.relatives[0].person, bf)
         self.assertEqual(m2.relatives[0].relationship, Relationship.FATHER)
@@ -595,20 +595,20 @@ class TestMarriages(unittest.TestCase):
     def test_relative_gender_autodetect(self):
         """Relative gender auto-detected from name, fallback to relationship."""
         bf = person("Петр")
-        m = marriage(1, 14, 1, person("Иван"), person("Мария"),
+        m = marriage(1, 14, Month.JANUARY, person("Иван"), person("Мария"),
                      relatives=[relative(bf, Relationship.FATHER, "невеста")])
         self.assertEqual(m.relatives[0].person.gender, Gender.MALE)
 
         # Unknown name falls back to relationship gender
         bf2 = person("Сидор")
-        m2 = marriage(2, 14, 1, person("Иван"), person("Мария"),
+        m2 = marriage(2, 14, Month.JANUARY, person("Иван"), person("Мария"),
                       relatives=[relative(bf2, Relationship.FATHER, "невеста")])
         self.assertEqual(m2.relatives[0].person.gender, Gender.MALE)
 
     def test_relative_gender_validation(self):
         """Female person with FATHER relationship raises ValueError."""
         with self.assertRaises(ValueError) as ctx:
-            marriage(1, 14, 1, person("Иван"), person("Мария"),
+            marriage(1, 14, Month.JANUARY, person("Иван"), person("Мария"),
                      relatives=[relative(person("Анна", gender=Gender.FEMALE), Relationship.FATHER, "невеста")])
         msg = str(ctx.exception)
         self.assertIn("relative gender", msg)
@@ -617,7 +617,7 @@ class TestMarriages(unittest.TestCase):
     def test_relative_mother_no_raise(self):
         """Female person with MOTHER relationship is valid."""
         mother = person("Мавра", "Федосеева", last_name_orig="Опоздалова", status="вдова")
-        m = marriage(1, 14, 1, person("Иван"), person("Мария"),
+        m = marriage(1, 14, Month.JANUARY, person("Иван"), person("Мария"),
                      relatives=[relative(mother, Relationship.MOTHER, "невеста")])
         self.assertEqual(m.relatives[0].person.gender, Gender.FEMALE)
 
@@ -625,7 +625,7 @@ class TestMarriages(unittest.TestCase):
         """RecordDefaults.apply_to_marriage() applies to relatives."""
         defaults = RecordDefaults(residence="Testville", status_male="male status")
         bf = person("Петр", "Максимов")
-        m = Marriage(1, 1, 1, person("Иван"), person("Мария"),
+        m = Marriage(1, 1, Month.JANUARY, person("Иван"), person("Мария"),
                      relatives=[Relative(bf, Relationship.FATHER, "невеста")])
         defaults.apply_to_marriage(m)
         self.assertEqual(bf.residence, "Testville")
@@ -635,7 +635,7 @@ class TestMarriages(unittest.TestCase):
         """Multiple relatives are supported."""
         bf = person("Петр", "Максимов")
         bm = person("Мавра", "Федосеева", status="вдова")
-        m = marriage(1, 14, 1, person("Иван"), person("Мария"),
+        m = marriage(1, 14, Month.JANUARY, person("Иван"), person("Мария"),
                      relatives=[
                          relative(bf, Relationship.FATHER, "невеста"),
                          relative(bm, Relationship.MOTHER, "невеста"),
@@ -651,7 +651,7 @@ class TestMarriages(unittest.TestCase):
             groom = person("Иванъ", patr_orig="Петровъ", gender=Gender.MALE)
             bride = person("Феодора", patr_orig="Петрова", gender=Gender.FEMALE)
 
-            m = marriage(1, 15, 2, groom, bride,
+            m = marriage(1, 15, Month.FEBRUARY, groom, bride,
                          relatives=[relative(bf, Relationship.FATHER, "невеста")])
             mr = marriage_records("A", "F", "I", "C", "V", "Ch", 1837, m,
                                   defaults=RecordDefaults(residence="V", status_male="s"))
@@ -694,7 +694,7 @@ class TestMarriages(unittest.TestCase):
             groom = person("Иванъ", patr_orig="Петровъ", gender=Gender.MALE)
             bride = person("Екатерина", last_name_orig="Опоздалова")
 
-            m = marriage(1, 15, 2, groom, bride,
+            m = marriage(1, 15, Month.FEBRUARY, groom, bride,
                          relatives=[relative(mother, Relationship.MOTHER, "невеста")])
             mr = marriage_records("A", "F", "I", "C", "V", "Ch", 1837, m,
                                   defaults=RecordDefaults(residence="V", status_male="s"))
@@ -739,14 +739,14 @@ class TestMarriages(unittest.TestCase):
         groom = person("Иван", gender=Gender.MALE)
         bride = person("Мария", gender=Gender.FEMALE)
 
-        m = marriage(1, 14, 1, groom, bride, groom_age=20, bride_age=18)
+        m = marriage(1, 14, Month.JANUARY, groom, bride, groom_age=20, bride_age=18)
 
         self.assertEqual(m.groom_age, 20)
         self.assertEqual(m.bride_age, 18)
 
     def test_marriage_ages_default_none(self):
         """Test that groom_age and bride_age default to None."""
-        m = marriage(1, 14, 1, person("Иван"), person("Мария"))
+        m = marriage(1, 14, Month.JANUARY, person("Иван"), person("Мария"))
 
         self.assertIsNone(m.groom_age)
         self.assertIsNone(m.bride_age)
@@ -759,7 +759,7 @@ class TestMarriages(unittest.TestCase):
             groom = person("Иванъ", patr_orig="Петровъ", gender=Gender.MALE)
             bride = person("Марія", patr_orig="Сидорова", gender=Gender.FEMALE)
 
-            m = marriage(1, 15, 2, groom, bride, groom_age=20, bride_age=18)
+            m = marriage(1, 15, Month.FEBRUARY, groom, bride, groom_age=20, bride_age=18)
             mr = marriage_records("A", "F", "I", "C", "V", "Ch", 1865, m,
                                   defaults=RecordDefaults(residence="V", status_male="s"))
 
@@ -790,7 +790,7 @@ class TestMarriages(unittest.TestCase):
             groom = person("Иванъ", patr_orig="Петровъ", gender=Gender.MALE)
             bride = person("Марія", patr_orig="Сидорова", gender=Gender.FEMALE)
 
-            m = marriage(1, 15, 2, groom, bride)
+            m = marriage(1, 15, Month.FEBRUARY, groom, bride)
             mr = marriage_records("A", "F", "I", "C", "V", "Ch", 1865, m,
                                   defaults=RecordDefaults(residence="V", status_male="s"))
 
@@ -821,7 +821,7 @@ class TestMarriages(unittest.TestCase):
             groom = person("Иванъ", patr_orig="Петровъ", gender=Gender.MALE)
             bride = person("Марія", patr_orig="Сидорова", gender=Gender.FEMALE)
 
-            m = marriage(1, 15, 2, groom, bride,
+            m = marriage(1, 15, Month.FEBRUARY, groom, bride,
                          groom_age="19 лет 6 мес", bride_age="17 лет 3 мес")
             mr = marriage_records("A", "F", "I", "C", "V", "Ch", 1865, m,
                                   defaults=RecordDefaults(residence="V", status_male="s"))
@@ -848,7 +848,7 @@ class TestMarriages(unittest.TestCase):
     def test_groom_otrok_with_marriage_num_gt1_raises(self):
         """Groom with marriage_num > 1 and status containing 'отрок' → ValueError."""
         with self.assertRaises(ValueError) as ctx:
-            marriage(1, 14, 1,
+            marriage(1, 14, Month.JANUARY,
                      person("Иван", status="отрок"),
                      person("Мария"),
                      groom_marriage_num=2)
@@ -858,7 +858,7 @@ class TestMarriages(unittest.TestCase):
 
     def test_groom_otrok_with_marriage_num_1_ok(self):
         """Groom with marriage_num=1 and status 'отрок' is valid."""
-        m = marriage(1, 14, 1,
+        m = marriage(1, 14, Month.JANUARY,
                      person("Иван", status="отрок"),
                      person("Мария"),
                      groom_marriage_num=1)
@@ -868,14 +868,14 @@ class TestMarriages(unittest.TestCase):
     def test_groom_otrok_compound_status_raises(self):
         """Groom with marriage_num > 1 and compound status containing 'отрок' → ValueError."""
         with self.assertRaises(ValueError):
-            marriage(1, 14, 1,
+            marriage(1, 14, Month.JANUARY,
                      person("Иван", status="отрок из экономических крестьян"),
                      person("Мария"),
                      groom_marriage_num=2)
 
     def test_groom_no_otrok_with_marriage_num_gt1_ok(self):
         """Groom with marriage_num > 1 and non-отрок status is valid."""
-        m = marriage(1, 14, 1,
+        m = marriage(1, 14, Month.JANUARY,
                      person("Иван", status="крестьянин"),
                      person("Мария"),
                      groom_marriage_num=2)
@@ -884,7 +884,7 @@ class TestMarriages(unittest.TestCase):
     def test_bride_otrokovitsa_with_marriage_num_gt1_raises(self):
         """Bride with marriage_num > 1 and status containing 'отроковица' → ValueError."""
         with self.assertRaises(ValueError) as ctx:
-            marriage(1, 14, 1,
+            marriage(1, 14, Month.JANUARY,
                      person("Иван"),
                      person("Мария", status="отроковица"),
                      bride_marriage_num=2)
@@ -894,7 +894,7 @@ class TestMarriages(unittest.TestCase):
 
     def test_bride_otrokovitsa_with_marriage_num_1_ok(self):
         """Bride with marriage_num=1 and status 'отроковица' is valid."""
-        m = marriage(1, 14, 1,
+        m = marriage(1, 14, Month.JANUARY,
                      person("Иван"),
                      person("Мария", status="отроковица"),
                      bride_marriage_num=1)
@@ -904,14 +904,14 @@ class TestMarriages(unittest.TestCase):
     def test_bride_otrokovitsa_compound_status_raises(self):
         """Bride with marriage_num > 1 and compound status containing 'отроковица' → ValueError."""
         with self.assertRaises(ValueError):
-            marriage(1, 14, 1,
+            marriage(1, 14, Month.JANUARY,
                      person("Иван"),
                      person("Мария", status="отроковица из экономических крестьян"),
                      bride_marriage_num=2)
 
     def test_bride_no_otrokovitsa_with_marriage_num_gt1_ok(self):
         """Bride with marriage_num > 1 and non-отроковица status is valid."""
-        m = marriage(1, 14, 1,
+        m = marriage(1, 14, Month.JANUARY,
                      person("Иван"),
                      person("Мария", status="крестьянка"),
                      bride_marriage_num=2)
@@ -963,7 +963,7 @@ class TestMarriageMonthHelper(unittest.TestCase):
         bride = person("Мария", gender=Gender.FEMALE)
         w5 = person("Василий")  # auto-detect: MALE
         w6 = person("Давид")    # auto-detect: MALE
-        m = Marriage(1, 14, 1, groom, bride, witness5=w5, witness6=w6)
+        m = Marriage(1, 14, Month.JANUARY, groom, bride, witness5=w5, witness6=w6)
         self.assertIs(m.witness5, w5)
         self.assertIs(m.witness6, w6)
         assert m.witness5 is not None
@@ -977,13 +977,13 @@ class TestMarriageMonthHelper(unittest.TestCase):
         bride = person("Мария", gender=Gender.FEMALE)
         w5 = person("Трифон")
         w6 = person("Климент")
-        m = marriage(1, 14, 1, groom, bride, witness5=w5, witness6=w6)
+        m = marriage(1, 14, Month.JANUARY, groom, bride, witness5=w5, witness6=w6)
         self.assertIs(m.witness5, w5)
         self.assertIs(m.witness6, w6)
 
     def test_marriage_supports_per_record_village_and_church_override(self):
         """marriage(village=..., church=...) is preserved on the resulting Marriage."""
-        m = marriage(1, 14, 1,
+        m = marriage(1, 14, Month.JANUARY,
                      groom=person("Иван", gender=Gender.MALE),
                      bride=person("Мария", gender=Gender.FEMALE),
                      village="Неелово", church="Покровская")
@@ -992,7 +992,7 @@ class TestMarriageMonthHelper(unittest.TestCase):
 
     def test_marriage_default_village_and_church_are_none(self):
         """Marriage without per-record village/church leaves both as None."""
-        m = marriage(1, 14, 1,
+        m = marriage(1, 14, Month.JANUARY,
                      groom=person("Иван", gender=Gender.MALE),
                      bride=person("Мария", gender=Gender.FEMALE))
         self.assertIsNone(m.village)
@@ -1005,7 +1005,7 @@ class TestMarriageMonthHelper(unittest.TestCase):
         bride = person("Мария")
         w5 = person("Василий")
         w6 = person("Давид")
-        m = Marriage(1, 1, 1, groom, bride, witness5=w5, witness6=w6)
+        m = Marriage(1, 1, Month.JANUARY, groom, bride, witness5=w5, witness6=w6)
         defaults.apply_to_marriage(m)
         self.assertEqual(w5.residence, "V")
         self.assertEqual(w5.status, "s")
