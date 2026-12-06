@@ -33,7 +33,8 @@
   "reportUnusedImport": false,
   "reportMissingImports": false,
   "reportUnusedVariable": true,
-  // High-noise on untyped libs / ast / re.match — warnings (visible, non-blocking).
-  "reportOptionalMemberAccess": "warning",
-  "reportArgumentType": "warning"
+  // Errors since the code and the tests have none left: a value that may be None is narrowed
+  // (an assert, a check, `tests/present.py`), an argument is what its parameter takes.
+  "reportOptionalMemberAccess": "error",
+  "reportArgumentType": "error"
 }
