@@ -159,6 +159,15 @@ def civil_births(tree: ast.AST) -> Iterator[ast.Call]:
                     yield record
 
 
+def civil_marriages(tree: ast.AST) -> Iterator[ast.Call]:
+    """Each `marriage()` of a book flagged `civil=True` — the acts `verso fix-civil-dates` edits."""
+    for book in _books(tree):
+        if _civil(book):
+            for record in _records(book):
+                if _call_name(record) == "marriage":
+                    yield record
+
+
 def _is_none(node: ast.expr) -> bool:
     return isinstance(node, ast.Constant) and node.value is None
 

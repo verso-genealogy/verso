@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 from verso.core.ratchet import unreviewed
 from verso.ru.ages import split_age as _split_age
 from verso.ru.domain import Person, Side
+from verso.ru.domain.civil_date_text import born_text, late_text, with_fragment
 from verso.ru.domain.event_date import date_text
 from verso.ru.exporters.base import CsvTable, RecordsExporter, write_table
 from verso.ru.relationship import Relationship
@@ -495,8 +496,13 @@ class MarriageRecordsCsvFamilioExporter(FamilioCsvExporter):
 
             # Build comments
             comments = []
-            if r.comment:
-                comments.append(r.comment)
+            # The dates a civil act names have no column: said in the comment as the reading wrote them before
+            # the fields (`verso.ru.domain.civil_date_text`).
+            own = with_fragment(r.comment, late_text(getattr(r, "marriage_date", None)))
+            if own:
+                comments.append(own)
+            born = {id(r.groom): born_text(getattr(r, "groom_birth_date", None)) if r.groom else "",
+                    id(r.bride): born_text(getattr(r, "bride_birth_date", None)) if r.bride else ""}
             for cp in [r.groom, r.bride, r.witness1, r.witness2, r.witness3, r.witness4,
                        r.witness5, r.witness6,
                        r.priest, r.deacon, r.dyachok, r.sexton]:
@@ -504,8 +510,9 @@ class MarriageRecordsCsvFamilioExporter(FamilioCsvExporter):
                     continue
                 side = getattr(cp, "side", None)
                 words = [f"поручитель {side}"] if side is not None else []
-                if cp.comment:
-                    words.append(cp.comment)
+                said = with_fragment(cp.comment, born.get(id(cp), ""))
+                if said:
+                    words.append(said)
                 if words:
                     comments.append("; ".join(words))
             w = _witness_columns(r)

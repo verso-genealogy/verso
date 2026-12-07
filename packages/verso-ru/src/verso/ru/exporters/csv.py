@@ -1,5 +1,6 @@
 import os
 
+from verso.ru.domain.civil_date_text import late_text, with_fragment
 from verso.ru.exporters.base import RecordsExporter, csv_writer
 from verso.ru.exporters.csv_familio import parent_ages_text
 
@@ -159,8 +160,10 @@ class MarriageRecordsCsvExporter(RecordsExporter):
                 orig_names_str = "; ".join(filter(None, orig_names))
 
                 comments = []
-                if r.comment:
-                    comments.append(r.comment)
+                # The earlier wedding a civil act names has no column: said as the reading wrote it.
+                own = with_fragment(r.comment, late_text(getattr(r, "marriage_date", None)))
+                if own:
+                    comments.append(own)
                 for p in [r.priest, r.deacon, r.dyachok, r.sexton]:
                     if p and p.comment:
                         comments.append(p.comment)

@@ -1207,6 +1207,29 @@ unreadable = "{rel}: cannot be read ({error})"
 foreign = "{rel}: not a {schema} file"
 many_villages = "the folder holds records of several villages: {villages}; it must hold one"
 
+[cli.fix_civil_dates]
+description = "Lift the dates a civil marriage act names from the comments' fixed forms into marriage_date= / groom_birth_date= / bride_birth_date="
+help_files = "DSL files"
+help_check = "report only, write nothing (exit 1 if something would move; 2 if a file was refused)"
+guard_build = "{side}: the file does not build — {error}"
+side_before = "before the edit"
+side_after = "after the edit"
+guard_date = "{id}: {key}= is not the date its comment said"
+guard_differs = "{id}: the Records JSON differs by more than the comments and the dates lifted"
+no_facade = "the file has no single `from verso.ru.dsl import` to add EventDate and Month to"
+refused = "{path}: left untouched — {why}"
+file = "{path}: {acts} acts ({forms})"
+unparsable = "does not parse — {error}"
+skipped = "{path}: skipped — {why}"
+total = "Lifted: {files} files, {acts} acts; files refused: {refused}; skipped: {skipped}"
+total_check = "Would lift: {files} files, {acts} acts; files refused: {refused}; skipped: {skipped}"
+
+[cli.fix_civil_dates.form]
+late = "«поздняя регистрация: брак DD.MM.YYYY»"
+born = "«р. D.MM.YYYY» of a spouse"
+role_born = "«жених/невеста р. D.MM.YYYY»"
+dated_by_wedding = "«поздняя регистрация: рег. …, брак …» left: the act is dated by its wedding — move it to its registration's year by hand"
+
 [cli.fix_parent_ages]
 description = "Move the parents' ages from a civil birth's comment (a ZAGS book) into father_age= / mother_age="
 help_files = "DSL files"
@@ -2093,6 +2116,8 @@ book = "book"
 
 [site.field]
 marriage_date = "date of the marriage"
+groom_birth_date = "groom born"
+bride_birth_date = "bride born"
 date = "date"
 birth_date = "born"
 draft_date = "drafted"

@@ -384,7 +384,9 @@ def site_labels() -> dict[str, Message]:
             "source_date_error": t("site.field.source_date_error"), "lag_note": t("site.field.lag_note"),
             "father_age": t("site.field.father_age"), "mother_age": t("site.field.mother_age"),
             "source_age_error": t("site.field.source_age_error"),
-            "marriage_date": t("site.field.marriage_date")}
+            "marriage_date": t("site.field.marriage_date"),
+            "groom_birth_date": t("site.field.groom_birth_date"),
+            "bride_birth_date": t("site.field.bride_birth_date")}
 
 
 def _site_label(path: str) -> Message:

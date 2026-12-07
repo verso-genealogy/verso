@@ -96,6 +96,14 @@ takes the first reading); an age the source got wrong is `source_age_error=`. A 
 the ages in the comment: `verso fix-parent-ages FILE… [--check]` moves them, and only when the records JSON stays
 the same but for the new fields and the `comment`.
 
+An act of marriage may register a wedding of years before — a church wedding of before 1918 registered in
+1919–1921. Its date is still the registration (the record stays in the set of that year); the wedding's day is
+`marriage_date=EventDate(1905, Month.OCTOBER, 16)`, and the facts layer dates the marriage by it. A form that writes
+each spouse's birth («1907 г. 4/VII») gives `groom_birth_date=` / `bride_birth_date=`, an `EventDate` too — a year
+alone, `EventDate(1907)`, where the act says no more. A file written before the fields kept them in comments —
+«поздняя регистрация: брак 16.10.1905» on the record, «р. 4.07.1907» on a spouse: `verso fix-civil-dates FILE…
+[--check]` lifts them.
+
 ## An example
 
 ```python

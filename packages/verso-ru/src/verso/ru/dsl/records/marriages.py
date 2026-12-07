@@ -4,7 +4,7 @@ import copy
 from calendar import Month
 from typing import TYPE_CHECKING
 
-from verso.ru.domain import Person, Gender, RecordDefaults, Side, _set_clergy_status
+from verso.ru.domain import EventDate, Person, Gender, RecordDefaults, Side, _set_clergy_status
 from verso.ru.domain.record_defaults import apply_parish_to_clergy
 from verso.ru.dsl.records.reviewed import resolve_reviewed
 from verso.ru.naming import derive_patronymic, feminize_surname, get_gender_from_name
@@ -13,6 +13,14 @@ from verso.core.written import captures_written, shadow
 
 if TYPE_CHECKING:
     from verso.ru.exporters.base import RecordsExporter
+
+
+def _event_date(value: object, field: str, record_num: object) -> EventDate | None:
+    """`value` when it is an `EventDate` or None; anything else — a date as text — is refused: these fields
+    were born structured, and a text would assert nothing (`divorce(marriage_date=)`'s lesson)."""
+    if value is None or isinstance(value, EventDate):
+        return value
+    raise TypeError(f"Marriage record #{record_num}: {field}= takes an EventDate, got {value!r}")
 
 
 class Marriage:
@@ -54,6 +62,9 @@ class Marriage:
             source_kin_error: str | None = None,
             calendar_note: str | None = None,
             age_note: str | None = None,
+            marriage_date: EventDate | None = None,
+            groom_birth_date: EventDate | None = None,
+            bride_birth_date: EventDate | None = None,
     ):
         self.record_num = record_num
         # `None` is «not stated»: `page()` and then the record set fill it,
@@ -110,6 +121,18 @@ class Marriage:
         # registers rather than weds: its one date is the registration's.
         # Stamped onto each record by its record set.
         self.civil = False
+        # A civil act that registers an earlier marriage — a church wedding of before 1918
+        # registered in 1919–1921 — names the day of that wedding: the marriage's date, as
+        # `divorce(marriage_date=)` is the one an act of divorce names. The record's own date
+        # (`w_day`, `w_month`, the set's year) stays the registration, so the act keeps its book,
+        # its year and its id; the facts layer dates the marriage by this one. Only in a civil set
+        # (`MarriageRecords` refuses it elsewhere: a parish book's date IS the wedding).
+        self.marriage_date = _event_date(marriage_date, "marriage_date", record_num)
+        # The birth of each spouse as the act writes it — the registry's form of 1926 asks the day
+        # («1907 г. 4/VII»). A statement of this act, cited to the spouse's slot; the facts layer
+        # asserts the birth from it as it does from an age.
+        self.groom_birth_date = _event_date(groom_birth_date, "groom_birth_date", record_num)
+        self.bride_birth_date = _event_date(bride_birth_date, "bride_birth_date", record_num)
 
         # Auto-set genders: first try to detect from name, then fall back to role-based assignment
         if self.groom and not self.groom.gender:
@@ -285,6 +308,10 @@ class MarriageRecords:
         self.civil = civil
         for record in records:
             record.civil = civil
+            if record.marriage_date is not None and not civil:
+                raise ValueError(
+                    f"Marriage record #{record.record_num}: marriage_date= names an earlier wedding a civil act "
+                    f"registers; a parish book's own date is the wedding (civil=True on the record set?)")
 
     def export(self, exporter: RecordsExporter) -> str:
         return exporter.export(self)
@@ -323,6 +350,9 @@ def marriage(
         source_kin_error: str | None = None,
         calendar_note: str | None = None,
         age_note: str | None = None,
+        marriage_date: EventDate | None = None,
+        groom_birth_date: EventDate | None = None,
+        bride_birth_date: EventDate | None = None,
 ) -> Marriage:
     return Marriage(
         record_num,
@@ -356,6 +386,9 @@ def marriage(
         source_kin_error=source_kin_error,
         calendar_note=calendar_note,
         age_note=age_note,
+        marriage_date=marriage_date,
+        groom_birth_date=groom_birth_date,
+        bride_birth_date=bride_birth_date,
     )
 
 

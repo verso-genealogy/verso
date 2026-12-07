@@ -39,7 +39,7 @@ What a DSL file may import (IMP001 refuses anything else). `DSL_API` rises only 
 - `external_source_records(village, *records)`
 - `household(family_id, *members, page=None, comment=None, record_day=None, record_month=None, reviewed=None)`
 - `listed_person(number, person, *, age=None, comment=None, reviewed=None, page=None)`
-- `marriage(record_num, w_day=None, w_month=None, groom=None, bride=None, groom_marriage_num=None, bride_marriage_num=None, groom_age=None, bride_age=None, witness1=None, witness2=None, witness3=None, witness4=None, witness5=None, witness6=None, page=None, case=None, village=None, church=None, comment=None, priest=None, deacon=None, dyachok=None, sexton=None, relatives=None, year=None, bride_takes_groom_surname=True, reviewed=None, source_kin_error=None, calendar_note=None, age_note=None)`
+- `marriage(record_num, w_day=None, w_month=None, groom=None, bride=None, groom_marriage_num=None, bride_marriage_num=None, groom_age=None, bride_age=None, witness1=None, witness2=None, witness3=None, witness4=None, witness5=None, witness6=None, page=None, case=None, village=None, church=None, comment=None, priest=None, deacon=None, dyachok=None, sexton=None, relatives=None, year=None, bride_takes_groom_surname=True, reviewed=None, source_kin_error=None, calendar_note=None, age_note=None, marriage_date=None, groom_birth_date=None, bride_birth_date=None)`
 - `marriage_month(month, *records)`
 - `marriage_month_year(month, year, *records)`
 - `marriage_records(archive, fund, inventory, case, village, church, year, *records, defaults=None, reviewed=True, civil=False)`

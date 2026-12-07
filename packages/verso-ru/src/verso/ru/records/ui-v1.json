@@ -614,6 +614,18 @@
      "path": "book",
      "type": "text",
      "hidden": true
+    },
+    {
+     "path": "marriage_date",
+     "hidden": true
+    },
+    {
+     "path": "groom_birth_date",
+     "hidden": true
+    },
+    {
+     "path": "bride_birth_date",
+     "hidden": true
     }
    ],
    "slots": [

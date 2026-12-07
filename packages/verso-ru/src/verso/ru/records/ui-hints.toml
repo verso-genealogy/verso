@@ -176,6 +176,9 @@ hidden = [
   "fund",
   "inventory",
   "book",
+  "marriage_date",
+  "groom_birth_date",
+  "bride_birth_date",
 ]
 slots = [
   { role = "groom", label = "ui.slot.groom", gender = "male", row = ["groom_age", "groom_marriage_number"] },

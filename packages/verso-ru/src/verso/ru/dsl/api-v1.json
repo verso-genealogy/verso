@@ -1471,6 +1471,21 @@
       "age_note",
       "POSITIONAL_OR_KEYWORD",
       "None"
+     ],
+     [
+      "marriage_date",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "groom_birth_date",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "bride_birth_date",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
      ]
     ]
    },
