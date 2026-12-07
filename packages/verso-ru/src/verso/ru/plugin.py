@@ -106,6 +106,7 @@ COMMANDS: dict[str, str] = {
     "familio-spravochnik":          "verso.ru.cli.familio_spravochnik",
     "fetch-record":                 "verso.ru.cli.fetch_record",
     "find-person":                  "verso.ru.cli.find_person",
+    "fix-civil-dates":              "verso.ru.cli.fix_civil_dates",
     "fix-combined-name-patronymic": "verso.ru.cli.fix_combined_name_patronymic",
     "fix-ich-patronymics":          "verso.ru.cli.fix_ich_patronymics",
     "fix-parent-ages":              "verso.ru.cli.fix_parent_ages",

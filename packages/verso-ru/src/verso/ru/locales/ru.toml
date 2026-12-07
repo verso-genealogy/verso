@@ -1013,6 +1013,30 @@ unreadable = "{rel}: не читается ({error})"
 foreign = "{rel}: это не файл {schema}"
 many_villages = "в каталоге записи нескольких деревень: {villages}; нужна одна"
 
+[cli.fix_civil_dates]
+description = "Перенести даты, которые называет гражданский акт о браке, из постоянных форм комментария в marriage_date= / groom_birth_date= / bride_birth_date="
+help_files = "файлы DSL"
+help_check = "только сообщить, ничего не писать (выход 1, если есть что переносить; 2, если файл отклонён)"
+guard_build = "{side}: файл не собирается — {error}"
+side_before = "до правки"
+side_after = "после правки"
+guard_date = "{id}: {key}= — не та дата, что была в комментарии"
+guard_comment = "{id}: комментарий не тот, что остаётся после переноса дат"
+guard_differs = "{id}: Records JSON отличается не только комментариями и перенесёнными датами"
+no_facade = "в файле нет единственного `from verso.ru.dsl import`, куда добавить EventDate и Month"
+refused = "{path}: не тронут — {why}"
+file = "{path}: актов {acts} ({forms})"
+unparsable = "не разбирается — {error}"
+skipped = "{path}: пропущен — {why}"
+total = "Перенесено: файлов {files}, актов {acts}; отклонено файлов: {refused}; пропущено: {skipped}"
+total_check = "Можно перенести: файлов {files}, актов {acts}; отклонено файлов: {refused}; пропущено: {skipped}"
+
+[cli.fix_civil_dates.form]
+late = "«поздняя регистрация: брак ДД.ММ.ГГГГ»"
+born = "«р. Д.ММ.ГГГГ» супруга"
+role_born = "«жених/невеста р. Д.ММ.ГГГГ»"
+dated_by_wedding = "«поздняя регистрация: рег. …, брак …» оставлено: акт датирован венчанием — перенесите его в год регистрации вручную"
+
 [cli.fix_parent_ages]
 description = "Перенести возраст родителей из comment рождения (книга ЗАГС) в father_age= / mother_age="
 help_files = "файлы DSL"
@@ -1619,6 +1643,8 @@ very_late_why = "Хоронили на третий день; больше {limi
 [facts.signal.wedding_ages]
 under_age_groom = "Жениху «{age}» — меньше {minimum} лет на венчании {married}."
 under_age_bride = "Невесте «{age}» — меньше {minimum} лет на венчании {married}."
+under_age_groom_registered = "Жениху «{age}» на регистрации {as_of} — меньше {minimum} лет на венчании {married}."
+under_age_bride_registered = "Невесте «{age}» на регистрации {as_of} — меньше {minimum} лет на венчании {married}."
 under_age_why = "Минимум — по дате венчания: с 17.12.1774 15/13, с 19.07.1830 18/16; полгода книги допускают сами."
 age_gap = "Жениху «{groom}», невесте «{bride}»: разница в возрасте — {years}."
 age_gap_why = "Супруги дальше {gap} лет друг от друга: в книгах такого почти нет — повод перечитать возраст."
@@ -1898,6 +1924,8 @@ book = "книга"
 
 [site.field]
 marriage_date = "дата брака"
+groom_birth_date = "дата рождения жениха"
+bride_birth_date = "дата рождения невесты"
 date = "дата"
 birth_date = "дата рождения"
 draft_date = "дата призыва"

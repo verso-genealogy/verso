@@ -48,6 +48,7 @@
 | [`verso familio-spravochnik`](../familio.md#a-справочник) | `verso.ru.cli.familio_spravochnik` | Assemble a Familio submission ``.xlsx`` справочник from a parish's records. |
 | [`verso fetch-record`](../archives.md#a-record-in-its-sheet) | `verso.ru.cli.fetch_record` | Fetches a specific record from both the Google Sheet and CSV by key, displaying all fields side-by-side for easy comparison. |
 | [`verso find-person`](../reference/village-db.md) | `verso.ru.cli.find_person` | Search village.db by name fragment, with optional year/type filters. |
+| `verso fix-civil-dates` | `verso.ru.cli.fix_civil_dates` | fix-civil-dates: the dates a civil marriage act names, from the comments' fixed forms into the fields. |
 | `verso fix-combined-name-patronymic` | `verso.ru.cli.fix_combined_name_patronymic` | Fix: split 'Name Patronymic' stored as one string into separate name_orig + patr_orig/patr_old fields. |
 | `verso fix-ich-patronymics` | `verso.ru.cli.fix_ich_patronymics` | Fix: remove explicit modern-form patronymic from deceased/child when father is specified. |
 | `verso fix-parent-ages` | `verso.ru.cli.fix_parent_ages` | fix-parent-ages: a civil birth's parents' ages, from the comment's prose into the fields. |

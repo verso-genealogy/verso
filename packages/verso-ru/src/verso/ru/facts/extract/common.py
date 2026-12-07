@@ -6,6 +6,7 @@ type costs is what its own `extract/*.py` weighs, not this.
 from __future__ import annotations
 
 from calendar import Month
+from dataclasses import replace
 from collections.abc import Callable, Iterator
 from typing import Any
 
@@ -98,6 +99,18 @@ def event_fact_date(d: Any) -> FactDate:
         end_month=int(month_end) if month_end else None,
         end_day=int(d.day_end) if getattr(d, "day_end", None) else None,
         end_circa=bool(getattr(d, "circa_end", False)))
+
+
+def named_fact_date(named: Any) -> FactDate | None:
+    """The interval an `EventDate` a record NAMES asserts — a wedding an act of divorce or a civil act names, a
+    spouse's birth a civil act writes — saying no more than it can: a day needs its month, as for a record's own
+    date, and a date with no year names nothing (None)."""
+    if named is None or getattr(named, "year", None) is None:
+        return None
+    date = event_fact_date(named)
+    if getattr(named, "month", None) is None and date.day is not None:
+        date = replace(date, day=None)
+    return date
 
 
 def stated_unless(reason: str | None) -> Stated | Retracted:

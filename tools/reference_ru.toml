@@ -37,6 +37,7 @@
 "find-person" = { en = "Search village.db by name fragment, with optional year/type filters.", ru = "Ищет в village.db по части имени, с необязательными фильтрами по году и виду записи." }
 "fix-combined-name-patronymic" = { en = "Fix: split 'Name Patronymic' stored as one string into separate name_orig + patr_orig/patr_old fields.", ru = "Исправление: разбивает «Имя Отчество», сохранённые одной строкой, на отдельные name_orig и patr_orig/patr_old." }
 "fix-ich-patronymics" = { en = "Fix: remove explicit modern-form patronymic from deceased/child when father is specified.", ru = "Исправление: убирает явное отчество в современной форме у умершего или ребёнка, когда указан отец." }
+"fix-civil-dates" = { en = "fix-civil-dates: the dates a civil marriage act names, from the comments' fixed forms into the fields.", ru = "fix-civil-dates: даты, которые называет гражданский акт о браке, — из постоянных форм комментариев в поля." }
 "fix-parent-ages" = { en = "fix-parent-ages: a civil birth's parents' ages, from the comment's prose into the fields.", ru = "fix-parent-ages: возрасты родителей в гражданской записи о рождении — из текста комментария в поля." }
 "generate-familio-tf" = { en = "Generate `familio_*.tf` for a village's blood-relatives.", ru = "Пишет `familio_*.tf` для кровных родственников села." }
 "generate-tf" = { en = "Generate terraform `.tf` files for a village from its DSL Python records.", ru = "Пишет Terraform-файлы `.tf` села из его записей на Python-DSL." }

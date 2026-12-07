@@ -1711,6 +1711,36 @@
       "null"
      ]
     },
+    "marriage_date": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/$defs/event_date"
+      }
+     ]
+    },
+    "groom_birth_date": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/$defs/event_date"
+      }
+     ]
+    },
+    "bride_birth_date": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/$defs/event_date"
+      }
+     ]
+    },
     "archive": {
      "type": [
       "string",
@@ -1949,6 +1979,36 @@
      "type": [
       "boolean",
       "null"
+     ]
+    },
+    "marriage_date": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/$defs/event_date"
+      }
+     ]
+    },
+    "groom_birth_date": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/$defs/event_date"
+      }
+     ]
+    },
+    "bride_birth_date": {
+     "anyOf": [
+      {
+       "type": "null"
+      },
+      {
+       "$ref": "#/$defs/event_date"
+      }
      ]
     }
    },

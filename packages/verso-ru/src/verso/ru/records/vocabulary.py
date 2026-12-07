@@ -66,7 +66,8 @@ _MARRIAGE = _f(f"""record_num:intstr reviewed:bool calendar_note:str source_kin_
     bride_marriage_num:int groom_age:age bride_age:age witness1:person witness2:person
     witness3:person witness4:person witness5:person witness6:person page:str archive:str
     fund:str inventory:str case:str village:str church:str book:str comment:str {_CLERGY}
-    relatives:Relatives=[] year:int bride_takes_groom_surname:bool=True civil:bool=False""")
+    relatives:Relatives=[] year:int bride_takes_groom_surname:bool=True civil:bool=False
+    marriage_date:EventDate groom_birth_date:EventDate bride_birth_date:EventDate""")
 _DEATH = _f(f"""record_num:intstr reviewed:bool source_date_error:str source_age_error:str
     namesake:str lag_note:str gender:Gender year:int d_day:int d_month:Month b_day:int b_month:Month
     deceased:person relatives:Relatives=[] witness1:person witness2:person {_CLERGY}

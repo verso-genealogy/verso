@@ -15,6 +15,15 @@ flattened them into `witness1..6` and recorded the side nowhere. Since
 witness who says it is attached to that party alone, as the record states. A
 witness without `side=` is still attached to BOTH parties, and the basis says
 exactly why rather than pretending the record said so.
+
+A civil act (`civil=True`) may register a wedding of years before — a church
+wedding of 1902–1918 registered in 1919–1921 — and name its day
+(`marriage(marriage_date=)`): `MarriedOn` is dated by that day, the act's own
+date being the registration, and the ages the act states stay dated to the
+act's day; both spouses are `SurvivedUntil` that day (they came to register
+it — derived). A civil act may write each spouse's birth
+(`groom_birth_date=`, `bride_birth_date=`, the form of 1926): `BornOn`, the
+act's statement, cited to the spouse.
 """
 from __future__ import annotations
 
@@ -26,9 +35,10 @@ from verso.ru.ages import age_recorded
 from verso.ru.domain import Side
 
 from verso.ru.facts.extract.common import (
-    Entry, RecordId, SlotIndex, claim_clergy, fact_date, kinship, reviewed)
+    Entry, RecordId, SlotIndex, claim_clergy, fact_date, kinship, named_fact_date, reviewed)
 from verso.ru.facts.model import (
-    AgedYears, Assertion, Derived, MarriedOn, Persona, SpouseOf, Stated, Surety, WitnessedAt)
+    AgedYears, Assertion, BornOn, Derived, MarriedOn, Persona, SpouseOf, Stated, Surety, SurvivedUntil,
+    WitnessedAt)
 
 __all__ = ["RECORD_KIND", "facts_from_marriages"]
 
@@ -55,7 +65,12 @@ def _facts_from_marriage(rec: Any, village: str, source_file: str, entry: int,
                          ids: RecordId | None = None) -> list[Assertion]:
     e = Entry(rec, village=village, source_file=source_file,
               record_kind=RECORD_KIND, entry=entry, slots=slots, ids=ids)
-    wed = fact_date(rec.w_day, rec.w_month, rec.year)
+    own = fact_date(rec.w_day, rec.w_month, rec.year)
+    # A civil act that registers an earlier wedding names its day (`marriage(marriage_date=)`): the marriage is
+    # dated by it, the act's own date being the registration. The ages are the act's, of its own day, so they
+    # stay dated to it — `wedding-ages` measures them back to the wedding.
+    named = named_fact_date(getattr(rec, "marriage_date", None))
+    wed = named or own
 
     groom_ref = e.claim(rec.groom, "groom") if rec.groom is not None else None
     # A bride takes the groom's surname by default (`bride_takes_groom_surname`),
@@ -73,19 +88,35 @@ def _facts_from_marriage(rec: Any, village: str, source_file: str, entry: int,
             f = SpouseOf(subject=subject, cite=e.cite(locator), other=other, basis=Stated())
             e.facts.append(f)
             spouse_facts.append(f)
-    for ref, locator, age in ((groom_ref, "groom", getattr(rec, "groom_age", None)),
-                              (bride_ref, "bride", getattr(rec, "bride_age", None))):
-        if ref is None or not wed:
+    for ref, locator, age, born in ((groom_ref, "groom", getattr(rec, "groom_age", None),
+                                     getattr(rec, "groom_birth_date", None)),
+                                    (bride_ref, "bride", getattr(rec, "bride_age", None),
+                                     getattr(rec, "bride_birth_date", None))):
+        if ref is None:
+            continue
+        # The birth a civil act writes of a spouse («1907 г. 4/VII», the form of 1926): the act's statement,
+        # as an age is — `birth-claims` weighs the two alike.
+        if (birth := named_fact_date(born)) is not None:
+            e.facts.append(BornOn(subject=ref, cite=e.cite(locator), date=birth, basis=Stated(), named=True))
+        if named and own and spouse_facts:
+            # The act of a late registration is of its own day, which the wedding it names no longer dates: both
+            # came to register it (the registry married or registered no one in their absence) — alive that day.
+            e.facts.append(SurvivedUntil(
+                subject=ref, cite=e.cite(locator), date=own,
+                basis=Derived("marriage.registered-in-person", Surety.INFERRED, tuple(spouse_facts))))
+        if not wed:
             continue
         e.facts.append(MarriedOn(subject=ref, cite=e.cite(locator),
-                                 date=wed, basis=Stated(),
+                                 date=wed, basis=Stated(), named=named is not None,
                                  calendar_note=getattr(rec, "calendar_note", None) or None))
         # The age the book gives at the wedding, verbatim and dated to it — one
         # more statement of when this person was born, which until 2026-09-28
-        # reached no check (~700 entries across the five villages).
-        if age_recorded(age):
+        # reached no check (~700 entries across the five villages). A late
+        # registration's ages are of the registration: dated to the act's day.
+        as_of = own if named else wed
+        if age_recorded(age) and as_of:
             e.facts.append(AgedYears(subject=ref, cite=e.cite(locator), age=age,
-                                     as_of=wed, basis=Stated(),
+                                     as_of=as_of, basis=Stated(),
                                      age_note=getattr(rec, "age_note", None) or None))
 
     # The поручители. One whose side the record states (`side=`) vouched for

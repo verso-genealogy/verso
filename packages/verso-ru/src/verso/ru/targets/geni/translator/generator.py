@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     pass
 from verso.ru.ages import birth_notes, format_age, parent_age_prose
-from verso.ru.domain.event_date import EventDate
+from verso.ru.domain.event_date import EventDate, written_date
 from verso.ru.dsl.records.reviewed import admitted
 from verso.ru.naming.transliteration import generate_res_name
 from verso.ru.gender import Gender
@@ -56,6 +56,26 @@ def _format_event_date(ev: EventDate | None) -> str:
         if end:
             return f"{start}–{end}"
     return start
+
+
+def _geni_date_of(ev: EventDate, *, year_alone_circa: bool = False) -> GeniDate:
+    """A date a record names (`marriage(marriage_date=)`, `groom_birth_date=`) as the `GeniDate` it is, whole: a
+    point, «около», a range. A day without its month says no day. `year_alone_circa` — a point that names no day
+    is emitted circa, the matching aid a stated birth year is elsewhere (`add_external_source_records`)."""
+    point = not ev.has_range and ev.date_range is None
+    return GeniDate(
+        day=ev.day if ev.month else None, month=int(ev.month) if ev.month else None, year=ev.year,
+        circa=ev.circa or (year_alone_circa and point and ev.day is None),
+        end_day=ev.day_end, end_month=int(ev.month_end) if ev.month_end else None, end_year=ev.year_end,
+        end_circa=ev.circa_end, date_range=ev.date_range)
+
+
+def _named_date_text(ev: EventDate) -> str:
+    """A date a record names, in a document's text: `D.M.YYYY` as the record's own date is written there, a date
+    that is no point as the library writes one («около 1905», «до мая 1915»)."""
+    if not ev.has_range and ev.date_range is None and not ev.circa:
+        return _format_event_date(ev)
+    return written_date(ev)
 
 
 # Scan file extension → geni_document content_type. The provider regex accepts
@@ -2597,10 +2617,13 @@ class TerraformGenerator:
                 anchor = _date(int(year), int(month or 1), int(day or 1))
                 return (anchor - _rd(years=years_part, months=months_part)).year
 
-            def _partner_birth(age, loc, *, year=year):
-                # Single circa year when age is known; broad "between" range
-                # (year-60 .. year-13) when age is unknown — mirrors
-                # the earlier generator.
+            def _partner_birth(age, loc, born=None, *, year=year):
+                # The birth the act writes (a civil act's `groom_birth_date=`)
+                # as it is written. Otherwise a single circa year when age is
+                # known; broad "between" range (year-60 .. year-13) when age is
+                # unknown — mirrors the earlier generator.
+                if born is not None and born.year is not None:
+                    return GeniEvent(date=_geni_date_of(born, year_alone_circa=True), location=loc)
                 birth_year = _partner_birth_year(age)
                 if birth_year is not None:
                     return GeniEvent(date=GeniDate(year=birth_year, circa=True),
@@ -2669,7 +2692,7 @@ class TerraformGenerator:
                 groom = self._profile_from_person(
                     m.groom, role="groom",
                     current_residence=groom_res,
-                    birth=_partner_birth(m.groom_age, groom_res),
+                    birth=_partner_birth(m.groom_age, groom_res, m.groom_birth_date),
                     death=partner_death,
                     about=_partner_about(m.groom, "жених", m.groom_age),
                     patr_override=groom_patr_override,
@@ -2699,7 +2722,7 @@ class TerraformGenerator:
                 bride = self._profile_from_person(
                     m.bride, role="bride",
                     current_residence=bride_res,
-                    birth=_partner_birth(m.bride_age, bride_res),
+                    birth=_partner_birth(m.bride_age, bride_res, m.bride_birth_date),
                     death=partner_death,
                     about=_partner_about(m.bride, "невеста", m.bride_age),
                     patr_override=bride_patr_override,
@@ -2745,6 +2768,10 @@ class TerraformGenerator:
                 marriage_event = _event(
                     day=day, month=month, year=year, location=parish_location,
                 )
+                if m.marriage_date is not None and m.marriage_date.year is not None:
+                    # A civil act that registers an earlier wedding names its day: the marriage is
+                    # that day's. Where it was the act does not say — the registry's place is not it.
+                    marriage_event = GeniEvent(date=_geni_date_of(m.marriage_date))
                 # The geni_union resource requires at least two profiles
                 # (partners or children). Marriage records have no children,
                 # so skip union emission when only one partner is present —
@@ -3129,8 +3156,11 @@ class TerraformGenerator:
                 # A civil marriage is its registration; a parish one, its wedding.
                 label = "Дата регистрации" if _is_civil(records) else "Дата венчания"
                 text_lines.append(f"{label}: {wd}.{wm}.{year}")
+            if m.marriage_date is not None and m.marriage_date.year is not None:
+                # The earlier wedding a civil act registers (`marriage(marriage_date=)`).
+                text_lines.append(f"Дата брака: {_named_date_text(m.marriage_date)}")
 
-            def _partner_line(label, profile, person, age, last_name_override=None,
+            def _partner_line(label, profile, person, age, last_name_override=None, born=None,
                               *, parish_village=parish_village):
                 parts = []
                 if person is not None and person.status:
@@ -3145,16 +3175,20 @@ class TerraformGenerator:
                     suffix.append(f"({person.residence})")
                 if age is not None:
                     suffix.append(str(age))
+                if born is not None and born.year is not None:
+                    # The birth a civil act writes (`groom_birth_date=`).
+                    suffix.append(f"р. {_named_date_text(born)}")
                 if suffix:
                     line += " " + " ".join(suffix)
                 return line
 
             if groom is not None:
-                text_lines.append(_partner_line("Жених", groom, m.groom, m.groom_age))
+                text_lines.append(_partner_line("Жених", groom, m.groom, m.groom_age,
+                                                born=m.groom_birth_date))
             if bride is not None:
                 text_lines.append(_partner_line(
                     "Невеста", bride, m.bride, m.bride_age,
-                    last_name_override=bride_doc_last,
+                    last_name_override=bride_doc_last, born=m.bride_birth_date,
                 ))
             witness_persons = [m.witness1, m.witness2, m.witness3, m.witness4,
                                m.witness5, m.witness6]

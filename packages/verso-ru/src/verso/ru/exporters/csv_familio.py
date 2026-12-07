@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 from verso.core.ratchet import unreviewed
 from verso.ru.ages import split_age as _split_age
 from verso.ru.domain import Person, Side
+from verso.ru.domain.civil_date_text import said_in_comment
 from verso.ru.domain.event_date import date_text
 from verso.ru.exporters.base import CsvTable, RecordsExporter, write_table
 from verso.ru.relationship import Relationship
@@ -495,8 +496,11 @@ class MarriageRecordsCsvFamilioExporter(FamilioCsvExporter):
 
             # Build comments
             comments = []
-            if r.comment:
-                comments.append(r.comment)
+            # The dates a civil act names have no column: said in the comment as the reading wrote them before
+            # the fields (`verso.ru.domain.civil_date_text`).
+            own = said_in_comment(r)
+            if own:
+                comments.append(own)
             for cp in [r.groom, r.bride, r.witness1, r.witness2, r.witness3, r.witness4,
                        r.witness5, r.witness6,
                        r.priest, r.deacon, r.dyachok, r.sexton]:

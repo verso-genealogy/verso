@@ -54,7 +54,9 @@ The library's rules of a record, for a project with none of its own:
 - dates as the book writes them, Julian until 1918; a christening in the next year needs `k_year=`;
 - part 1 runs two series of numbers, boys and girls: `(number, Gender)` says which «№ 4»;
 - a civil-registry book is `civil=True`, its second date the day of registration; a civil birth act's parents' ages
-  go into `father_age=` / `mother_age=` (the first reading), not the comment — a doubt about one stays in the comment.
+  go into `father_age=` / `mother_age=` (the first reading), not the comment — a doubt about one stays in the comment;
+  a civil marriage act's earlier wedding goes into `marriage_date=`, the spouses' births it writes into
+  `groom_birth_date=` / `bride_birth_date=` (`EventDate`s), not the comment.
 
 ## Checklist before you output
 

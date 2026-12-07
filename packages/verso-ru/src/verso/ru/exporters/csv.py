@@ -1,5 +1,6 @@
 import os
 
+from verso.ru.domain.civil_date_text import said_in_comment
 from verso.ru.exporters.base import RecordsExporter, csv_writer
 from verso.ru.exporters.csv_familio import parent_ages_text
 
@@ -159,8 +160,10 @@ class MarriageRecordsCsvExporter(RecordsExporter):
                 orig_names_str = "; ".join(filter(None, orig_names))
 
                 comments = []
-                if r.comment:
-                    comments.append(r.comment)
+                # The dates a civil act names have no column: said after the comment (`civil_date_text`).
+                own = said_in_comment(r)
+                if own:
+                    comments.append(own)
                 for p in [r.priest, r.deacon, r.dyachok, r.sexton]:
                     if p and p.comment:
                         comments.append(p.comment)

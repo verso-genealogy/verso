@@ -22,6 +22,11 @@ re-crop.
 bride ten or more years older. A gap past `GAP_YEARS` is a LOW finding,
 standing guard: a widower may marry young, and the books hold none today.
 
+A civil act that registers an earlier wedding (`marriage(marriage_date=)`)
+states the ages of its own day: they are measured back to the wedding before
+the minimum of the wedding's day is asked. An act that writes a spouse's
+birth and no age (`groom_birth_date=`) is asked by the age the birth makes.
+
 Ages the scan confirms carry `marriage(age_note=)`: the entry's findings are
 counted (`WeddingAges.noted`), not reported again; both ages stay believed.
 """
@@ -30,7 +35,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from verso.ru.ages import DAYS_PER_YEAR, age_bounds
-from verso.ru.facts.model import AgedYears, AssertionSet, Citation, FactDate, MarriedOn
+from verso.ru.church_calendar.julian import jdn
+from verso.ru.facts.model import AgedYears, AssertionSet, BornOn, Citation, FactDate, MarriedOn
 
 #: (from this date, groom, bride) — the minimum age of marriage in force.
 MINIMUM_AGES: tuple[tuple[tuple[int, int, int], int, int], ...] = (
@@ -67,6 +73,8 @@ class WeddingAgeFinding:
     minimum: int | None = None
     ages: tuple[object, object] | None = None
     gap_years: float = 0.0
+    #: The day the stated `age` is of, where it is not the wedding's — a late registration's.
+    as_of: FactDate | None = None
 
     @property
     def confidence(self) -> str:
@@ -87,6 +95,31 @@ def _short(low: float, high: float, limit: float) -> bool:
     return high < limit if low == high else high <= limit
 
 
+def _day(point: tuple[int, int, int] | None) -> int | None:
+    return jdn(*point) if point is not None else None
+
+
+def _years_between(earlier: FactDate, later: FactDate) -> tuple[float, float] | None:
+    """How many years lie from `earlier` to `later`: the fewest and the most the two dates allow (a range, a
+    month, a year each read whole); None where an end is open."""
+    first, last = _day(earlier.earliest), _day(earlier.latest)
+    then_first, then_last = _day(later.earliest), _day(later.latest)
+    if first is None or last is None or then_first is None or then_last is None:
+        return None
+    return (then_first - last) / DAYS_PER_YEAR, (then_last - first) / DAYS_PER_YEAR
+
+
+def _age_at(born: FactDate, married: FactDate) -> tuple[float, float] | None:
+    """The age, in years, a birth makes on the wedding: the youngest and the oldest it can be (equal where both
+    dates are days — an exact age, as a fraction is). None where an end is open."""
+    first, last = _day(married.earliest), _day(married.latest)
+    born_first, born_last = _day(born.earliest), _day(born.latest)
+    if None in (first, last, born_first, born_last):
+        return None
+    assert first is not None and last is not None and born_first is not None and born_last is not None
+    return (first - born_last) / DAYS_PER_YEAR, (last - born_first) / DAYS_PER_YEAR
+
+
 def wedding_age_findings(facts: AssertionSet) -> WeddingAges:
     kept: list[WeddingAgeFinding] = []
     noted = 0
@@ -96,19 +129,34 @@ def wedding_age_findings(facts: AssertionSet) -> WeddingAges:
         if not wed:
             continue
         married = wed[0].date
-        stated: dict[str, tuple[float, float, object]] = {}
+        stated: dict[str, tuple[float, float, object, Citation]] = {}
+        registered: dict[str, FactDate] = {}
         for claim in record.of(AgedYears):
             role = claim.cite.locator
             bounds = age_bounds(claim.age)
             if role not in ("groom", "bride") or bounds is None:
                 continue
             low, high = bounds[0] / DAYS_PER_YEAR, bounds[1] / DAYS_PER_YEAR
-            stated[role] = (low, high, claim.age)
+            if claim.as_of != married:
+                # A late registration's ages are of the registration (`marriage(marriage_date=)`): measured back to
+                # the wedding they are the ages the law asked of it — as charitably as the two dates allow.
+                back = _years_between(married, claim.as_of)
+                if back is None:
+                    continue
+                low, high = low - back[1], high - back[0]
+                registered[role] = claim.as_of
+            stated[role] = (low, high, claim.age, claim.cite)
+        for born in record.of(BornOn):
+            # The birth the act writes, where it states no age (`marriage(groom_birth_date=)`): the age it makes.
+            role = born.cite.locator
+            if role in ("groom", "bride") and role not in stated and (span := _age_at(born.date, married)):
+                stated[role] = (*span, str(born.date), born.cite)
+        for role, (low, high, age, cite) in stated.items():
             minimum = minimum_age(married, role)
             if minimum is not None and _short(low, high, minimum - DISPENSATION_YEARS):
                 found.append(WeddingAgeFinding(
-                    cite=claim.cite, kind="under_age", married=married, role=role,
-                    age=claim.age, minimum=minimum))
+                    cite=cite, kind="under_age", married=married, role=role,
+                    age=age, minimum=minimum, as_of=registered.get(role)))
         if "groom" in stated and "bride" in stated:
             groom = (stated["groom"][0] + stated["groom"][1]) / 2
             bride = (stated["bride"][0] + stated["bride"][1]) / 2
