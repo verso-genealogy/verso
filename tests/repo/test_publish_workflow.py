@@ -102,6 +102,8 @@ def test_verify_job_takes_only_verso_from_the_index_it_published_to():
     runs = _runs(verify)
     lines = [line.strip() for line in runs.splitlines() if "$SIMPLE" in line]
     assert lines and all(line.startswith("pip download --no-deps") for line in lines), lines
+    # pip's cache would answer every retry with the index page of the first attempt.
+    assert all("--no-cache-dir" in line for line in lines), lines
     text = WORKFLOW.read_text(encoding="utf-8")
     named = [line.strip() for line in text.splitlines() if "test.pypi.org" in line]
     assert named and all(line.startswith(("repository-url:", "SIMPLE:")) for line in named), named

@@ -148,11 +148,14 @@ jobs:
           version: "0.12.16"
 
       # Only verso comes from the index it was published to, without its dependencies; the index takes
-      # a while to show a new upload, so the download is retried for five minutes.
+      # a while to show a new upload, so the download is retried for ten minutes. Each attempt asks the
+      # index afresh: pip (26 and later) answers a project's page from its own cache for the ten minutes
+      # the index allows, so without --no-cache-dir every retry read the first attempt's page.
       - name: Download verso from the index
         run: |
-          for attempt in $(seq 1 30); do
-            pip download --no-deps --index-url "$SIMPLE" "verso-core==$VERSION" "verso-ru==$VERSION" -d wheels/ && exit 0
+          for attempt in $(seq 1 60); do
+            pip download --no-deps --no-cache-dir --index-url "$SIMPLE" \
+              "verso-core==$VERSION" "verso-ru==$VERSION" -d wheels/ && exit 0
             echo "attempt $attempt: not on the index yet"
             sleep 10
           done
