@@ -5,6 +5,55 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.67 — 2026-12-07
+
+A civil marriage act can now say the two dates a reading kept in its comments: the earlier wedding a late
+registration registers, `marriage(marriage_date=EventDate(...))` (only in a `civil=True` set), and each spouse's
+birth the registry's form writes, `groom_birth_date=` / `bride_birth_date=`. Nothing a corpus writes today moves:
+output changes only for an act that uses a field. Where one does, the act keeps its own date, book, year and id
+(rule `r1` is unchanged), the facts layer dates the marriage by the wedding and asserts each birth, the Geni union is
+married on the wedding day, and the CSV comment says the dates in the forms the comments used.
+`verso fix-civil-dates FILE… [--check]` lifts those forms out of the comments.
+
+### Added
+
+- ZGS007 (advisory): a civil marriage act's age and birth of one spouse that disagree on the act's day by more than
+  a year beyond the age's interval; `age_note=` stands it down.
+- ZGS008 (hard): a civil marriage act's dates out of order — the wedding after its registration or more than 75 years
+  before it, a spouse born after the wedding or the act.
+- ZGS009 (advisory): a civil marriage's comment still says a date in the fixed form `verso fix-civil-dates` moves, its
+  field empty; and the older form «поздняя регистрация: рег. …, брак …» of an act dated by its wedding.
+- `verso facts --check premarital-birth`: a child born before its parents' wedding — any record's, the earlier one a
+  civil act registers included; LOW within a year (a child the marriage legitimated), HIGH further back.
+- `verso facts --check birth-days`: two records of one person that date the birth to two days; 12 or 13 days apart —
+  the old style and the new, which a civil form of the 1920s may write — is LOW, any other gap HIGH.
+- `marriage(marriage_date=)`: the earlier wedding a civil act registers, an `EventDate`; refused outside a
+  `civil=True` set and as text. The facts layer's `MarriedOn` is that day, the act's ages stay dated to the act,
+  both spouses are `SurvivedUntil` the act's day (derived: they came to register it); `wedding-calendar`,
+  `wedding-ages` and `date-order` read the wedding, `reconcile` dates the entry by its own day (`Dated.named`). The Geni union is married on it (no place:
+  the act does not say where), the document adds «Дата брака», the CSVs say «поздняя регистрация: брак DD.MM.YYYY»
+  in the comment.
+- `marriage(groom_birth_date=, bride_birth_date=)`: the births a civil act writes of the spouses, `EventDate`s. The
+  facts layer asserts `BornOn` of each (read by `birth-claims`), `wedding-ages` asks the age a birth makes where the
+  act states none, the Geni profile is born on it, the document's partner line says «р. D.M.YYYY», the CSVs say
+  «жених р. D.MM.YYYY» / «невеста р. D.MM.YYYY» in the record's comment.
+- `verso fix-civil-dates FILE… [--check]`: lifts «поздняя регистрация: брак DD.MM.YYYY» (the record's comment), «р.
+  D.MM.YYYY» (a spouse's comment) and «жених/невеста р. D.MM.YYYY» (the record's) into the fields, guarded by the
+  Records JSON as `fix-parent-ages` is; «поздняя регистрация: рег. …, брак …» — an act dated by its wedding — is
+  counted and left, since lifting it moves the act to its registration's year.
+
+### Changed
+
+- `wedding-ages` measures an age dated to another day than the wedding back to the wedding before asking the
+  minimum, as charitably as the two dates allow: the ages of a late registration, said with their day
+  (`wedding_ages.under_age_groom_registered`, `…_bride_registered`). Every age a marriage record stated before was dated to its wedding,
+  so no finding moves.
+
+### Notes
+
+- `premarital-birth` and `birth-days` are not in the findings snapshot (`facts_findings.tsv`) yet: adding a row moves
+  every corpus's snapshot, which waits for the counts measured on a corpus.
+
 ## 0.1.66 — 2026-12-07
 
 The review batches have a command of their own, `verso build-batches`, and pyright's Optional-access and
