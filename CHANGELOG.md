@@ -5,6 +5,36 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.66 — 2026-12-07
+
+The review batches have a command of their own, `verso build-batches`, and pyright's Optional-access and
+argument-type rules are errors. No byte a corpus generates moves. A corpus whose pyright config keeps its
+switches equal to the library's takes the two rules as errors with this pin, and its own code and tests must have
+none of them left.
+
+### Added
+
+- `verso build-batches` (`verso.ru.consolidation.batches.build`): the village's review batches rebuilt from its
+  saved plan, run from the village as `python -m verso.ru.consolidation.batches.build` was (which still works), or
+  given `--village DIR`. Its arguments are now read: `--help` prints the usage and an unknown argument exits 2,
+  where before either rewrote `batches/`. No byte of its output moves.
+
+### Notes
+
+- The library's code has no `reportOptionalMemberAccess` or `reportArgumentType` warning of pyright left: asserts
+  where a `raise` or a `continue` above already rules out `None`, annotations as wide as what a function handles
+  (`gender_from_relationship`, `fact_date`, `GeniProfile.about`), conditions pyright can narrow. No output moves.
+- The tests have no `reportOptionalMemberAccess` or `reportArgumentType` warning of pyright left: a value that
+  may be None is asserted, or read through `present()` (`tests/present.py`); a month is the DSL's `Month`; their
+  helpers are annotated as wide as what they are called with, the linters' issue dicts are read as
+  `dict[str, Any]`, a gender is `Gender.MALE` rather than its string. `assertions_of` takes any record-id callable
+  (`RecordId`, as its extractors do), and `generate_res_name_2`'s `record_number` says the str or int its callers
+  pass. No output moves.
+- pyright's `reportOptionalMemberAccess` and `reportArgumentType` are errors in `pyrightconfig.json`, no longer
+  warnings: the library's code and its tests have none left, and `make lint` (CI's) now fails on a new one. A
+  corpus whose own pyright config keeps its switches equal to the library's moves the two rules with it. No output
+  moves.
+
 ## 0.1.65 — 2026-12-03
 
 Importing any module of the library does nothing: the review batches' builder waits for its `main()`. No byte a
