@@ -152,11 +152,6 @@ def born_text(date: EventDate | None) -> str:
 _ROLE_SAID = {GROOM: "жених", BRIDE: "невеста"}  # i18n: content — the roles
 
 
-def with_fragment(comment: str | None, fragment: str) -> str:
-    """`comment` with `fragment` after it, «; » between: what a CSV writes where the reading wrote both."""
-    return SEPARATOR.join(part for part in (comment, fragment) if part)
-
-
 def said_in_comment(record: object) -> str:
     """A civil marriage's `comment=` with the dates its fields hold said after it — «…; поздняя регистрация: брак
     03.02.1919; жених р. 4.07.1897» — what a CSV, which has no column for them, writes; the comment alone, or "",
