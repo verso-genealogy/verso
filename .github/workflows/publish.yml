@@ -149,8 +149,8 @@ jobs:
 
       # Only verso comes from the index it was published to, without its dependencies; the index takes
       # a while to show a new upload, so the download is retried for ten minutes. Each attempt asks the
-      # index afresh: pip (26 and later) answers a project's page from its own cache for the ten minutes
-      # the index allows, so without --no-cache-dir every retry read the first attempt's page.
+      # index afresh: a recent pip answers a project's page from its own cache for the ten minutes the
+      # index allows, so without --no-cache-dir every retry read the first attempt's page.
       - name: Download verso from the index
         run: |
           for attempt in $(seq 1 60); do
