@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.68 — 2026-12-07
+
+### Removed
+
+- `verso.ru.domain.civil_date_text.with_fragment`, which nothing called, is gone: a corpus's DEAD001 run over the
+  library found it.
+
 ## 0.1.67 — 2026-12-07
 
 A civil marriage act can now say the two dates a reading kept in its comments: the earlier wedding a late
