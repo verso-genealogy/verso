@@ -26,6 +26,8 @@
 | `parent-ages` | yes | `source_age_error=` |
 | `parent-age-drift` | — | — |
 | `household-ages` | a household, with its roll | `source_age_error=` |
+| `premarital-birth` | — | — |
+| `birth-days` | — | — |
 
 ## Thresholds
 
@@ -33,6 +35,7 @@ Each a number a check holds, as Python prints it, with the first sentence of its
 
 | Module | Name | Value | What it is |
 |---|---|---|---|
+| `verso.ru.facts.checks.birth_days` | `MAX_DAYS` | `366` | Two days of one birth further apart than this are `birth-claims`' question, not this one's. |
 | `verso.ru.facts.checks.births` | `BIRTH_SLACK_YEARS` | `2.0` | How far two birth claims of one person may sit apart before they cannot both be true: two years, or a fifth of the older stated age, whichever is wider. |
 | `verso.ru.facts.checks.dates` | `CIRCA_SLACK_YEARS` | `2` | How far a circa year may sit from the truth, in years. |
 | `verso.ru.facts.checks.deaths` | `NEAR_SLACK_DAYS` | `365` | How far past the told-year slack a gap stays LOW — see the module docstring. |
@@ -49,6 +52,7 @@ Each a number a check holds, as Python prints it, with the first sentence of its
 | `verso.ru.facts.checks.neighbours` | `PARENT_MIN_GAP` | `14` | The least years a parent among the entries of one household is older than a child. |
 | `verso.ru.facts.checks.parent_ages` | `DRIFT_SLACK_YEARS` | `2.0` | Two acts of one couple state ages whose birth intervals lie further apart than this: the same pair of lives cannot have both. |
 | `verso.ru.facts.checks.parenthood` | `FATHER_DAYS` | `294` | How long after the father's death a child may still be his: 294 days, the posthumous-birth limit Gramps uses. |
+| `verso.ru.facts.checks.parenthood` | `PREMARITAL_HIGH_DAYS` | `365` | A child born further back than this before its parents' wedding: HIGH. |
 | `verso.ru.facts.checks.parenthood` | `MOTHER_SPAN_YEARS` | `28.0` | A mother's children born further apart than this are two mothers. |
 | `verso.ru.facts.checks.parenthood` | `MOTHER_SPAN_HIGH_YEARS` | `30.0` | … and past this, no reading of the dates saves the fold. |
 | `verso.ru.facts.checks.stated_age` | `DEFAULT_TOLERANCE_DAYS` | `90.0` | A burial's age may miss the birth by this many days and be no finding: the floor is three months, set by the sources rather than by taste — «полгода» and «6 мес» are what a Горюхино clerk writes for ANY infant under a year, and the corpus holds dozens of them at 280–300 days, so anything tighter reports the parish's own idiom as an error. |

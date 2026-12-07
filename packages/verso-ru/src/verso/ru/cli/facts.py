@@ -45,7 +45,9 @@ from verso.ru.facts.checks.household_ages import household_age_findings
 from verso.ru.facts.checks.parent_ages import (
     DRIFT_SLACK_YEARS, FATHER_MIN, MOTHER_MAX, MOTHER_MIN, DriftFinding, parent_age_drift, parent_age_findings)
 from verso.ru.facts.checks.parenthood import (
-    FATHER_DAYS, MOTHER_SPAN_YEARS, PosthumousFinding, SpanFinding, children_spans, posthumous_births)
+    FATHER_DAYS, MOTHER_SPAN_YEARS, PREMARITAL_HIGH_DAYS, PosthumousFinding, PremaritalFinding, SpanFinding,
+    children_spans, posthumous_births, premarital_births)
+from verso.ru.facts.checks.birth_days import BirthDayFinding, birth_day_findings
 from verso.ru.facts.checks.reach import identity_reach
 from verso.ru.facts.checks.wedding_ages import DISPENSATION_YEARS, GAP_YEARS, WeddingAges, wedding_age_findings
 from verso.ru.facts.checks.wedding_calendar import WeddingCalendar, wedding_calendar_findings
@@ -826,8 +828,36 @@ def format_children_span(found: list[SpanFinding], name_of: Callable[[str], str]
     return "\n".join(lines)
 
 
+def format_premarital(found: list[PremaritalFinding], name_of: Callable[[str], str]) -> str:
+    if not found:
+        return "premarital-birth: OK — 0 findings (no child born before its parents' wedding)."
+    high = sum(1 for f in found if f.confidence == "HIGH")
+    lines = [str(t("cli.facts.premarital.head", count=len(found), high=high, low=len(found) - high)),
+             str(t("cli.facts.premarital.note", days=PREMARITAL_HIGH_DAYS))]
+    for f in found:
+        lines += ["", str(t("cli.facts.premarital.finding", confidence=f.confidence, father=name_of(f.father),
+                            mother=name_of(f.mother), born=_dmy(f.born), child=_where(f.child_cite),
+                            days=_days(f.days), married=_dmy(f.married), wedding=_where(f.wedding_cite)))]
+    return "\n".join(lines)
+
+
+def format_birth_days(found: list[BirthDayFinding], name_of: Callable[[str], str]) -> str:
+    if not found:
+        return "birth-days: OK — 0 findings (no person's records date the birth to two days)."
+    high = sum(1 for f in found if f.confidence == "HIGH")
+    lines = [str(t("cli.facts.birth_days.head", count=len(found), high=high, low=len(found) - high)),
+             str(t("cli.facts.birth_days.note"))]
+    for f in found:
+        (d1, c1), (d2, c2) = f.first, f.second
+        said = dict(confidence=f.confidence, name=name_of(f.person), person=f.person, first=_dmy(d1),
+                    first_where=_where(c1), second=_dmy(d2), second_where=_where(c2), days=_days(f.days))
+        lines += ["", str(t("cli.facts.birth_days.style", **said) if f.style
+                          else t("cli.facts.birth_days.finding", **said))]
+    return "\n".join(lines)
+
+
 def parenthood_report(village_dir: Path, check: str) -> tuple[str, int]:
-    """`verso facts --check posthumous-birth|children-span`: one translation, the
+    """`verso facts --check posthumous-birth|children-span|premarital-birth|birth-days`: one translation, the
     bridge, the check."""
     from verso.ru.consolidation.profile_reading import display_name
 
@@ -843,6 +873,12 @@ def parenthood_report(village_dir: Path, check: str) -> tuple[str, int]:
     if check == "posthumous-birth":
         posthumous = posthumous_births(believed, identity)
         return format_posthumous(posthumous, name_of), (1 if posthumous else 0)
+    if check == "premarital-birth":
+        premarital = premarital_births(believed, identity)
+        return format_premarital(premarital, name_of), (1 if premarital else 0)
+    if check == "birth-days":
+        days = birth_day_findings(believed, identity)
+        return format_birth_days(days, name_of), (1 if days else 0)
     spans = children_spans(believed, identity)
     return format_children_span(spans, name_of), (1 if spans else 0)
 
@@ -1162,7 +1198,7 @@ def main(argv: list[str] | None = None) -> int:
         report, code = lags_report(village_dir, args.check.removesuffix("-lag"))
         print(report)
         return code
-    if args.check in ("posthumous-birth", "children-span"):
+    if args.check in ("posthumous-birth", "children-span", "premarital-birth", "birth-days"):
         report, code = parenthood_report(village_dir, args.check)
         print(report)
         return code

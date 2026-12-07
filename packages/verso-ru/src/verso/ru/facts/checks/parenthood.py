@@ -20,6 +20,13 @@ have none; these two need only the children and the parent's death.
   finds nothing today and stands guard over the next
   fold. Fathers are not asked: a widower marries again, and their spans run
   on to 33 years with nothing to separate a second wife from a second man.
+* **premarital-birth.** A child whose father and mother are a couple whose
+  wedding a record dates (a metric book's, or the earlier one a civil act
+  registers — `marriage(marriage_date=)` — or one an act of divorce names), born
+  before the earliest day that wedding can mean. A child born before its
+  parents married may be theirs and legitimated by the marriage — LOW within
+  `PREMARITAL_HIGH_DAYS`; further back it is more likely a misread year or a
+  fold that joined two couples — HIGH.
 """
 from __future__ import annotations
 
@@ -28,13 +35,16 @@ from dataclasses import dataclass
 from verso.ru.church_calendar.julian import JulianDate, day_number, from_jdn
 from verso.ru.facts.checks.dates import as_read
 from verso.ru.facts.identity import Identity, IdentityKey
-from verso.ru.facts.model import AssertionSet, BaptizedOn, BornOn, BuriedOn, Citation, DiedOn, ParentOf
+from verso.ru.facts.model import (
+    AssertionSet, BaptizedOn, BornOn, BuriedOn, Citation, DiedOn, MarriedOn, ParentOf, SpouseOf)
 from verso.ru.facts.projection import canonical_name
 from verso.ru.facts.rules.disagreement import held
 
 #: How long after the father's death a child may still be his: 294 days, the
 #: posthumous-birth limit Gramps uses.
 FATHER_DAYS = 294
+#: A child born further back than this before its parents' wedding: HIGH.
+PREMARITAL_HIGH_DAYS = 365
 #: A mother's children born further apart than this are two mothers.
 MOTHER_SPAN_YEARS = 28.0
 #: … and past this, no reading of the dates saves the fold.
@@ -58,6 +68,22 @@ class PosthumousFinding:
     def confidence(self) -> str:
         allowed = FATHER_DAYS if self.role == "father" else 0
         return "HIGH" if self.days > allowed + 30 else "LOW"
+
+
+@dataclass(frozen=True)
+class PremaritalFinding:
+    """A child born `days` before the earliest day of its parents' wedding."""
+    father: str
+    mother: str
+    child_cite: Citation
+    born: JulianDate
+    married: JulianDate
+    wedding_cite: Citation
+    days: int
+
+    @property
+    def confidence(self) -> str:
+        return "HIGH" if self.days > PREMARITAL_HIGH_DAYS else "LOW"
 
 
 @dataclass(frozen=True)
@@ -135,6 +161,53 @@ def posthumous_births(facts: AssertionSet, identity: Identity) -> list[Posthumou
                     born=from_jdn(child_day), died=from_jdn(end[0]), death_cite=end[1],
                     days=days))
     found.sort(key=lambda f: (f.confidence != "HIGH", -f.days, f.parent))
+    return found
+
+
+def _weddings(facts: AssertionSet, identity: Identity
+              ) -> dict[frozenset[IdentityKey], tuple[int, Citation]]:
+    """Each couple (the two canonicals a record calls spouses) → the earliest day any record's wedding of theirs
+    can mean, and where."""
+    out: dict[frozenset[IdentityKey], tuple[int, Citation]] = {}
+    for record in facts.records():
+        married = record.of(MarriedOn)
+        if not married:
+            continue
+        who = identity(record)
+        for spouse in record.of(SpouseOf):
+            a, b = who(spouse.subject), who(spouse.other)
+            wedding = next((m for m in married if m.subject == spouse.subject), None)
+            if a is None or b is None or a == b or wedding is None:
+                continue
+            first = day_number(as_read(wedding.date).earliest)
+            if first is None:
+                continue
+            couple = frozenset((a, b))
+            if couple not in out or first < out[couple][0]:
+                out[couple] = (first, wedding.cite)
+    return out
+
+
+def premarital_births(facts: AssertionSet, identity: Identity) -> list[PremaritalFinding]:
+    weddings = _weddings(facts, identity)
+    found: list[PremaritalFinding] = []
+    for record in facts.records():
+        born, baptized = record.of(BornOn), record.of(BaptizedOn)
+        dated = born or baptized
+        if not dated or dated[0].cite.record_kind != "birth" or (child := _child_day(born, baptized)) is None:
+            continue
+        who = identity(record)
+        parents = {p.cite.locator: who(p.subject) for p in record.of(ParentOf)
+                   if p.cite.locator in ("father", "mother")}
+        father, mother = parents.get("father"), parents.get("mother")
+        if father is None or mother is None or (wedding := weddings.get(frozenset((father, mother)))) is None:
+            continue
+        days = wedding[0] - child[0]
+        if days > 0:
+            found.append(PremaritalFinding(
+                father=canonical_name(father) or "", mother=canonical_name(mother) or "", child_cite=child[1],
+                born=from_jdn(child[0]), married=from_jdn(wedding[0]), wedding_cite=wedding[1], days=days))
+    found.sort(key=lambda f: (f.confidence != "HIGH", -f.days, f.father))
     return found
 
 

@@ -103,6 +103,9 @@ If the source says so, write calendar_note="…" in the record.
 - `verso facts --check death-claims` — две смерти или два погребения;
 - `verso facts --check posthumous-birth` — ребёнок после смерти матери или позже 294 дней после смерти отца;
 - `verso facts --check children-span` — дети одной матери дальше 28 лет друг от друга;
+- `verso facts --check premarital-birth` — ребёнок родился до венчания родителей (на год и больше — HIGH);
+- `verso facts --check birth-days` — две записи датируют одно рождение двумя днями; 12 или 13 дней — старый и
+  новый стиль (LOW);
 - `verso facts --check date-order`, «между записями» — событие одной записи раньше более раннего события другой;
 - `verso date-order` — тот же вопрос к дереву, которое показывает Geni, по одному рождению на профиль;
 - `verso age-conflicts` — родитель слишком молод или слишком стар при рождении ребёнка;

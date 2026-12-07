@@ -679,6 +679,27 @@ scope = "record"
 needs = ["book"]
 note = "a civil birth's comment says a parent's age that its father_age= / mother_age= should hold"
 
+[ZGS007]
+class = "context"
+severity = "warn"
+scope = "record"
+needs = ["book"]
+note = "a civil marriage act's stated age and stated birth of one spouse disagree on the act's day"
+
+[ZGS008]
+class = "context"
+severity = "refuse"
+scope = "record"
+needs = ["book"]
+note = "a civil marriage act's dates out of order: the wedding after its registration or far before it, a spouse born after the wedding or the act"
+
+[ZGS009]
+class = "context"
+severity = "warn"
+scope = "record"
+needs = ["book"]
+note = "a civil marriage's comment says a date its marriage_date= / groom_birth_date= / bride_birth_date= should hold"
+
 [IMP001]
 class = "source"
 severity = "refuse"

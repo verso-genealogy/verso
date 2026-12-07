@@ -61,8 +61,9 @@ from verso.ru import corpus_data
 from verso.ru.domain.estates import estate_of
 from verso.ru.domain.statuses import child_status_for
 from verso.ru.gender import Gender
+from verso.ru.domain.event_date import EventDate
 from verso.ru.linters.checks import (
-    census_age, civil_register, name_orthography, parent_status, patronymic_form, residence_title)
+    census_age, civil_marriage, civil_register, name_orthography, parent_status, patronymic_form, residence_title)
 from verso.ru.linters.checks.status_words import (
     DAT, GEN, NAME_PARAMS, NOM, Default, counterpart, default_for, estate_words, offer, role_word, split_role, tables)
 from verso.ru.linters.on_json.census import Household, Member
@@ -873,6 +874,66 @@ def zgs006(view: FileView) -> Iterator[Finding]:
             yield finding("ZGS006", role, record["id"], token="comment")
 
 
+def _event_date(value: object) -> EventDate | None:
+    """A date the records JSON writes as an object (`{"year": 1905, "month": "october", "day": 16}`) as the
+    `EventDate` the call wrote; anything else None."""
+    if not isinstance(value, Mapping):
+        return None
+    node = cast(Node, value)
+    parts: dict[str, Any] = {}
+    for key, part in node.items():
+        if key in ("month", "month_end"):
+            parts[key] = Month(month) if (month := _month(part)) is not None else None
+        else:
+            parts[key] = part
+    try:
+        return EventDate(**parts)
+    except TypeError:
+        return None
+
+
+def _civil_marriage_acts(view: FileView) -> Iterator[tuple[str, civil_marriage.Act]]:
+    """Each marriage of a civil book with what ZGS007–ZGS009 read of it (`civil_register.civil_marriage_acts`): its
+    own day — the section's month and year from the context an export keeps — the dates it names, its ages, its
+    comments."""
+    view.require_context()
+    cls = vocabulary().by_code["marriage"]
+    for doc, record in view.records({"marriages"}):
+        if not _civil(doc) or record["kind"] != "marriage":
+            continue
+        call = view.written("marriage", record)
+        _, context = split_context(cls, record.get("written", {}))
+        year = as_int(call.get("year")) or as_int(context.get("year")) or as_int(doc["written"].get("year"))
+        month = _month(call.get("w_month")) or _month(context.get("w_month"))
+        spouses = {p["role"]: view.written("person", p) for p in personas(record) if p["role"] in ("groom", "bride")}
+        births = {role: date for role in ("groom", "bride")
+                  if (date := _event_date(call.get(f"{role}_birth_date"))) is not None}
+        yield record["id"], civil_marriage.Act(
+            registration=(year, month, as_int(call.get("w_day"))),
+            wedding=_event_date(call.get("marriage_date")), births=births,
+            ages={role: call[f"{role}_age"] for role in ("groom", "bride") if call.get(f"{role}_age") is not None},
+            age_note=as_text(call.get("age_note")) or None, comment=as_text(call.get("comment")),
+            spouse_comments={role: as_text(w.get("comment")) for role, w in spouses.items()},
+            written=frozenset(k for k, v in call.items() if v is not None))
+
+
+def _civil_marriage_rule(code: str) -> Rule:
+    """The rule of one of ZGS007–ZGS009: `civil_marriage`'s findings of that code, of each civil marriage act."""
+    rules = civil_marriage.hard if code == "ZGS008" else civil_marriage.advisory
+
+    def rule(view: FileView) -> Iterator[Finding]:
+        for record_id, act in _civil_marriage_acts(view):
+            for found in rules(act):
+                if found.code == code:
+                    yield finding(found.code, found.variant, record_id, token=found.token, **found.params)
+    return rule
+
+
+zgs007 = _civil_marriage_rule("ZGS007")
+zgs008 = _civil_marriage_rule("ZGS008")
+zgs009 = _civil_marriage_rule("ZGS009")
+
+
 # --- NOR001: a name in two orthographies in a book before the reform ----------------------------------------------
 
 #: Every record set that names a year (`name_orthography.SETS`); an external source's cards name none.
@@ -902,5 +963,5 @@ def nor001(view: FileView) -> Iterator[Finding]:
 RULES: dict[str, Rule] = {
     "PSA001": psa001, "PSA002": psa002, "PSA003": psa003, "PSA004": psa004, "RTV001": rtv001, "RTV002": rtv002,
     "PAF001": paf001, "CAI002": cai002, "ZGS001": zgs001, "ZGS002": zgs002, "ZGS003": zgs003, "ZGS004": zgs004,
-    "ZGS005": zgs005, "ZGS006": zgs006, "NOR001": nor001,
+    "ZGS005": zgs005, "ZGS006": zgs006, "ZGS007": zgs007, "ZGS008": zgs008, "ZGS009": zgs009, "NOR001": nor001,
 }

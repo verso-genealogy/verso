@@ -1129,6 +1129,24 @@ old_letters = "«{name}» is spelled the old way in a civil registry book (1918 
 father = "The father's age is in the comment; move it to father_age="
 mother = "The mother's age is in the comment; move it to mother_age="
 
+[ZGS007]
+groom = "The groom is «{age}» and was born {birth}: on the act's day, {registration}, that is another age — a figure misread? If the act says so, age_note="
+bride = "The bride is «{age}» and was born {birth}: on the act's day, {registration}, that is another age — a figure misread? If the act says so, age_note="
+
+[ZGS008]
+wedding_after = "The wedding {wedding} is after its registration {registration}"
+wedding_long_before = "The wedding {wedding} is more than {years} years before its registration {registration} — a misread year?"
+groom_born_after_wedding = "The groom was born {birth}, after the wedding {wedding}"
+bride_born_after_wedding = "The bride was born {birth}, after the wedding {wedding}"
+groom_born_after_registration = "The groom was born {birth}, after the act {registration}"
+bride_born_after_registration = "The bride was born {birth}, after the act {registration}"
+
+[ZGS009]
+late = "The wedding's date is in the comment; move it to {field}= (verso fix-civil-dates)"
+role_born = "A birth date is in the record's comment; move it to {field}= (verso fix-civil-dates)"
+born = "A birth date is in a spouse's comment; move it to {field}= (verso fix-civil-dates)"
+dated_by_wedding = "The act is dated by its wedding and the registration is in the comment: the record's date is the registration (in its year's file), the wedding marriage_date="
+
 [on_json]
 unsupported = "{code}: no such linter code — the linters on records JSON know the codes of dsllint and no other"
 source_code = "{code}: the form of the source text — a file has it, records JSON does not; no linter on records JSON answers this code"
@@ -1553,6 +1571,17 @@ finding = "[{confidence}] {name} ({parent}), {role} — a child {born} [{child}]
 head = { one = "children-span: {count} mother whose children were born more than {years:g} years apart (HIGH {high}, LOW {low})", other = "children-span: {count} mothers whose children were born more than {years:g} years apart (HIGH {high}, LOW {low})" }
 note = "Longer than a woman bears children: two women folded into one mother."
 finding = "[{confidence}] {name} ({parent}) — {children} children over {years:g} years: {first} [{first_where}] … {last} [{last_where}]"
+
+[cli.facts.premarital]
+head = { one = "premarital-birth: {count} child born before its parents' wedding (HIGH {high}, LOW {low})", other = "premarital-birth: {count} children born before their parents' wedding (HIGH {high}, LOW {low})" }
+note = "Before the earliest day a record's wedding of the two can mean. Within {days} days a child the marriage legitimated (LOW); further back a misread year, or two couples folded into one (HIGH)."
+finding = "[{confidence}] {father} and {mother} — a child {born} [{child}], {days} before the wedding {married} [{wedding}]"
+
+[cli.facts.birth_days]
+head = { one = "birth-days: {count} person whose records date the birth to two days (HIGH {high}, LOW {low})", other = "birth-days: {count} people whose records date the birth to two days (HIGH {high}, LOW {low})" }
+note = "A birth dated to the day by two records. A gap of 12 days (1800s) or 13 (1900s) is the old style and the new (LOW); any other, a figure misread (HIGH)."
+finding = "[{confidence}] {name} ({person}) — {first} [{first_where}] and {second} [{second_where}], {days} apart"
+style = "[{confidence}] {name} ({person}) — {first} [{first_where}] and {second} [{second_where}], {days} apart: the old style and the new?"
 
 [cli.facts.wedding_ages]
 head = "wedding-ages: {count} (HIGH {high} — under the lawful age by more than {dispensation:g} years; LOW {low} — spouses more than {gap:g} years apart)"

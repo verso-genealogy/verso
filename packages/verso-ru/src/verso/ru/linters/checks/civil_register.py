@@ -1,4 +1,4 @@
-"""AST-based linter (ZGS001–ZGS006) for a book of the civil registry — `civil=True`.
+"""AST-based linter (ZGS001–ZGS009) for a book of the civil registry — `civil=True`.
 
 A ZAGS book records births, deaths and marriages as acts: the same kinds and the same
 people as a parish book, its second date a registration. What a parish book writes and an
@@ -13,6 +13,8 @@ Hard (`check_file` / `check_file_structured`):
   `k_year=`) puts the registration before the birth. Inside a `birth_month()` block a
   smaller registration day is read as the next month, as the DSL reads it, and is no
   finding.
+- ZGS008 — a civil marriage act's dates out of order: the wedding it names after its
+  registration or more than 75 years before it, a spouse born after the wedding (or the act).
 
 Advisory (`check_file_advisory` / `check_file_advisory_structured`):
 
@@ -32,6 +34,14 @@ Advisory (`check_file_advisory` / `check_file_advisory_structured`):
 - ZGS006 — a civil birth's `comment=` says a parent's age («отцу 26, матери 22») while that role's
   field (`father_age=`, `mother_age=`) is empty. It fires only on a fragment `verso fix-parent-ages` would
   move — `verso.ru.parent_age_text` is the one reader of both; a doubtful or cut one stays no finding.
+- ZGS007 — a civil marriage act's age and birth of one spouse that disagree on the act's day by more
+  than a year beyond what the age asserts; `age_note=` stands it down.
+- ZGS009 — a civil marriage's comment still says, in a reading's fixed form, a date `marriage_date=`,
+  `groom_birth_date=` or `bride_birth_date=` should hold; and the older form «поздняя регистрация: рег. …,
+  брак …», an act dated by its wedding.
+
+ZGS007–ZGS009 are `civil_marriage`'s rules: this module reads the acts (`civil_marriage_acts`), the
+records JSON's twin reads them off an export, and both hand them the same `Act`.
 
 Two of ZAGS's questions are not here. One deed's books of one year — births, deaths —
 stand in separate files, and a check reads one file: a flag set on one and not the other is
@@ -45,15 +55,19 @@ Run:
 import ast
 import re
 import sys
+from calendar import Month
 from collections.abc import Callable, Iterator
 from pathlib import Path
+from typing import Any
 
 from verso.ru.linters.checks.file_bindings import module_bindings, record_defaults_call, string_constants
 from verso.ru.linters.checks.status_words import words_of
 from verso.ru.parent_age_text import FIELDS, ROLES, read_comment
 from verso.ru.parent_age_text import Reading as ParentAgeReading
 from verso.ru.linters.issue import issue, line_text, says, in_order
-from verso.ru.linters.checks import shared_ast
+from verso.ru.linters.checks import civil_marriage, shared_ast
+from verso.ru.linters.checks.civil_marriage import Act, Found
+from verso.ru.domain.event_date import EventDate
 
 Issue = dict[str, object]
 
@@ -76,6 +90,9 @@ _CHURCH_POSITIONS: dict[str, dict[int, str]] = {
     "birth": {9: "god_parent1", 10: "god_parent2"},
     "marriage": {9 + i: f"witness{i + 1}" for i in range(6)},
 }
+
+#: The roles of a marriage act whose births an act may write.
+ROLES_OF_ACT = ("groom", "bride")
 
 #: A book of this year on with no church is likely a civil one.
 CIVIL_LIKELY_FROM = 1918
@@ -166,6 +183,110 @@ def civil_marriages(tree: ast.AST) -> Iterator[ast.Call]:
             for record in _records(book):
                 if _call_name(record) == "marriage":
                     yield record
+
+
+def _kw_value(kwargs: dict[str, ast.keyword], name: str) -> ast.expr | None:
+    return kwargs[name].value if name in kwargs else None
+
+
+def _event_date(node: ast.expr | None) -> EventDate | None:
+    """`EventDate(1905, Month.OCTOBER, 16)` as written in the file — figures and `Month.X` only; anything else (a
+    name, an expression) None."""
+    if not (isinstance(node, ast.Call) and _call_name(node) == "EventDate"):
+        return None
+    parts: dict[str, Any] = {}
+    names = ("year", "month", "day")
+    for name, arg in zip(names, node.args, strict=False):
+        parts[name] = arg
+    for kw in node.keywords:
+        if kw.arg is not None:
+            parts[kw.arg] = kw.value
+    values: dict[str, Any] = {}
+    for name, value in parts.items():
+        if name in ("month", "month_end"):
+            month = _month(value)
+            if month is None and not _is_none(value):
+                return None
+            values[name] = Month(month) if month else None
+        elif isinstance(value, ast.Constant) and (value.value is None or type(value.value) in (int, bool, str)):
+            values[name] = value.value
+        else:
+            return None
+    try:
+        return EventDate(**values)
+    except TypeError:
+        return None
+
+
+def _marriage_blocks(book: ast.Call) -> dict[int, tuple[int | None, int | None]]:
+    """id(marriage call) → (the month, the year) the wrappers around it give: `marriage_month[_year]` a month and a
+    year, `page(year=)` a year (its `month=` is the leaf's date of entry, never a marriage's). A wrapper sets what
+    the record leaves unset, the inner one first — so the inner one wins; `ast.walk` visits the outer first."""
+    out: dict[int, tuple[int | None, int | None]] = {}
+    for node in shared_ast.walk(book):
+        name = _call_name(node)
+        if not isinstance(node, ast.Call):
+            continue
+        if name in ("marriage_month", "marriage_month_year") and node.args:
+            month = _month(node.args[0])
+            year = _int(node.args[1]) if name == "marriage_month_year" and len(node.args) > 1 else None
+            inside = node.args[(2 if name == "marriage_month_year" else 1):]
+        elif name == "page":
+            kwargs = _kwargs(node)
+            month, year = None, (_int(kwargs["year"].value) if "year" in kwargs else None)
+            inside = node.args[1:]
+        else:
+            continue
+        for arg in inside:
+            for rec in shared_ast.walk(arg):
+                if _call_name(rec) == "marriage":
+                    was = out.get(id(rec), (None, None))
+                    out[id(rec)] = (month if month is not None else was[0], year if year is not None else was[1])
+    return out
+
+
+def civil_marriage_acts(book: ast.Call, bindings: dict[str, ast.expr] | None = None
+                        ) -> Iterator[tuple[ast.Call, Act]]:
+    """Each `marriage()` of a civil book with what ZGS007–ZGS009 read of it (`civil_marriage.Act`); a value bound
+    once to a name at the head of the file (`module_bindings`) is read through the name."""
+    if not _civil(book):
+        return
+    names = bindings or {}
+
+    def value(node: ast.expr | None) -> ast.expr | None:
+        return names.get(node.id, node) if isinstance(node, ast.Name) else node
+
+    blocks = _marriage_blocks(book)
+    book_year = _int(_arg(book, 6, "year"))
+    for record in _records(book):
+        if _call_name(record) != "marriage":
+            continue
+        kwargs = _kwargs(record)
+        block_month, block_year = blocks.get(id(record), (None, None))
+        month = _month(_arg(record, 2, "w_month")) or block_month
+        year = _int(kwargs["year"].value) if "year" in kwargs else None
+        spouses = {role: _arg(record, index, role) for role, index in (("groom", 3), ("bride", 4))}
+        ages = {role: age.value for role, index in (("groom", 7), ("bride", 8))
+                if isinstance(age := value(_arg(record, index, f"{role}_age")), ast.Constant)}
+        births = {role: date for role in ROLES_OF_ACT
+                  if (date := _event_date(value(_kw_value(kwargs, f"{role}_birth_date")))) is not None}
+        comments = {role: _str(_kwargs(p)["comment"].value) if isinstance(p, ast.Call) and "comment" in _kwargs(p)
+                    else None for role, p in spouses.items()}
+        yield record, Act(
+            registration=(year or block_year or book_year, month, _int(_arg(record, 1, "w_day"))),
+            wedding=_event_date(value(_kw_value(kwargs, "marriage_date"))), births=births, ages=ages,
+            age_note=_str(kwargs["age_note"].value) if "age_note" in kwargs else None,
+            comment=_str(kwargs["comment"].value) if "comment" in kwargs else None,
+            spouse_comments=comments,
+            written=frozenset(k for k, kw in kwargs.items() if not _is_none(kw.value)))
+
+
+def _civil_marriages(tree: ast.AST, rules: Callable[[Act], list[Found]]) -> Iterator[Issue]:
+    bindings = module_bindings(tree)
+    for book in _books(tree):
+        for record, act in civil_marriage_acts(book, bindings):
+            for found in rules(act):
+                yield {"line": record.lineno, **says(found.code, found.variant, token=found.token, **found.params)}
 
 
 def _is_none(node: ast.expr) -> bool:
@@ -260,6 +381,7 @@ def _hard(tree: ast.AST) -> list[Issue]:
         for record in _records(book):
             issues.extend(_church_slots(record))
         issues.extend(_registered_before_birth(book))
+    issues.extend(_civil_marriages(tree, civil_marriage.hard))
     return issues
 
 
@@ -317,6 +439,7 @@ def _advisory(tree: ast.AST) -> list[Issue]:
             issues.extend(_old_estates(book, bindings, texts))
             issues.extend(_old_letters(book))
     issues.extend(_parent_ages_in_comment(tree))
+    issues.extend(_civil_marriages(tree, civil_marriage.advisory))
     return issues
 
 
