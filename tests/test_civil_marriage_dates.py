@@ -139,6 +139,27 @@ def test_the_ages_of_the_registration_are_measured_back_to_the_wedding():
         "under_age", "groom", 18, FactDate(year=1905, month=10, day=16))
 
 
+def test_a_wedding_dated_to_a_range_is_measured_charitably():
+    """1900–1910: the ages of 1921 are measured from the range's latest day — 30 then was 19 at least."""
+    act = _act(marriage_date=EventDate(1900, year_end=1910), groom_age=30, bride_age=28)
+    assert wedding_age_findings(_facts(act)).findings == []
+
+
+def test_an_age_of_the_registration_says_so():
+    from verso.ru.facts.signals import signal_of
+    [finding] = wedding_age_findings(_facts(_act(marriage_date=WEDDING, groom_age=19, bride_age=35))).findings
+    assert finding.as_of == FactDate(year=1921, month=1, day=25)
+    said = str(signal_of(finding).said)
+    assert "19" in said and "25.01.1921" in said and "16.10.1905" in said
+
+
+def test_reconcile_dates_the_act_by_its_own_day_not_the_days_it_names():
+    from verso.ru.facts.checks.reconcile import entry_days
+    days = entry_days(_facts(_act(marriage_date=WEDDING, groom_birth_date=EventDate(1883, Month.JULY, 4))))
+    [(first, last)] = days.values()
+    assert first[0] == last[0] == 1921
+
+
 def test_a_birth_with_no_age_is_asked_by_the_age_it_makes():
     of_age = _act(bride_birth_date=EventDate(1904, Month.MAY, 2))      # 16 and more on 25 January 1921
     young = _act(8, bride_birth_date=EventDate(1906, Month.MAY, 2))     # 14
@@ -267,5 +288,14 @@ def test_the_familio_csv_says_the_dates_in_the_comments(tmp_path, monkeypatch):
     with open(path, encoding="utf-8") as f:
         header, row = list(csv.reader(f))[:2]
     comment = row[next(i for i, h in enumerate(header) if "оммент" in h)]
-    assert comment.startswith("ЗАГС; поздняя регистрация: брак 03.02.1905")
-    assert "р. 4.07.1883" in comment
+    assert comment.startswith("ЗАГС; поздняя регистрация: брак 03.02.1905; жених р. 4.07.1883")
+
+
+def test_the_plain_csv_says_the_dates_too(tmp_path, monkeypatch):
+    """The plain CSV writes no spouse's comment: the births are said in the record's, by role."""
+    from verso.ru.exporters.csv import MarriageRecordsCsvExporter
+    monkeypatch.chdir(tmp_path)
+    path = MarriageRecordsCsvExporter().export(_book(_act(bride_birth_date=EventDate(1899))))
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    assert "невеста р. 1899" in text

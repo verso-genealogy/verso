@@ -162,8 +162,13 @@ def _lag(f: LagFinding) -> tuple[str, str, Message, Message, tuple[Message, ...]
 def _wedding_age(f: WeddingAgeFinding) -> tuple[str, str, Message, Message, tuple[Message, ...]]:
     if f.kind == "under_age":
         role = f.role or ""
-        said = _said(_key("wedding-ages", f"under_age_{role}"),
-                    {"age": str(f.age), "minimum": f.minimum or 0, "married": _date(f.married)})
+        if f.as_of is not None:      # an age of a late registration, measured back to the wedding
+            said = _said(_key("wedding-ages", f"under_age_{role}_registered"),
+                         {"age": str(f.age), "as_of": _date(f.as_of), "minimum": f.minimum or 0,
+                          "married": _date(f.married)})
+        else:
+            said = _said(_key("wedding-ages", f"under_age_{role}"),
+                         {"age": str(f.age), "minimum": f.minimum or 0, "married": _date(f.married)})
         return "under_age", role, said, _said(_key("wedding-ages", "under_age_why")), ()
     groom, bride = f.ages or ("?", "?")
     said = _said(_key("wedding-ages", "age_gap"), {"groom": str(groom), "bride": str(bride), "years": f"{f.gap_years:g}"})

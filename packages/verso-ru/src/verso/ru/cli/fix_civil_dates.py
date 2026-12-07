@@ -14,7 +14,8 @@ and left: lifting it means moving the act to the set of its registration's year,
 
 A directory argument stands for its `*.py` files. The guard, for each file: the Records JSON of the text before and
 after must differ in the marriages' `comment`, `marriage_date`, `groom_birth_date`, `bride_birth_date` and the
-spouses' `comment` and in nothing else, and each date that entered a field must be the one its fragment said;
+spouses' `comment` and in nothing else, each date that entered a field must be the one its fragment said, and each
+comment must be what is left of it once its fragments are gone — every other byte as written;
 otherwise the file is left untouched and the command says why. `--check` does everything but the write; it exits 1
 when something would move, 2 when a file was refused.
 """
@@ -74,12 +75,33 @@ class _Edits:
 
     def replace(self, node: ast.AST, text: str) -> None:
         start, end = self.span(node)
-        if not text:                            # the keyword goes, with the comma that joined it
-            if self.raw[end:end + 2] == b", ":
-                end += 2
-            elif self.raw[start - 2:start] == b", ":
-                start -= 2
+        if not text:
+            start, end = self._with_its_comma(start, end)
         self.edits.append((start, end, text))
+
+    def _with_its_comma(self, start: int, end: int) -> tuple[int, int]:
+        """A keyword that goes takes the comma that joined it: the one after it on its line (and the blanks after
+        that), else the one before it, across lines; a line left blank goes whole."""
+        raw = self.raw
+        after = end
+        while raw[after:after + 1] in (b" ", b"\t"):
+            after += 1
+        if raw[after:after + 1] == b",":
+            end = after + 1
+            while raw[end:end + 1] in (b" ", b"\t"):
+                end += 1
+        else:
+            before = start
+            while before > 0 and raw[before - 1:before] in (b" ", b"\t", b"\r", b"\n"):
+                before -= 1
+            if raw[before - 1:before] == b",":
+                start = before - 1
+        line_start = raw.rfind(b"\n", 0, start) + 1
+        line_end = raw.find(b"\n", end)
+        line_end = len(raw) if line_end < 0 else line_end
+        if not raw[line_start:start].strip() and not raw[end:line_end].strip():
+            start, end = line_start, min(line_end + 1, len(raw))
+        return start, end
 
     def insert_after(self, node: ast.AST, text: str) -> None:
         _, end = self.span(node)
@@ -171,7 +193,10 @@ def _imports(tree: ast.Module, edits: _Edits) -> str | None:
     if not wanted:
         return None
     start, end = edits.span(node)
-    edits.edits.append((start, end, format_import(FACADE, names | wanted)))
+    line = format_import(FACADE, names | wanted)
+    if b"\r\n" in edits.raw:                  # the file's own line endings
+        line = line.replace("\n", "\r\n")
+    edits.edits.append((start, end, line))
     return None
 
 
@@ -209,17 +234,35 @@ def _marriages(doc: dict[str, Any]) -> list[dict[str, Any]]:
             for record in run["records"] if record.get("kind") == "marriage"]
 
 
-def _said(record: dict[str, Any]) -> dict[str, EventDate]:
-    """The dates a marriage's comments say, as the reader reads them (the guard's own reading of the text before)."""
+def _said(record: dict[str, Any]) -> tuple[dict[str, EventDate], dict[str, str | None]]:
+    """The dates a marriage's comments say, as the reader reads them, and each comment as it must read once they
+    are lifted — `comment` the record's, a role the spouse's (the guard's own reading of the text before)."""
     written = record.get("written", {})
     empty = tuple(f for f in FIELDS if f not in written)
-    dates = dict(own.dates) if (own := read_record_comment(written.get("comment"), empty)) else {}
+    comments: dict[str, str | None] = {"comment": written.get("comment")}
+    dates: dict[str, EventDate] = {}
+    if (own := read_record_comment(written.get("comment"), empty)) is not None:
+        dates.update(own.dates)
+        comments["comment"] = own.comment
     for persona in record.get("persons", ()):
-        role, target = persona.get("role"), BIRTH_FIELDS.get(persona.get("role", ""))
-        if target and role in ROLES and target in empty and target not in dates:
-            if (said := read_person_comment(persona.get("written", {}).get("comment"))) is not None:
+        role = persona.get("role", "")
+        if role not in ROLES:
+            continue
+        comments[role] = persona.get("written", {}).get("comment")
+        target = BIRTH_FIELDS[role]
+        if target in empty and target not in dates:
+            if (said := read_person_comment(comments[role])) is not None:
                 dates[target] = said.dates["birth"]
-    return dates
+                comments[role] = said.comment
+    return dates, comments
+
+
+def _comments(record: dict[str, Any]) -> dict[str, str | None]:
+    out: dict[str, str | None] = {"comment": record.get("written", {}).get("comment")}
+    for persona in record.get("persons", ()):
+        if persona.get("role") in ROLES:
+            out[persona["role"]] = persona.get("written", {}).get("comment")
+    return out
 
 
 def _as_written(date: EventDate) -> dict[str, Any]:
@@ -245,12 +288,17 @@ def guard(path: Path, before: str, after: str) -> str | None:
                      error=f"{type(exc).__name__}: {exc}"))
     for was, now in zip(_marriages(old), _marriages(new), strict=False):
         written = now.get("written", {})
-        for name, date in _said(was).items():
-            if name in written and written[name] != _as_written(date):
-                return str(t("cli.fix_civil_dates.guard_date", id=was["id"], key=name))
+        dates, comments = _said(was)
         for name in FIELDS:
-            if name in written and name not in was.get("written", {}) and name not in _said(was):
+            if name in was.get("written", {}):
+                continue
+            if name in dates and written.get(name) != _as_written(dates[name]):
                 return str(t("cli.fix_civil_dates.guard_date", id=was["id"], key=name))
+            if name in written and name not in dates:
+                return str(t("cli.fix_civil_dates.guard_date", id=was["id"], key=name))
+        # A comment reads as the reader says it must: the lifted fragments gone, and not a byte else.
+        if _comments(now) != comments:
+            return str(t("cli.fix_civil_dates.guard_comment", id=was["id"]))
     for doc in (old, new):
         for record in _marriages(doc):
             for key in ("comment", *FIELDS):

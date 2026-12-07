@@ -20,7 +20,8 @@ A civil act (`civil=True`) may register a wedding of years before — a church
 wedding of 1902–1918 registered in 1919–1921 — and name its day
 (`marriage(marriage_date=)`): `MarriedOn` is dated by that day, the act's own
 date being the registration, and the ages the act states stay dated to the
-act's day. A civil act may write each spouse's birth
+act's day; both spouses are `SurvivedUntil` that day (they came to register
+it — derived). A civil act may write each spouse's birth
 (`groom_birth_date=`, `bride_birth_date=`, the form of 1926): `BornOn`, the
 act's statement, cited to the spouse.
 """
@@ -36,7 +37,8 @@ from verso.ru.domain import Side
 from verso.ru.facts.extract.common import (
     Entry, RecordId, SlotIndex, claim_clergy, fact_date, kinship, named_fact_date, reviewed)
 from verso.ru.facts.model import (
-    AgedYears, Assertion, BornOn, Derived, MarriedOn, Persona, SpouseOf, Stated, Surety, WitnessedAt)
+    AgedYears, Assertion, BornOn, Derived, MarriedOn, Persona, SpouseOf, Stated, Surety, SurvivedUntil,
+    WitnessedAt)
 
 __all__ = ["RECORD_KIND", "facts_from_marriages"]
 
@@ -95,11 +97,17 @@ def _facts_from_marriage(rec: Any, village: str, source_file: str, entry: int,
         # The birth a civil act writes of a spouse («1907 г. 4/VII», the form of 1926): the act's statement,
         # as an age is — `birth-claims` weighs the two alike.
         if (birth := named_fact_date(born)) is not None:
-            e.facts.append(BornOn(subject=ref, cite=e.cite(locator), date=birth, basis=Stated()))
+            e.facts.append(BornOn(subject=ref, cite=e.cite(locator), date=birth, basis=Stated(), named=True))
+        if named and own and spouse_facts:
+            # The act of a late registration is of its own day, which the wedding it names no longer dates: both
+            # came to register it (the registry married or registered no one in their absence) — alive that day.
+            e.facts.append(SurvivedUntil(
+                subject=ref, cite=e.cite(locator), date=own,
+                basis=Derived("marriage.registered-in-person", Surety.INFERRED, tuple(spouse_facts))))
         if not wed:
             continue
         e.facts.append(MarriedOn(subject=ref, cite=e.cite(locator),
-                                 date=wed, basis=Stated(),
+                                 date=wed, basis=Stated(), named=named is not None,
                                  calendar_note=getattr(rec, "calendar_note", None) or None))
         # The age the book gives at the wedding, verbatim and dated to it — one
         # more statement of when this person was born, which until 2026-09-28

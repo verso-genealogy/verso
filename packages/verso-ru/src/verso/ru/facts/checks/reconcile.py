@@ -369,12 +369,16 @@ def _label(c: Citation) -> str:
 
 def entry_days(facts: AssertionSet) -> EntryDays:
     """Each entry as the days it can have been written on — from the earliest
-    to the latest day any dated claim of it can mean, a told year at its slack."""
+    to the latest day any dated claim of it can mean, a told year at its slack.
+    A day the entry only names (`Dated.named`: the wedding a late registration
+    registers, a spouse's birth) is not one: it would date the act decades back."""
     out: EntryDays = {}
     for record in facts.records():
         firsts: list[Day] = []
         lasts: list[Day] = []
         for a in record.of(Dated):
+            if a.named:             # a past day the entry names, not one it was written near
+                continue
             read = as_read(a.date)
             if read.earliest is not None:
                 firsts.append(read.earliest)

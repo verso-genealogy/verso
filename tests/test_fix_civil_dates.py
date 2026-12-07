@@ -117,3 +117,49 @@ def test_the_command_counts_and_exits(tmp_path: Path, capsys):
     assert "1" in out and "поздняя регистрация: рег." in out
     assert fix_civil_dates.main([str(path)]) == 0
     assert fix_civil_dates.main([str(path), "--check"]) == 0
+
+
+def test_the_comment_s_own_separators_stay(tmp_path: Path):
+    text, _ = _fixed(tmp_path, _book(_act(1, "ЗАГС;оба ;  х;поздняя регистрация: брак 16.10.1905 ")))
+    assert "comment='ЗАГС;оба ;  х', marriage_date=" in text
+
+
+def test_a_last_keyword_with_a_trailing_comma_goes_with_its_line(tmp_path: Path):
+    act = ('    marriage(1, 25, Month.JANUARY,\n'
+           '             groom=person("Иван",\n'
+           '                          comment="р. 4.07.1897",\n'
+           '                          ),\n'
+           '             bride=person("Анна")),\n')
+    text, outcome = _fixed(tmp_path, _book(act))
+    assert outcome.changed and outcome.refused is None
+    assert 'groom=person("Иван",\n                          ),' in text
+    compile(text, "f.py", "exec")
+
+
+def test_a_keyword_last_on_its_line_takes_the_comma_before_it(tmp_path: Path):
+    act = ('    marriage(1, 25, Month.JANUARY,\n'
+           '             groom=person("Иван",\n'
+           '                          comment="р. 4.07.1897"),\n'
+           '             bride=person("Анна")),\n')
+    text, _ = _fixed(tmp_path, _book(act))
+    assert 'groom=person("Иван"),' in text
+    compile(text, "f.py", "exec")
+
+
+def test_the_guard_refuses_a_comment_changed_beyond_the_lift(tmp_path: Path):
+    source = _book(_act(1, "ЗАГС; поздняя регистрация: брак 16.10.1905"))
+    path = _file(tmp_path, source)
+    good, _, _ = fix_civil_dates.plan(source)
+    assert fix_civil_dates.guard(path, source, good) is None
+    assert fix_civil_dates.guard(path, source, good.replace("'ЗАГС'", "'мусор'")) is not None
+    assert fix_civil_dates.guard(path, source, good.replace('"Горюхина")', '"Горюхина", comment="x")')) is not None
+
+
+def test_a_crlf_file_keeps_its_line_endings(tmp_path: Path):
+    source = _book(_act(1, "поздняя регистрация: брак 16.10.1905")).replace("\n", "\r\n")
+    path = tmp_path / "Горюхино" / "1921" / "goryukhino_marriages_1921.py"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(source.encode("utf-8"))
+    assert fix_civil_dates.fix_file(path).changed
+    raw = path.read_bytes()
+    assert b"\r\n" in raw and b"\n" not in raw.replace(b"\r\n", b"")

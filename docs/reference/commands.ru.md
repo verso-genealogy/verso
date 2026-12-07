@@ -48,7 +48,7 @@
 | [`verso familio-spravochnik`](../familio.ru.md#справочник) | `verso.ru.cli.familio_spravochnik` | Собирает ``.xlsx``-справочник для отправки в Familio из записей прихода. |
 | [`verso fetch-record`](../archives.ru.md#запись-в-её-таблице) | `verso.ru.cli.fetch_record` | Достаёт одну запись и из Google-таблицы, и из CSV по ключу и показывает все поля рядом для сравнения. |
 | [`verso find-person`](../reference/village-db.ru.md) | `verso.ru.cli.find_person` | Ищет в village.db по части имени, с необязательными фильтрами по году и виду записи. |
-| `verso fix-civil-dates` | `verso.ru.cli.fix_civil_dates` | fix-civil-dates: the dates a civil marriage act names, from the comments' fixed forms into the fields. |
+| `verso fix-civil-dates` | `verso.ru.cli.fix_civil_dates` | fix-civil-dates: даты, которые называет гражданский акт о браке, — из постоянных форм комментариев в поля. |
 | `verso fix-combined-name-patronymic` | `verso.ru.cli.fix_combined_name_patronymic` | Исправление: разбивает «Имя Отчество», сохранённые одной строкой, на отдельные name_orig и patr_orig/patr_old. |
 | `verso fix-ich-patronymics` | `verso.ru.cli.fix_ich_patronymics` | Исправление: убирает явное отчество в современной форме у умершего или ребёнка, когда указан отец. |
 | `verso fix-parent-ages` | `verso.ru.cli.fix_parent_ages` | fix-parent-ages: возрасты родителей в гражданской записи о рождении — из текста комментария в поля. |

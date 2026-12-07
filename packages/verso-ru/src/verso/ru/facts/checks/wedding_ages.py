@@ -73,6 +73,8 @@ class WeddingAgeFinding:
     minimum: int | None = None
     ages: tuple[object, object] | None = None
     gap_years: float = 0.0
+    #: The day the stated `age` is of, where it is not the wedding's — a late registration's.
+    as_of: FactDate | None = None
 
     @property
     def confidence(self) -> str:
@@ -97,10 +99,14 @@ def _day(point: tuple[int, int, int] | None) -> int | None:
     return jdn(*point) if point is not None else None
 
 
-def _years_between(earlier: FactDate, later: FactDate) -> float | None:
-    """How many years lie from `earlier` to `later`, midpoint to midpoint; None where either has no year."""
-    a, b = _day(earlier.midpoint), _day(later.midpoint)
-    return None if a is None or b is None else (b - a) / DAYS_PER_YEAR
+def _years_between(earlier: FactDate, later: FactDate) -> tuple[float, float] | None:
+    """How many years lie from `earlier` to `later`: the fewest and the most the two dates allow (a range, a
+    month, a year each read whole); None where an end is open."""
+    first, last = _day(earlier.earliest), _day(earlier.latest)
+    then_first, then_last = _day(later.earliest), _day(later.latest)
+    if first is None or last is None or then_first is None or then_last is None:
+        return None
+    return (then_first - last) / DAYS_PER_YEAR, (then_last - first) / DAYS_PER_YEAR
 
 
 def _age_at(born: FactDate, married: FactDate) -> tuple[float, float] | None:
@@ -124,6 +130,7 @@ def wedding_age_findings(facts: AssertionSet) -> WeddingAges:
             continue
         married = wed[0].date
         stated: dict[str, tuple[float, float, object, Citation]] = {}
+        registered: dict[str, FactDate] = {}
         for claim in record.of(AgedYears):
             role = claim.cite.locator
             bounds = age_bounds(claim.age)
@@ -132,11 +139,12 @@ def wedding_age_findings(facts: AssertionSet) -> WeddingAges:
             low, high = bounds[0] / DAYS_PER_YEAR, bounds[1] / DAYS_PER_YEAR
             if claim.as_of != married:
                 # A late registration's ages are of the registration (`marriage(marriage_date=)`): measured back to
-                # the wedding they are the ages the law asked of it.
+                # the wedding they are the ages the law asked of it — as charitably as the two dates allow.
                 back = _years_between(married, claim.as_of)
                 if back is None:
                     continue
-                low, high = low - back, high - back
+                low, high = low - back[1], high - back[0]
+                registered[role] = claim.as_of
             stated[role] = (low, high, claim.age, claim.cite)
         for born in record.of(BornOn):
             # The birth the act writes, where it states no age (`marriage(groom_birth_date=)`): the age it makes.
@@ -148,7 +156,7 @@ def wedding_age_findings(facts: AssertionSet) -> WeddingAges:
             if minimum is not None and _short(low, high, minimum - DISPENSATION_YEARS):
                 found.append(WeddingAgeFinding(
                     cite=cite, kind="under_age", married=married, role=role,
-                    age=age, minimum=minimum))
+                    age=age, minimum=minimum, as_of=registered.get(role)))
         if "groom" in stated and "bride" in stated:
             groom = (stated["groom"][0] + stated["groom"][1]) / 2
             bride = (stated["bride"][0] + stated["bride"][1]) / 2

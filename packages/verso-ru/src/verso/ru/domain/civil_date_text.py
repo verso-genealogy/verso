@@ -1,6 +1,8 @@
 """The dates a civil marriage act names, as a reading wrote them in comments before the DSL had fields for them —
 the one reader `verso fix-civil-dates` (the codemod that lifts them) asks, and the one writer the CSVs say the
-fields in, so a lifted file's comment column reads as it did.
+fields in: in the record's comment, in the forms' words, the births by role («жених р. 4.07.1897»). A lifted file's
+comment column says what it said, not byte for byte: the dates stand after the rest of the comment, written as the
+forms write them (the wedding's day padded, a birth's not).
 
 A `comment=` is fragments apart by «;». The fixed forms:
 
@@ -39,7 +41,7 @@ _DATED_BY_WEDDING = re.compile(r"^поздняя\s+регистрация\s*:\s*
 _BORN = re.compile(r"^р\.\s*(?P<date>.+?)\s*\.?$")  # i18n: content — «р.», born
 _ROLE_BORN = re.compile(r"^(?P<role>жених|невеста)\s+р\.\s*(?P<date>.+?)\s*\.?$", re.IGNORECASE)  # i18n: content — the roles
 _ROLE_WORDS = {"жених": GROOM, "невеста": BRIDE}  # i18n: content — the roles
-_SPLIT = re.compile(r";\s*")
+_SEPARATED = re.compile(r"(;\s*)")
 
 
 @dataclass(frozen=True)
@@ -57,12 +59,23 @@ def _date(text: str) -> EventDate | None:
     return date if date is not None and date.year is not None else None
 
 
-def fragments(comment: str) -> list[str]:
-    return [part for part in _SPLIT.split(comment.strip()) if part.strip()]
+def _pieces(comment: str) -> list[str]:
+    """The comment as fragments and the separators between them, alternately (fragments at even places), so a
+    comment rebuilt from them is the comment."""
+    return _SEPARATED.split(comment)
 
 
-def _rest(kept: list[str]) -> str | None:
-    return SEPARATOR.join(kept) if kept else None
+def _without(pieces: list[str], dropped: set[int]) -> str | None:
+    """The comment with the fragments at `dropped` gone, each with the separator before it — after it, for the
+    first — every other byte as written; None where nothing but blanks is left."""
+    keep = list(pieces)
+    for k in sorted(dropped, reverse=True):
+        if k > 0:
+            del keep[k - 1:k + 1]
+        else:
+            del keep[0:2]
+    rest = "".join(keep)
+    return rest if rest.strip() else None
 
 
 def read_record_comment(comment: str | None, empty: tuple[str, ...]) -> Lifted | None:
@@ -71,11 +84,13 @@ def read_record_comment(comment: str | None, empty: tuple[str, ...]) -> Lifted |
     A form whose field is written, or said twice, stays in the comment."""
     if not comment:
         return None
+    pieces = _pieces(comment)
     dates: dict[str, EventDate] = {}
-    kept: list[str] = []
+    dropped: set[int] = set()
     forms: list[str] = []
     dated_by_wedding = False
-    for part in fragments(comment):
+    for k in range(0, len(pieces), 2):
+        part = pieces[k].strip()
         field = date = None
         form = ""
         if (m := _LATE.match(part)) is not None:
@@ -86,12 +101,11 @@ def read_record_comment(comment: str | None, empty: tuple[str, ...]) -> Lifted |
             dated_by_wedding = True
         if field is not None and date is not None and field in empty and field not in dates:
             dates[field] = date
+            dropped.add(k)
             forms.append(form)
-        else:
-            kept.append(part)
     if not dates and not dated_by_wedding:
         return None
-    return Lifted(dates, _rest(kept) if dates else comment, tuple(forms), dated_by_wedding)
+    return Lifted(dates, _without(pieces, dropped) if dates else comment, tuple(forms), dated_by_wedding)
 
 
 def read_person_comment(comment: str | None) -> Lifted | None:
@@ -99,13 +113,13 @@ def read_person_comment(comment: str | None) -> Lifted | None:
     where there is none (or two: which is the act's is the author's)."""
     if not comment:
         return None
-    parts = fragments(comment)
-    found = [(k, date) for k, part in enumerate(parts)
-             if (m := _BORN.match(part)) is not None and (date := _date(m["date"])) is not None]
+    pieces = _pieces(comment)
+    found = [(k, date) for k in range(0, len(pieces), 2)
+             if (m := _BORN.match(pieces[k].strip())) is not None and (date := _date(m["date"])) is not None]
     if len(found) != 1:
         return None
     k, date = found[0]
-    return Lifted({"birth": date}, _rest(parts[:k] + parts[k + 1:]), (BORN,))
+    return Lifted({"birth": date}, _without(pieces, {k}), (BORN,))
 
 
 # ------------------------------------------------------------------ the CSV's words
@@ -135,6 +149,20 @@ def born_text(date: EventDate | None) -> str:
     return f"р. {_point(date, pad_day=False) or written_date(date)}"  # i18n: content — the fixed form
 
 
+_ROLE_SAID = {GROOM: "жених", BRIDE: "невеста"}  # i18n: content — the roles
+
+
 def with_fragment(comment: str | None, fragment: str) -> str:
     """`comment` with `fragment` after it, «; » between: what a CSV writes where the reading wrote both."""
     return SEPARATOR.join(part for part in (comment, fragment) if part)
+
+
+def said_in_comment(record: object) -> str:
+    """A civil marriage's `comment=` with the dates its fields hold said after it — «…; поздняя регистрация: брак
+    03.02.1919; жених р. 4.07.1897» — what a CSV, which has no column for them, writes; the comment alone, or "",
+    where the act holds none."""
+    parts = [getattr(record, "comment", None) or "", late_text(getattr(record, MARRIAGE_DATE, None))]
+    for role in ROLES:
+        if said := born_text(getattr(record, BIRTH_FIELDS[role], None)):
+            parts.append(f"{_ROLE_SAID[role]} {said}")
+    return SEPARATOR.join(part for part in parts if part)

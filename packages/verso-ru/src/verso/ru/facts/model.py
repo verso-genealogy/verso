@@ -399,6 +399,10 @@ class NameClaim(Assertion):
 @dataclass(frozen=True, kw_only=True)
 class Dated(Assertion):
     date: FactDate
+    #: A day the record NAMES of a past event — the wedding a civil act registers years after
+    #: (`marriage(marriage_date=)`), a spouse's birth it writes (`groom_birth_date=`) — and not a day
+    #: the entry was written near: `reconcile`'s `entry_days` leaves it out. Outside the payload.
+    named: bool = False
 
     @property
     def payload(self) -> object:

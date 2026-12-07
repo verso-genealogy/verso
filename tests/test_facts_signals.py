@@ -392,6 +392,8 @@ def _every_signal() -> list[Signal]:
         _died(3, 8, Month.MARCH), _died(3, 1, Month.MARCH, Month.APRIL), _died(9, 8, Month.MARCH),
         _divorced("12 сентября 1925"), _divorced("1 декабря 1915"),
         _born(3, 4, Month.MAY, mother_age=2), _born(3, 4, Month.MAY, father_age=9),
+        # a late registration of 1921: ages of its own day, measured back to the wedding of 1905
+        _wedding(25, Month.JANUARY, 1921, groom_age=19, bride_age=17, marriage_date=EventDate(1905, Month.OCTOBER, 16)),
     ]
     return [s for r in records for s in signals_of(r, record_id=RID, svyatcy=_SVYATCY).found]
 
@@ -403,6 +405,7 @@ def test_every_signal_has_its_text_in_both_catalogs():
         "facts.signal.name_days.lookalike", "facts.signal.baptism_lag.late", "facts.signal.baptism_lag.month_carried",
         "facts.signal.burial_lag.late", "facts.signal.burial_lag.very_late", "facts.signal.wedding_ages.under_age_groom",
         "facts.signal.wedding_ages.under_age_bride", "facts.signal.wedding_ages.age_gap",
+        "facts.signal.wedding_ages.under_age_groom_registered", "facts.signal.wedding_ages.under_age_bride_registered",
         "facts.signal.parent_ages.out_of_range_mother", "facts.signal.parent_ages.out_of_range_father",
         "facts.signal.date_order.baptism_before_birth", "facts.signal.date_order.burial_before_death",
         "facts.signal.date_order.divorce_before_marriage"}
@@ -426,7 +429,8 @@ SIGNAL_KEYS = {
     *(f"name_days.{n}" for n in ("far", "far_why", "lookalike", "lookalike_why", "lookalikes")),
     *(f"baptism_lag.{n}" for n in ("late", "late_why", "month_carried", "month_carried_why")),
     *(f"burial_lag.{n}" for n in ("late", "late_why", "very_late", "very_late_why")),
-    *(f"wedding_ages.{n}" for n in ("under_age_groom", "under_age_bride", "under_age_why", "age_gap", "age_gap_why")),
+    *(f"wedding_ages.{n}" for n in ("under_age_groom", "under_age_bride", "under_age_why", "age_gap", "age_gap_why",
+                                    "under_age_groom_registered", "under_age_bride_registered")),
     *(f"parent_ages.{n}" for n in ("out_of_range_mother", "out_of_range_father", "out_of_range_why_mother",
                                    "out_of_range_why_father")),
     *(f"household_ages.{n}" for n in ("too_young", "too_young_why", "child_older", "child_older_why")),
