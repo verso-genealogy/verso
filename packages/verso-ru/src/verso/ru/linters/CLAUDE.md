@@ -276,7 +276,7 @@ Hard and advisory are two registry entries from one module, because the registry
 severity per linter. The hard pair gated at zero from birth; the advisory four
 go through the baseline ratchet.
 
-## `civil_register` / `civil_register_advisory` — ZGS001–ZGS006
+## `civil_register` / `civil_register_advisory` — ZGS001–ZGS009
 
 A book of the civil registry is `civil=True` on its record set: the same kinds and people as
 a parish book, its second date a registration (`docs/dsl.md`). These ask what an act cannot
@@ -311,6 +311,23 @@ say, or what a book of 1918 on could not have written.
   — its first figure goes to the field, the doubt stays in the comment; «испр.» («34 испр. 31») and a fraction
   («42 1/2») are no finding. A role whose field is
   written is skipped. Advisory: the codemod is the fix.
+- **ZGS007**: a civil marriage act writes a spouse's age (`groom_age=`) and birth (`groom_birth_date=`) that disagree
+  on the act's own day: the age the birth makes lies more than a year outside the interval the age asserts
+  (`age_bounds`: «26» is [26, 27)). A birthday not yet come and a clerk's rounding are inside; two years apart is a
+  figure misread, most often. A date «около», «до», «после» asks nothing; `age_note=` (the scan says so) stands it
+  down.
+- **ZGS008** (hard): a civil marriage act's dates out of order — the wedding it names (`marriage_date=`) after its
+  registration, or more than 75 years before it (a misread year: the spouses would be ninety); a spouse born after
+  the wedding, or after the act when it names none. A date in part is read whole: a month of the act's own month is
+  no finding.
+- **ZGS009**: a civil marriage's comment still says a date in a reading's fixed form while its field is empty —
+  «поздняя регистрация: брак DD.MM.YYYY» (`marriage_date=`), «жених р. …» on the record or «р. …» on a spouse
+  (`groom_birth_date=` / `bride_birth_date=`): exactly what `verso fix-civil-dates` moves
+  (`verso.ru.domain.civil_date_text` is the one reader). And the older form «поздняя регистрация: рег. …, брак …»
+  — an act dated by its wedding — which no codemod moves: the record goes to its registration's year by hand.
+
+ZGS007–ZGS009 are the rules of `checks/civil_marriage.py` on plain values (`Act`): `civil_register` reads the acts off
+the AST, `on_json.estates` off an export, so the two cannot drift.
 
 Hard and advisory are two registry entries from one module, as `witness_side`'s. Not
 checked: a deed's births and deaths of one year in two files, one flagged and one not — a

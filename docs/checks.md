@@ -104,6 +104,9 @@ people, and find nothing until there is any:
 - `verso facts --check posthumous-birth` — a child after the mother's death, or more than 294 days after
   the father's;
 - `verso facts --check children-span` — a mother's children more than 28 years apart;
+- `verso facts --check premarital-birth` — a child born before its parents' wedding (a year or more: HIGH);
+- `verso facts --check birth-days` — two records that date one birth to two days; 12 or 13 days apart is the
+  old style and the new (LOW);
 - `verso facts --check date-order`, «between records» — an event of one record before an earlier one of
   another;
 - `verso date-order` — the same question of the tree Geni shows, one birth per profile;

@@ -53,7 +53,7 @@ SAMPLE_DIRS = (DATA / "linter_samples", DATA / "on_json_samples")
 Key = tuple[str, str, str, str | None]
 
 # A ratchet: how many samples load today. Raise it when samples are added, never lower it.
-LOADED = 157
+LOADED = 158
 # DVC001's sample writes a divorce's marriage as text on purpose: the warning DSL v1 gives for it is expected here.
 pytestmark = pytest.mark.filterwarnings(r"ignore:divorce\(marriage_date=:DeprecationWarning")
 

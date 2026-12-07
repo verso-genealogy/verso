@@ -19,7 +19,8 @@
 | `census_parent_link` | CPL001, CPL002, CPL003, CPL004, CPL005, CPL006, CPL007, CPL008, CPL009, CPL010, CPL011, CPL012 | Линтеры на AST (CPL001-CPL012), ПРЕДУПРЕЖДАЮЩИЕ о членах переписи, чья связь с родителем или супругом молча теряется — или молча выдумывается — в сгенерированном дереве. |
 | `census_redundancy` | CRD001, CRD002, CRD003, CRD004, CRD005, CRD006 | CRD001 — линтер на AST, отмечающий лишние аргументы фамилии и отчества у `person()` в `member()` переписи, когда `CensusHousehold.__init__` сам вывел бы то же значение из главы двора, мужа или отца. |
 | `census_status_redundancy` | CSR001 | CSR001 — линтер на AST, отмечающий лишний явный ``status=`` у ``person()`` в ``member()`` переписи, когда объемлющий ``census_records(..., defaults=RecordDefaults(...))`` дал бы тот же статус по умолчанию. |
-| `civil_register` | ZGS001, ZGS002, ZGS003, ZGS004, ZGS005, ZGS006 | Линтер на AST (ZGS001–ZGS006) для книги гражданской регистрации — `civil=True`. |
+| `civil_marriage` | — | Даты гражданского акта о браке друг против друга (ZGS007–ZGS009) — правила на простых значениях. |
+| `civil_register` | ZGS001, ZGS002, ZGS003, ZGS004, ZGS005, ZGS006, ZGS007, ZGS008, ZGS009 | Линтер на AST (ZGS001–ZGS009) для книги гражданской регистрации — `civil=True`. |
 | `day_without_month` | DWM001 | Линтер на AST (DWM001) для записи, в которой день есть, а месяца нет. |
 | `deaths_burial_date` | DBD001, DBD002 | Линтер на AST для двух дат записи `death()`: смерти и погребения. |
 | `deaths_relatives` | DRL001 | Линтер на AST, следящий, чтобы в записи `death()` был не больше ОДНОГО родственника. |

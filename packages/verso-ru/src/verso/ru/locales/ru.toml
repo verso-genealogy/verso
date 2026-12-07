@@ -935,6 +935,24 @@ birth = "source_age_error= у рождения без возраста роди�
 father = "Возраст отца — в comment; перенесите в father_age="
 mother = "Возраст матери — в comment; перенесите в mother_age="
 
+[ZGS007]
+groom = "Жениху «{age}», а родился он {birth} — на день акта {registration} это другой возраст: одна из цифр прочитана неверно? Если так в акте — age_note="
+bride = "Невесте «{age}», а родилась она {birth} — на день акта {registration} это другой возраст: одна из цифр прочитана неверно? Если так в акте — age_note="
+
+[ZGS008]
+wedding_after = "Венчание {wedding} позже регистрации {registration}"
+wedding_long_before = "Венчание {wedding} раньше регистрации {registration} больше чем на {years} лет — неверно прочитан год?"
+groom_born_after_wedding = "Жених родился {birth} — позже венчания {wedding}"
+bride_born_after_wedding = "Невеста родилась {birth} — позже венчания {wedding}"
+groom_born_after_registration = "Жених родился {birth} — позже акта {registration}"
+bride_born_after_registration = "Невеста родилась {birth} — позже акта {registration}"
+
+[ZGS009]
+late = "Дата венчания — в comment; перенесите в {field}= (verso fix-civil-dates)"
+role_born = "Дата рождения — в comment записи; перенесите в {field}= (verso fix-civil-dates)"
+born = "Дата рождения — в comment супруга; перенесите в {field}= (verso fix-civil-dates)"
+dated_by_wedding = "Акт датирован венчанием, регистрация — в comment: дата записи должна быть регистрацией (в файле её года), венчание — в marriage_date="
+
 [on_json]
 unsupported = "{code}: такого кода линтера нет — линтеры на records JSON знают коды dsllint и никакие другие"
 source_code = "{code}: код о виде исходного текста — у файла он есть, у records JSON нет; линтеры на records JSON его не проверяют"
@@ -1359,6 +1377,17 @@ finding = "[{confidence}] {name} ({parent}), {role} — ребёнок {born} [{
 head = { one = "children-span: {count} мать, чьи дети родились дальше {years:g} лет друг от друга (HIGH {high}, LOW {low})", few = "children-span: {count} матери, чьи дети родились дальше {years:g} лет друг от друга (HIGH {high}, LOW {low})", many = "children-span: {count} матерей, чьи дети родились дальше {years:g} лет друг от друга (HIGH {high}, LOW {low})", other = "children-span: {count} матери, чьи дети родились дальше {years:g} лет друг от друга (HIGH {high}, LOW {low})" }
 note = "Дольше, чем рожает женщина: в одну мать сведены две."
 finding = "[{confidence}] {name} ({parent}) — {children} детей за {years:g} г.: {first} [{first_where}] … {last} [{last_where}]"
+
+[cli.facts.premarital]
+head = { one = "premarital-birth: {count} ребёнок родился до венчания родителей (HIGH {high}, LOW {low})", few = "premarital-birth: {count} ребёнка родились до венчания родителей (HIGH {high}, LOW {low})", many = "premarital-birth: {count} детей родились до венчания родителей (HIGH {high}, LOW {low})", other = "premarital-birth: {count} ребёнка родились до венчания родителей (HIGH {high}, LOW {low})" }
+note = "Раньше самого раннего дня, каким запись датирует венчание этих двоих. В пределах {days} дн. — ребёнок, узаконенный браком (LOW); раньше — неверно прочитан год или в одну пару сведены две (HIGH)."
+finding = "[{confidence}] {father} и {mother} — ребёнок {born} [{child}], за {days} до венчания {married} [{wedding}]"
+
+[cli.facts.birth_days]
+head = { one = "birth-days: {count} человек, чьи записи датируют рождение двумя днями (HIGH {high}, LOW {low})", few = "birth-days: {count} человека, чьи записи датируют рождение двумя днями (HIGH {high}, LOW {low})", many = "birth-days: {count} человек, чьи записи датируют рождение двумя днями (HIGH {high}, LOW {low})", other = "birth-days: {count} человека, чьи записи датируют рождение двумя днями (HIGH {high}, LOW {low})" }
+note = "Рождение, датированное до дня двумя записями. Разница в 12 дней (XIX век) или 13 (XX) — старый и новый стиль (LOW); любая другая — неверно прочитана цифра (HIGH)."
+finding = "[{confidence}] {name} ({person}) — {first} [{first_where}] и {second} [{second_where}], разница {days}"
+style = "[{confidence}] {name} ({person}) — {first} [{first_where}] и {second} [{second_where}], разница {days}: старый и новый стиль?"
 
 [cli.facts.wedding_ages]
 head = "wedding-ages: {count} (HIGH {high} — моложе узаконенного возраста больше чем на {dispensation:g} г.; LOW {low} — супруги дальше {gap:g} лет)"

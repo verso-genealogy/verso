@@ -36,4 +36,4 @@ loads and hands in — a check still reads no file.
 FACTS_CHECKS: tuple[str, ...] = (
     "identity", "date-order", "birth-claims", "father-claims", "death-claims", "name-days", "wedding-calendar",
     "baptism-lag", "burial-lag", "posthumous-birth", "children-span", "wedding-ages",
-    "parent-ages", "parent-age-drift", "household-ages")
+    "parent-ages", "parent-age-drift", "household-ages", "premarital-birth", "birth-days")
