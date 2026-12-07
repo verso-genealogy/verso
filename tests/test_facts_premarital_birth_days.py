@@ -7,7 +7,7 @@ from collections.abc import Callable
 import pytest
 
 from verso.ru.cli.facts import format_birth_days, format_premarital
-from verso.ru.facts.checks.birth_days import birth_day_findings, style_days
+from verso.ru.facts.checks.birth_days import birth_day_findings, in_new_style
 from verso.ru.facts.checks.parenthood import premarital_births
 from verso.ru.facts.identity import IdentityKey
 from verso.ru.facts.model import (
@@ -93,9 +93,19 @@ def test_the_report_names_both_parents():
 
 # ------------------------------------------------------------------ birth-days
 
-@pytest.mark.parametrize("year, days", [(1850, 12), (1899, 12), (1905, 13), (1926, 13)])
-def test_the_style_s_difference(year: int, days: int):
-    assert style_days(year) == days
+@pytest.mark.parametrize("julian, new", [
+    ((1850, 6, 21), (1850, 7, 3)), ((1907, 6, 21), (1907, 7, 4)),
+    ((1900, 1, 10), (1900, 1, 22)),     # twelve days still: the Julian 29 February 1900 is yet to come
+    ((1900, 3, 10), (1900, 3, 23)), ((1800, 1, 10), (1800, 1, 21)),
+])
+def test_the_new_style_of_a_julian_day(julian: tuple[int, int, int], new: tuple[int, int, int]):
+    assert in_new_style(julian) == new
+
+
+def test_the_style_early_in_1900_is_twelve_days():
+    [f] = birth_day_findings(_facts(_born(1, "birth", FactDate(1900, 1, 10)),
+                                    _born(2, "marriage", FactDate(1900, 1, 22))), _identity)
+    assert (f.days, f.style) == (12, True)
 
 
 def test_two_days_of_one_birth_are_high():

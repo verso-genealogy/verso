@@ -102,3 +102,46 @@ def test_the_older_form_is_said_and_no_codemod_moves_it(tmp_path: Path):
     act = _act(comment='"поздняя регистрация: рег. 25.01.1921, брак 16.10.1905"')
     [f] = _found(tmp_path, _book(act), "ZGS009")
     assert f.variant == "dated_by_wedding"
+
+
+def test_a_leaf_s_month_is_no_marriage_s(tmp_path: Path):
+    """`page(month=)` is the leaf's date of entry: the act's own month stays unknown, and a wedding of June
+    1926 is not «after» a registration of «1926»."""
+    text = (HEAD + 'marriages = marriage_records(\n    "Госархив", "21", "3", "116", "Горюхино", "", 1926,\n'
+            '    *page("5", marriage(1, 26, groom=person("Николай"), bride=person("Ольга"),'
+            ' marriage_date=EventDate(1926, Month.JUNE, 1)), month=Month.MAY),\n    civil=True,\n)\n')
+    assert _found(tmp_path, text.replace("import EventDate,", "import EventDate, page,"), "ZGS008") == []
+
+
+def test_a_section_s_month_reaches_through_a_page(tmp_path: Path):
+    text = (HEAD.replace("import EventDate,", "import EventDate, page,")
+            + 'marriages = marriage_records(\n    "Госархив", "21", "3", "116", "Горюхино", "", 1926,\n'
+            '    *marriage_month(Month.MAY, *page("5", marriage(1, 26, groom=person("Николай"), bride=person("Ольга"),'
+            ' marriage_date=EventDate(1926, Month.JUNE, 1)))),\n    civil=True,\n)\n')
+    [f] = _found(tmp_path, text, "ZGS008")
+    assert (f.variant, f.params["registration"]) == ("wedding_after", "26 мая 1926")
+
+
+def test_a_date_bound_to_a_name_is_read_through_it(tmp_path: Path):
+    text = _book(_act(marriage_date="WED")).replace("marriages = ", "WED = EventDate(1927, Month.OCTOBER, 16)\n\nmarriages = ")
+    [f] = _found(tmp_path, text, "ZGS008")
+    assert f.variant == "wedding_after"
+
+
+def test_an_act_dated_by_its_wedding_asks_no_age(tmp_path: Path):
+    act = _act(groom_age="34", groom_birth_date="EventDate(1886, Month.MAY, 2)",
+               comment='"поздняя регистрация: рег. 25.01.1921, брак 16.10.1905"')
+    assert _found(tmp_path, _book(act), "ZGS007") == []
+
+
+def test_a_field_written_none_is_filled_by_the_codemod_as_the_linter_says(tmp_path: Path):
+    act = _act(comment='"поздняя регистрация: брак 16.10.1905"', marriage_date="None")
+    text = _book(act)
+    assert [f.variant for f in _found(tmp_path, text, "ZGS009")] == ["late"]
+    path = tmp_path / "Горюхино" / "1926" / "goryukhino_marriages_1926.py"
+    outcome = fix_civil_dates.fix_file(path)
+    assert outcome.changed and outcome.refused is None
+    fixed = path.read_text(encoding="utf-8")
+    assert "marriage_date=EventDate(1905, Month.OCTOBER, 16)" in fixed and "None" not in fixed
+    compile(fixed, "f.py", "exec")
+    assert _found(tmp_path, fixed, "ZGS009") == []

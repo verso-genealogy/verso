@@ -219,32 +219,43 @@ def _event_date(node: ast.expr | None) -> EventDate | None:
 
 
 def _marriage_blocks(book: ast.Call) -> dict[int, tuple[int | None, int | None]]:
-    """id(marriage call) → (the month, the year) its `marriage_month[_year]` section or `page(month=, year=)` gives."""
+    """id(marriage call) → (the month, the year) the wrappers around it give: `marriage_month[_year]` a month and a
+    year, `page(year=)` a year (its `month=` is the leaf's date of entry, never a marriage's). A wrapper sets what
+    the record leaves unset, the inner one first — so the inner one wins; `ast.walk` visits the outer first."""
     out: dict[int, tuple[int | None, int | None]] = {}
     for node in shared_ast.walk(book):
         name = _call_name(node)
-        if name in ("marriage_month", "marriage_month_year") and isinstance(node, ast.Call) and node.args:
+        if not isinstance(node, ast.Call):
+            continue
+        if name in ("marriage_month", "marriage_month_year") and node.args:
             month = _month(node.args[0])
             year = _int(node.args[1]) if name == "marriage_month_year" and len(node.args) > 1 else None
-            for rec in node.args[(2 if name == "marriage_month_year" else 1):]:
+            inside = node.args[(2 if name == "marriage_month_year" else 1):]
+        elif name == "page":
+            kwargs = _kwargs(node)
+            month, year = None, (_int(kwargs["year"].value) if "year" in kwargs else None)
+            inside = node.args[1:]
+        else:
+            continue
+        for arg in inside:
+            for rec in shared_ast.walk(arg):
                 if _call_name(rec) == "marriage":
                     was = out.get(id(rec), (None, None))
-                    out[id(rec)] = (month or was[0], year or was[1])
-        elif name == "page" and isinstance(node, ast.Call):
-            kwargs = _kwargs(node)
-            month = _month(kwargs["month"].value) if "month" in kwargs else None
-            year = _int(kwargs["year"].value) if "year" in kwargs else None
-            for rec in shared_ast.walk(node):
-                if _call_name(rec) == "marriage" and (month or year):
-                    was = out.get(id(rec), (None, None))
-                    out[id(rec)] = (was[0] or month, was[1] or year)
+                    out[id(rec)] = (month if month is not None else was[0], year if year is not None else was[1])
     return out
 
 
-def civil_marriage_acts(book: ast.Call) -> Iterator[tuple[ast.Call, Act]]:
-    """Each `marriage()` of a civil book with what ZGS007–ZGS009 read of it (`civil_marriage.Act`)."""
+def civil_marriage_acts(book: ast.Call, bindings: dict[str, ast.expr] | None = None
+                        ) -> Iterator[tuple[ast.Call, Act]]:
+    """Each `marriage()` of a civil book with what ZGS007–ZGS009 read of it (`civil_marriage.Act`); a value bound
+    once to a name at the head of the file (`module_bindings`) is read through the name."""
     if not _civil(book):
         return
+    names = bindings or {}
+
+    def value(node: ast.expr | None) -> ast.expr | None:
+        return names.get(node.id, node) if isinstance(node, ast.Name) else node
+
     blocks = _marriage_blocks(book)
     book_year = _int(_arg(book, 6, "year"))
     for record in _records(book):
@@ -255,15 +266,15 @@ def civil_marriage_acts(book: ast.Call) -> Iterator[tuple[ast.Call, Act]]:
         month = _month(_arg(record, 2, "w_month")) or block_month
         year = _int(kwargs["year"].value) if "year" in kwargs else None
         spouses = {role: _arg(record, index, role) for role, index in (("groom", 3), ("bride", 4))}
-        ages = {role: value.value for role, index in (("groom", 7), ("bride", 8))
-                if isinstance(value := _arg(record, index, f"{role}_age"), ast.Constant)}
+        ages = {role: age.value for role, index in (("groom", 7), ("bride", 8))
+                if isinstance(age := value(_arg(record, index, f"{role}_age")), ast.Constant)}
         births = {role: date for role in ROLES_OF_ACT
-                  if (date := _event_date(_kw_value(kwargs, f"{role}_birth_date"))) is not None}
+                  if (date := _event_date(value(_kw_value(kwargs, f"{role}_birth_date")))) is not None}
         comments = {role: _str(_kwargs(p)["comment"].value) if isinstance(p, ast.Call) and "comment" in _kwargs(p)
                     else None for role, p in spouses.items()}
         yield record, Act(
             registration=(year or block_year or book_year, month, _int(_arg(record, 1, "w_day"))),
-            wedding=_event_date(_kw_value(kwargs, "marriage_date")), births=births, ages=ages,
+            wedding=_event_date(value(_kw_value(kwargs, "marriage_date"))), births=births, ages=ages,
             age_note=_str(kwargs["age_note"].value) if "age_note" in kwargs else None,
             comment=_str(kwargs["comment"].value) if "comment" in kwargs else None,
             spouse_comments=comments,
@@ -271,8 +282,9 @@ def civil_marriage_acts(book: ast.Call) -> Iterator[tuple[ast.Call, Act]]:
 
 
 def _civil_marriages(tree: ast.AST, rules: Callable[[Act], list[Found]]) -> Iterator[Issue]:
+    bindings = module_bindings(tree)
     for book in _books(tree):
-        for record, act in civil_marriage_acts(book):
+        for record, act in civil_marriage_acts(book, bindings):
             for found in rules(act):
                 yield {"line": record.lineno, **says(found.code, found.variant, token=found.token, **found.params)}
 

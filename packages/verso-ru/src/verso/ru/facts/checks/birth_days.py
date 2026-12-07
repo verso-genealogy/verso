@@ -6,16 +6,18 @@ a metric book's birth, a roll's or a card's birth date, the birth a civil marria
 (`marriage(groom_birth_date=)`): one of the two figures is misread, or the two books keep two calendars.
 
 **The style.** Russia kept the Julian calendar to 1 (14) February 1918; a civil act of the 1920s may write a birth
-of 1900 in the new style. The two days of one birth then lie `style_days` apart — 12 in the 19th century, 13 in the
-20th — which is the calendars' difference, not a misreading: such a pair is LOW, with the shift named. Every other
+of 1900 in the new style. The later of the two days is then the earlier one in the new style (`in_new_style`: 12 days
+on in the 19th century, 13 from March 1900) — the calendars' difference, not a misreading: such a pair is LOW, with
+the shift named. Every other
 pair whose days differ is HIGH. Two records further apart than `MAX_DAYS` are `birth-claims`' to judge.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from itertools import combinations
 
-from verso.ru.church_calendar.julian import JulianDate, day_number
+from verso.ru.church_calendar.julian import JulianDate, day_number, jdn
 from verso.ru.facts.identity import Identity, IdentityKey
 from verso.ru.facts.model import AssertionSet, BornOn, Citation
 from verso.ru.facts.projection import canonical_name
@@ -25,11 +27,16 @@ from verso.ru.facts.rules.disagreement import held
 MAX_DAYS = 366
 
 
-def style_days(year: int) -> int:
-    """How many days the new style runs ahead of the Julian one in `year` — 12 in the 1800s, 13 in the 1900s
-    (the boundary's February ignored: no book of the corpus dates a birth to it)."""
-    century = year // 100
-    return century - century // 4 - 2
+#: The Julian Day Number of 1 January of year 1 in the proleptic Gregorian calendar, less one: a JDN less this is
+#: `date.toordinal()`.
+_ORDINAL_OFFSET = 1721425
+
+
+def in_new_style(day: JulianDate) -> JulianDate:
+    """The Julian date `day` as the new style (Gregorian) writes it — 21.06.1907 is 04.07.1907, 10.01.1900 is
+    22.01.1900 (twelve days still: the Julian 29 February 1900 is yet to come)."""
+    g = date.fromordinal(jdn(*day) - _ORDINAL_OFFSET)
+    return (g.year, g.month, g.day)
 
 
 @dataclass(frozen=True)
@@ -68,7 +75,7 @@ def birth_day_findings(facts: AssertionSet, identity: Identity) -> list[BirthDay
                 continue
             seen.add((n1, n2))
             found.append(BirthDayFinding(person=_name(key), first=(d1, a.cite), second=(d2, b.cite), days=days,
-                                         style=days == style_days(d1[0])))
+                                         style=in_new_style(d1) == d2))
     found.sort(key=lambda f: (f.confidence != "HIGH", f.person, f.first[0]))
     return found
 

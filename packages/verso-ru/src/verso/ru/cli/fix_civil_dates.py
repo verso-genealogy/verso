@@ -118,6 +118,10 @@ def _kwargs(call: ast.Call) -> dict[str, ast.keyword]:
     return {kw.arg: kw for kw in call.keywords if kw.arg is not None}
 
 
+def _is_none(node: ast.expr) -> bool:
+    return isinstance(node, ast.Constant) and node.value is None
+
+
 def _str(node: ast.expr | None) -> str | None:
     return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else None
 
@@ -141,7 +145,9 @@ def _plan_act(call: ast.Call, source: str, edits: _Edits) -> tuple[dict[str, Eve
     """Plan one act's lift: (the fields it fills, the forms, whether its comment holds a record dated by its
     wedding)."""
     kwargs = _kwargs(call)
-    empty = tuple(f for f in FIELDS if f not in kwargs)
+    # A field written `=None` is empty, as ZGS009 reads it: the date takes that keyword's place.
+    nones = {f: kwargs[f] for f in FIELDS if f in kwargs and _is_none(kwargs[f].value)}
+    empty = tuple(f for f in FIELDS if f not in kwargs or f in nones)
     dates: dict[str, EventDate] = {}
     forms: list[str] = []
     own_keyword = kwargs.get("comment")
@@ -167,8 +173,14 @@ def _plan_act(call: ast.Call, source: str, edits: _Edits) -> tuple[dict[str, Eve
         edits.replace(keyword, _comment_text(source, keyword, said.comment))
     if not dates:
         return dates, forms, dated_by_wedding
-    new = [f"{name}={as_code(dates[name])}" for name in FIELDS if name in dates]
-    if own_keyword is not None and own_lifted:
+    for name, keyword in nones.items():
+        if name in dates:
+            edits.edits.append((*edits.span(keyword), f"{name}={as_code(dates[name])}"))
+    new = [f"{name}={as_code(dates[name])}" for name in FIELDS if name in dates and name not in nones]
+    if not new:
+        if own_keyword is not None and own_lifted:
+            edits.replace(own_keyword, _comment_text(source, own_keyword, own_left))
+    elif own_keyword is not None and own_lifted:
         # The record's comment gave a date: the keywords stand where it stood, after what is left of it.
         kept = _comment_text(source, own_keyword, own_left)
         edits.edits.append((*edits.span(own_keyword), ", ".join(([kept] if kept else []) + new)))
@@ -238,7 +250,7 @@ def _said(record: dict[str, Any]) -> tuple[dict[str, EventDate], dict[str, str |
     """The dates a marriage's comments say, as the reader reads them, and each comment as it must read once they
     are lifted — `comment` the record's, a role the spouse's (the guard's own reading of the text before)."""
     written = record.get("written", {})
-    empty = tuple(f for f in FIELDS if f not in written)
+    empty = tuple(f for f in FIELDS if written.get(f) is None)
     comments: dict[str, str | None] = {"comment": written.get("comment")}
     dates: dict[str, EventDate] = {}
     if (own := read_record_comment(written.get("comment"), empty)) is not None:
@@ -290,11 +302,11 @@ def guard(path: Path, before: str, after: str) -> str | None:
         written = now.get("written", {})
         dates, comments = _said(was)
         for name in FIELDS:
-            if name in was.get("written", {}):
+            if was.get("written", {}).get(name) is not None:
                 continue
             if name in dates and written.get(name) != _as_written(dates[name]):
                 return str(t("cli.fix_civil_dates.guard_date", id=was["id"], key=name))
-            if name in written and name not in dates:
+            if written.get(name) is not None and name not in dates:
                 return str(t("cli.fix_civil_dates.guard_date", id=was["id"], key=name))
         # A comment reads as the reader says it must: the lifted fragments gone, and not a byte else.
         if _comments(now) != comments:

@@ -98,10 +98,17 @@ def _registration_said(act: Act) -> str:
     return written_date(EventDate(year, Month(month) if month else None, day if month else None))
 
 
+def _dated_by_wedding(act: Act) -> bool:
+    """The older form: the act's own date is the wedding, the registration in the comment — its ages are of a day
+    the record does not hold (ZGS009 says so)."""
+    said = read_record_comment(act.comment, ())
+    return said is not None and said.dated_by_wedding
+
+
 def age_birth_conflicts(act: Act) -> Iterator[Found]:
     """ZGS007: a spouse's age and birth, both written, that cannot both be true on the act's day."""
     on = _point(*act.registration)
-    if on is None or act.age_note:
+    if on is None or act.age_note or _dated_by_wedding(act):
         return
     for role in ROLES:
         age, born = act.ages.get(role), act.births.get(role)

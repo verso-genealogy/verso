@@ -1,8 +1,12 @@
 # Invented: civil marriage acts that name a wedding and the spouses' births. ZGS007 -- an age and a birth of one
 # spouse that disagree on the act's day (and one an age_note= stands down, one within a year that is no finding);
 # ZGS008 -- the act's dates out of order; ZGS009 -- a date a field holds still in a comment's fixed form, and the
-# older form of an act dated by its wedding.
-from verso.ru.dsl import EventDate, Month, marriage, marriage_month, marriage_records, person
+# older form of an act dated by its wedding. The act's own date through a leaf (whose month= is no marriage's), a
+# section around a leaf, a leaf's year inside a section's; a date and an age bound to a name.
+from verso.ru.dsl import EventDate, Month, marriage, marriage_month, marriage_month_year, marriage_records, page, person
+
+WED = EventDate(1927, Month.OCTOBER, 16)
+AGE = 40
 
 civil = marriage_records(
     "Госархив Примерской области", "21", "3", "116", "Примерово", "", 1926,
@@ -22,5 +26,17 @@ civil = marriage_records(
                     marriage(6, 26, groom=person("Григорий"), bride=person("Евдокия"),
                              comment="поздняя регистрация: рег. 25.01.1921, брак 16.10.1905"),
                     ),
+    *page("7", marriage(7, 26, groom=person("Николай"), bride=person("Ольга"),
+                        marriage_date=EventDate(1926, Month.JUNE, 1)), month=Month.MAY),
+    *marriage_month(Month.MAY, *page("8", marriage(8, 26, groom=person("Павел"), bride=person("Ксения"),
+                                                   marriage_date=EventDate(1926, Month.JUNE, 1)))),
+    *marriage_month_year(Month.MAY, 1925, *page("9", marriage(9, 26, groom=person("Григорий"),
+                                                              bride=person("Евдокия"), marriage_date=WED),
+                                                year=1924)),
+    *marriage_month(Month.MARCH,
+                    marriage(10, 2, groom=person("Николай"), bride=person("Ольга"), groom_age=AGE,
+                             groom_birth_date=EventDate(1899, Month.DECEMBER, 25)),
+                    marriage(11, 2, groom=person("Павел"), bride=person("Ксения"), marriage_date=None,
+                             comment="поздняя регистрация: брак 16.10.1905")),
     civil=True,
 )
