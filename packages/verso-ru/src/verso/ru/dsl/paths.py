@@ -269,7 +269,9 @@ def _scalar_opaque(field: Mapping[str, Any] | None, value: Value) -> bool:
         return False
     if value.kind in _PLAIN or value.kind == "none":
         return False
-    return not (value.kind == "const" and field["type"] in ("enum", "catalog"))
+    # A field the interface hides (a date object, `marriage_date`) has no type in its schema: a name bound to one is
+    # opaque, as any value the editor does not hold.
+    return not (value.kind == "const" and field.get("type") in ("enum", "catalog"))
 
 
 def _call_opaque(view: CallView, prefix: str, fields: Sequence[Mapping[str, Any]], owner: type,
