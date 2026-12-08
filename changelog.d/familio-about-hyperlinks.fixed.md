@@ -1,1 +1,0 @@
-- `familio-spravochnik --template`: the `about` sheet no longer keeps the template author's links. A row the writer fills now links to its own value: the Familio profile URL to itself, the Telegram nickname to its `t.me` page, and any other value to nothing. Before, Familio's template kept its sample author's profile and Telegram behind our values.
