@@ -5,6 +5,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.69 — 2026-12-08
+
+### Added
+
+- `familio-spravochnik --template` says when the consent cells that Familio's template (ver.2026-10c) locks its record sheets behind (`CONSENT_OK`, `about!B29:B31`) are not ticked, or that it cannot read the formula. The consents are the compiler's own: the library reads them and never writes them.
+- `verso.ru.records.defaults_advice.advise_defaults`: the value a page may advise for each of a record set's
+  `RecordDefaults` — the one its records write out most where the default would stand — with what making it the
+  default «as is» does, counted by the book edit's own rules (values taken off, values written on, values that would
+  move). A `Memo` keeps the replayed records between calls, so a second call on a book replays only what changed.
+
+### Changed
+
+- `familio-spravochnik --template`: a field left empty in `about.json` clears the template's sample value in `about` instead of leaving it in. The built workbook is unchanged.
+
+### Fixed
+
+- `familio-spravochnik --template`: the `about` sheet no longer keeps the template author's links. A row the writer fills now links to its own value: the Familio profile URL to itself, the Telegram nickname to its `t.me` page, and any other value to nothing. Before, Familio's template kept its sample author's profile and Telegram behind our values.
+
 ## 0.1.68 — 2026-12-07
 
 ### Removed
