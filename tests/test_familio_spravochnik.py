@@ -305,5 +305,161 @@ class TestReadAbout(unittest.TestCase):
             self.assertEqual(labelled["Наименьший год, охватываемый индексацией"], 1799)
 
 
+# The about rows of a template's own author, as Familio's file carries a sample: a value and a link. Invented.
+_SAMPLE_AUTHOR = {
+    "Кем проведена индексация (авторство)": ("Образцов Пример", "https://familio.org/users/sample-author"),
+    "Ссылка на профиль автора на Familio": ("https://familio.org/users/sample-author",
+                                            "https://familio.org/users/sample-author"),
+    "Никнейм (имя пользователя) в мессенджере Telegram для ссылки на автора": ("@sample_author",
+                                                                              "https://t.me/sample_author"),
+    "Ссылка на загруженный ранее справочник на сайте familio.org": (
+        "сюда пишем ссылку вида: https://familio.org/knowledge-base/catalogs/sample", None),
+}
+
+
+@functools.cache
+def template_with_sample_author() -> Path:
+    """The synthetic template with a sample author on `about`, linked as Familio's file links it."""
+    import openpyxl
+
+    path = Path(tempfile.mkdtemp(prefix="familio-template-sample-")) / "Shablon_MK.xlsx"
+    from openpyxl.cell.cell import Cell
+
+    wb = openpyxl.load_workbook(build_template(path))
+    ws = wb["about"]
+    for r in range(1, ws.max_row + 1):
+        sample = _SAMPLE_AUTHOR.get(str(ws.cell(r, 1).value))
+        cell = ws.cell(r, 2)
+        if sample is not None and isinstance(cell, Cell):
+            cell.value = sample[0]
+            if sample[1] is not None:
+                cell.hyperlink = sample[1]
+    wb.save(path)
+    return path
+
+
+_CHICHIKOV = AboutInfo(
+    spravochnik_name="МК с. Горюхино", description="МК", author_name="Дмитрий Чичиков",
+    author_familio_url="https://familio.org/users/chichikov", author_telegram="@chichikov_d",
+    otchestvo_type="современный", is_update=False, prior_catalog_url="")
+
+
+class TestAboutSheetIsOurs(unittest.TestCase):
+    """What `about` says of its author is ours: no value and no link of the template's own author survives a row
+    the writer fills."""
+
+    def _write(self, author_familio_url="https://familio.org/users/chichikov", author_telegram="@chichikov_d"):
+        import dataclasses
+
+        import openpyxl
+
+        about = dataclasses.replace(_CHICHIKOV, author_familio_url=author_familio_url, author_telegram=author_telegram)
+        sp = build_spravochnik("Горюхино", 1832, 1840, {"births": [YearRecords(1832, [births_src_row()])]})
+        with tempfile.TemporaryDirectory() as d:
+            out = FamilioTemplateWriter(template_with_sample_author()).write(sp, Path(d) / "mk.xlsx", about=about)
+            ws = openpyxl.load_workbook(out)["about"]
+            found: dict[object, tuple[object, object]] = {}
+            for r in range(1, ws.max_row + 1):
+                link = ws.cell(r, 2).hyperlink
+                found[ws.cell(r, 1).value] = (ws.cell(r, 2).value, link.target if link is not None else None)
+            return found
+
+    def test_the_familio_link_is_the_written_url(self):
+        about = self._write()
+        self.assertEqual(about["Ссылка на профиль автора на Familio"],
+                         ("https://familio.org/users/chichikov", "https://familio.org/users/chichikov"))
+
+    def test_the_telegram_link_is_the_written_nickname(self):
+        about = self._write()
+        self.assertEqual(about["Никнейм (имя пользователя) в мессенджере Telegram для ссылки на автора"],
+                         ("@chichikov_d", "https://t.me/chichikov_d"))
+
+    def test_a_written_text_keeps_no_link_of_the_template(self):
+        about = self._write()
+        self.assertEqual(about["Кем проведена индексация (авторство)"], ("Дмитрий Чичиков", None))
+
+    def test_an_empty_field_clears_the_template_sample(self):
+        about = self._write(author_telegram="", author_familio_url="")
+        self.assertEqual(about["Никнейм (имя пользователя) в мессенджере Telegram для ссылки на автора"],
+                         (None, None))
+        self.assertEqual(about["Ссылка на профиль автора на Familio"], (None, None))
+        self.assertEqual(about["Ссылка на загруженный ранее справочник на сайте familio.org"], (None, None))
+
+    def test_no_link_to_the_sample_author_is_left_anywhere(self):
+        import openpyxl
+
+        sp = build_spravochnik("Горюхино", 1832, 1840, {"births": [YearRecords(1832, [births_src_row()])]})
+        with tempfile.TemporaryDirectory() as d:
+            out = FamilioTemplateWriter(template_with_sample_author()).write(sp, Path(d) / "mk.xlsx", about=_CHICHIKOV)
+            ws = openpyxl.load_workbook(out)["about"]
+            targets = [str(c.hyperlink.target) for row in ws.iter_rows() for c in row if c.hyperlink is not None]
+        self.assertFalse([t for t in targets if "sample" in t], targets)
+
+
+def _consent_workbook(formula: str, cells: dict[str, str], *, sheet: str = "about", scoped: bool = False) -> Path:
+    """A workbook whose CONSENT_OK name is `formula` — on the workbook, or on the sheet with `scoped` —, the
+    sheet's `cells` filled."""
+    import openpyxl
+    from openpyxl.workbook.defined_name import DefinedName
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    assert ws is not None
+    ws.title = sheet
+    for ref, value in cells.items():
+        ws[ref] = value
+    names = ws.defined_names if scoped else wb.defined_names
+    names["CONSENT_OK"] = DefinedName("CONSENT_OK", attr_text=formula)
+    path = Path(tempfile.mkdtemp(prefix="familio-consent-")) / "consent.xlsx"
+    wb.save(path)
+    return path
+
+
+_FAMILIO_CONSENT = 'AND(about!$B$29="✔ Согласен",about!$B$30="✔ Согласен",about!$B$31="✔ Согласен")'
+_TICKED = {"B29": "✔ Согласен", "B30": "✔ Согласен", "B31": "✔ Согласен"}
+
+
+class TestUntickedConsents(unittest.TestCase):
+    """Which consent cells a CONSENT_OK name asks for and do not hold it: read, never written."""
+
+    def _unticked(self, formula: str, cells: dict[str, str], sheet: str = "about",
+                  scoped: bool = False) -> tuple[str, ...] | None:
+        from verso.ru.exporters.familio_spravochnik import unticked_consents
+
+        return unticked_consents(_consent_workbook(formula, cells, sheet=sheet, scoped=scoped))
+
+    def test_familios_formula(self):
+        self.assertEqual(self._unticked(_FAMILIO_CONSENT, {}), ("about!B29", "about!B30", "about!B31"))
+        self.assertEqual(self._unticked(_FAMILIO_CONSENT, {"B30": "✔ Согласен"}), ("about!B29", "about!B31"))
+        self.assertEqual(self._unticked(_FAMILIO_CONSENT, _TICKED), ())
+
+    def test_spaces_quotes_and_order_are_read_as_excel_reads_them(self):
+        formula = "=and( 'Согласие автора'!B29 = \"✔ Согласен\" , \"✔ Согласен\"='Согласие автора'!$B$30 )"
+        self.assertEqual(self._unticked(formula, {"B29": "✔ Согласен", "B30": "✔ Согласен"},
+                                        sheet="Согласие автора"), ())
+        self.assertEqual(self._unticked(formula, {"B29": "✔ Согласен"}, sheet="Согласие автора"),
+                         ("Согласие автора!B30",))
+
+    def test_texts_compare_as_excel_compares_them(self):
+        self.assertEqual(self._unticked('about!B1="Да"', {"B1": "да"}), ())
+        self.assertEqual(self._unticked('about!B1="Да"', {"B1": "Нет"}), ("about!B1",))
+
+    def test_sheet_names_ignore_case_as_in_excel(self):
+        self.assertEqual(self._unticked(_FAMILIO_CONSENT.replace("about!", "About!"), _TICKED), ())
+
+    def test_a_name_on_the_sheet_counts(self):
+        self.assertEqual(self._unticked(_FAMILIO_CONSENT, {}, scoped=True), ("about!B29", "about!B30", "about!B31"))
+
+    def test_a_formula_it_does_not_read_is_not_a_verdict(self):
+        for formula in ('OR(about!B29="✔ Согласен",about!B30="✔ Согласен")', 'AND(about!B29="✔ Согласен",TRUE)',
+                        'NOT(about!B29="")', 'about!B29="✔ Согласен"+1'):
+            self.assertIsNone(self._unticked(formula, _TICKED), formula)
+
+    def test_no_name_no_consents(self):
+        from verso.ru.exporters.familio_spravochnik import unticked_consents
+
+        self.assertEqual(unticked_consents(template()), ())
+
+
 if __name__ == "__main__":
     unittest.main()

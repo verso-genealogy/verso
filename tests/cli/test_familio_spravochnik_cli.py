@@ -190,3 +190,53 @@ def test_cli_says_when_everything_is_unreviewed(tmp_path, capsys):
     assert "no records found for V 1900 — пропущено невычитанных: 2; --with-unreviewed положит и их" in capsys.readouterr().err
     assert main(["V", "1900", "1900", "--village-dir", str(village), "--out", str(tmp_path / "mk.xlsx"),
                  "--with-unreviewed"]) == 0
+
+
+def _consent_template(path: Path, ticked: int) -> Path:
+    """A template locked as Familio's ver.2026-10c is: a CONSENT_OK name over three `about` cells, `ticked` of
+    them ticked."""
+    from openpyxl.workbook.defined_name import DefinedName
+
+    template = build_workbook()
+    template.defined_names["CONSENT_OK"] = DefinedName(
+        "CONSENT_OK", attr_text='AND(about!$B$29="✔ Согласен",about!$B$30="✔ Согласен",about!$B$31="✔ Согласен")')
+    for row in range(29, 29 + ticked):
+        template["about"].cell(row, 2, "✔ Согласен")
+    template.save(path)
+    return path
+
+
+def test_cli_says_the_consents_are_unticked(tmp_path, capsys):
+    village = _village(tmp_path)
+    template = _consent_template(tmp_path / "template.xlsx", ticked=1)
+    assert _run(village, tmp_path / "mk.xlsx", "--template", str(template)) == 0
+    out = capsys.readouterr().out
+    assert "about!B30, about!B31" in out
+    assert "about!B29" not in out
+    # The consents are the compiler's own: the writer leaves them as the template has them.
+    about = openpyxl.load_workbook(tmp_path / "mk.xlsx")["about"]
+    assert [about.cell(r, 2).value for r in (29, 30, 31)] == ["✔ Согласен", None, None]
+
+
+def test_cli_is_silent_on_consents_when_ticked_or_absent(tmp_path, capsys):
+    village = _village(tmp_path)
+    ticked = _consent_template(tmp_path / "ticked.xlsx", ticked=3)
+    assert _run(village, tmp_path / "a.xlsx", "--template", str(ticked)) == 0
+    plain = tmp_path / "plain.xlsx"
+    build_workbook().save(plain)
+    assert _run(village, tmp_path / "b.xlsx", "--template", str(plain)) == 0
+    assert _run(village, tmp_path / "c.xlsx") == 0
+    assert "about!B" not in capsys.readouterr().out
+
+
+def test_cli_says_when_it_cannot_read_the_consents(tmp_path, capsys):
+    from openpyxl.workbook.defined_name import DefinedName
+
+    village = _village(tmp_path)
+    template = build_workbook()
+    template.defined_names["CONSENT_OK"] = DefinedName("CONSENT_OK", attr_text='OR(about!$B$29="✔ Согласен")')
+    template.save(tmp_path / "template.xlsx")
+    assert _run(village, tmp_path / "mk.xlsx", "--template", str(tmp_path / "template.xlsx")) == 0
+    out = capsys.readouterr().out
+    assert "CONSENT_OK" in out
+    assert any(words in out for words in ("cannot be read", "не прочесть"))

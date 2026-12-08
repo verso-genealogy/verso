@@ -62,6 +62,14 @@ The command counts the rows that say nothing but a name: fill those in before se
 default, or `старый`), `is_update`, `prior_catalog_url`. A text may hold `{village}`, `{from_year}`,
 `{to_year}` and `{years}`. The rows of the years are the years' label. Without the file, the library's
 workbook gets the years' rows alone, and Familio's template (`--template`) is left as it is.
+In Familio's template a row the file fills keeps none of the template's sample: a field left empty is
+cleared, and a link is the value's own (the profile URL itself, the Telegram nickname's `t.me` page).
+
+**Consents.** Familio's template from ver.2026-10c locks its record sheets in Excel until the compiler ticks
+three consents on `about` (`B29:B31`, «✔ Согласен»): its user agreement, its privacy policy, and publishing
+the compiler's name, profile and Telegram. They are the compiler's own, so the library never writes them; with
+`--template` the command says which are not ticked (or that it cannot read the template's `CONSENT_OK`). Tick
+them in the file before sending it.
 
 `--no-regenerate` is accepted and does nothing (the workbook was once built from CSVs).
 

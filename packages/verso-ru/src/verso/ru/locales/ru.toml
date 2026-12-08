@@ -1099,6 +1099,8 @@ left_out = "пропущено невычитанных: {count}"
 only_unreviewed = "пропущено невычитанных: {count}; --with-unreviewed положит и их"
 blank_places = "мест без данных: {count} — дополните лист location"
 not_imported = "файлов, которые не импортируются: {count} — справочник был бы неполон: {files}"
+consents_unticked = "согласия Familio не отмечены: {cells} — Excel покажет листы записей заблокированными; отметьте их сами перед отправкой"
+consents_unread = "согласия Familio: формулу CONSENT_OK шаблона не прочесть — проверьте согласия на листе about сами"
 
 [cli.fetch_record]
 layout = "fetch_record читает только таблицы familio-extended, а у «{site}» — {layout}"

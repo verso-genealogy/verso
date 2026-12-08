@@ -1,0 +1,1 @@
+- `familio-spravochnik --template`: a field left empty in `about.json` clears the template's sample value in `about` instead of leaving it in. The built workbook is unchanged.
