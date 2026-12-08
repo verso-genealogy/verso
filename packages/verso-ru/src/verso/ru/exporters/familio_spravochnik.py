@@ -494,9 +494,11 @@ def unticked_consents(path: Path) -> tuple[str, ...] | None:
         terms = _consent_terms(defined.attr_text or "")
         if terms is None:
             return None
+        sheets = {name.casefold(): name for name in wb.sheetnames}      # Excel's sheet names ignore case
         unticked: list[str] = []
         for sheet, cell, wanted in terms:
-            value = wb[sheet][cell].value if sheet in wb.sheetnames else None
+            title = sheets.get(sheet.casefold())
+            value = wb[title][cell].value if title is not None else None
             if not isinstance(value, str) or value.casefold() != wanted.casefold():
                 unticked.append(f"{sheet}!{cell}")
         return tuple(unticked)

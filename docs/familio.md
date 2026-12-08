@@ -68,7 +68,8 @@ cleared, and a link is the value's own (the profile URL itself, the Telegram nic
 **Consents.** Familio's template from ver.2026-10c locks its record sheets in Excel until the compiler ticks
 three consents on `about` (`B29:B31`, «✔ Согласен»): its user agreement, its privacy policy, and publishing
 the compiler's name, profile and Telegram. They are the compiler's own, so the library never writes them; with
-`--template` the command says which are not ticked (or that it cannot read the template's `CONSENT_OK`). Tick them in the file before sending it.
+`--template` the command says which are not ticked (or that it cannot read the template's `CONSENT_OK`). Tick
+them in the file before sending it.
 
 `--no-regenerate` is accepted and does nothing (the workbook was once built from CSVs).
 

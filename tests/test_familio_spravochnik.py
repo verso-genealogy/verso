@@ -444,6 +444,9 @@ class TestUntickedConsents(unittest.TestCase):
         self.assertEqual(self._unticked('about!B1="Да"', {"B1": "да"}), ())
         self.assertEqual(self._unticked('about!B1="Да"', {"B1": "Нет"}), ("about!B1",))
 
+    def test_sheet_names_ignore_case_as_in_excel(self):
+        self.assertEqual(self._unticked(_FAMILIO_CONSENT.replace("about!", "About!"), _TICKED), ())
+
     def test_a_name_on_the_sheet_counts(self):
         self.assertEqual(self._unticked(_FAMILIO_CONSENT, {}, scoped=True), ("about!B29", "about!B30", "about!B31"))
 

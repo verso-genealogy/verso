@@ -237,4 +237,6 @@ def test_cli_says_when_it_cannot_read_the_consents(tmp_path, capsys):
     template.defined_names["CONSENT_OK"] = DefinedName("CONSENT_OK", attr_text='OR(about!$B$29="✔ Согласен")')
     template.save(tmp_path / "template.xlsx")
     assert _run(village, tmp_path / "mk.xlsx", "--template", str(tmp_path / "template.xlsx")) == 0
-    assert "CONSENT_OK" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "CONSENT_OK" in out
+    assert any(words in out for words in ("cannot be read", "не прочесть"))
