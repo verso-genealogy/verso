@@ -170,8 +170,12 @@ def main(argv: list[str] | None = None) -> int:
         print(t("cli.familio_spravochnik.blank_places", count=blank_places(locations)))
     if about is not None:
         print(f"  about: filled from {about_json}")
-    if args.template is not None and (unticked := unticked_consents(out_path)):
-        print(t("cli.familio_spravochnik.consents_unticked", cells=", ".join(unticked)))
+    if args.template is not None:
+        unticked = unticked_consents(out_path)
+        if unticked is None:
+            print(t("cli.familio_spravochnik.consents_unread"))
+        elif unticked:
+            print(t("cli.familio_spravochnik.consents_unticked", cells=", ".join(unticked)))
     return 0
 
 

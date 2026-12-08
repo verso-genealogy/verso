@@ -1,1 +1,1 @@
-- `familio-spravochnik --template` says when the consent cells that Familio's template (ver.2026-10c) locks its record sheets behind (`CONSENT_OK`, `about!B29:B31`) are not ticked. The consents are the compiler's own: the library reads them and never writes them.
+- `familio-spravochnik --template` says when the consent cells that Familio's template (ver.2026-10c) locks its record sheets behind (`CONSENT_OK`, `about!B29:B31`) are not ticked, or that it cannot read the formula. The consents are the compiler's own: the library reads them and never writes them.

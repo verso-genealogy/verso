@@ -227,3 +227,14 @@ def test_cli_is_silent_on_consents_when_ticked_or_absent(tmp_path, capsys):
     assert _run(village, tmp_path / "b.xlsx", "--template", str(plain)) == 0
     assert _run(village, tmp_path / "c.xlsx") == 0
     assert "about!B" not in capsys.readouterr().out
+
+
+def test_cli_says_when_it_cannot_read_the_consents(tmp_path, capsys):
+    from openpyxl.workbook.defined_name import DefinedName
+
+    village = _village(tmp_path)
+    template = build_workbook()
+    template.defined_names["CONSENT_OK"] = DefinedName("CONSENT_OK", attr_text='OR(about!$B$29="✔ Согласен")')
+    template.save(tmp_path / "template.xlsx")
+    assert _run(village, tmp_path / "mk.xlsx", "--template", str(tmp_path / "template.xlsx")) == 0
+    assert "CONSENT_OK" in capsys.readouterr().out

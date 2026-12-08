@@ -1294,6 +1294,7 @@ only_unreviewed = "unreviewed left out: {count}; --with-unreviewed puts them in"
 blank_places = "places with no data: {count} — fill in the location sheet"
 not_imported = "files that do not import: {count} — the workbook would be short: {files}"
 consents_unticked = "Familio's consents are not ticked: {cells} — Excel will show the record sheets locked; tick them yourself before sending"
+consents_unread = "Familio's consents: the template's CONSENT_OK formula cannot be read — check the consents on the about sheet yourself"
 
 [cli.fetch_record]
 layout = "fetch_record reads familio-extended sheets only, and «{site}» is {layout}"

@@ -424,28 +424,80 @@ _TELEGRAM_LABEL = "Никнейм (имя пользователя) в месс�
 # The name by which Familio's template (ver.2026-10c) locks its record sheets until the compiler's consents are
 # ticked: a conjunction of `sheet!cell="value"` terms.
 CONSENT_NAME = "CONSENT_OK"
-_CONSENT_TERM = re.compile(r"""('?)([^'!(,=]+)\1!\$?([A-Z]+)\$?(\d+)\s*=\s*"([^"]*)\"""")
 
 
-def unticked_consents(path: Path) -> tuple[str, ...]:
+def _consent_ref(n: int) -> str:
+    """A cell of a consent term, `sheet!A1` or `'a sheet'!$A$1`, its groups numbered `n`."""
+    return (rf"(?:'(?P<quoted{n}>(?:[^']|'')+)'|(?P<bare{n}>[^\s'!(),=\"]+))"
+            rf"!\$?(?P<column{n}>[A-Z]{{1,3}})\$?(?P<row{n}>\d+)")
+
+
+def _consent_text(n: int) -> str:
+    """The text a consent term asks, `"✔ Согласен"`, its group numbered `n`."""
+    return rf'"(?P<text{n}>(?:[^"]|"")*)"'
+
+
+# `cell = "text"` or `"text" = cell`.
+_CONSENT_TERM = re.compile(
+    rf"\s*(?:{_consent_ref(1)}\s*=\s*{_consent_text(1)}|{_consent_text(2)}\s*=\s*{_consent_ref(2)})\s*")
+_CONSENT_AND = re.compile(r"\s*AND\s*\((?P<terms>.*)\)\s*", re.IGNORECASE | re.DOTALL)
+
+
+def _consent_terms(formula: str) -> list[tuple[str, str, str]] | None:
+    """The (sheet, cell, text) terms of a consent formula — `AND` of `sheet!cell="text"` terms, or one term —,
+    None where the formula is anything else."""
+    formula = formula.strip().removeprefix("=")
+    conjunction = _CONSENT_AND.fullmatch(formula)
+    parts = _split_arguments(conjunction["terms"]) if conjunction else [formula]
+    terms: list[tuple[str, str, str]] = []
+    for part in parts:
+        m = _CONSENT_TERM.fullmatch(part)
+        if m is None:
+            return None
+        n = 1 if m["column1"] else 2
+        sheet, cell, text = m[f"quoted{n}"] or m[f"bare{n}"], m[f"column{n}"] + m[f"row{n}"], m[f"text{n}"]
+        terms.append((sheet.replace("''", "'"), cell, text.replace('""', '"')))
+    return terms or None
+
+
+def _split_arguments(text: str) -> list[str]:
+    """A function's arguments, split on the commas outside quotes."""
+    parts, current, quoted = [], "", False
+    for char in text:
+        if char == '"':
+            quoted = not quoted
+        if char == "," and not quoted:
+            parts.append(current)
+            current = ""
+        else:
+            current += char
+    parts.append(current)
+    return parts
+
+
+def unticked_consents(path: Path) -> tuple[str, ...] | None:
     """The consent cells of the workbook at `path` that do not hold what its `CONSENT_OK` name asks, as
-    ``sheet!A1`` — empty where every one does, or where the workbook has no such name. The consents are the
-    compiler's own: the library reads them and never writes them."""
+    ``sheet!A1`` — empty where every one does, or where the workbook has no such name; None where the name is a
+    formula this does not read (anything but an `AND` of `sheet!cell="text"` terms): check the consents by hand.
+    The comparison is Excel's `=` of texts, which ignores case. The consents are the compiler's own: the library
+    reads them and never writes them."""
     from openpyxl import load_workbook
 
     wb = load_workbook(path, read_only=True)
     try:
         defined = wb.defined_names.get(CONSENT_NAME)
-        if defined is None or not defined.attr_text:
+        for ws in wb.worksheets:
+            if defined is None:
+                defined = getattr(ws, "defined_names", {}).get(CONSENT_NAME)
+        if defined is None:
             return ()
-        terms = _CONSENT_TERM.findall(defined.attr_text)
-        if not terms:
-            return (CONSENT_NAME,)
+        terms = _consent_terms(defined.attr_text or "")
+        if terms is None:
+            return None
         unticked: list[str] = []
-        for _, sheet, column, row, wanted in terms:
-            cell = f"{column}{row}"
+        for sheet, cell, wanted in terms:
             value = wb[sheet][cell].value if sheet in wb.sheetnames else None
-            if value != wanted:
+            if not isinstance(value, str) or value.casefold() != wanted.casefold():
                 unticked.append(f"{sheet}!{cell}")
         return tuple(unticked)
     finally:
