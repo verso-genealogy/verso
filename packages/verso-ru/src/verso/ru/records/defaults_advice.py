@@ -47,6 +47,7 @@ from verso.core.records.fields import PERSON, role_of, vocabulary
 from verso.core.records.replay import Position, replay_record
 from verso.core.records.ui import load_ui
 from verso.core.written import WRAPPER_ATTR, WRITTEN_ATTR
+from verso.ru.domain import causes_of_death, statuses
 from verso.ru.dsl.describe import catalogs, status_catalog
 from verso.ru.linters.on_json import Finding, Unsupported, lint_records
 
@@ -507,6 +508,19 @@ def _counted(data: Node, book: _Book, name: str, value: Any, count: int, standin
             (follow if _follower(book, s, _FOLLOWERS) else newly).append(s)
         else:
             pins.append(s)
+    if newly:
+        # A newborn's (a deceased's) status follows the value a parent is newly given, which the sentinel of `_again`
+        # has no child form of: the records where one is newly given and nothing is pinned are replayed with the value.
+        header = book.with_defaults({**book.defaults, name: value})
+        header_key = _key(header)
+        pinned_in = {s[0] for s in pins}
+        for i in sorted({s[0] for s in newly} - pinned_in):
+            record = book.built(i, book.rows[i][1], header, header_key, book.keys[i])
+            for s, now in _values(i, record).items():
+                old = was[i].get(s)
+                if (s not in follow and _follower(book, s, _FOLLOWERS)
+                        and (None if now is None else str(now)) != (None if old is None else str(old))):
+                    follow.append(s)
     rows = book.rows
     moved = sorted({str(rows[s[0]][1].get("id")) for s in newly + follow})
     if newly or follow:
@@ -644,9 +658,22 @@ def _written_reach(book: _Book, names: Sequence[str]) -> dict[str, dict[str, Cou
     return out
 
 
-def _form(forms: Counter[str]) -> Any:
-    """The value a candidate is tried as, of the forms its records write its words in: the most written, a constant's
-    (a mapping) before a literal's where they tie."""
+_CATALOG = {_STATUS: "status", _CAUSE: "cause"}
+
+
+def _form(name: str, words: str, forms: Counter[str]) -> Any:
+    """The value a candidate is tried as. Words a catalog names are its constant — the first of the catalog's order
+    with those words — as a book's dialog writes typed words, whatever form its records write them in (a status
+    written as plain words too); other words are the form most of its records write, a mapping before a literal where
+    they tie."""
+    catalog = _CATALOG.get(_kind_of(name))
+    if catalog is not None:
+        for constant in catalogs()[catalog]:
+            if constant.text == words:
+                found = (statuses.catalog().get(constant.code) if catalog == "status"
+                         else getattr(causes_of_death, constant.code, None))
+                if found is not None:
+                    return _encoded(found, _kind_of(name))
     return json.loads(min(forms, key=lambda k: (-forms[k], not k.startswith("{"), k)))
 
 
@@ -671,7 +698,7 @@ def advise_defaults(data: Node, *, document: int, fields: Collection[str] | None
         for name in names:
             current = book.defaults.get(name)
             standing = _standing(book, name)
-            ranked = [(_form(forms), sum(forms.values()), words) for words, forms in written[name].items()
+            ranked = [(_form(name, words, forms), sum(forms.values()), words) for words, forms in written[name].items()
                       if words != _text(current)]
             candidates: list[Candidate] = []
             for place, (value, n, _) in enumerate(sorted(ranked, key=lambda r: (-r[1], r[2]))):

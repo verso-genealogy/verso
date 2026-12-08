@@ -27,7 +27,7 @@ from verso.core.records.fields import vocabulary
 from verso.core.records.ids import Ids
 from verso.core.records.replay import replay_file
 from verso.ru.domain import Gender, RecordDefaults, page, person
-from verso.ru.domain.causes_of_death import NATURAL
+from verso.ru.domain.causes_of_death import FEVER, NATURAL
 from verso.ru.domain.status import Status
 from verso.ru.dsl.records.births import birth, birth_records
 from verso.ru.dsl.records.census import CensusRole, census_records, household, member
@@ -153,13 +153,43 @@ def test_best_is_none_on_a_tie():
     assert Candidate("c", 9, tried=True, stripped=9, refused=True).gain is None
 
 
-def test_a_cause_stands_on_the_book_for_a_death_that_states_none():
-    deaths = death_records(*HEAD, *page("3", *[
+def _deaths(cause: Any) -> dict[str, Any]:
+    return _file("deaths", death_records(*HEAD, *page("3", *[
         death(n, Gender.MALE, 2, 4, Month.MARCH, Month.MARCH, deceased=person("Иванъ"), age=40,
-              cause_of_death=cause) for n, cause in enumerate(["горячка"] * 4 + [None], start=1)]),
-        defaults=RecordDefaults(cause_of_death=NATURAL))
-    best = _value(advise_defaults(_file("deaths", deaths), document=0), "cause_of_death", "горячка")
+              cause_of_death=c) for n, c in enumerate([cause] * 4 + [None], start=1)]),
+        defaults=RecordDefaults(cause_of_death=NATURAL)))
+
+
+def test_a_cause_stands_on_the_book_for_a_death_that_states_none():
+    """Four deaths name FEVER, one stands on the book's NATURAL: FEVER as the default takes the four off and writes
+    NATURAL onto the fifth."""
+    best = _value(advise_defaults(_deaths(FEVER), document=0), "cause_of_death", "горячка")
     assert (best.stripped, best.pinned, best.gain) == (4, 1, 3)
+
+
+def test_a_newborn_follows_a_father_newly_given_one():
+    """No `status_male`, and fathers who write none: a default would give each father one (newly set) and each son
+    would follow him — in records where nothing is pinned too. The counts are the dry run's."""
+    records = [birth(n, Gender.MALE, 1, 2, b_month=Month.MARCH, child=person("Иванъ"),
+                     father=person("Петръ", "Ивановъ"), mother=person("Марья", "Петрова"),
+                     god_parent1=person("Василій", "Петровъ", "Сидоровъ", status=BURGHER))
+               for n in range(1, 6)]
+    data = _file("births", birth_records(*HEAD, *page("1", *records),
+                                         defaults=RecordDefaults(status_female=PEASANT_W, status_mother=PEASANT_WIFE)))
+    best = _value(advise_defaults(data, document=0), "status_male", "мещанин")
+    got, want = _compared(best, _dry_run(data, 0, "status_male", best.value))
+    assert got == want and best.followers and best.gain is None
+
+
+def test_words_a_catalog_names_are_tried_as_its_constant():
+    """Four deaths write «горячка» as plain words: a book's dialog writes those words as the catalog's FEVER, so FEVER
+    is what is tried — and it takes none of the four off, which are another value. The advice never counts a change
+    the dialog cannot make."""
+    best = _value(advise_defaults(data := _deaths("горячка"), document=0), "cause_of_death", "горячка")
+    assert isinstance(best.value, dict) and best.value.get("type") == "cause"
+    assert (best.written, best.stripped, best.pinned, best.gain) == (4, 0, 1, -1)
+    got, want = _compared(best, _dry_run(data, 0, "cause_of_death", best.value))
+    assert got == want
 
 
 def test_the_fields_a_kind_reads():
