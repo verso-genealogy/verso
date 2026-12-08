@@ -419,6 +419,50 @@ _YEARS_LABELS = frozenset({"Годы, охватываемые индексац�
 _NO_ABOUT = AboutInfo("", "", "", "", "", "", False, "")
 
 
+_TELEGRAM_LABEL = "Никнейм (имя пользователя) в мессенджере Telegram для ссылки на автора"
+
+# The name by which Familio's template (ver.2026-10c) locks its record sheets until the compiler's consents are
+# ticked: a conjunction of `sheet!cell="value"` terms.
+CONSENT_NAME = "CONSENT_OK"
+_CONSENT_TERM = re.compile(r"""('?)([^'!(,=]+)\1!\$?([A-Z]+)\$?(\d+)\s*=\s*"([^"]*)\"""")
+
+
+def unticked_consents(path: Path) -> tuple[str, ...]:
+    """The consent cells of the workbook at `path` that do not hold what its `CONSENT_OK` name asks, as
+    ``sheet!A1`` — empty where every one does, or where the workbook has no such name. The consents are the
+    compiler's own: the library reads them and never writes them."""
+    from openpyxl import load_workbook
+
+    wb = load_workbook(path, read_only=True)
+    try:
+        defined = wb.defined_names.get(CONSENT_NAME)
+        if defined is None or not defined.attr_text:
+            return ()
+        terms = _CONSENT_TERM.findall(defined.attr_text)
+        if not terms:
+            return (CONSENT_NAME,)
+        unticked: list[str] = []
+        for _, sheet, column, row, wanted in terms:
+            cell = f"{column}{row}"
+            value = wb[sheet][cell].value if sheet in wb.sheetnames else None
+            if value != wanted:
+                unticked.append(f"{sheet}!{cell}")
+        return tuple(unticked)
+    finally:
+        wb.close()
+
+
+def _own_link(label: str, value: str | int) -> str | None:
+    """The link an `about` value of ours carries: a URL its own, a Telegram nickname its t.me page, any other
+    value none."""
+    text = str(value).strip()
+    if text.startswith(("https://", "http://")):
+        return text
+    if label == _TELEGRAM_LABEL and text.startswith("@") and len(text) > 1:
+        return f"https://t.me/{text[1:]}"
+    return None
+
+
 # A spreadsheet keeps fifteen digits of a number; a longer run of digits is a text.
 _MAX_NUMBER_DIGITS = 15
 
@@ -630,6 +674,8 @@ class FamilioTemplateWriter:
         Labels and helper text shipped in the template are preserved; only the
         per-submission values are written — with ``years_only`` the two rows of the years alone.
         """
+        from openpyxl.worksheet.hyperlink import Hyperlink
+
         ws = wb["about"]
         values: dict[str, str | int] = {
             "Название справочника": about.spravochnik_name,
@@ -651,8 +697,16 @@ class FamilioTemplateWriter:
             label = ws.cell(row=r, column=1).value
             if isinstance(label, str) and label.strip() in values:
                 value = values[label.strip()]
+                cell = ws.cell(row=r, column=2)
                 if value != "":
                     _put(ws, r, 2, value)
+                elif not years_only:
+                    # A template carries its own author as a sample: a field we leave empty is not theirs.
+                    cell.value = None
+                # The template's link of the row (its author's profile, their Telegram) never survives our value.
+                if cell.hyperlink is not None:
+                    target = _own_link(label.strip(), value) if value != "" else None
+                    cell.hyperlink = Hyperlink(ref=cell.coordinate, target=target) if target else None
 
     @staticmethod
     def _extend_conditional_formatting(ws: Worksheet, tpl_last: int, new_last: int) -> None:

@@ -305,5 +305,90 @@ class TestReadAbout(unittest.TestCase):
             self.assertEqual(labelled["Наименьший год, охватываемый индексацией"], 1799)
 
 
+# The about rows of a template's own author, as Familio's file carries a sample: a value and a link. Invented.
+_SAMPLE_AUTHOR = {
+    "Кем проведена индексация (авторство)": ("Образцов Пример", "https://familio.org/users/sample-author"),
+    "Ссылка на профиль автора на Familio": ("https://familio.org/users/sample-author",
+                                            "https://familio.org/users/sample-author"),
+    "Никнейм (имя пользователя) в мессенджере Telegram для ссылки на автора": ("@sample_author",
+                                                                              "https://t.me/sample_author"),
+    "Ссылка на загруженный ранее справочник на сайте familio.org": (
+        "сюда пишем ссылку вида: https://familio.org/knowledge-base/catalogs/sample", None),
+}
+
+
+@functools.cache
+def template_with_sample_author() -> Path:
+    """The synthetic template with a sample author on `about`, linked as Familio's file links it."""
+    import openpyxl
+
+    path = Path(tempfile.mkdtemp(prefix="familio-template-sample-")) / "Shablon_MK.xlsx"
+    wb = openpyxl.load_workbook(build_template(path))
+    ws = wb["about"]
+    for r in range(1, ws.max_row + 1):
+        sample = _SAMPLE_AUTHOR.get(ws.cell(r, 1).value)
+        if sample is not None:
+            ws.cell(r, 2).value = sample[0]
+            if sample[1] is not None:
+                ws.cell(r, 2).hyperlink = sample[1]
+    wb.save(path)
+    return path
+
+
+class TestAboutSheetIsOurs(unittest.TestCase):
+    """What `about` says of its author is ours: no value and no link of the template's own author survives a row
+    the writer fills."""
+
+    def _write(self, **fields):
+        import openpyxl
+
+        values = dict(
+            spravochnik_name="МК с. Горюхино", description="МК", author_name="Дмитрий Чичиков",
+            author_familio_url="https://familio.org/users/chichikov", author_telegram="@chichikov_d",
+            otchestvo_type="современный", is_update=False, prior_catalog_url="")
+        values.update(fields)
+        sp = build_spravochnik("Горюхино", 1832, 1840, {"births": [YearRecords(1832, [births_src_row()])]})
+        with tempfile.TemporaryDirectory() as d:
+            out = FamilioTemplateWriter(template_with_sample_author()).write(
+                sp, Path(d) / "mk.xlsx", about=AboutInfo(**values))
+            ws = openpyxl.load_workbook(out)["about"]
+            return {ws.cell(r, 1).value: (ws.cell(r, 2).value,
+                                          ws.cell(r, 2).hyperlink.target if ws.cell(r, 2).hyperlink else None)
+                    for r in range(1, ws.max_row + 1)}
+
+    def test_the_familio_link_is_the_written_url(self):
+        about = self._write()
+        self.assertEqual(about["Ссылка на профиль автора на Familio"],
+                         ("https://familio.org/users/chichikov", "https://familio.org/users/chichikov"))
+
+    def test_the_telegram_link_is_the_written_nickname(self):
+        about = self._write()
+        self.assertEqual(about["Никнейм (имя пользователя) в мессенджере Telegram для ссылки на автора"],
+                         ("@chichikov_d", "https://t.me/chichikov_d"))
+
+    def test_a_written_text_keeps_no_link_of_the_template(self):
+        about = self._write()
+        self.assertEqual(about["Кем проведена индексация (авторство)"], ("Дмитрий Чичиков", None))
+
+    def test_an_empty_field_clears_the_template_sample(self):
+        about = self._write(author_telegram="", author_familio_url="")
+        self.assertEqual(about["Никнейм (имя пользователя) в мессенджере Telegram для ссылки на автора"],
+                         (None, None))
+        self.assertEqual(about["Ссылка на профиль автора на Familio"], (None, None))
+        self.assertEqual(about["Ссылка на загруженный ранее справочник на сайте familio.org"], (None, None))
+
+    def test_no_link_to_the_sample_author_is_left_anywhere(self):
+        import openpyxl
+
+        sp = build_spravochnik("Горюхино", 1832, 1840, {"births": [YearRecords(1832, [births_src_row()])]})
+        about = AboutInfo("МК", "МК", "Дмитрий Чичиков", "https://familio.org/users/chichikov", "@chichikov_d",
+                          "современный", False, "")
+        with tempfile.TemporaryDirectory() as d:
+            out = FamilioTemplateWriter(template_with_sample_author()).write(sp, Path(d) / "mk.xlsx", about=about)
+            ws = openpyxl.load_workbook(out)["about"]
+            targets = [c.hyperlink.target for row in ws.iter_rows() for c in row if c.hyperlink]
+        self.assertFalse([t for t in targets if "sample" in t], targets)
+
+
 if __name__ == "__main__":
     unittest.main()

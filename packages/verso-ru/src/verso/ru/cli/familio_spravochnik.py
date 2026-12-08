@@ -28,7 +28,7 @@ from verso.core.pipeline.load import record_namespace, village_modules
 from verso.ru import corpus_data
 from verso.ru.exporters.familio_spravochnik import (
     FamilioTemplateWriter, blank_places, build_spravochnik, collect, known_from, location_rows, read_about,
-    read_location_rows, referenced_places, years_label_for)
+    read_location_rows, referenced_places, unticked_consents, years_label_for)
 from verso.ru.messages import t
 from verso.ru.naming.transliteration import generate_res_name
 
@@ -170,6 +170,8 @@ def main(argv: list[str] | None = None) -> int:
         print(t("cli.familio_spravochnik.blank_places", count=blank_places(locations)))
     if about is not None:
         print(f"  about: filled from {about_json}")
+    if args.template is not None and (unticked := unticked_consents(out_path)):
+        print(t("cli.familio_spravochnik.consents_unticked", cells=", ".join(unticked)))
     return 0
 
 
