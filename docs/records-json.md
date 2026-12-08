@@ -552,3 +552,46 @@ the roll yields it — its year, its dates, its previous revision — and `signa
 the roll the check is `unanswered`. Its signal names the child by its number in the household (`child`), the father by
 `locator`. A card and a line of a list answer none of these checks; the checks that compare records need the people
 folded first and are not asked of one record.
+
+## Advice for a book's defaults
+
+A page that changes a record set's `RecordDefaults` may advise a value for each field: the one its records write out
+most where the default would stand, if making it the default «as is» takes more values off than it writes on. The
+library counts it by the rules a book edit runs, so the advice is what the dry run of that change would answer:
+
+```python
+from verso.ru.records.defaults_advice import Memo, advise_defaults
+
+memo = Memo()                                    # kept between calls while the workspace's tables stay
+advice = advise_defaults(data, document=0, memo=memo)   # data: a records-v1 file; document: the set's index
+for name, field in advice.items():               # every field the set's kind reads (`fields_of(kind)`)
+    field.value, field.standing                  # the default now; how many values stand on it unwritten
+    for c in field.candidates:                   # the values written out where it would stand, most first
+        c.value, c.written                       # as most of its records write it; how many write its words
+        c.stripped, c.pinned                     # values the change takes off; values written onto those
+                                                 # who stood on the old default, so that nothing they say moves
+        c.newly_set, c.followers, c.records      # values that would move: none had one; a newborn's or a
+                                                 # deceased's status following; the ids of their records
+        c.refused, c.gain                        # a redundant value that cannot come off; stripped − pinned
+    field.best(3)                                # the one tried candidate of the greatest gain, at least 3
+```
+
+- **The change «as is».** Who stands on the default (no value of their own) is pinned to what they have now; what
+  then still moves — a newborn's residence derived from a father's now written, a newborn's or a deceased's status
+  following a parent's — is pinned too or counted as moving; then the values the new default makes redundant come
+  off, by the redundancy codes' own findings (`CODES`: CSR001, SLC005, VSR001 for a status; BRD001, DRA002, SLC004 for
+  a place; SLC003 for a cause), each round rebuilt and refused if any value of a record moves. A value redundant in
+  the book as it is stays where it is: the change is not a cleanup.
+- **The gain** is `stripped − pinned`, and there is none (`None`) where a value would move (`newly_set`,
+  `followers`), where the change is refused, or for a candidate not tried: only the first `tries` (2) written at
+  least `least` (3) times are. The current value of the field is no candidate.
+- **Who a default reaches** is read by replaying the set with the field set to a value no record writes, and seeing
+  where it lands: the library's own fallbacks (a woman on `status_male` while `status_female` is unset, a groom on
+  `status_male`) are counted as they are, not guessed.
+- **Fast after the first call.** Each record is replayed alone (`replay_record`), and a `Memo` keeps the records by
+  what they were replayed from — the node, the set's header, the leaf and the place — so a second call on the same
+  book replays only what changed. It is valid while the workspace's tables (names, places, statuses) stay as they
+  are; a host keeps one per workspace and drops it when they change.
+- A set a record of which does not replay gets no candidates. A candidate whose pins leave a record that does not
+  build (a woman given the men's constant) is refused, as the book edit refuses it.
+- Not thread-safe, as `lint_records` is not: run it in the workspace whose tables the records read.
