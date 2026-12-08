@@ -106,6 +106,7 @@ class Memo:
     def __init__(self, size: int = 20_000) -> None:
         self.size = size
         self._kept: OrderedDict[tuple[str, str, str | None, int], object] = OrderedDict()
+        self._said: dict[tuple[str, str, str | None, int], object] = {}
 
     def get(self, key: tuple[str, str, str | None, int]) -> object | None:
         found = self._kept.get(key)
@@ -117,7 +118,14 @@ class Memo:
         self._kept[key] = record
         self._kept.move_to_end(key)
         while len(self._kept) > self.size:
-            self._kept.popitem(last=False)
+            gone, _ = self._kept.popitem(last=False)
+            self._said.pop(gone, None)
+
+    def said(self, key: tuple[str, str, str | None, int], record: object) -> object:
+        """What the record kept under `key` says (`_says`), worked out once."""
+        if key not in self._said:
+            self._said[key] = _says(record)
+        return self._said[key]
 
 
 class _Unreadable(Exception):
@@ -137,6 +145,14 @@ class _Book:
                                                     for node in run.get("records", ())]
         self.keys = [_key(node) for _, node in self.rows]
         self.defaults: dict[str, Any] = dict(self.header.get("written", {}).get("defaults") or {})
+        self._constants: dict[str, set[str]] | None = None
+
+    @property
+    def constants(self) -> dict[str, set[str]]:
+        """The catalogs' constants by code, read once for the book's advice (`_constants`)."""
+        if self._constants is None:
+            self._constants = _constants()
+        return self._constants
 
     def with_defaults(self, defaults: Mapping[str, Any]) -> dict[str, Any]:
         written = dict(self.header.get("written", {}))
@@ -154,6 +170,12 @@ class _Book:
                 raise _Unreadable(str(exc)) from exc
             self.memo.put(key, found)
         return found
+
+    def says(self, i: int, node: Node, header: Mapping[str, Any], header_key: str, node_key: str | None = None) -> object:
+        """What the record `built` replays says, as two are compared (`_says`), kept with it."""
+        node_key = node_key if node_key is not None else _key(node)
+        record = self.built(i, node, header, header_key, node_key)
+        return self.memo.said((header_key, node_key, self.rows[i][0], i), record)
 
     def all_built(self, header: Mapping[str, Any]) -> list[Any]:
         header_key = _key(header)
@@ -302,9 +324,21 @@ def _standing(book: _Book, name: str) -> list[Spot]:
             if value is not None and str(value) == mark and not _follower(book, spot, _FOLLOWERS)]
 
 
+def _copied(node: Node) -> dict[str, Any]:
+    """A record to write into: itself, its `written` and each persona with its `written` copied — what a pin, a value
+    taken off, writes to; the values themselves are shared, and nothing writes into them."""
+    out = dict(node)
+    if "written" in out:
+        out["written"] = dict(out["written"])
+    if "persons" in out:
+        out["persons"] = [{**p, "written": dict(p.get("written", {}))} if "written" in p else dict(p)
+                          for p in out["persons"]]
+    return out
+
+
 def _pinned_node(node: Node, pins: Sequence[Spot], was: Sequence[dict[Spot, Any]]) -> dict[str, Any]:
     """A record with each of `pins` given the value it has now, written: a death with no cause «not in the document»."""
-    out = copy.deepcopy(dict(node))
+    out = _copied(node)
     for s in pins:
         old = was[s[0]][s]
         _write(out, s, _encoded(old, s[3]) if old is not None else copy.deepcopy(_NO_CAUSE), _CAUSE)
@@ -339,17 +373,24 @@ def _again(book: _Book, name: str, pins: Sequence[Spot], was: Sequence[dict[Spot
 
 # --- the change «as is», counted -------------------------------------------------------------------------
 
-def _flagged(found: Finding) -> set[str] | None:
+def _constants() -> dict[str, set[str]]:
+    """Each constant's code with its words, of the statuses' catalog and the other catalogs."""
+    out: dict[str, set[str]] = {}
+    for code, text, _ in status_catalog():
+        out.setdefault(code, set()).add(text)
+    for constants in catalogs().values():
+        for c in constants:
+            out.setdefault(c.code, set()).add(c.text)
+    return out
+
+
+def _flagged(found: Finding, constants: Mapping[str, set[str]]) -> set[str] | None:
     """The words of the value a finding names (its `value` or `status` param): a constant's code is read as the
     constant's words. None: it names none."""
     code = found.params.get("value", found.params.get("status"))
     if not isinstance(code, str):
         return None
-    words = {code}
-    words.update(text for c, text, _ in status_catalog() if c == code)
-    for constants in catalogs().values():
-        words.update(c.text for c in constants if c.code == code)
-    return words
+    return {code, *constants.get(code, ())}
 
 
 def _identity(found: Finding) -> tuple[str, str, str, str, str | None]:
@@ -397,6 +438,9 @@ class _Change:
     def built(self, i: int, node: Node) -> Any:
         return self.book.built(i, node, self.header, self.header_key)
 
+    def says(self, i: int, node: Node) -> object:
+        return self.book.says(i, node, self.header, self.header_key)
+
 
 def _write(node: dict[str, Any], spot: Spot, value: Any, cause_key: str) -> None:
     _, role, slot, name = spot
@@ -409,7 +453,7 @@ def _write(node: dict[str, Any], spot: Spot, value: Any, cause_key: str) -> None
 
 
 def _drop(node: Node, spot: Spot, cause_key: str) -> dict[str, Any]:
-    out = copy.deepcopy(dict(node))
+    out = _copied(node)
     _, role, slot, name = spot
     if role == "":
         out.get("written", {}).pop(cause_key, None)
@@ -494,7 +538,7 @@ def _counted(data: Node, book: _Book, name: str, value: Any, count: int, standin
                 counts: Counter[str | None] = Counter()
                 for f in found:
                     if f.record == rid and f.code == code:
-                        flagged = _flagged(f)
+                        flagged = _flagged(f, book.constants)
                         counts[None if flagged is None else "\0".join(sorted(flagged))] += 1
                 for k, n in counts.items():
                     need[k] = max(need[k], n)
@@ -526,11 +570,11 @@ def _counted(data: Node, book: _Book, name: str, value: Any, count: int, standin
         for i, spots in removing.items():
             if not spots:
                 continue
-            before = _says(change.built(i, nodes[i]))
+            before = change.says(i, nodes[i])
             after = nodes[i]
             for spot in spots:
                 after = _drop(after, spot, _CAUSE)
-            if _says(change.built(i, after)) != before:
+            if change.says(i, after) != before:
                 return Candidate(value, count, tried=True, pinned=len(pins), records=tuple(moved), refused=True)
             nodes[i].clear()
             nodes[i].update(after)
@@ -543,7 +587,7 @@ def _counted(data: Node, book: _Book, name: str, value: Any, count: int, standin
 def _neutral(change: _Change, i: int, node: Node, without: Node) -> bool:
     """Whether the record says the same without the value (a record that does not replay without it does not)."""
     try:
-        return _says(change.built(i, node)) == _says(change.built(i, without))
+        return change.says(i, node) == change.says(i, without)
     except _Unreadable:
         return False
 
@@ -557,8 +601,8 @@ def _already(book: _Book, i: int, spot: Spot, written: Any) -> bool:
         return False
     header_key = _key(book.header)
     try:
-        return (_says(book.built(i, node, book.header, header_key, book.keys[i]))
-                == _says(book.built(i, _drop(node, spot, _CAUSE), book.header, header_key)))
+        return (book.says(i, node, book.header, header_key, book.keys[i])
+                == book.says(i, _drop(node, spot, _CAUSE), book.header, header_key))
     except _Unreadable:
         return False
 
@@ -574,7 +618,7 @@ def _written_reach(book: _Book, names: Sequence[str]) -> dict[str, dict[str, Cou
     stripped: list[dict[str, Any]] = []
     any_written = False
     for _, node in book.rows:
-        bare = copy.deepcopy(dict(node))
+        bare = _copied(node)
         for persona in bare.get("persons", ()):
             written = persona.get("written", {})
             for k in kinds & {_STATUS, _RESIDENCE}:

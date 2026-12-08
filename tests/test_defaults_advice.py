@@ -297,7 +297,7 @@ def _dry_run(data: dict[str, Any], index: int, name: str, value: Any) -> dict[st
                 counts: Counter[str | None] = Counter()
                 for f in found:
                     if f.record == rid and f.code == code:
-                        words = advice._flagged(f)
+                        words = advice._flagged(f, advice._constants())
                         counts[None if words is None else "\0".join(sorted(words))] += 1
                 for k, n in counts.items():
                     need[k] = max(need[k], n)
