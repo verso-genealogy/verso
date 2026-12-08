@@ -565,10 +565,11 @@ def _already(book: _Book, i: int, spot: Spot, written: Any) -> bool:
 
 # --- the candidates --------------------------------------------------------------------------------------
 
-def _written_reach(book: _Book, names: Sequence[str]) -> dict[str, Counter[str]]:
+def _written_reach(book: _Book, names: Sequence[str]) -> dict[str, dict[str, Counter[str]]]:
     """For each field, the values written out on the spots it would give a value to were they not written — the
-    records replayed with every value of those fields taken off and each field set to a value no record writes. A
-    ranking: the tried values are counted exactly."""
+    records replayed with every value of those fields taken off and each field set to a value no record writes —
+    {field: {words: {the value as written: how many}}}: a constant and a literal of the same words are one value, as
+    the book compares them. A ranking: the tried values are counted exactly."""
     kinds = {_kind_of(n) for n in names}
     stripped: list[dict[str, Any]] = []
     any_written = False
@@ -581,7 +582,7 @@ def _written_reach(book: _Book, names: Sequence[str]) -> dict[str, Counter[str]]
         if _CAUSE in kinds and bare.get("written", {}).pop(_CAUSE, None) is not None:
             any_written = True
         stripped.append(bare)
-    out: dict[str, Counter[str]] = {n: Counter() for n in names}
+    out: dict[str, dict[str, Counter[str]]] = {n: {} for n in names}
     if not any_written:
         return out
     marked = book.with_defaults({**book.defaults, **{n: _MARK + n for n in names}})
@@ -593,9 +594,16 @@ def _written_reach(book: _Book, names: Sequence[str]) -> dict[str, Counter[str]]
                 continue
             name = str(value)[len(_MARK):]
             wrote, written = _written_at(node, spot, _CAUSE)
-            if wrote and written is not None and name in out:
-                out[name][_key(written)] += 1
+            words = _text(written) if wrote else None
+            if words and name in out:
+                out[name].setdefault(words, Counter())[_key(written)] += 1
     return out
+
+
+def _form(forms: Counter[str]) -> Any:
+    """The value a candidate is tried as, of the forms its records write its words in: the most written, a constant's
+    (a mapping) before a literal's where they tie."""
+    return json.loads(min(forms, key=lambda k: (-forms[k], not k.startswith("{"), k)))
 
 
 def advise_defaults(data: Node, *, document: int, fields: Collection[str] | None = None, tries: int = 2,
@@ -604,7 +612,7 @@ def advise_defaults(data: Node, *, document: int, fields: Collection[str] | None
     each field of `fields` (by default every field its kind reads, `fields_of`), the values written out where it would
     stand, the most written first, the first `tries` of those written at least `least` times tried.
 
-    A value equal to the field's own is no candidate. A book a record of which does not replay, or that the rules
+    A value of the field's own words is no candidate; a constant and a literal of the same words are one. A book a record of which does not replay, or that the rules
     cannot read, gets no candidates. Not thread-safe, as `lint_records` is not: run it in the workspace whose tables the
     records read."""
     memo = memo if memo is not None else Memo()
@@ -619,10 +627,10 @@ def advise_defaults(data: Node, *, document: int, fields: Collection[str] | None
         for name in names:
             current = book.defaults.get(name)
             standing = _standing(book, name)
-            ranked = [(k, n) for k, n in written[name].most_common() if k != _key(current)]
+            ranked = [(_form(forms), sum(forms.values()), words) for words, forms in written[name].items()
+                      if words != _text(current)]
             candidates: list[Candidate] = []
-            for place, (k, n) in enumerate(sorted(ranked, key=lambda kn: (-kn[1], kn[0]))):
-                value = json.loads(k)
+            for place, (value, n, _) in enumerate(sorted(ranked, key=lambda r: (-r[1], r[2]))):
                 if place < tries and n >= least:
                     code_kind = _kind_of(name)
                     if code_kind not in had:

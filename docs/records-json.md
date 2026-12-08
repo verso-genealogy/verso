@@ -567,7 +567,7 @@ advice = advise_defaults(data, document=0, memo=memo)   # data: a records-v1 fil
 for name, field in advice.items():               # every field the set's kind reads (`fields_of(kind)`)
     field.value, field.standing                  # the default now; how many values stand on it unwritten
     for c in field.candidates:                   # the values written out where it would stand, most first
-        c.value, c.written                       # as the records JSON writes it; how many write it
+        c.value, c.written                       # as most of its records write it; how many write its words
         c.stripped, c.pinned                     # values the change takes off; values written onto those
                                                  # who stood on the old default, so that nothing they say moves
         c.newly_set, c.followers, c.records      # values that would move: none had one; a newborn's or a

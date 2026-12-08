@@ -91,6 +91,19 @@ def test_a_value_of_the_default_itself_is_no_candidate():
     assert found_values(advise_defaults(data, document=0), "status_male") == []
 
 
+def test_a_constant_and_a_literal_of_the_same_words_are_one_value():
+    """Three heads write «крестьянин» as a status of its sex, two as plain words: one candidate written five times,
+    tried as the form most of them write. The rules take off the three that write that form — a literal under a
+    status of a sex is another value — and the count is the dry run's."""
+    data = _roll([PEASANT] * 3 + ["крестьянин"] * 2 + [None], RecordDefaults(status_male=SOLDIER))
+    found = advise_defaults(data, document=0)
+    assert found_values(found, "status_male") == ["крестьянин"]
+    best = found["status_male"].candidates[0]
+    assert isinstance(best.value, dict) and (best.written, best.stripped, best.pinned) == (5, 3, 1)
+    got, want = _compared(best, _dry_run(data, 0, "status_male", best.value))
+    assert got == want
+
+
 def found_values(found: dict[str, FieldAdvice], field: str) -> list[str | None]:
     return [advice._text(c.value) for c in found[field].candidates]
 

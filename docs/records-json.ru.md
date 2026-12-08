@@ -574,7 +574,7 @@ advice = advise_defaults(data, document=0, memo=memo)   # data: файл records
 for name, field in advice.items():               # каждое поле, которое читает вид набора (`fields_of(kind)`)
     field.value, field.standing                  # умолчание сейчас; сколько значений стоит на нём, не записано
     for c in field.candidates:                   # значения, записанные там, где оно стояло бы, частые первыми
-        c.value, c.written                       # как его пишет records JSON; сколько раз записано
+        c.value, c.written                       # как его пишут большинство записей; сколько раз записаны его слова
         c.stripped, c.pinned                     # сколько значений правка снимает; сколько дописывает тем,
                                                  # кто стоял на старом умолчании, чтобы ничего у них не сдвинулось
         c.newly_set, c.followers, c.records      # что сдвинулось бы: значения не было; сословие младенца или
