@@ -6,8 +6,9 @@
 A slug guards its mention's id: when a corrected reading renames a folded persona, the load refuses the fold with
 «метка устарела». This lists each such slug — the file and line, the id, the slug written and the slug the record
 gives — and with `--yes` rewrites those literals in place, nothing else of the file (libcst). A mention whose id
-names no persona is never touched: that is a shifted or a mistyped id, for its author to correct. `dsl-fix` never
-rewrites a slug.
+names no persona is never touched: that is a mistyped id, for its author to correct. An id that a shift made name
+another persona looks the same as a corrected reading: check each listed pair against its record before `--yes`.
+`dsl-fix` never rewrites a slug.
 """
 from __future__ import annotations
 

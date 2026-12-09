@@ -2352,6 +2352,7 @@ unmentioned = "legacy {legacy} folds {persona}, which person {id} does not menti
 dead_legacy = "legacy {legacy}: no record gives this profile"
 dead_union = "union name {name}: no record gives this union"
 no_profile = "{name}: no such profile in the translation"
+uncarried = "person {id}: no geni(…) entry, and its mentions make several profiles ({names}): Geni would keep them apart"
 
 [folds.cli]
 help_village = "the village's directory"
@@ -2387,3 +2388,6 @@ differs = "the folds differ from the old config: {where}"
 equal = "{village}: the folds rebuild the old config"
 stopped = "{count} entries cannot be written without a guess; nothing is written"
 written = "{village}: {persons} persons written; {dead} dead strings dropped, {mixed} mixed comment blocks to review"
+dead_in_state = "{where}: «{legacy}» folds nothing, and the entry writes state blocks: dropping it drops its moved/removed block"
+reject_place = "{where}: an ignored {kind} with a place: reject= holds dates only"
+taken = "{res_name}: two personas share this res_name, and an entry of the config has the same key"

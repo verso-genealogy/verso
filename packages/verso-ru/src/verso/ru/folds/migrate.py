@@ -17,13 +17,15 @@ the translator minted it for (an implied mention, `implied(record, "head", pin)`
   res_name the owner ruled two people (`--apart`);
 - a comment goes with its entry: a block about Geni alone (every line names a Geni profile, union, project, state
   block or Terraform) to `geni.py`, any other to `persons/` — a block that mixes both is listed for review;
-- a string that folds nothing is dropped and listed (dead); a string that folds something no mention can name, a value
+- a string that folds nothing is dropped and listed (dead), and so is a union name that folds nothing — unless its
+  entry writes state blocks (`generate_moved_block`), whose `moved`/`removed` it would take along; a string that folds
+  something no mention can name, an ignored event with a place, a value
   the vocabulary cannot hold (a place not of the corpus) or an `additional_info` that interleaves the two layers stops
   the codemod with exit 2 and nothing written: it never guesses.
 
 The old file is renamed `generate_config_names.py.legacy`, which only `--check` reads. `--check` rebuilds today's
 structures from the new files (`verso.ru.targets.geni.legacy_config`) and holds them to the old: every entry and union
-fold, their order, `additional_info`'s order, the move lists, the answers of `is_loose` (which res_names the folds'
+fold, their order, `additional_info`'s order, the move lists, the state blocks (`moved`/`removed`), the answers of `is_loose` (which res_names the folds'
 text names) and the partition of the admitted personas into persons — the dead strings excepted. Exit 1 on the first
 difference, naming where.
 """
@@ -161,6 +163,7 @@ class Map:
     stubs: dict[str, str] = field(default_factory=dict[str, str])        # household record id → its stub's string
     pins: dict[str, str] = field(default_factory=dict[str, str])         # household record id → its pin
     hit: set[str] = field(default_factory=set[str])
+    hit_unions: set[str] = field(default_factory=set[str])
     gen: Any = None
     ids: Any = None
 
@@ -170,7 +173,7 @@ def build_map(village: Path, old: Any) -> Map:
     ids = RecordIds()
     gen, _ = translate_village(village, admit_all_unreviewed=True, ids=ids, config=old)
     cons = gen.consolidation
-    out = Map(gen=gen, ids=ids, hit=set(cons.hit_profile_keys))
+    out = Map(gen=gen, ids=ids, hit=set(cons.hit_profile_keys), hit_unions=set(cons.hit_union_keys))
     for _, record_set in gen.fed_sources:
         for record in records_of(record_set):
             try:
@@ -260,6 +263,8 @@ def facts_src(profile: GeniProfile, where: str, *, allowed: Iterable[str], rejec
     for attr, kind in _EVENTS:
         event = getattr(profile, attr)
         if event is not None:
+            if reject and event.location:
+                raise Unresolved(t("folds.migrate.reject_place", where=where, kind=kind))
             out.append(event_src(kind, event, where, date_only=reject))
     if profile.current_residence:
         out.append(f"Residence({q(_place(profile.current_residence, where) or '')})")
@@ -314,6 +319,7 @@ class Result:
     explicit: list[str] = field(default_factory=list[str])
     comments: Counter[str] = field(default_factory=Counter[str])
     file_notes: list[list[str]] = field(default_factory=list[list[str]])
+    dead_unions: list[tuple[str, str]] = field(default_factory=list[tuple[str, str]])
 
 
 def _mention(m: Map, pid: str) -> str:
@@ -340,6 +346,9 @@ def convert_entry(key: str, entry: Mapping[str, Any], m: Map, result: Result,
         if not personas and not households:
             if s in m.hit:
                 raise Unresolved(t("folds.migrate.unreached", where=where, legacy=s))
+            if entry.get("generate_moved_block"):
+                # Its `moved`/`removed{destroy=false}` block goes with it: for an address still in state, a destroy.
+                raise Unresolved(t("folds.migrate.dead_in_state", where=where, legacy=s))
             result.dead.append((key, s))
             continue
         legacy.append(s)
@@ -427,10 +436,14 @@ def convert_entry(key: str, entry: Mapping[str, Any], m: Map, result: Result,
     result.geni.append(Geni(key, legacy, geni_options, to_geni))
 
 
-def convert_union(key: str, entry: Mapping[str, Any], result: Result, comments: list[list[str]]) -> None:
+def convert_union(key: str, entry: Mapping[str, Any], m: Map, result: Result, comments: list[list[str]]) -> None:
     where = f"unions_to_consolidate[{key!r}]"
     options: list[str] = []
-    for name in ("union_names", "exclude_children", "undocumented_children"):
+    live = [n for n in entry.get("union_names") or [] if n in m.hit_unions]
+    result.dead_unions += [(key, n) for n in entry.get("union_names") or [] if n not in m.hit_unions]
+    if live:
+        options.append("union_names=" + _list(live))
+    for name in ("exclude_children", "undocumented_children"):
         if entry.get(name):
             options.append(f"{name}=" + _list(entry[name]))
     if entry.get("undocumented_partner"):
@@ -462,6 +475,7 @@ def _geni_date_args(d: GeniDate) -> str:
 
 def implicit_folds(m: Map, result: Result, apart: set[str]) -> None:
     """D5: a res_name two personas or more share, folded by no entry — one person, or `different` when ruled so."""
+    taken = {p.key for p in result.persons}
     shared: dict[str, list[str]] = {}
     for pid in m.order:
         shared.setdefault(m.minted[pid], []).append(pid)
@@ -471,6 +485,9 @@ def implicit_folds(m: Map, result: Result, apart: set[str]) -> None:
         mentions = [_mention(m, p) for p in personas]
         if res_name in apart:
             result.different.append((res_name, mentions))
+            continue
+        if res_name in taken:
+            result.unresolved.append(str(t("folds.migrate.taken", res_name=res_name)))
             continue
         surnames = Counter(m.surname[p] for p in personas if m.surname.get(p))
         result.persons.append(Person(res_name, mentions, [], [], surnames.most_common(1)[0][0] if surnames else ""))
@@ -488,7 +505,7 @@ def convert(old: Any, text: str, m: Map, apart: Iterable[str] = ()) -> Result:
             result.unresolved.append(str(error))
     for key, entry in getattr(old, "unions_to_consolidate", {}).items():
         try:
-            convert_union(key, entry, result, comments.get(("union", key), []))
+            convert_union(key, entry, m, result, comments.get(("union", key), []))
         except Unresolved as error:
             result.unresolved.append(str(error))
     implicit_folds(m, result, set(apart))
@@ -590,8 +607,9 @@ def report_text(result: Result, village: str) -> str:
              f"- different (D5, ruled two people): {len(result.different)}",
              f"- comment blocks: to persons/ {result.comments['persons']}, to geni.py {result.comments['geni']}, "
              f"mixed (in persons/, listed) {len(result.mixed)}",
-             f"- dead strings dropped: {len(result.dead)}", f"- unresolved: {len(result.unresolved)}", ""]
+             f"- dead strings dropped: {len(result.dead)}, dead union names dropped: {len(result.dead_unions)}", f"- unresolved: {len(result.unresolved)}", ""]
     for title, rows in (("Dead strings", [f"- `{k}`: `{s}`" for k, s in result.dead]),
+                        ("Dead union names", [f"- `{k}`: `{s}`" for k, s in result.dead_unions]),
                         ("Explicit persons (D5)", [f"- `{k}`" for k in result.explicit]),
                         ("Different (D5)", [f"- `{k}`" for k, _ in result.different]),
                         ("Unresolved", [f"- {u}" for u in result.unresolved]),
@@ -604,14 +622,16 @@ def report_text(result: Result, village: str) -> str:
 # --- the check
 
 def check(village: Path, old: Any, old_text: str, m: Map, dead: Iterable[tuple[str, str]],
-          apart: Iterable[str] = ()) -> str | None:
+          apart: Iterable[str] = (), dead_unions: Iterable[tuple[str, str]] = ()) -> str | None:
     """None when the new files rebuild the old structures; else where they first differ."""
     from verso.core.folds.identity import Identity
     from verso.core.folds.load import read_folds
     from verso.ru.targets.geni.legacy_config import build, fold_text, structure
     from verso.core.targets.geni.layer import load_geni_layer
     from verso.core.folds.index import Entry, IdIndex
+    from verso.core.pipeline.config import consolidation_state_blocks
     dropped = {s for _, s in dead}
+    dropped_unions = {s for _, s in dead_unions}
     folds, errors = read_folds(village)
     if errors:
         return str(errors[0])
@@ -626,7 +646,9 @@ def check(village: Path, old: Any, old_text: str, m: Map, dead: Iterable[tuple[s
             if structure(entry.get(name)) != structure(ours.get(name)) and not (
                     not entry.get(name) and not ours.get(name)):
                 return f"profiles_to_consolidate[{key!r}][{name!r}]"
-    old_unions = getattr(old, "unions_to_consolidate", {})
+    old_unions = {k: ({**e, "union_names": [n for n in e["union_names"] if n not in dropped_unions]}
+                      if "union_names" in e else e) for k, e in getattr(old, "unions_to_consolidate", {}).items()}
+    old_unions = {k: ({x: y for x, y in e.items() if not (x == "union_names" and not y)}) for k, e in old_unions.items()}
     if list(new.unions_to_consolidate) != list(old_unions):
         return "unions_to_consolidate: the order of the entries"
     for key, entry in old_unions.items():
@@ -635,7 +657,10 @@ def check(village: Path, old: Any, old_text: str, m: Map, dead: Iterable[tuple[s
     old_moves = {k: v for k, v in getattr(old, "profile_move_list", {}).items() if k not in dropped}
     if structure(old_moves) != structure(new.profile_move_list):
         return "profile_move_list"
-    if structure(getattr(old, "union_move_list_v2", {})) != structure(new.union_move_list_v2):
+    if consolidation_state_blocks(old) != consolidation_state_blocks(new):
+        return "the state blocks (moved / removed)"
+    old_union_moves = {k: v for k, v in getattr(old, "union_move_list_v2", {}).items() if k not in dropped_unions}
+    if structure(old_union_moves) != structure(new.union_move_list_v2):
         return "union_move_list_v2"
     new_text = new.__text__
     for name in sorted(set(m.minted.values())):
@@ -690,7 +715,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.report:
         Path(args.report).write_text(report_text(result, village.name), encoding="utf-8")
     if args.check:
-        where = check(village, old, text, m, result.dead, args.apart)
+        where = check(village, old, text, m, result.dead, args.apart, result.dead_unions)
         if where is not None:
             print(t("folds.migrate.differs", where=where), file=sys.stderr)
             return 1

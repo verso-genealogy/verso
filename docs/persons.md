@@ -60,7 +60,8 @@ person("ignatij_brjukvin",
 - an `implied` role the record does not imply, or a stale pin.
 
 `verso folds-check --village V` loads and checks the folds and the Geni layer; `--translate` also holds
-`geni.py` to the translation: every legacy name and union name folds something. This is the check a corpus's CI
+`geni.py` to the translation: every legacy name and union name folds something, and a person with no `geni()`
+entry has mentions that share one profile. This is the check a corpus's CI
 runs.
 
 ## `geni.py`
@@ -85,8 +86,9 @@ Geni alone reads (`projects`, `about`); `KNOWN` places the person's `known=` gro
 
 A corrected reading renames a persona, and every fold of it fails with «stale slug».
 `verso folds-reslug --village V` lists each one with its file and line, the id, the slug written and the slug the
-record gives. Check each against its record, then run `--yes`, which rewrites exactly those literals. An id that
-names no persona is never touched: correct it by hand.
+record gives. Check each against its record, then run `--yes`, which rewrites exactly those literals. A shifted id
+that now names another persona is listed the same way, so the check against the record matters. An id that names
+no persona is never touched: correct it by hand.
 
 ## In the editor: PRS001
 
@@ -109,15 +111,16 @@ folds, then writes `persons/*.py` and `geni.py` in the config's order, with each
 about Geni alone goes to `geni.py`, any other to `persons/`. The old file becomes
 `generate_config_names.py.legacy`, which only `--check` reads.
 
-- A string that folds nothing is dropped and listed in the report.
+- A string or union name that folds nothing is dropped and listed in the report. In an entry that writes state
+  blocks (`generate_moved_block`) it stops the codemod instead: its `moved`/`removed` block would go with it.
 - A res_name two personas share that no entry folds becomes an explicit `person(…)`. `--apart RES_NAME` writes
   `different(…)` instead, for one the owner ruled two people.
 - Anything it cannot write without a guess stops it with exit 2, and nothing is written. That is a string that
-  folds a profile no mention can name, a place not of the corpus, or an `additional_info` that interleaves Geni's
-  items with the person's.
+  folds a profile no mention can name, a place not of the corpus, an ignored event with a place, or an
+  `additional_info` that interleaves Geni's items with the person's.
 
 `--check` rebuilds the old structures from the new files and holds them to the `.legacy` file: every entry and its
-order, `additional_info`'s order, the move lists, which res_names the text names, and the partition of the personas
+order, `additional_info`'s order, the move lists, the state blocks, which res_names the text names, and the partition of the personas
 into persons. It exits 1 at the first difference and names it.
 
 ## `persons.json`

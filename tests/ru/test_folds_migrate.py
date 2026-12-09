@@ -54,14 +54,44 @@ def test_migrate_places_comments(tmp_path: Path):
         assert "# Отец Нила и Фомы" in (v / "persons" / "_bez_familii.py").read_text(encoding="utf-8")
 
 
-def test_migrate_keeps_alias_spelled_legacy_and_drops_dead(tmp_path: Path):
+def test_migrate_drops_dead_and_lists(tmp_path: Path):
+    with village(tmp_path, legacy=True, new=False) as v:
+        _edit(v / CONFIG, '"_1850_03_04_agafija_petrovna_brjukvina_mk_births_7_mother",\n        ],',
+              '"_1850_03_04_agafija_petrovna_brjukvina_mk_births_7_mother",\n            "_1851_nobody_at_all",\n        ],')
+        _edit(v / CONFIG, '"foma_lukich_brjukvin_and_agafija_petrovna_m3_1849",',
+              '"foma_lukich_brjukvin_and_agafija_petrovna_m3_1849",\n            "nobody_and_noone_m9_1849",')
+        assert migrate.main(["--village", str(v), "--report", str(tmp_path / "r.md")]) == 0
+        geni = (v / "geni.py").read_text(encoding="utf-8")
+        assert "_1851_nobody_at_all" not in geni and "nobody_and_noone_m9_1849" not in geni
+        report = (tmp_path / "r.md").read_text(encoding="utf-8")
+        assert "- `agafija_petrovna_brjukvina`: `_1851_nobody_at_all`" in report
+        assert "- `foma_lukich_brjukvin_and_agafija_petrovna_brjukvina`: `nobody_and_noone_m9_1849`" in report
+        assert migrate.main(["--village", str(v), "--check"]) == 0
+
+
+def test_migrate_stops_on_a_dead_string_with_state_blocks(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """Dropping it would drop its `removed{destroy=false}` (or move the keeper): for an address in state, a destroy."""
     with village(tmp_path, legacy=True, new=False) as v:
         _edit(v / CONFIG, '"_1850_03_04_foma_lukich_brjukvin_mk_births_7_father",\n        ],',
               '"_1850_03_04_foma_lukich_brjukvin_mk_births_7_father",\n            "_1851_nobody_at_all",\n        ],')
-        assert migrate.main(["--village", str(v), "--report", str(tmp_path / "r.md")]) == 0
-        assert "_1851_nobody_at_all" not in (v / "geni.py").read_text(encoding="utf-8")
-        assert "- `foma_lukich_brjukvin`: `_1851_nobody_at_all`" in (tmp_path / "r.md").read_text(encoding="utf-8")
-        assert migrate.main(["--village", str(v), "--check"]) == 0
+        assert migrate.main(["--village", str(v)]) == 2
+        assert "_1851_nobody_at_all" in capsys.readouterr().err
+        assert (v / CONFIG).is_file() and not (v / "geni.py").exists()
+
+
+def test_migrate_stops_on_an_ignored_event_with_a_place(tmp_path: Path):
+    with village(tmp_path, legacy=True, new=False) as v:
+        _edit(v / CONFIG, '"ignore": [GeniProfile(middle_name="Игнатьевич")],',
+              '"ignore": [GeniProfile(birth=GeniEvent(date=GeniDate(year=1800), location=locations["Заманиловка"]))],')
+        assert migrate.main(["--village", str(v)]) == 2
+
+
+def test_check_compares_the_state_blocks(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    with village(tmp_path, legacy=True, new=False) as v:
+        assert migrate.main(["--village", str(v)]) == 0
+        _edit(v / "geni.py", '     keeper="_1850_03_04_foma_lukich_brjukvin_mk_births_7_father",\n', "")
+        assert migrate.main(["--village", str(v), "--check"]) == 1
+        assert "keeper" in capsys.readouterr().err
 
 
 def test_migrate_stops_on_a_place_not_of_the_corpus(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
@@ -124,6 +154,10 @@ def test_shared_res_name_becomes_an_explicit_person_or_different():
     assert not apart.persons and [k for k, _ in apart.different] == ["_shared"]
     out = migrate.render(apart, "V")
     assert "different(mention(" in out["persons/_bez_familii.py"]
+    taken = migrate.Result()
+    taken.persons.append(migrate.Person("_shared", [], [], []))
+    migrate.implicit_folds(m, taken, set())
+    assert len(taken.persons) == 1 and taken.unresolved
 
 
 def test_file_of_folds_feminine_surnames():

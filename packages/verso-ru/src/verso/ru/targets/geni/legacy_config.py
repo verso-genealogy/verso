@@ -207,7 +207,8 @@ def check_geni_layer(layer: GeniLayer, folds: Folds, gen: Any, personas: dict[st
     - a legacy string that reaches a persona reaches one of its own person's mentions;
     - a string that reaches no mention names a profile minted for no persona (a head-of-family stub);
     - `exclude_children`, `undocumented_children` and `undocumented_partner` name a profile of the translation,
-      or a managed source (`data.…`)."""
+      or a managed source (`data.…`);
+    - a person with no entry is carried to Geni by its res_name alone (D5): its mentions must share one."""
     from verso.core.folds.model import Implied, Mention
     cons = gen.consolidation
     errors: list[FoldError] = []
@@ -218,6 +219,7 @@ def check_geni_layer(layer: GeniLayer, folds: Folds, gen: Any, personas: dict[st
     for p in folds.persons:
         e = entries.get(p.id)
         if e is None:
+            errors += _uncarried(p, gen, personas, records)
             continue
         for m in p.mentions:
             if isinstance(m, Mention):
@@ -262,6 +264,26 @@ def check_geni_layer(layer: GeniLayer, folds: Folds, gen: Any, personas: dict[st
                     and not cons.is_target(name):
                 errors.append(FoldError(u.site, t("folds.geni_check.no_profile", name=name)))
     return errors
+
+
+def _uncarried(p: Any, gen: Any, personas: dict[str, Any], records: dict[str, Any]) -> list[FoldError]:
+    """A person with no `geni(…)` entry whose translated mentions mint more than one res_name: Geni would keep
+    them apart, and the fold would do nothing there."""
+    from verso.core.folds.model import Implied, Mention
+    minted: set[str] = set()
+    for m in p.mentions:
+        if isinstance(m, Mention):
+            who = personas.get(m.id)
+            name = gen.profile_minted_for(who) if who is not None else None
+        else:
+            assert isinstance(m, Implied)
+            record = records.get(m.record)
+            name = gen.stub_minted_for(record) if record is not None else None
+        if name is not None:
+            minted.add(name)
+    if len(minted) < 2:
+        return []
+    return [FoldError(p.site, t("folds.geni_check.uncarried", id=p.id, names=", ".join(sorted(minted))))]
 
 
 def geni_layer_findings(village_dir: Path, gen: Any, ids: Any) -> list[FoldError]:

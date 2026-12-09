@@ -146,3 +146,20 @@ def test_imp001_holds_geni_py_to_the_models_and_the_layer():
     linters = dsllint.linters_for(path)
     assert [lt.name for lt in linters] == ["dsl_imports"]
     assert [i for lt in linters for i in lt.structured(path)] == []
+
+
+def test_a_fold_with_no_geni_entry_must_share_a_res_name(tmp_path: Path):
+    """Without a `geni(…)` entry a person reaches Geni by its res_name alone: two mentions of two profiles would stay
+    apart there, and the fold would do nothing."""
+    with village(tmp_path) as v:
+        geni = v / "geni.py"
+        text = geni.read_text(encoding="utf-8")
+        start = text.index('geni("agafija_petrovna_brjukvina",')
+        geni.write_text(text[:start] + text[text.index('geni("ignatij_brjukvin"'):], encoding="utf-8")
+        persons = v / "persons" / "brjukvin.py"
+        persons.write_text(persons.read_text(encoding="utf-8").replace(
+            ',\n       known=[Known(Name(surname="Брюквина", maiden="Чернилкина"))])', ")"), encoding="utf-8")
+        ids = RecordIds()
+        gen, _ = translate_village(v, ids=ids)
+        found = [str(e) for e in geni_layer_findings(v, gen, ids)]
+        assert any("agafija_petrovna_brjukvina" in f and "geni(…)" in f for f in found), found
