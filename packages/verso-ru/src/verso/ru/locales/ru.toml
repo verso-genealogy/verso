@@ -2460,6 +2460,7 @@ unread = "{mode}: {field} — его не читает ни одна цель"
 
 [folds.adapter]
 unread_options = "{id}: свойства без geni(…) — их не читает ни одна цель"
+place_target = "places: {event}: принять его могут {count} событий known=/fixed= лица, а нужно одно без места"
 
 [folds.geni_check]
 unreached = "{mention}: его профиль {res_name} сводит «{found}», а не legacy этой персоны"
@@ -2506,3 +2507,4 @@ written = "{village}: лиц записано: {persons}; мёртвых стр�
 dead_in_state = "{where}: «{legacy}» ничего не сводит, а запись пишет блоки состояния: без неё пропадёт её блок moved/removed"
 reject_place = "{where}: отброшенное событие {kind} с местом: reject= держит только даты"
 taken = "{res_name}: этот res_name у двух персон, и у записи конфига тот же ключ"
+raw_place_twice = "{where}: два события «{event}» с местом не из корпуса, или одно рядом с другим того же вида"

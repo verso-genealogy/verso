@@ -18,7 +18,7 @@ without it they come first.
 """
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -73,6 +73,7 @@ class GeniEntry:
     lifecycle_ignore_changes: tuple[str, ...] = ()
     override: GeniProfile | None = None
     additional_info: tuple[GeniProfile | _Known, ...] = ()
+    places: tuple[tuple[str, str], ...] = ()    # (event field, location body): a place not of the corpus
     site: Site | None = field(default=None, compare=False)
 
 
@@ -119,13 +120,31 @@ def _check_raw(profile: object, option: str, where: Site | None) -> GeniProfile:
     return profile
 
 
+EVENTS = ("birth", "baptism", "death", "burial")
+
+
+def _corpus_key(body: str) -> str | None:
+    return places.current().key_for_body(body)
+
+
 def geni(person_id: str, *, legacy: Sequence[str] = (), keeper: str | None = None, moved: bool = False,
          adopt_external: bool = False, lifecycle_ignore_changes: Sequence[str] = (),
          override: GeniProfile | None = None,
-         additional_info: Sequence[GeniProfile | _Known] = ()) -> GeniEntry:
+         additional_info: Sequence[GeniProfile | _Known] = (),
+         places: Mapping[str, str] | None = None) -> GeniEntry:
     """A person's Geni side: its legacy res_names (verbatim, in order), the keeper among them, the state blocks,
-    and the raw profiles of the fields only Geni reads."""
+    and the raw profiles of the fields only Geni reads. `places` gives an event of the person's facts a location
+    that is no place of the corpus, as a raw body (`{"death": '''city = …'''}`): the one `known=`/`fixed=` event
+    of that kind without a place takes it on Geni, and the neutral layer keeps the event without it."""
     where = site()
+    raw_places: list[tuple[str, str]] = []
+    for event, body in (places or {}).items():
+        if event not in EVENTS or not isinstance(body, str) or not body.strip():  # pyright: ignore[reportUnnecessaryIsInstance]
+            raise FoldError(where, t("geni_layer.place_event", event=event))
+        key = _corpus_key(body)
+        if key is not None:
+            raise FoldError(where, t("geni_layer.place_known", event=event, key=key))
+        raw_places.append((event, body))
     items: list[GeniProfile | _Known] = []
     for item in additional_info:
         items.append(item if item is KNOWN else _check_raw(item, "additional_info", where))
@@ -133,7 +152,8 @@ def geni(person_id: str, *, legacy: Sequence[str] = (), keeper: str | None = Non
         raise FoldError(where, t("geni_layer.known_twice"))
     entry = GeniEntry(person_id, _strings(legacy, "legacy", where), keeper, bool(moved), bool(adopt_external),
                       _strings(lifecycle_ignore_changes, "lifecycle_ignore_changes", where),
-                      None if override is None else _check_raw(override, "override", where), tuple(items), where)
+                      None if override is None else _check_raw(override, "override", where), tuple(items),
+                      tuple(raw_places), where)
     c = collector()
     if c is not None:
         c.target.append(entry)

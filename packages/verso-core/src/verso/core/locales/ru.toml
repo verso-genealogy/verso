@@ -329,6 +329,8 @@ legacy_twice = "{legacy} уже в geni({id})"
 union_twice = "geni_union({key}) уже записан в {site}"
 union_name_twice = "{name} в двух сводах союзов, {first} и {second}: побеждает поздний"
 both_forms = "{village}: есть и generate_config_names.py, и persons/ или geni.py — нужна одна форма"
+place_event = "places: {event}: нужно событие (birth, baptism, death, burial) и тело места"
+place_known = "places: {event}: это тело — место корпуса «{key}»: напишите place=\"{key}\" в факте"
 
 [folds.codec]
 help = "persons-v1: схема JSON свода персон села"

@@ -328,6 +328,8 @@ legacy_twice = "{legacy} is already in geni({id})"
 union_twice = "geni_union({key}) is already written at {site}"
 union_name_twice = "{name} is in two union folds, {first} and {second}: the later wins"
 both_forms = "{village}: both generate_config_names.py and persons/ or geni.py — one form"
+place_event = "places: {event}: an event (birth, baptism, death, burial) and a location body"
+place_known = "places: {event}: this body is the corpus's place «{key}»: write place=\"{key}\" on the fact"
 
 [folds.codec]
 help = "persons-v1: the JSON Schema of a village's folds as JSON"

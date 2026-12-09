@@ -250,8 +250,11 @@ def name_src(profile: GeniProfile, *, aliases: bool = True) -> str | None:
     return f"Name({', '.join(parts)})" if parts else None
 
 
-def facts_src(profile: GeniProfile, where: str, *, allowed: Iterable[str], reject: bool = False) -> list[str]:
-    """A raw profile's neutral fields as the vocabulary's facts; a field outside `allowed` stops the codemod."""
+def facts_src(profile: GeniProfile, where: str, *, allowed: Iterable[str], reject: bool = False,
+              raw_places: dict[str, str] | None = None) -> list[str]:
+    """A raw profile's neutral fields as the vocabulary's facts; a field outside `allowed` stops the codemod. An
+    event placed where no place of the corpus is goes without its place, which `raw_places` takes for `geni.py`
+    (`geni(places=…)`); without `raw_places` it stops the codemod."""
     fields = set_fields(profile)
     extra = [f for f in fields if f not in set(allowed)]
     if extra:
@@ -265,6 +268,11 @@ def facts_src(profile: GeniProfile, where: str, *, allowed: Iterable[str], rejec
         if event is not None:
             if reject and event.location:
                 raise Unresolved(t("folds.migrate.reject_place", where=where, kind=kind))
+            if raw_places is not None and event.location and places.current().key_for_body(event.location) is None:
+                if attr in raw_places:
+                    raise Unresolved(t("folds.migrate.raw_place_twice", where=where, event=attr))
+                raw_places[attr] = event.location
+                event = GeniEvent(date=event.date)
             out.append(event_src(kind, event, where, date_only=reject))
     if profile.current_residence:
         out.append(f"Residence({q(_place(profile.current_residence, where) or '')})")
@@ -370,6 +378,7 @@ def convert_entry(key: str, entry: Mapping[str, Any], m: Map, result: Result,
                   for i in ignores]
         options.append(f"reject=[{', '.join(groups)}]")
     known: list[str] = []
+    raw_places: dict[str, str] = {}
     raw: list[str] = []
     kinds: list[str] = []
     for item in entry.get("additional_info") or []:
@@ -381,7 +390,7 @@ def convert_entry(key: str, entry: Mapping[str, Any], m: Map, result: Result,
             raw.append(raw_src(item))
             kinds.append("g")
         else:
-            known.append(f"Known({', '.join(facts_src(item, where + '.additional_info', allowed=_NEUTRAL))})")
+            known.append(f"Known({', '.join(facts_src(item, where + '.additional_info', allowed=_NEUTRAL, raw_places=raw_places))})")
             kinds.append("n")
     if known:
         options.append(f"known=[{', '.join(known)}]")
@@ -390,7 +399,8 @@ def convert_entry(key: str, entry: Mapping[str, Any], m: Map, result: Result,
     about = None
     if override is not None:
         about = override.about or None
-        fixed_src = facts_src(override, where + ".override", allowed=_NEUTRAL - {"cause_of_death"} | {"about"})
+        fixed_src = facts_src(override, where + ".override", allowed=_NEUTRAL - {"cause_of_death"} | {"about"},
+                              raw_places=raw_places)
         if not fixed_src and about is None:
             raise Unresolved(t("folds.migrate.field", where=where + ".override", field="—"))
     if fixed_src:
@@ -415,6 +425,14 @@ def convert_entry(key: str, entry: Mapping[str, Any], m: Map, result: Result,
         geni_options.append(f"additional_info=[{', '.join(items)}]")
     if about is not None:
         geni_options.append(f"override=GeniProfile(about={q(about)})")
+    if raw_places:
+        # The adapter gives the body to the one event of its kind among known=/fixed=: the others must not exist.
+        for attr in raw_places:
+            held = [i for i in [*(entry.get("additional_info") or []), override] if i is not None
+                    and not (set(set_fields(i)) & GENI_ONLY["additional_info"]) and getattr(i, attr, None) is not None]
+            if len(held) != 1:
+                raise Unresolved(t("folds.migrate.raw_place_twice", where=where, event=attr))
+        geni_options.append("places={" + ", ".join(f"{q(k)}: {q(v)}" for k, v in raw_places.items()) + "}")
     unknown = set(entry) - {"profile_names", "preference", "ignore", "additional_info", "override", "keeper",
                             "generate_moved_block", "adopt_external", "lifecycle_ignore_changes"}
     if unknown:
@@ -552,11 +570,16 @@ def _list(items: Sequence[str]) -> str:
     inline = "[" + ", ".join(q(x) for x in items) + "]"
     if len(inline) <= 80:
         return inline
-    return "[\n" + "".join(f"    {q(x)},\n" for x in items) + "]"
+    return "[" + _BREAK + "".join(f"    {q(x)},{_BREAK}" for x in items) + "]"
+
+
+# A line break of the codemod's own layout, re-indented by `_indent`; a break inside a string literal is the
+# string's and is never touched.
+_BREAK = "\x00"
 
 
 def _indent(text: str, pad: str) -> str:
-    return text.replace("\n", "\n" + pad)
+    return text.replace(_BREAK, "\n" + pad)
 
 
 def geni_src(g: Geni, call: str = "geni") -> str:

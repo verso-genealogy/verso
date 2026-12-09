@@ -163,3 +163,32 @@ def test_a_fold_with_no_geni_entry_must_share_a_res_name(tmp_path: Path):
         gen, _ = translate_village(v, ids=ids)
         found = [str(e) for e in geni_layer_findings(v, gen, ids)]
         assert any("agafija_petrovna_brjukvina" in f and "geni(…)" in f for f in found), found
+
+
+def test_raw_place_goes_to_the_one_event_with_no_place(tmp_path: Path):
+    with village(tmp_path) as v:
+        geni = v / "geni.py"
+        geni.write_text(geni.read_text(encoding="utf-8").replace(
+            'geni("agafija_petrovna_brjukvina",',
+            'geni("agafija_petrovna_brjukvina", places={"death": "city = \\"Нигде\\""},'), encoding="utf-8")
+        persons = v / "persons" / "brjukvin.py"
+        text = persons.read_text(encoding="utf-8")
+        persons.write_text(text.replace('known=[Known(Name(surname="Брюквина", maiden="Чернилкина"))])',
+                                        'known=[Known(Name(surname="Брюквина", maiden="Чернилкина"), Death(after=1900))])'),
+                           encoding="utf-8")
+        entry = village_config(v).profiles_to_consolidate["agafija_petrovna_brjukvina"]
+        death = entry["additional_info"][0].death
+        assert death.location == 'city = "Нигде"' and death.date.year == 1900
+        persons.write_text(text, encoding="utf-8")  # no death to take it
+        with pytest.raises(FoldErrors, match="places: death"):
+            village_config(v)
+
+
+def test_raw_place_must_not_be_a_corpus_place(tmp_path: Path):
+    with village(tmp_path) as v:
+        geni = v / "geni.py"
+        geni.write_text(geni.read_text(encoding="utf-8").replace(
+            'geni("agafija_petrovna_brjukvina",',
+            'geni("agafija_petrovna_brjukvina", places={"death": location("Заманиловка")},'), encoding="utf-8")
+        with pytest.raises(FoldErrors, match="Заманиловка"):
+            village_config(v)

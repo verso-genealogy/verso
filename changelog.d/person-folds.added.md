@@ -3,7 +3,8 @@
   `<village>/persons/*.py` against the records. Every error names its file and line: an unknown id with the nearest
   ids of its book, a stale slug, a mention in two persons, a fact no target reads ([person folds](docs/persons.md)).
 - `<village>/geni.py`, the Geni side of the folds: `geni(…)` with the legacy profile names, `keeper`, `moved`,
-  the raw `projects`/`about`, and `geni_union(…)`. An adapter rebuilds today's `profiles_to_consolidate`,
+  the raw `projects`/`about`, `places=` for an event's place that is no place of the corpus, and
+  `geni_union(…)`. An adapter rebuilds today's `profiles_to_consolidate`,
   `unions_to_consolidate` and move lists from the two files.
 - `verso folds-check --village V [--translate]`: the folds and the Geni layer, loaded and checked, for a corpus's CI.
 - `verso folds-migrate --village V [--check] [--report PATH] [--apart RES_NAME]`: the codemod from

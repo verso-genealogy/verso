@@ -109,9 +109,28 @@ def entry_of(person: Person | None, e: GeniEntry) -> dict[str, Any]:
     if items:
         entry["additional_info"] = items
     fixed = profile_fields(o.fixed) if o is not None else {}
+    for event, body in e.places:
+        _place_raw(e, event, body, known, fixed)
     if fixed or e.override is not None:
         entry["override"] = GeniProfile(**fixed, **(_raw_fields(e.override) if e.override is not None else {}))
     return entry
+
+
+def _place_raw(e: GeniEntry, event: str, body: str, known: list[GeniProfile], fixed: dict[str, Any]) -> None:
+    """`geni(places={event: body})`: the one event of that kind with no place, among the person's `known=` groups
+    and `fixed=`, takes the raw body as its location."""
+    held: list[tuple[GeniProfile | None, GeniEvent]] = [(g, getattr(g, event)) for g in known
+                                                        if getattr(g, event) is not None]
+    if event in fixed:
+        held.append((None, fixed[event]))
+    if len(held) != 1 or held[0][1].location is not None:
+        raise FoldErrors([FoldError(e.site, t("folds.adapter.place_target", event=event, count=len(held)))])
+    group, old = held[0]
+    placed = GeniEvent(date=old.date, location=body)
+    if group is None:
+        fixed[event] = placed
+    else:
+        setattr(group, event, placed)
 
 
 def _union_entry(u: Any) -> dict[str, Any]:

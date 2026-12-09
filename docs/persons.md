@@ -82,6 +82,11 @@ geni("foma_lukich_brjukvin",
 `legacy` keeps the profile names the state knows the person by. `additional_info` and `override` hold only what
 Geni alone reads (`projects`, `about`); `KNOWN` places the person's `known=` groups among them, first by default.
 
+A fact's place is a place of the corpus. One that is not, such as a soldier's place of death abroad, stays out of
+`persons/`: the event is written there without a place, and `geni(…, places={"death": '''…'''})` gives its raw
+location body to Geni. The body goes to the person's one `known=` or `fixed=` event of that kind that has no place;
+none or several is a load error, and so is a body that is a place of the corpus.
+
 ## Repairing a stale slug
 
 A corrected reading renames a persona, and every fold of it fails with «stale slug».
@@ -116,7 +121,8 @@ about Geni alone goes to `geni.py`, any other to `persons/`. The old file become
 - A res_name two personas share that no entry folds becomes an explicit `person(…)`. `--apart RES_NAME` writes
   `different(…)` instead, for one the owner ruled two people.
 - Anything it cannot write without a guess stops it with exit 2, and nothing is written. That is a string that
-  folds a profile no mention can name, a place not of the corpus, an ignored event with a place, or an
+  folds a profile no mention can name, a place not of the corpus anywhere but on an event (an event's goes raw to `geni.py`), an ignored event with a
+  place, or an
   `additional_info` that interleaves Geni's items with the person's.
 
 `--check` rebuilds the old structures from the new files and holds them to the `.legacy` file: every entry and its

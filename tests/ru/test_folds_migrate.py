@@ -94,7 +94,28 @@ def test_check_compares_the_state_blocks(tmp_path: Path, capsys: pytest.CaptureF
         assert "keeper" in capsys.readouterr().err
 
 
-def test_migrate_stops_on_a_place_not_of_the_corpus(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+RAW = '''city    = "деревня Нигде"
+                              country = "Заморье"'''
+
+
+def test_migrate_keeps_a_place_not_of_the_corpus_raw_in_geni_py(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """The owner's choice (09.12.2026): the place goes raw to `geni.py`, the event stays in `persons/` without it."""
+    with village(tmp_path, legacy=True, new=False) as v:
+        _edit(v / CONFIG, '"additional_info": [GeniProfile(last_name="Брюквина", birth_last_name="Чернилкина")],',
+              '"additional_info": [GeniProfile(last_name="Брюквина", death=GeniEvent(date=GeniDate(day=20, month=7, '
+              "year=1915), location='''" + RAW + "'''), cause_of_death=\"пропала без вести\")],")
+        _edit(v / CONFIG, 'about="Из записок семьи."', 'about="""Из записок семьи.\n        Вторая строка."""')
+        assert migrate.main(["--village", str(v)]) == 0, capsys.readouterr().err
+        persons = (v / "persons" / "brjukvin.py").read_text(encoding="utf-8")
+        geni = (v / "geni.py").read_text(encoding="utf-8")
+        assert "Death(Date(1915, 7, 20))" in persons and "Нигде" not in persons
+        assert "places={\"death\": '''" + RAW + "'''}" in geni
+        assert "Из записок семьи.\n        Вторая строка." in geni  # a string's own line break is not re-indented
+        assert migrate.main(["--village", str(v), "--check"]) == 0, capsys.readouterr().err
+
+
+def test_migrate_stops_on_a_place_not_of_the_corpus_in_a_residence(tmp_path: Path,
+                                                                   capsys: pytest.CaptureFixture[str]):
     with village(tmp_path, legacy=True, new=False) as v:
         _edit(v / CONFIG, 'current_residence=locations["Заманиловка"]', 'current_residence="деревня Нигде"')
         assert migrate.main(["--village", str(v)]) == 2
