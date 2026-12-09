@@ -78,6 +78,36 @@ def test_migrate_d5_apart_writes_different_and_checks(tmp_path: Path, capsys: py
         assert migrate.main(["--village", str(v), "--check", "--apart", shared]) == 0, capsys.readouterr().err
 
 
+_LOOP = """for union_new_name, union_data in profiles_to_consolidate.items():
+    _names = union_data["profile_names"]
+    assert isinstance(_names, list)  # heterogeneous entry dict; profile_names is always a list
+    for union_name in _names:
+        profile_move_list[union_name] = union_new_name
+"""
+
+
+@pytest.mark.parametrize("by_hand", ["{}", '{"_1850_03_04_foma_lukich_brjukvin_mk_births_7_father": "foma_lukich_brjukvin"}'])
+def test_check_holds_the_move_list_as_the_translator_merges_it(tmp_path: Path, by_hand: str,
+                                                                capsys: pytest.CaptureFixture[str]):
+    """A config that writes `profile_move_list` by hand, in part or not at all: the translator adds every
+    `profile_names` string to it, and the adapter writes them all — the same folds in another order and number."""
+    with village(tmp_path, legacy=True, new=False) as v:
+        _edit(v / CONFIG, _LOOP, "")
+        _edit(v / CONFIG, "profile_move_list = {}", f"profile_move_list = {by_hand}")
+        assert migrate.main(["--village", str(v)]) == 0
+        assert migrate.main(["--village", str(v), "--check"]) == 0, capsys.readouterr().err
+
+
+def test_check_still_finds_a_hand_written_move_it_lost(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """A hand-written move no `profile_names` string carries is not in the folds: the merged lists differ."""
+    with village(tmp_path, legacy=True, new=False) as v:
+        _edit(v / CONFIG, "profile_move_list = {}",
+              'profile_move_list = {"_1850_03_04_savva_mk_births_7_child": "foma_lukich_brjukvin"}')
+        assert migrate.main(["--village", str(v)]) == 0
+        assert migrate.main(["--village", str(v), "--check"]) == 1
+        assert "profile_move_list" in capsys.readouterr().err
+
+
 def test_migrate_places_comments(tmp_path: Path):
     with village(tmp_path, legacy=True, new=False) as v:
         assert migrate.main(["--village", str(v)]) == 0
