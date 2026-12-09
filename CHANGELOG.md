@@ -5,6 +5,43 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.70 — 2026-12-09
+
+A village can now say which mentions are one person by the records' own ids, in `persons/*.py`, with what only
+Geni needs kept apart in a private `geni.py`. This is person folds, the successor of `generate_config_names.py`.
+Nothing moves for a village that keeps its config: the translator, `verso facts` and the consolidation channels read
+the same structures either way, and a village with folds gets them rebuilt by an adapter. `verso folds-migrate`
+writes a village's config as folds and `--check` holds the result to the old file. A corpus moves a village when
+its owner decides to.
+
+### Added
+
+- Person folds: `person(id, *mentions, name=, reject=, known=, fixed=)`, `mention(id, slug)`,
+  `implied(record, role, pin)` and `different(…)` in the DSL's new module `verso.ru.dsl.persons`, loaded from
+  `<village>/persons/*.py` against the records. Every error names its file and line: an unknown id with the nearest
+  ids of its book, a stale slug, a mention in two persons, a fact no target reads ([person folds](docs/persons.md)).
+- `<village>/geni.py`, the Geni side of the folds: `geni(…)` with the legacy profile names, `keeper`, `moved`,
+  the raw `projects`/`about`, `places=` for an event's place that is no place of the corpus, and
+  `geni_union(…)`. An adapter rebuilds today's `profiles_to_consolidate`,
+  `unions_to_consolidate` and move lists from the two files.
+- `verso folds-check --village V [--translate]`: the folds and the Geni layer, loaded and checked, for a corpus's CI.
+- `verso folds-migrate --village V [--check] [--report PATH] [--apart RES_NAME]`: the codemod from
+  `generate_config_names.py` to folds. It stops on anything it would have to guess, and `--check` proves the result
+  rebuilds the old config.
+- `verso folds-repin --village V [--yes]`: lists the slugs a corrected reading made stale, then rewrites exactly those.
+- `verso folds-index --village V` and `verso export-records` (into the workspace's `records/`) write a village's index of personas to
+  `<workspace>/.verso/ids/`; the editor's rule PRS001 checks `persons/*.py` against it without running the DSL.
+- `persons.json` (schema `persons-v1`, `verso persons-schema`): the folds as JSON beside the records JSON.
+- `[export] derived_persons` in `village.toml`: the targets that emit the persons no fold joins.
+- The plugin API's `FoldRules` (`Plugin.folds`): how a plugin's records give slugs, which personas are persons, and
+  what a record implies.
+
+### Changed
+
+- With folds, `verso generate-tf` for a whole village also holds `geni.py` to the translation and stops (exit 2) on a
+  legacy name or union name that folds nothing.
+- A village with both `generate_config_names.py` and folds is a load error: it must have one form.
+
 ## 0.1.69 — 2026-12-08
 
 ### Added
