@@ -38,7 +38,6 @@ import json
 import re
 import sys
 import tokenize
-import types
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -47,6 +46,7 @@ from typing import Any
 
 from verso.core import places
 from verso.core.folds.index import persona_slots
+from verso.core.pipeline.config import run_config
 from verso.core.records.ids import RecordIds, persona_id, records_of
 from verso.core.targets.geni import GeniDate, GeniEvent, GeniProfile, GeniUnion
 from verso.core.targets.geni.layer import GENI_FILE, GENI_ONLY, set_fields
@@ -73,10 +73,7 @@ class Unresolved(Exception):
 
 def load_old(path: Path) -> Any:
     """The old config, run as `load_config` runs it — read directly, whatever the village holds beside it."""
-    module = types.ModuleType(f"generate_config_names__{path.parent.name}_old")
-    module.__file__ = str(path)
-    exec(compile(path.read_bytes(), str(path), "exec"), vars(module))
-    return module
+    return run_config(path, f"generate_config_names__{path.parent.name}_old")
 
 
 @dataclass

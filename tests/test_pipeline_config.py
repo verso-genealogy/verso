@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from verso.ru.pipeline.translate import translate_village
-from verso.core.pipeline.config import CONFIG_FILE, load_config, village_config
+from verso.core.pipeline.config import CONFIG_FILE, load_config, run_config, village_config
 
 
 def _village(root: Path, name: str, config: str | None) -> Path:
@@ -81,3 +81,22 @@ def test_a_config_that_is_no_python_file_is_refused_in_russian(tmp_path: Path):
     path.write_text("x = 1\n", encoding="utf-8")
     with pytest.raises(ImportError, match=r"не загрузить конфиг консолидации: .*generate_config_names\.txt"):
         load_config(path)
+
+
+def test_a_legacy_config_runs_as_a_module_of_its_file(tmp_path: Path):
+    # The fold codemod reads `generate_config_names.py.legacy`, a suffix no import machinery knows:
+    # run_config runs it as load_config runs a `.py`, its `__file__` the file's, registered nowhere.
+    legacy = tmp_path / "Тестовка" / (CONFIG_FILE + ".legacy")
+    legacy.parent.mkdir()
+    legacy.write_text('where = __file__\nprofile_move_list = {"stub": "canon"}\n', encoding="utf-8")
+    module = run_config(legacy, "generate_config_names__toy_old")
+    assert module.profile_move_list == {"stub": "canon"}
+    assert module.where == module.__file__ == str(legacy)
+    assert "generate_config_names__toy_old" not in sys.modules
+
+
+def test_load_config_still_refuses_a_file_that_is_no_module(tmp_path: Path):
+    text = tmp_path / "generate_config_names.txt"
+    text.write_text("x = 1\n", encoding="utf-8")
+    with pytest.raises(ImportError, match=r"\.py"):
+        load_config(text)
