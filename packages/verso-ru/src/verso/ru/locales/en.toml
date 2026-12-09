@@ -357,7 +357,7 @@ default_residence = "the book's default place: «{place}» is not among the corp
 
 [PRS001]
 unknown = "no such record or persona: {id}"
-stale = "stale slug: {id} is written «{written}», the record gives «{found}» — verso folds-reslug"
+stale = "stale slug: {id} is written «{written}», the record gives «{found}» — verso folds-repin"
 not_implied = "{id}: the record does not imply «{role}»"
 stale_cache = "the index is stale: the records of {village} changed — verso folds-index --village {village}"
 
@@ -2364,11 +2364,11 @@ check_description = "A village's folds, loaded and checked against its records a
 warning = "{village}: {text}"
 found = "{count} errors in the folds"
 clean = "{village}: the folds load"
-reslug_description = "List the slugs the records no longer give, and rewrite them with --yes."
-reslug_line = "{site}: {id}: «{written}» → «{found}»"
-reslug_none = "{village}: no stale slug"
-reslug_ask = "{count} slugs to rewrite: check each against its record, then --yes"
-reslug_done = "{count} slugs rewritten"
+slugs_description = "List the slugs the records no longer give, and rewrite them with --yes."
+slugs_line = "{site}: {id}: «{written}» → «{found}»"
+slugs_none = "{village}: no stale slug"
+slugs_ask = "{count} slugs to rewrite: check each against its record, then --yes"
+slugs_done = "{count} slugs rewritten"
 
 [folds.migrate]
 description = "Write a village's consolidation config as person folds: persons/*.py and geni.py."

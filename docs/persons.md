@@ -55,7 +55,7 @@ person("ignatij_brjukvin",
 `persons/*.py` are loaded against the village's records, and an error names its file and line:
 
 - an id that names no persona, with the nearest ids of the same book;
-- a slug that is not the record's: «stale slug», which `verso folds-reslug` repairs;
+- a slug that is not the record's: «stale slug», which `verso folds-repin` repairs;
 - a mention in two persons, a person id twice, or `different` naming one person twice;
 - an `implied` role the record does not imply, or a stale pin.
 
@@ -85,7 +85,7 @@ Geni alone reads (`projects`, `about`); `KNOWN` places the person's `known=` gro
 ## Repairing a stale slug
 
 A corrected reading renames a persona, and every fold of it fails with «stale slug».
-`verso folds-reslug --village V` lists each one with its file and line, the id, the slug written and the slug the
+`verso folds-repin --village V` lists each one with its file and line, the id, the slug written and the slug the
 record gives. Check each against its record, then run `--yes`, which rewrites exactly those literals. A shifted id
 that now names another persona is listed the same way, so the check against the record matters. An id that names
 no persona is never touched: correct it by hand.

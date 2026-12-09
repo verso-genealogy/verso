@@ -9,7 +9,7 @@
 - `verso folds-migrate --village V [--check] [--report PATH] [--apart RES_NAME]`: the codemod from
   `generate_config_names.py` to folds. It stops on anything it would have to guess, and `--check` proves the result
   rebuilds the old config.
-- `verso folds-reslug --village V [--yes]`: lists the slugs a corrected reading made stale, then rewrites exactly those.
+- `verso folds-repin --village V [--yes]`: lists the slugs a corrected reading made stale, then rewrites exactly those.
 - `verso folds-index --village V` and `verso export-records` (into the workspace's `records/`) write a village's index of personas to
   `<workspace>/.verso/ids/`; the editor's rule PRS001 checks `persons/*.py` against it without running the DSL.
 - `persons.json` (schema `persons-v1`, `verso persons-schema`): the folds as JSON beside the records JSON.

@@ -115,7 +115,7 @@ def test_shift_fails_on_slug(village: Path):
                     encoding="utf-8")
     found = errors_of(village)
     assert found == ["persons/lukich.py:5: stale slug: r1:Тихие Ключи/7-1-12/1850/note/13/who is written «фома_лукич», "
-                     "the record gives «савва_кузьмич» — verso folds-reslug"]
+                     "the record gives «савва_кузьмич» — verso folds-repin"]
 
 
 def test_stale_slug_message(village: Path):

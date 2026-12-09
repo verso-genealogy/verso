@@ -29,7 +29,7 @@ default_residence = "место по умолчанию книги: «{place}» 
 
 [PRS001]
 unknown = "нет такой записи или персоны: {id}"
-stale = "метка устарела: у {id} написано «{written}», в записи «{found}» — verso folds-reslug"
+stale = "метка устарела: у {id} написано «{written}», в записи «{found}» — verso folds-repin"
 not_implied = "{id}: запись не подразумевает «{role}»"
 stale_cache = "индекс устарел: записи {village} изменились — verso folds-index --village {village}"
 
@@ -2479,11 +2479,11 @@ check_description = "Своды села: загрузка и проверка �
 warning = "{village}: {text}"
 found = "ошибок в сводах: {count}"
 clean = "{village}: своды загружаются"
-reslug_description = "Перечисляет метки, которых записи больше не дают, и с --yes переписывает их."
-reslug_line = "{site}: {id}: было «{written}» → стало «{found}»"
-reslug_none = "{village}: устаревших меток нет"
-reslug_ask = "меток к замене: {count} — сверьте каждую с записью, затем --yes"
-reslug_done = "переписано меток: {count}"
+slugs_description = "Перечисляет метки, которых записи больше не дают, и с --yes переписывает их."
+slugs_line = "{site}: {id}: было «{written}» → стало «{found}»"
+slugs_none = "{village}: устаревших меток нет"
+slugs_ask = "меток к замене: {count} — сверьте каждую с записью, затем --yes"
+slugs_done = "переписано меток: {count}"
 
 [folds.migrate]
 description = "Переписать сводный конфиг села в своды лиц: persons/*.py и geni.py."

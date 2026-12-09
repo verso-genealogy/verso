@@ -112,11 +112,11 @@ packages = ["verso.ru.cli", "verso.ru.plugin", "verso.ru.scans.cli"]
 # The fold rules read the census records (a household's unrecorded head) and the translator's res_name: a tier above
 # both, though they live with the fold's vocabulary under the facade.
 "verso.ru.folds.rules" = "ru.analysis"
-# The fold commands (`verso folds-check`, `folds-index`, `folds-reslug`, `folds-migrate`) translate a village: the
+# The fold commands (`verso folds-check`, `folds-index`, `folds-repin`, `folds-migrate`) translate a village: the
 # entry's tier, as every command's.
 "verso.ru.folds.check" = "ru.entry"
 "verso.ru.folds.index_cli" = "ru.entry"
-"verso.ru.folds.reslug" = "ru.entry"
+"verso.ru.folds.slugs" = "ru.entry"
 "verso.ru.folds.migrate" = "ru.entry"
 
 # The corpus's package. The library and the App do not import it (LAY005) — they

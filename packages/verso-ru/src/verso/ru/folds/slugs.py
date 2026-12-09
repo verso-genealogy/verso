@@ -1,7 +1,7 @@
-"""folds-reslug: a slug the records no longer give, rewritten — a reading correction a person has confirmed.
+"""folds-repin: a slug the records no longer give, rewritten — a reading correction a person has confirmed.
 
-    verso folds-reslug --village Горюхино          # list «было → стало», change nothing
-    verso folds-reslug --village Горюхино --yes    # rewrite exactly the listed slugs
+    verso folds-repin --village Горюхино          # list «было → стало», change nothing
+    verso folds-repin --village Горюхино --yes    # rewrite exactly the listed slugs
 
 A slug guards its mention's id: when a corrected reading renames a folded persona, the load refuses the fold with
 «метка устарела». This lists each such slug — the file and line, the id, the slug written and the slug the record
@@ -60,7 +60,7 @@ def rewrite(path: Path, stale: list[Stale]) -> int:
     wanted = {(s.id, s.role, s.written): s.found for s in stale}
     changed = 0
 
-    class Reslug(cst.CSTTransformer):
+    class Rewrite(cst.CSTTransformer):
         def leave_Call(self, original_node: cst.Call, updated_node: cst.Call) -> cst.Call:  # noqa: ARG002 — libcst's hook
             nonlocal changed
             func = updated_node.func
@@ -83,7 +83,7 @@ def rewrite(path: Path, stale: list[Stale]) -> int:
             return updated_node.with_changes(args=args)
 
     module = cst.parse_module(path.read_text(encoding="utf-8"))
-    path.write_text(module.visit(Reslug()).code, encoding="utf-8")
+    path.write_text(module.visit(Rewrite()).code, encoding="utf-8")
     return changed
 
 
@@ -92,7 +92,7 @@ def _quoted(text: str) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(prog="verso folds-reslug", description=str(t("folds.cli.reslug_description")))
+    ap = argparse.ArgumentParser(prog="verso folds-repin", description=str(t("folds.cli.slugs_description")))
     ap.add_argument("--village", required=True, help=str(t("folds.cli.help_village")))
     ap.add_argument("--yes", action="store_true", help=str(t("folds.cli.help_yes")))
     args = ap.parse_args(argv)
@@ -100,19 +100,19 @@ def main(argv: list[str] | None = None) -> int:
     found = stale_slugs(village)
     for s in found:
         shown = s.id if s.role is None else f"{s.id} {s.role}"
-        print(t("folds.cli.reslug_line", site=s.site or village.name, id=shown, written=s.written, found=s.found))
+        print(t("folds.cli.slugs_line", site=s.site or village.name, id=shown, written=s.written, found=s.found))
     if not found:
-        print(t("folds.cli.reslug_none", village=village.name))
+        print(t("folds.cli.slugs_none", village=village.name))
         return 0
     if not args.yes:
-        print(t("folds.cli.reslug_ask", count=len(found)), file=sys.stderr)
+        print(t("folds.cli.slugs_ask", count=len(found)), file=sys.stderr)
         return 0
     by_file: dict[str, list[Stale]] = {}
     for s in found:
         if s.site is not None:
             by_file.setdefault(s.site.path, []).append(s)
     total = sum(rewrite(village / file, items) for file, items in sorted(by_file.items()))
-    print(t("folds.cli.reslug_done", count=total))
+    print(t("folds.cli.slugs_done", count=total))
     return 0
 
 

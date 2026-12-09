@@ -304,7 +304,7 @@ different_item = "different: {value} — не упоминание и не id п
 [folds.load]
 unknown = "нет такой персоны: {id}"
 nearest = "{message}; ближайшие: {ids}"
-stale = "метка устарела: у {id} написано «{written}», в записи «{found}» — verso folds-reslug"
+stale = "метка устарела: у {id} написано «{written}», в записи «{found}» — verso folds-repin"
 no_record = "нет такой записи: {id}"
 not_implied = "{id}: запись не подразумевает «{role}»"
 stale_pin = "метка устарела: у {id} написано «{written}», в записи «{found}»"

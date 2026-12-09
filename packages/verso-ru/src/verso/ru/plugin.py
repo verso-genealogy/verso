@@ -115,7 +115,7 @@ COMMANDS: dict[str, str] = {
     "folds-check":                  "verso.ru.folds.check",
     "folds-index":                  "verso.ru.folds.index_cli",
     "folds-migrate":                "verso.ru.folds.migrate",
-    "folds-reslug":                  "verso.ru.folds.reslug",
+    "folds-repin":                  "verso.ru.folds.slugs",
     "fix-civil-dates":              "verso.ru.cli.fix_civil_dates",
     "fix-combined-name-patronymic": "verso.ru.cli.fix_combined_name_patronymic",
     "fix-ich-patronymics":          "verso.ru.cli.fix_ich_patronymics",

@@ -1,4 +1,4 @@
-"""The folds' tools: `verso folds-check`, `folds-reslug`, `folds-index` (the cache) and the editor's rule PRS001."""
+"""The folds' tools: `verso folds-check`, `folds-repin`, `folds-index` (the cache) and the editor's rule PRS001."""
 from __future__ import annotations
 
 import os
@@ -9,7 +9,7 @@ import pytest
 from tests.ru.folds_fixture import village
 from verso.core.folds.cache import cache_path, read_index_cache, stale
 from verso.core.pipeline.folds import village_index
-from verso.ru.folds import check, index_cli, reslug
+from verso.ru.folds import check, index_cli, slugs
 from verso.ru.linters.checks import folds as prs001
 
 PERSONS = Path("persons") / "brjukvin.py"
@@ -45,26 +45,26 @@ def test_folds_check_reports_a_stale_slug(tmp_path: Path, capsys: pytest.Capture
         assert "persons/brjukvin.py:" in capsys.readouterr().err
 
 
-def test_reslug_lists_then_applies(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+def test_slugs_rewrite_lists_then_applies(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     with village(tmp_path) as v:
         _edit(v / PERSONS, WRONG, RENAMED)
         before = (v / PERSONS).read_text(encoding="utf-8")
-        assert reslug.main(["--village", str(v)]) == 0
+        assert slugs.main(["--village", str(v)]) == 0
         out = capsys.readouterr()
         assert "persons/brjukvin.py:14: r1:Заманиловка/12-3-46/1850/birth/m7/mother: было «agafija_brjukvina» → " \
             "стало «agafija_petrovna_brjukvina»" in out.out
         assert (v / PERSONS).read_text(encoding="utf-8") == before  # listing changes nothing
-        assert reslug.main(["--village", str(v), "--yes"]) == 0
+        assert slugs.main(["--village", str(v), "--yes"]) == 0
         after = (v / PERSONS).read_text(encoding="utf-8")
         assert after == before.replace(RENAMED, WRONG)  # that literal and nothing else
-        assert reslug.stale_slugs(v) == []
+        assert slugs.stale_slugs(v) == []
         assert check.main(["--village", str(v)]) == 0
 
 
-def test_reslug_never_touches_an_unknown_id(tmp_path: Path):
+def test_slugs_rewrite_never_touches_an_unknown_id(tmp_path: Path):
     with village(tmp_path) as v:
         _edit(v / PERSONS, "birth/m7/mother", "birth/m8/mother")
-        assert reslug.stale_slugs(v) == []
+        assert slugs.stale_slugs(v) == []
 
 
 def test_index_cache_roundtrip_and_staleness(tmp_path: Path):

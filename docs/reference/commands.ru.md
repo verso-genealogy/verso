@@ -56,7 +56,7 @@
 | `verso folds-check` | `verso.ru.folds.check` | folds-check: своды села загружены и проверены — то, что запускает CI корпуса. |
 | `verso folds-index` | `verso.ru.folds.index_cli` | folds-index: пишет индекс персон села в кэш, для правила сводов в редакторе (PRS001). |
 | `verso folds-migrate` | `verso.ru.folds.migrate` | folds-migrate: `generate_config_names.py` села, переписанный сводами лиц — `persons/*.py` и `geni.py`. |
-| `verso folds-reslug` | `verso.ru.folds.reslug` | folds-reslug: метка, которой записи больше не дают, переписана — исправление чтения, подтверждённое человеком. |
+| `verso folds-repin` | `verso.ru.folds.slugs` | folds-repin: метка, которой записи больше не дают, переписана — исправление чтения, подтверждённое человеком. |
 | [`verso generate-familio-tf`](../familio.ru.md#семейное-дерево-на-familio) | `verso.ru.cli.generate_familio_tf` | Пишет `familio_*.tf` для кровных родственников села. |
 | [`verso generate-tf`](../geni.ru.md#как-пишется-дерево) | `verso.ru.cli.generate_tf` | Пишет Terraform-файлы `.tf` села из его записей на Python-DSL. |
 | `verso generate-timeline` | `verso.ru.cli.generate_timeline` | Рисует кровных родственников села как генеалогическую хронологию — одна HTML-страница. |

@@ -303,7 +303,7 @@ different_item = "different: {value} is neither a mention nor a person's id"
 [folds.load]
 unknown = "no such persona: {id}"
 nearest = "{message}; nearest: {ids}"
-stale = "stale slug: {id} is written «{written}», the record gives «{found}» — verso folds-reslug"
+stale = "stale slug: {id} is written «{written}», the record gives «{found}» — verso folds-repin"
 no_record = "no such record: {id}"
 not_implied = "{id}: the record does not imply «{role}»"
 stale_pin = "stale pin: {id} is written «{written}», the record gives «{found}»"
