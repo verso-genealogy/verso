@@ -58,7 +58,8 @@ LEGACY = CONFIG + ".legacy"
 NO_SURNAME = "_bez_familii"
 # A comment line about Geni alone: a profile, union or project id, a state block, Terraform, a merge on Geni.
 _GENI_LINE = re.compile(r"profile-\d|union-\d|project-\d|terraform|moved|removed\{|destroy|keeper|adopt_external|"
-                        r"lifecycle|import geni|data\.geni|tf-plan|\bapply\b|merge center|tree.?conflict|\bgeni\b|проект", re.I)
+                        r"lifecycle|import geni|data\.geni|tf-plan|\bapply\b|merge center|tree.?conflict|\bgeni\b|"
+                        r"проект", re.I)  # i18n: content — a word of the comments it sorts
 _NAME_FIELDS = (("first_name", "given"), ("middle_name", "patronymic"), ("last_name", "surname"),
                 ("birth_last_name", "maiden"))
 _EVENTS = (("birth", "Birth"), ("baptism", "Baptism"), ("death", "Death"), ("burial", "Burial"))

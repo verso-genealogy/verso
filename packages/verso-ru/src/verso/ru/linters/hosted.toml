@@ -706,6 +706,12 @@ severity = "refuse"
 scope = "source"
 note = "an import outside the DSL's facade, its catalogs and the corpus's statuses"
 
+[PRS001]
+class = "source"
+severity = "refuse"
+scope = "source"
+note = "a fold's mention against the village's cached index of personas: no such persona, a stale slug, a role the record does not imply"
+
 [LEX001]
 class = "context"
 severity = "refuse"
