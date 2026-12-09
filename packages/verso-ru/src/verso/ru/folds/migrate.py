@@ -686,11 +686,14 @@ def check(village: Path, old: Any, old_text: str, m: Map, dead: Iterable[tuple[s
                 return f"profiles_to_consolidate[{key!r}][{name!r}]"
     old_unions = {k: ({**e, "union_names": [n for n in e["union_names"] if n not in dropped_unions]}
                       if "union_names" in e else e) for k, e in getattr(old, "unions_to_consolidate", {}).items()}
-    old_unions = {k: ({x: y for x, y in e.items() if not (x == "union_names" and not y)}) for k, e in old_unions.items()}
+    # An option that says nothing — `undocumented_children: []`, a `union_names` all dead — the codemod does not
+    # write, and the translator reads it as none: held alike on both sides, as a profile's are.
+    old_unions = {k: {x: y for x, y in e.items() if not _empty(y)} for k, e in old_unions.items()}
     if list(new.unions_to_consolidate) != list(old_unions):
         return "unions_to_consolidate: the order of the entries"
     for key, entry in old_unions.items():
-        if structure(entry) != structure(new.unions_to_consolidate[key]):
+        ours = {x: y for x, y in new.unions_to_consolidate[key].items() if not _empty(y)}
+        if structure(entry) != structure(ours):
             return f"unions_to_consolidate[{key!r}]"
     old_moves = {k: v for k, v in getattr(old, "profile_move_list", {}).items() if k not in dropped}
     old_union_moves = {k: v for k, v in getattr(old, "union_move_list_v2", {}).items() if k not in dropped_unions}

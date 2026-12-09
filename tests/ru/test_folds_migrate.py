@@ -120,6 +120,19 @@ def test_an_empty_preference_is_none(tmp_path: Path, capsys: pytest.CaptureFixtu
         assert migrate.main(["--village", str(v), "--check"]) == 0, capsys.readouterr().err
 
 
+@pytest.mark.parametrize("option", ['"undocumented_children": []', '"exclude_children": []',
+                                    '"undocumented_partner": ""'])
+def test_an_empty_union_option_is_none(tmp_path: Path, option: str, capsys: pytest.CaptureFixture[str]):
+    """A union option that says nothing — the translator adds no child and excludes none — the codemod does not write,
+    and the check holds the two alike."""
+    with village(tmp_path, legacy=True, new=False) as v:
+        _edit(v / CONFIG, '"foma_lukich_brjukvin_and_agafija_petrovna_brjukvina": {',
+              '"foma_lukich_brjukvin_and_agafija_petrovna_brjukvina": {\n        ' + option + ",")
+        assert migrate.main(["--village", str(v)]) == 0, capsys.readouterr().err
+        assert option.split(":")[0].strip('"') not in (v / "geni.py").read_text(encoding="utf-8")
+        assert migrate.main(["--village", str(v), "--check"]) == 0, capsys.readouterr().err
+
+
 def test_migrate_places_comments(tmp_path: Path):
     with village(tmp_path, legacy=True, new=False) as v:
         assert migrate.main(["--village", str(v)]) == 0
