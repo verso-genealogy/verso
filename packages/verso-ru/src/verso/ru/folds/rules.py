@@ -67,4 +67,12 @@ def legacy_config(village_dir: Path) -> Any:
     return build(village_dir)
 
 
-RULES = FoldRules(slug_of=slug_of, is_person=is_person, implies=implies, legacy_config=legacy_config)
+def _vocabulary() -> tuple[type, ...]:
+    from verso.ru.folds import vocabulary as v
+    from verso.ru.gender import Gender
+    return (v.Name, v.Date, v.Birth, v.Baptism, v.Death, v.Burial, v.Residence, v.Occupation, v.CauseOfDeath, v.Sex,
+            v.Known, v.Reject, Gender)
+
+
+RULES = FoldRules(slug_of=slug_of, is_person=is_person, implies=implies, legacy_config=legacy_config,
+                  vocabulary=_vocabulary())

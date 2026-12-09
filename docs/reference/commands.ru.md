@@ -11,6 +11,7 @@
 
 | Команда | Модуль | Что делает |
 |---|---|---|
+| `verso persons-schema` | `verso.core.folds.codec` | persons-v1 — своды персон села в JSON, рядом с JSON его записей: `<root>/<village>/persons.json`. |
 | [`verso records-schema`](../records-json.ru.md) | `verso.core.records.schema` | records-v1.json — JSON Schema для JSON записей, собранная из таблицы полей. |
 | [`verso scans`](../scans.ru.md) | `verso.core.scans.cli` | Инструменты для кадров, уже лежащих на диске каталогом изображений альбома (`verso scans <subcommand>`). |
 | `verso tools` | `verso.core.tools` | Где лежат terraform и geni: сначала PATH, потом `[tools] path` рабочего пространства. |

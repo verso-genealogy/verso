@@ -50,3 +50,4 @@ include = ["verso.core*"]
 # The interface's catalogs (verso.core.i18n).
 [tool.setuptools.package-data]
 "verso.core" = ["locales/*.toml", "py.typed"]
+"verso.core.folds" = ["persons-v1.json"]

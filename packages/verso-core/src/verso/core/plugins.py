@@ -115,6 +115,8 @@ class FoldRules:
     # Today's consolidation structures (`profiles_to_consolidate`, …) rebuilt from a village's folds and its Geni
     # layer, for the readers of `generate_config_names.py` (`verso.core.pipeline.config.village_config`).
     legacy_config: Callable[[Path], Any] | None = None
+    # The classes a fold's options are written in (`person(…)`'s vocabulary): what persons-v1 decodes them back to.
+    vocabulary: tuple[type, ...] = ()
 
 
 @dataclass(frozen=True)

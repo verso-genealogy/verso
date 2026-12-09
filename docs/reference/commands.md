@@ -11,6 +11,7 @@
 
 | Command | Module | What it does |
 |---|---|---|
+| `verso persons-schema` | `verso.core.folds.codec` | persons-v1 — a village's folds as JSON, beside its records JSON: `<root>/<village>/persons.json`. |
 | [`verso records-schema`](../records-json.md) | `verso.core.records.schema` | records-v1.json — the JSON Schema of the records JSON, built from the field table. |
 | [`verso scans`](../scans.md) | `verso.core.scans.cli` | The scan tools on frames already on disk, a directory of an album's images (`verso scans <subcommand>`). |
 | `verso tools` | `verso.core.tools` | Where terraform and geni are: PATH first, then the workspace's `[tools] path`. |

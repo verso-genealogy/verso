@@ -1,0 +1,200 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "persons-v1",
+ "title": "persons-v1: a village's person folds",
+ "type": "object",
+ "required": [
+  "schema",
+  "village",
+  "inputs",
+  "persons",
+  "different"
+ ],
+ "additionalProperties": false,
+ "properties": {
+  "schema": {
+   "const": "persons-v1"
+  },
+  "village": {
+   "type": "string"
+  },
+  "inputs": {
+   "type": "object",
+   "required": [
+    "code",
+    "index",
+    "files"
+   ],
+   "additionalProperties": false,
+   "properties": {
+    "code": {
+     "type": "string"
+    },
+    "index": {
+     "type": "string"
+    },
+    "files": {
+     "type": "object",
+     "additionalProperties": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "persons": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "mentions"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "id": {
+      "type": "string",
+      "minLength": 1
+     },
+     "file": {
+      "type": "string"
+     },
+     "line": {
+      "type": "integer"
+     },
+     "mentions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "oneOf": [
+        {
+         "type": "object",
+         "required": [
+          "id",
+          "slug"
+         ],
+         "additionalProperties": false,
+         "properties": {
+          "id": {
+           "type": "string",
+           "pattern": "^r1:[^/]+(?:/[^/]+)+$"
+          },
+          "slug": {
+           "type": "string",
+           "minLength": 1
+          }
+         }
+        },
+        {
+         "type": "object",
+         "required": [
+          "record",
+          "role",
+          "pin"
+         ],
+         "additionalProperties": false,
+         "properties": {
+          "record": {
+           "type": "string",
+           "pattern": "^r1:[^/]+(?:/[^/]+)+$"
+          },
+          "role": {
+           "type": "string"
+          },
+          "pin": {
+           "type": "string",
+           "minLength": 1
+          }
+         }
+        }
+       ]
+      }
+     },
+     "written": {
+      "type": "object"
+     },
+     "note": {
+      "type": "string"
+     }
+    }
+   }
+  },
+  "different": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "file": {
+      "type": "string"
+     },
+     "line": {
+      "type": "integer"
+     },
+     "note": {
+      "type": "string"
+     },
+     "items": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+       "oneOf": [
+        {
+         "type": "object",
+         "required": [
+          "id",
+          "slug"
+         ],
+         "additionalProperties": false,
+         "properties": {
+          "id": {
+           "type": "string",
+           "pattern": "^r1:[^/]+(?:/[^/]+)+$"
+          },
+          "slug": {
+           "type": "string",
+           "minLength": 1
+          }
+         }
+        },
+        {
+         "type": "object",
+         "required": [
+          "person"
+         ],
+         "additionalProperties": false,
+         "properties": {
+          "person": {
+           "type": "string"
+          }
+         }
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  "notes": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "file",
+     "note"
+    ],
+    "additionalProperties": false,
+    "properties": {
+     "file": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string"
+     }
+    }
+   }
+  }
+ }
+}

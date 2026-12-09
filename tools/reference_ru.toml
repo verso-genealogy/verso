@@ -3,6 +3,7 @@
 # when the code says otherwise, the translation is stale and `make reference check=1` names it.
 
 [commands]
+"persons-schema" = { en = "persons-v1 — a village's folds as JSON, beside its records JSON: `<root>/<village>/persons.json`.", ru = "persons-v1 — своды персон села в JSON, рядом с JSON его записей: `<root>/<village>/persons.json`." }
 "records-schema" = { en = "records-v1.json — the JSON Schema of the records JSON, built from the field table.", ru = "records-v1.json — JSON Schema для JSON записей, собранная из таблицы полей." }
 "scans" = { en = "The scan tools on frames already on disk, a directory of an album's images (`verso scans <subcommand>`).", ru = "Инструменты для кадров, уже лежащих на диске каталогом изображений альбома (`verso scans <subcommand>`)." }
 "tools" = { en = "Where terraform and geni are: PATH first, then the workspace's `[tools] path`.", ru = "Где лежат terraform и geni: сначала PATH, потом `[tools] path` рабочего пространства." }
