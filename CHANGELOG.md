@@ -5,6 +5,39 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.71 — 2026-12-09
+
+### Changed
+
+- `verso folds-migrate` runs the old `generate_config_names.py.legacy` through the config loader's new
+  `verso.core.pipeline.config.run_config`, which `load_config` uses too. The codemod no longer keeps a loader
+  of its own, and no longer sets a module's `__file__` by hand.
+
+### Fixed
+
+- A person written in `persons/` with no `geni(…)` call, which its mentions' shared res_name joins, no longer counts
+  as a res_name the config names. The codemod names such a person by that res_name, and the folds' text showed it,
+  so `is_loose` turned it from loose to folded: `facts`, `facts-snapshot` and `name-variants` lost its rows, and
+  `verso folds-migrate --check` failed on it. The text a reader asks (`config_text`) now leaves out the ids of persons
+  no `geni(…)` call carries, where `person(…)` and `different(…)` say them; a comment still says what it says.
+- `verso folds-migrate --check` held a config's `profile_move_list` to the adapter's as written. A config that writes
+  it by hand, in part or not at all, failed, though the translator folds alike: it adds every `profile_names` string
+  to the list. The check now compares what the translator folds by — the merged list with its spelling aliases and
+  its index of stripped names — not the order or the number of entries written.
+- `verso folds-migrate` stopped with an `IndexError` on an empty `preference=GeniProfile()`. The translator reads such
+  a preference as none, so the codemod now writes no `name=` for it, and `--check` holds the two alike.
+- `verso dsllint --fix` joined each `person(…)` of a `persons/*.py` onto one line, as it does a record's. A file of the
+  folds (`persons/*.py`, `geni.py`) is now left as written: its one-mention-a-line form, as `verso folds-migrate`
+  writes it, is the canonical one, and no fix is about it.
+- `verso folds-migrate --check` held a union's empty option (`undocumented_children: []`, `exclude_children: []`,
+  `undocumented_partner: ""`) against its absence and failed. The codemod does not write such an option, and the
+  translator reads it as none, so the check now holds the two alike, as it does a profile's.
+- An export of a village that writes its folds in the new form holds `persons.json` (persons-v1) beside `index.json`,
+  and three readers took it for a file of records: `verso export-gedcom --records` refused the export («not a
+  records-v1 file»), `verso site` failed on it, and `verso records-schema --validate` reported it invalid. They now
+  pass it by. `verso.core.pipeline.records.NOT_RECORDS` names an export's files that hold no records beside its year
+  directories, and `record_files` lists the rest; in a year directory a file of either name is a book like any.
+
 ## 0.1.70 — 2026-12-09
 
 A village can now say which mentions are one person by the records' own ids, in `persons/*.py`, with what only
