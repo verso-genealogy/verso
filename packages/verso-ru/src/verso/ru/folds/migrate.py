@@ -42,6 +42,7 @@ from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 from verso.core import places
@@ -368,7 +369,7 @@ def convert_entry(key: str, entry: Mapping[str, Any], m: Map, result: Result,
         raise Unresolved(t("folds.migrate.no_mention", where=where))
     options: list[str] = []
     pref = entry.get("preference")
-    if pref is not None:
+    if pref is not None and set_fields(pref):  # an empty `GeniProfile()` pins nothing: the translator reads it as none
         options.append(f"name={facts_src(pref, where + '.preference', allowed=_NAMES)[0]}")
     ignores = entry.get("ignore") or []
     if ignores:
@@ -601,9 +602,11 @@ def render(result: Result, village: str) -> dict[str, str]:
     by_file: dict[str, list[str]] = {}
     for p in result.persons:
         by_file.setdefault(file_of(p.surname), []).append(person_src(p))
-    for res_name, mentions in result.different:
+    # The comment names no res_name: the old config never wrote it, and a reader of the folds' text asks it whether
+    # the config names one (`LooseIndex.is_loose`). The report lists them.
+    for _, mentions in result.different:
         by_file.setdefault(NO_SURNAME, []).append(
-            f"# {res_name}: two people (D5)\ndifferent(" + ",\n          ".join(mentions) + ")")
+            "# two people under one res_name (D5)\ndifferent(" + ",\n          ".join(mentions) + ")")
     out: dict[str, str] = {}
     header = f"# {village}: person folds, written by verso folds-migrate.\n"
     for name, chunks in sorted(by_file.items()):
@@ -642,6 +645,19 @@ def report_text(result: Result, village: str) -> str:
 
 # --- the check
 
+def _empty(value: Any) -> bool:
+    """A config value that says nothing: none, an empty list, or a `GeniProfile()` with no field set."""
+    return not value or (isinstance(value, GeniProfile) and not set_fields(value))
+
+
+def _folded_by(config: Any) -> tuple[dict[str, str], dict[str, str | None]]:
+    """What the translator folds a res_name by, of a config: its merged move list with the spelling aliases, and the
+    index of names with the surname stripped — both as mappings, their order aside."""
+    from verso.ru.pipeline.translate import make_consolidation
+    consolidation = make_consolidation(config)
+    return dict(consolidation.profile_move_list), dict(consolidation._stripped_index)  # pyright: ignore[reportPrivateUsage]
+
+
 def check(village: Path, old: Any, old_text: str, m: Map, dead: Iterable[tuple[str, str]],
           apart: Iterable[str] = (), dead_unions: Iterable[tuple[str, str]] = ()) -> str | None:
     """None when the new files rebuild the old structures; else where they first differ."""
@@ -656,7 +672,8 @@ def check(village: Path, old: Any, old_text: str, m: Map, dead: Iterable[tuple[s
     folds, errors = read_folds(village)
     if errors:
         return str(errors[0])
-    new = build(folds, load_geni_layer(village, folds), fold_text(village))
+    layer = load_geni_layer(village, folds)
+    new = build(folds, layer, fold_text(village, folds, layer))
     old_profiles = {k: {**e, "profile_names": [s for s in e["profile_names"] if s not in dropped]}
                     for k, e in getattr(old, "profiles_to_consolidate", {}).items()}
     if list(new.profiles_to_consolidate) != list(old_profiles):
@@ -665,7 +682,7 @@ def check(village: Path, old: Any, old_text: str, m: Map, dead: Iterable[tuple[s
         ours = new.profiles_to_consolidate[key]
         for name in sorted(set(entry) | set(ours)):
             if structure(entry.get(name)) != structure(ours.get(name)) and not (
-                    not entry.get(name) and not ours.get(name)):
+                    _empty(entry.get(name)) and _empty(ours.get(name))):
                 return f"profiles_to_consolidate[{key!r}][{name!r}]"
     old_unions = {k: ({**e, "union_names": [n for n in e["union_names"] if n not in dropped_unions]}
                       if "union_names" in e else e) for k, e in getattr(old, "unions_to_consolidate", {}).items()}
@@ -676,11 +693,16 @@ def check(village: Path, old: Any, old_text: str, m: Map, dead: Iterable[tuple[s
         if structure(entry) != structure(new.unions_to_consolidate[key]):
             return f"unions_to_consolidate[{key!r}]"
     old_moves = {k: v for k, v in getattr(old, "profile_move_list", {}).items() if k not in dropped}
-    if structure(old_moves) != structure(new.profile_move_list):
+    old_union_moves = {k: v for k, v in getattr(old, "union_move_list_v2", {}).items() if k not in dropped_unions}
+    # A config writes `profile_move_list` by hand, or part of it (or none), and the translator adds each
+    # `profile_names` string to it (`make_consolidation`); the adapter writes them all. What is held is what the
+    # translator folds by: the merged list, its spelling aliases and its index of stripped names — not its order.
+    merged_old = _folded_by(SimpleNamespace(profiles_to_consolidate=old_profiles, profile_move_list=old_moves,
+                                            union_move_list_v2=old_union_moves, unions_to_consolidate=old_unions))
+    if merged_old != _folded_by(new):
         return "profile_move_list"
     if consolidation_state_blocks(old) != consolidation_state_blocks(new):
         return "the state blocks (moved / removed)"
-    old_union_moves = {k: v for k, v in getattr(old, "union_move_list_v2", {}).items() if k not in dropped_unions}
     if structure(old_union_moves) != structure(new.union_move_list_v2):
         return "union_move_list_v2"
     new_text = new.__text__

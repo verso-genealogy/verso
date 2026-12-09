@@ -192,3 +192,35 @@ def test_raw_place_must_not_be_a_corpus_place(tmp_path: Path):
             'geni("agafija_petrovna_brjukvina", places={"death": location("Заманиловка")},'), encoding="utf-8")
         with pytest.raises(FoldErrors, match="Заманиловка"):
             village_config(v)
+
+
+def test_the_text_leaves_out_the_ids_no_geni_entry_carries(tmp_path: Path):
+    """A person no `geni(…)` call carries is joined by its mentions' shared res_name (D5) — a name the old config
+    never wrote. Its id is left out of the text where `person(…)` and `different(…)` say it; a comment keeps it, as
+    the old config's comment did, and so does a carried person's id."""
+    with village(tmp_path) as v:
+        (v / "persons" / "chernilkin.py").write_text(
+            'from verso.ru.dsl.persons import different, mention, person\n\n'
+            '# savva_two_copies: одна запись в двух экземплярах.\n'
+            'person("savva_two_copies",\n'
+            '       mention("r1:Заманиловка/12-3-46/1850/birth/m7/godparent1", "savva_kuzmich_chernilkin"))\n'
+            'different(mention("r1:Заманиловка/12-3-46/1850/birth/m7/godparent2", "anna_ivanovna"), '
+            '"savva_two_copies")\n', encoding="utf-8")
+        text = config_text(v)
+        assert text.count("savva_two_copies") == 1  # the comment's
+        assert 'person("",' in text and '"anna_ivanovna"), "")' in text
+        assert 'person("foma_lukich_brjukvin",' in text
+
+
+def test_the_text_blanks_by_lines_as_ast_counts_them(tmp_path: Path):
+    """A form feed in a comment ends a line for `str.splitlines`, not for `ast`: the blanked literal stays in place."""
+    with village(tmp_path) as v:
+        (v / "persons" / "chernilkin.py").write_text(
+            'from verso.ru.dsl.persons import mention, person\n\n'
+            '# лист\x0cоборот\n'
+            'person("savva_two_copies",\n'
+            '       mention("r1:Заманиловка/12-3-46/1850/birth/m7/godparent1", "savva_kuzmich_chernilkin"))\n',
+            encoding="utf-8")
+        text = config_text(v)
+        assert '# лист\x0cоборот\nperson("",\n' in text
+        assert "savva_two_copies" not in text

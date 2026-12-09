@@ -249,12 +249,18 @@ FOLD_LINTERS: tuple[Linter, ...] = (
 )
 
 
+def is_fold_file(path: Path) -> bool:
+    """A file of a village's folds — a person fold's (`persons/*.py`) or the Geni layer (`geni.py`) — not of its
+    records: no record's linter or fix reads it."""
+    return Path(path).parent.name == "persons" or Path(path).name == "geni.py"
+
+
 def linters_for(path: Path) -> tuple[Linter, ...]:
     """The linters of one file: a person fold's (`persons/*.py`), the Geni layer's (`geni.py`: its imports alone),
     else a record file's."""
-    if Path(path).parent.name == "persons":
-        return FOLD_LINTERS
-    return FOLD_LINTERS[:1] if Path(path).name == "geni.py" else LINTERS
+    if not is_fold_file(path):
+        return LINTERS
+    return FOLD_LINTERS if Path(path).parent.name == "persons" else FOLD_LINTERS[:1]
 
 
 def check_file_json(path: Path) -> list[dict[str, Any]]:

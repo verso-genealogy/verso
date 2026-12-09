@@ -34,7 +34,7 @@ def findings(village: Path, *, translate: bool = False) -> tuple[list[FoldError]
     try:
         layer = load_geni_layer(village, identity.folds)
         from verso.ru.targets.geni.legacy_config import fold_text, build
-        build(identity.folds, layer, fold_text(village))
+        build(identity.folds, layer, fold_text(village, identity.folds, layer))
     except FoldErrors as error:
         return list(error.errors), []
     if not translate:
