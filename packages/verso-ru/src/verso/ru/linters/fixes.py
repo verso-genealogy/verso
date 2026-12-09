@@ -24,6 +24,10 @@ A third is asked for by name (`dsllint --fix --hard-signs`), never by a bare `--
 reform written in two orthographies (NOR001, «Иванъ Петров») takes the hard sign the finding names. It is a reading,
 not whitespace — a scribe may have written both forms — so a corpus runs it on the files it has checked. Each literal
 it rewrites must be a plain one-line string; the file must re-parse to the old tree with just those names changed.
+
+A file of the folds (`persons/*.py`, `geni.py`) is left as written: its `person(…)` is a person's, not a record's,
+and its many lines — one a mention — are its canonical form (`verso folds-migrate` writes it so); no fix here is
+about it.
 """
 from __future__ import annotations
 
@@ -35,6 +39,7 @@ from pathlib import Path
 import verso.ru.linters.checks.ages as ages
 import verso.ru.linters.checks.name_orthography as name_orthography
 import verso.ru.linters.checks.single_line_calls as single_line_calls
+from verso.ru.linters.dsllint import is_fold_file
 
 # Whitespace that a join leaves behind on either side of a bracket or comma.
 _AFTER_OPEN = re.compile(r"\(\s+")
@@ -186,6 +191,8 @@ def fix_hard_signs(source: str) -> tuple[str, int, list[str]]:
 
 
 def fix_file(path: Path, *, dry_run: bool = False, hard_signs: bool = False) -> FixResult:
+    if is_fold_file(path):
+        return FixResult(path=path, joined=0, skipped=())
     # The file's own line endings, read and written as they are: a fix rewrites the lines it fixes, no other.
     with path.open(encoding="utf-8", newline="") as f:
         source = f.read()

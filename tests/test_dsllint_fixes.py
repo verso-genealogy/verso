@@ -129,6 +129,27 @@ class FixFile(unittest.TestCase):
             _, code = fixes.run([skipped], dry_run=True)
             self.assertEqual(1, code)
 
+    def test_a_fold_file_is_left_as_written(self):
+        """`persons/*.py` and `geni.py` hold the folds, whose canonical `person(…)` is written one mention a line
+        (`verso folds-migrate`): `--fix` leaves them as they are, and says it has nothing to do."""
+        folds = src('''
+            from verso.ru.dsl.persons import mention, person
+
+            person("savva_brjukvin",
+                   mention("r1:Заманиловка/1-2-3/1850/birth/m7/child", "savva"),
+                   mention("r1:Заманиловка/1-2-3/1851/marriage/2/groom", "savva_brjukvin"))
+        ''')
+        with TemporaryDirectory() as tmp:
+            (Path(tmp) / "persons").mkdir()
+            paths = [Path(tmp) / "persons" / "brjukvin.py", Path(tmp) / "geni.py"]
+            for p in paths:
+                p.write_text(folds, encoding="utf-8")
+            results, code = fixes.run(paths)
+            self.assertEqual(0, code)
+            self.assertEqual([folds, folds], [p.read_text(encoding="utf-8") for p in paths])
+            self.assertIn("nothing to join", fixes.format_report(results))
+            self.assertEqual(1, fixes.fix_file(self._write(tmp, folds), dry_run=True).joined)  # a record file's join
+
 
 class Report(unittest.TestCase):
     def test_nothing_to_do(self):
