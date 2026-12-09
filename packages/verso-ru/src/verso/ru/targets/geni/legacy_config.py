@@ -1,0 +1,274 @@
+"""Today's consolidation structures, rebuilt from a village's folds and its Geni layer.
+
+A reader of `generate_config_names.py` — the translator's `make_consolidation`, the state blocks, the checks —
+reads a namespace with `profiles_to_consolidate`, `unions_to_consolidate`, `profile_move_list` and
+`union_move_list_v2`. Until those readers move to `Identity`, this adapter gives them that namespace, built so:
+
+- the entries in `geni.py`'s order, one a `geni(…)` call; `profile_names` its `legacy` strings verbatim;
+- `preference` from the person's `name=`; `ignore` one `GeniProfile` a `Reject(…)` group;
+- `additional_info` one `GeniProfile` a `Known(…)` group, with `geni(…)`'s raw items where `KNOWN` places the groups
+  (first, without it);
+- `override` the person's `fixed=` facts and `geni(…)`'s raw `override` in one `GeniProfile` — their fields are
+  disjoint (table A1) —, present exactly where either side gives one;
+- the state options (`generate_moved_block`, `keeper`, `adopt_external`, `lifecycle_ignore_changes`) from `geni(…)`;
+- `unions_to_consolidate` from `geni_union(…)`, in order; the move lists as today's configs build them;
+- `__text__`, the text of `persons/*.py` and `geni.py`, where a reader looks a res_name up by its spelling.
+
+A person with no `geni(…)` call has no entry: the res_name its mentions share already joins them (D5). A person
+whose options no entry carries to Geni is refused — no target would read them.
+"""
+from __future__ import annotations
+
+from collections.abc import Iterable
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+from verso.core import places
+from verso.core.folds.load import fold_files, read_folds
+from verso.core.folds.model import FoldError, FoldErrors, Folds, Person
+from verso.core.targets.geni import GeniDate, GeniEvent, GeniProfile, GeniUnion
+from verso.core.targets.geni.layer import GENI_FILE, KNOWN, GeniEntry, GeniLayer, load_geni_layer
+from verso.ru.folds.calls import options_of
+from verso.ru.folds.vocabulary import (Baptism, Birth, Burial, CauseOfDeath, Date, Death, Fact, Name, Occupation,
+                                       Residence, Sex)
+from verso.ru.messages import t
+
+_EVENT_FIELD = {Birth: "birth", Baptism: "baptism", Death: "death", Burial: "burial"}
+
+
+def geni_date(date: Date) -> GeniDate:
+    return GeniDate(day=date.day, month=date.month, year=date.year, circa=date.circa, end_day=date.end_day,
+                    end_month=date.end_month, end_year=date.end_year, end_circa=date.end_circa,
+                    date_range=date.range)
+
+
+def _body(place: str) -> str:
+    return places.current().bodies[place]
+
+
+def profile_fields(facts: Iterable[Fact]) -> dict[str, Any]:
+    """The `GeniProfile` keywords a group of facts sets, in the order the facts give them."""
+    out: dict[str, Any] = {}
+    for fact in facts:
+        if isinstance(fact, Name):
+            for attr, key in (("given", "first_name"), ("patronymic", "middle_name"), ("surname", "last_name"),
+                              ("maiden", "birth_last_name")):
+                value = getattr(fact, attr)
+                if value:
+                    out[key] = value
+            if fact.aliases:
+                out["nicknames"] = list(fact.aliases)
+        elif isinstance(fact, Birth | Baptism | Death | Burial):
+            out[_EVENT_FIELD[type(fact)]] = GeniEvent(
+                date=geni_date(fact.date) if fact.date is not None else None,
+                location=_body(fact.place) if fact.place is not None else None)
+        elif isinstance(fact, Residence):
+            out["current_residence"] = _body(fact.place)
+        elif isinstance(fact, Occupation):
+            out["occupation"] = fact.text
+        elif isinstance(fact, CauseOfDeath):
+            out["cause_of_death"] = fact.text
+        elif isinstance(fact, Sex):  # pyright: ignore[reportUnnecessaryIsInstance] — a fact no target reads
+            out["gender"] = fact.gender
+    return out
+
+
+def _raw_fields(profile: GeniProfile) -> dict[str, Any]:
+    from verso.core.targets.geni.layer import set_fields
+    return {name: getattr(profile, name) for name in set_fields(profile)}
+
+
+def entry_of(person: Person | None, e: GeniEntry) -> dict[str, Any]:
+    """One `profiles_to_consolidate` entry: a person's options and its Geni side."""
+    entry: dict[str, Any] = {"profile_names": list(e.legacy)}
+    if e.moved:
+        entry["generate_moved_block"] = True
+    if e.keeper is not None:
+        entry["keeper"] = e.keeper
+    if e.adopt_external:
+        entry["adopt_external"] = True
+    if e.lifecycle_ignore_changes:
+        entry["lifecycle_ignore_changes"] = list(e.lifecycle_ignore_changes)
+    o = options_of(person) if person is not None else None
+    if o is not None and o.name is not None:
+        entry["preference"] = GeniProfile(**profile_fields([o.name]))
+    if o is not None and o.reject:
+        entry["ignore"] = [GeniProfile(**profile_fields(group.facts)) for group in o.reject]
+    known = [GeniProfile(**profile_fields(group.facts)) for group in o.known] if o is not None else []
+    raw = list(e.additional_info)
+    if KNOWN not in raw:
+        raw.insert(0, KNOWN)
+    items: list[GeniProfile] = []
+    for item in raw:
+        if item is KNOWN:
+            items += known
+        else:
+            assert isinstance(item, GeniProfile)
+            items.append(item)
+    if items:
+        entry["additional_info"] = items
+    fixed = profile_fields(o.fixed) if o is not None else {}
+    if fixed or e.override is not None:
+        entry["override"] = GeniProfile(**fixed, **(_raw_fields(e.override) if e.override is not None else {}))
+    return entry
+
+
+def _union_entry(u: Any) -> dict[str, Any]:
+    entry: dict[str, Any] = {}
+    if u.union_names:
+        entry["union_names"] = list(u.union_names)
+    if u.exclude_children:
+        entry["exclude_children"] = list(u.exclude_children)
+    if u.undocumented_children:
+        entry["undocumented_children"] = list(u.undocumented_children)
+    if u.undocumented_partner is not None:
+        entry["undocumented_partner"] = u.undocumented_partner
+    if u.override is not None:
+        assert isinstance(u.override, GeniUnion)
+        entry["override"] = u.override
+    return entry
+
+
+def build(folds: Folds, layer: GeniLayer, text: str = "") -> SimpleNamespace:
+    """The namespace a reader of `generate_config_names.py` reads, from the folds and the layer."""
+    persons = {p.id: p for p in folds.persons}
+    carried = {e.person for e in layer.entries}
+    errors = [FoldError(p.site, t("folds.adapter.unread_options", id=p.id)) for p in folds.persons
+              if p.id not in carried and any(True for _ in options_of(p).facts())]
+    if errors:
+        raise FoldErrors(errors)
+    profiles = {e.person: entry_of(persons.get(e.person), e) for e in layer.entries}
+    profile_move_list = {name: key for key, entry in profiles.items() for name in entry["profile_names"]}
+    unions = {u.key: _union_entry(u) for u in layer.unions}
+    union_move_list_v2 = {name: key for key, entry in unions.items() for name in entry.get("union_names", [])}
+    return SimpleNamespace(profiles_to_consolidate=profiles, unions_to_consolidate=unions,
+                           profile_move_list=profile_move_list, union_move_list_v2=union_move_list_v2,
+                           __text__=text)
+
+
+def fold_text(village_dir: Path) -> str:
+    """The text of a village's folds: its `persons/*.py`, in name order, then its `geni.py`."""
+    root = Path(village_dir)
+    paths = [*fold_files(root), *([root / GENI_FILE] if (root / GENI_FILE).is_file() else [])]
+    return "".join(p.read_text(encoding="utf-8") for p in paths)
+
+
+def legacy_config(village_dir: Path) -> SimpleNamespace:
+    """The village's consolidation structures from its folds (`persons/*.py`, unchecked against the records:
+    that is the fold check's) and its `geni.py`."""
+    folds, errors = read_folds(village_dir)
+    if errors:
+        raise FoldErrors(errors)
+    return build(folds, load_geni_layer(village_dir, folds), fold_text(village_dir))
+
+
+def structure(value: Any) -> Any:
+    """A config value as plain data — the Geni models by their attributes — for comparing two configs: the old
+    `generate_config_names.py` and this adapter's (the codemod's check)."""
+    if isinstance(value, GeniProfile | GeniEvent | GeniDate | GeniUnion):
+        return (type(value).__name__, {k: structure(v) for k, v in sorted(vars(value).items())})
+    if isinstance(value, dict):
+        return {k: structure(v) for k, v in value.items()}  # pyright: ignore[reportUnknownVariableType]
+    if isinstance(value, list | tuple):
+        return [structure(v) for v in value]  # pyright: ignore[reportUnknownVariableType]
+    if isinstance(value, set | frozenset):
+        return sorted(structure(v) for v in value)  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType]
+    return value
+
+
+def translated_objects(gen: Any, ids: Any) -> tuple[dict[str, Any], dict[str, Any]]:
+    """(persona id → DSL person, record id → record) of every record a finished translation was fed: what a fold's
+    mention is matched to the translator's profiles by."""
+    from verso.core.folds.index import persona_slots
+    from verso.core.records.ids import persona_id, records_of
+    personas: dict[str, Any] = {}
+    records: dict[str, Any] = {}
+    for _, record_set in gen.fed_sources:
+        for record in records_of(record_set):
+            try:
+                record_id = ids(record)
+            except KeyError:
+                continue
+            records[record_id] = record
+            for role, slot, who in persona_slots(record):
+                personas[persona_id(record_id, role, slot)] = who
+    return personas, records
+
+
+def check_geni_layer(layer: GeniLayer, folds: Folds, gen: Any, personas: dict[str, Any],
+                     records: dict[str, Any]) -> list[FoldError]:
+    """The Geni layer against a finished translation (today's CST001/CST002, and the legacy strings' agreement
+    with the mentions), for the persons that have a `geni(…)` entry:
+
+    - every legacy string folds a profile the translation produced, every union name a union;
+    - every mention (implied ones too) of such a person is reached by exactly one of its legacy strings — a
+      dormant mention, whose record the translation was not fed, is passed over;
+    - a legacy string that reaches a persona reaches one of its own person's mentions;
+    - a string that reaches no mention names a profile minted for no persona (a head-of-family stub);
+    - `exclude_children`, `undocumented_children` and `undocumented_partner` name a profile of the translation,
+      or a managed source (`data.…`)."""
+    from verso.core.folds.model import Implied, Mention
+    cons = gen.consolidation
+    errors: list[FoldError] = []
+    entries = {e.person: e for e in layer.entries}
+    owner = {s: e.person for e in layer.entries for s in e.legacy}
+    mentioned: dict[str, str] = {}
+    reached: set[str] = set()
+    for p in folds.persons:
+        e = entries.get(p.id)
+        if e is None:
+            continue
+        for m in p.mentions:
+            if isinstance(m, Mention):
+                mentioned[m.id] = p.id
+                who = personas.get(m.id)
+                minted = gen.profile_minted_for(who) if who is not None else None
+            else:
+                assert isinstance(m, Implied)
+                record = records.get(m.record)
+                minted = gen.stub_minted_for(record) if record is not None else None
+            if minted is None:
+                continue
+            origin = cons.config_name_for(minted)
+            shown = m.id if isinstance(m, Mention) else f"{m.record} {m.role}"
+            if origin is None or origin not in e.legacy:
+                errors.append(FoldError(m.site, t("folds.geni_check.unreached", mention=shown, res_name=minted,
+                                                  found=origin or "—")))
+            else:
+                reached.add(origin)
+    for persona, who in personas.items():
+        minted = gen.profile_minted_for(who)
+        origin = cons.config_name_for(minted) if minted is not None else None
+        person = owner.get(origin) if origin is not None else None
+        if person is not None and mentioned.get(persona) != person:
+            errors.append(FoldError(entries[person].site, t("folds.geni_check.unmentioned", legacy=origin,
+                                                            persona=persona, id=person)))
+    minted_names = gen.minted_res_names()
+    produced = set(gen.canonical_profiles()) | minted_names
+    for e in layer.entries:
+        for s in e.legacy:
+            # A string that reaches no mention and folds a profile is a stub's (minted for no persona): one that
+            # folded a persona's profile was reported above, as unmentioned.
+            if s not in cons.hit_profile_keys:
+                errors.append(FoldError(e.site, t("folds.geni_check.dead_legacy", legacy=s)))
+    for u in layer.unions:
+        for name in u.union_names:
+            if name not in cons.hit_union_keys:
+                errors.append(FoldError(u.site, t("folds.geni_check.dead_union", name=name)))
+        for name in (*u.exclude_children, *u.undocumented_children,
+                     *((u.undocumented_partner,) if u.undocumented_partner else ())):
+            if not name.startswith("data.") and name not in produced and name not in cons.profile_move_list \
+                    and not cons.is_target(name):
+                errors.append(FoldError(u.site, t("folds.geni_check.no_profile", name=name)))
+    return errors
+
+
+def geni_layer_findings(village_dir: Path, gen: Any, ids: Any) -> list[FoldError]:
+    """`check_geni_layer` for a village after its translation (`ids` counted the records it was fed)."""
+    folds, errors = read_folds(village_dir)
+    if errors:
+        return errors
+    layer = load_geni_layer(village_dir, folds)
+    personas, records = translated_objects(gen, ids)
+    return check_geni_layer(layer, folds, gen, personas, records)

@@ -2451,3 +2451,13 @@ not_a_fact = "{where}: {value} — не факт"
 mode = "{mode}= {value}: нужно {expected}"
 twice = "{field} дважды в одном {where}"
 unread = "{mode}: {field} — его не читает ни одна цель"
+
+[folds.adapter]
+unread_options = "{id}: свойства без geni(…) — их не читает ни одна цель"
+
+[folds.geni_check]
+unreached = "{mention}: его профиль {res_name} сводит «{found}», а не legacy этой персоны"
+unmentioned = "legacy {legacy} сводит {persona}, а персона {id} его не упоминает"
+dead_legacy = "legacy {legacy}: такого профиля не даёт ни одна запись"
+dead_union = "союз {name}: такого союза не даёт ни одна запись"
+no_profile = "{name}: такого профиля в переводе нет"

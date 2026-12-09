@@ -2336,3 +2336,13 @@ not_a_fact = "{where}: {value} is no fact"
 mode = "{mode}= {value}: {expected}"
 twice = "{field} twice in one {where}"
 unread = "{mode}: {field} — no target reads it"
+
+[folds.adapter]
+unread_options = "{id}: options with no geni(…) — no target reads them"
+
+[folds.geni_check]
+unreached = "{mention}: its profile {res_name} is folded by «{found}», not by this person's legacy"
+unmentioned = "legacy {legacy} folds {persona}, which person {id} does not mention"
+dead_legacy = "legacy {legacy}: no record gives this profile"
+dead_union = "union name {name}: no record gives this union"
+no_profile = "{name}: no such profile in the translation"

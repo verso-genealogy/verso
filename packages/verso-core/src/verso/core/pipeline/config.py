@@ -17,18 +17,47 @@ from __future__ import annotations
 
 import importlib.util
 from pathlib import Path
-from types import ModuleType
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
+from verso.core import plugins
+from verso.core.folds.load import fold_files
+from verso.core.folds.model import FoldError
 from verso.core.messages import t
+from verso.core.targets.geni.layer import GENI_FILE
 
 CONFIG_FILE = "generate_config_names.py"
 
 
-def load_config(path: Path) -> ModuleType:
+LEGACY_SUFFIX = ".legacy"
+
+
+def has_folds(village_dir: str | Path) -> bool:
+    """Whether a village writes its folds in the new form: `persons/*.py` or `geni.py`."""
+    root = Path(village_dir)
+    return bool(fold_files(root)) or (root / GENI_FILE).is_file()
+
+
+def folds_config(village_dir: str | Path) -> Any:
+    """Today's consolidation structures rebuilt from a village's folds and its Geni layer, by the plugin's
+    adapter (`FoldRules.legacy_config`): a namespace a reader of `generate_config_names.py` reads as before."""
+    rules = plugins.folds()
+    if rules is None or rules.legacy_config is None:
+        raise plugins.PluginError(plugins.no_folds_message())
+    return rules.legacy_config(Path(village_dir))
+
+
+def load_config(path: Path) -> Any:
     """The config at `path` as a module named after its village's directory, compiled
-    from the source and registered nowhere: `sys.modules` and `sys.path` stay as they were."""
-    resolved = Path(path).resolve()
+    from the source and registered nowhere: `sys.modules` and `sys.path` stay as they were.
+
+    A village that writes its folds in the new form (`persons/`, `geni.py`) has no such file, or keeps it as
+    `generate_config_names.py.legacy` for the codemod alone: a path of either kind names its village, and its
+    folds answer (`folds_config`)."""
+    given = Path(path)
+    if given.name.endswith(LEGACY_SUFFIX) or (not given.is_file() and given.name == CONFIG_FILE):
+        if has_folds(given.parent):
+            return village_config(given.parent)
+    resolved = given.resolve()
     if not resolved.is_file():
         raise FileNotFoundError(str(t("consolidation_config.missing", path=path)))
     spec = importlib.util.spec_from_file_location(f"generate_config_names__{resolved.parent.name}", str(resolved))
@@ -39,10 +68,24 @@ def load_config(path: Path) -> ModuleType:
     return module
 
 
-def village_config(village_dir: str | Path) -> ModuleType | None:
-    """The village's config (`load_config`), None when it has none."""
+def village_config(village_dir: str | Path) -> Any:
+    """The village's config: its folds (`folds_config`) where it writes them in the new form, else its
+    `generate_config_names.py` (`load_config`), None when it has neither. Both forms at once are refused."""
     path = Path(village_dir) / CONFIG_FILE
+    if has_folds(village_dir):
+        if path.is_file():
+            raise FoldError(None, t("geni_layer.both_forms", village=Path(village_dir).name))
+        return folds_config(village_dir)
     return load_config(path) if path.is_file() else None
+
+
+def config_text(village_dir: str | Path) -> str:
+    """The text a village's folds are written in — `persons/*.py` and `geni.py`, or `generate_config_names.py` —
+    where a reader looks a res_name up by its spelling (`LooseIndex.is_loose`); empty without any."""
+    if has_folds(village_dir):
+        return str(getattr(folds_config(village_dir), "__text__", ""))
+    path = Path(village_dir) / CONFIG_FILE
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
 
 
 class ConsolidationBlock(NamedTuple):

@@ -112,6 +112,9 @@ class FoldRules:
     is_person: Callable[[Any, str, int | None], bool] | None = None
     admitted: Callable[[Any], bool] | None = None
     implies: Callable[[Any], Mapping[str, str]] | None = None
+    # Today's consolidation structures (`profiles_to_consolidate`, …) rebuilt from a village's folds and its Geni
+    # layer, for the readers of `generate_config_names.py` (`verso.core.pipeline.config.village_config`).
+    legacy_config: Callable[[Path], Any] | None = None
 
 
 @dataclass(frozen=True)

@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 from verso.core import plugins
@@ -60,4 +61,10 @@ def implies(record: Any) -> Mapping[str, str]:
     return {HEAD: slug_of(record, "member", 1, first.person)}
 
 
-RULES = FoldRules(slug_of=slug_of, is_person=is_person, implies=implies)
+def legacy_config(village_dir: Path) -> Any:
+    """Today's consolidation structures from the village's folds (`verso.ru.targets.geni.legacy_config`)."""
+    from verso.ru.targets.geni.legacy_config import legacy_config as build
+    return build(village_dir)
+
+
+RULES = FoldRules(slug_of=slug_of, is_person=is_person, implies=implies, legacy_config=legacy_config)

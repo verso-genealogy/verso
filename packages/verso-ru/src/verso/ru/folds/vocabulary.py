@@ -128,7 +128,7 @@ class Name:
     patronymic: str | None = None
     surname: str | None = None
     maiden: str | None = None
-    aliases: tuple[str, ...] = ()
+    aliases: Sequence[str] = ()             # kept as a tuple
 
     def __post_init__(self) -> None:
         if not _names(self.aliases):

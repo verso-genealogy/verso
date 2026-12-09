@@ -23,6 +23,10 @@ FACADE = frozenset({"verso.ru.dsl", "verso.ru.dsl.statuses", "verso.ru.dsl.cause
                     "verso.ru.dsl.marital_status", "verso.ru.dsl.persons"})
 
 
+# A village's Geni layer (`<village>/geni.py`) imports Geni's models and the layer's calls beside the facade.
+GENI_LAYER = frozenset({"verso.core.targets.geni", "verso.core.targets.geni.layer"})
+
+
 def allowed() -> frozenset[str]:
     """The facade's modules and the workspace's corpus's statuses (`<corpus dir>.statuses`)."""
     from verso.core.workspace import WorkspaceError
@@ -45,7 +49,7 @@ def check_file_structured(path: Path) -> list[dict[str, Any]]:
         tree = shared_ast.parse(Path(path).read_text(encoding="utf-8"))
     except SyntaxError:
         return []
-    ok = allowed()
+    ok = allowed() | (GENI_LAYER if Path(path).name == "geni.py" else frozenset())
     return [as_dict(issue("IMP001", "upgrade", node.lineno, level="error", token=module, module=module, path=shlex.quote(str(path)))
                     if _upgraded(module) else
                     issue("IMP001", "outside", node.lineno, level="error", token=module, module=module))

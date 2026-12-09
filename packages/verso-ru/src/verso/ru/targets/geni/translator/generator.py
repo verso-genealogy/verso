@@ -212,6 +212,8 @@ class TerraformGenerator:
         # Every res_name minted for one appearance — what a per-record stub
         # is, until a fold names it a canonical (`_add_to_consolidated_unions`).
         self._minted_res_names: set[str] = set()
+        # The head-of-family profile minted for a household whose roll leaves its head out (`stub_minted_for`).
+        self._stub_for_household: dict[int, tuple[object, str]] = {}
         # The about SECTION each appearance's profile was minted with, by the
         # same DSL `Person` object — the text a canonical's about is folded
         # together from. Once folded it survives only inside that joined
@@ -1830,6 +1832,16 @@ class TerraformGenerator:
         caller must refuse rather than guess, and count its refusals.
         """
         return self._minted_for_person.get(person)
+
+    def stub_minted_for(self, household: object) -> str | None:
+        """The head-of-family res_name this run minted for a household whose roll leaves its head out, else None:
+        the profile a fold's `implied(record, "head", …)` names."""
+        held = self._stub_for_household.get(id(household))
+        return held[1] if held is not None and held[0] is household else None
+
+    def minted_res_names(self) -> frozenset[str]:
+        """Every res_name this run minted for an appearance (before any fold)."""
+        return frozenset(self._minted_res_names)
 
     def document_minted_for(self, record: object) -> str | None:
         """The geni_document res_name this run emitted for one DSL record
@@ -6598,6 +6610,7 @@ class TerraformGenerator:
             ),
         )
         self._emit_profile(filename, stub)
+        self._stub_for_household.setdefault(id(household), (household, stub_res_name))
         return stub_res_name
 
     def _render_census_member_lines(self, m, household=None, *,

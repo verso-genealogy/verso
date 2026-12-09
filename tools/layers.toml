@@ -48,6 +48,11 @@ packages = ["verso.core.ratchet"]
 name = "core.folds"
 packages = ["verso.core.folds"]
 [[tier]]
+# The Geni target layer of a village's folds (`geni.py`): it reads the folds' model and load, so it stands above them,
+# though it lives with Geni's models.
+name = "core.target_layers"
+packages = ["verso.core.targets.geni.layer"]
+[[tier]]
 name = "core.pipeline"
 packages = ["verso.core.pipeline"]
 [[tier]]

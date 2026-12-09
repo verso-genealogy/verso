@@ -32,6 +32,8 @@ class Collector:
     root: Path
     persons: list[Person] = field(default_factory=list[Person])
     different: list[Different] = field(default_factory=list[Different])
+    # What a target layer's calls register (`verso.core.targets.geni.layer`: `geni(…)`, `geni_union(…)`).
+    target: list[object] = field(default_factory=list[object])
     file: str = ""
     shown: str = ""
     # The sites of the file running, their lines not yet read: (site, code, offset). A frame's line costs a walk

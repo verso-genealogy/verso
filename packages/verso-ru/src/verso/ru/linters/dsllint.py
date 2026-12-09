@@ -240,7 +240,7 @@ LINTERS: tuple[Linter, ...] = (
     Linter("divorces", check_divorces.check_file_structured, check_divorces.check_file, advisory=True),
 )
 
-# A person fold (`<village>/persons/*.py`) is no record file: the records' checks would read its `person(…)` as
+# A person fold (`<village>/persons/*.py`) and its Geni layer (`<village>/geni.py`) are no record files: the records' checks would read its `person(…)` as
 # the records' `person`. It takes its own rules alone.
 FOLD_LINTERS: tuple[Linter, ...] = (
     Linter("dsl_imports", check_dsl_imports.check_file_structured, check_dsl_imports.check_file),
@@ -249,7 +249,7 @@ FOLD_LINTERS: tuple[Linter, ...] = (
 
 def linters_for(path: Path) -> tuple[Linter, ...]:
     """The linters of one file: a person fold's (`persons/*.py`), else a record file's."""
-    return FOLD_LINTERS if Path(path).parent.name == "persons" else LINTERS
+    return FOLD_LINTERS if Path(path).parent.name == "persons" or Path(path).name == "geni.py" else LINTERS
 
 
 def check_file_json(path: Path) -> list[dict[str, Any]]:

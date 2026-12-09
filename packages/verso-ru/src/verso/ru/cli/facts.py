@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
+from verso.core.pipeline.config import config_text
 from verso.core import workspace
 from verso.ru.facts.extract.births import facts_from_births
 from verso.ru.facts.extract.census import facts_from_census
@@ -1234,8 +1235,7 @@ def main(argv: list[str] | None = None) -> int:
     # object, so the two readers must share one walk.
     everything, gen, slots = consolidated_facts(village_dir)
     facts = AssertionSet(a for a in everything if a.cite.record_kind == args.kind)
-    config = village_dir / "generate_config_names.py"
-    index = LooseIndex(gen, slots, config.read_text() if config.is_file() else "")
+    index = LooseIndex(gen, slots, config_text(village_dir))
 
     join = args.join or {"birth": "parent×godparent",
                          "marriage": "witness×witness",
