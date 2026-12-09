@@ -12,14 +12,16 @@ reads a namespace with `profiles_to_consolidate`, `unions_to_consolidate`, `prof
   disjoint (table A1) —, present exactly where either side gives one;
 - the state options (`generate_moved_block`, `keeper`, `adopt_external`, `lifecycle_ignore_changes`) from `geni(…)`;
 - `unions_to_consolidate` from `geni_union(…)`, in order; the move lists as today's configs build them;
-- `__text__`, the text of `persons/*.py` and `geni.py`, where a reader looks a res_name up by its spelling.
+- `__text__`, the text of `persons/*.py` and `geni.py`, where a reader looks a res_name up by its spelling —
+  less the ids of persons no `geni(…)` call carries (`fold_text`).
 
 A person with no `geni(…)` call has no entry: the res_name its mentions share already joins them (D5). A person
 whose options no entry carries to Geni is refused — no target would read them.
 """
 from __future__ import annotations
 
-from collections.abc import Iterable
+import ast
+from collections.abc import Collection, Iterable
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
@@ -166,11 +168,44 @@ def build(folds: Folds, layer: GeniLayer, text: str = "") -> SimpleNamespace:
                            __text__=text)
 
 
-def fold_text(village_dir: Path) -> str:
-    """The text of a village's folds: its `persons/*.py`, in name order, then its `geni.py`."""
+def fold_text(village_dir: Path, folds: Folds, layer: GeniLayer) -> str:
+    """The text of a village's folds — its `persons/*.py`, in name order, then its `geni.py` — as the old config's
+    text stood: a reader asks it whether the config names a res_name (`LooseIndex.is_loose`).
+
+    A person no `geni(…)` call carries is joined by the res_name its mentions share (D5), which the old config never
+    wrote; its id — the codemod writes that res_name — is the folds' own name, so where `person(…)` and
+    `different(…)` say it, it is blanked here. A comment still says what it says."""
     root = Path(village_dir)
+    unnamed = {p.id for p in folds.persons} - {e.person for e in layer.entries}
     paths = [*fold_files(root), *([root / GENI_FILE] if (root / GENI_FILE).is_file() else [])]
-    return "".join(p.read_text(encoding="utf-8") for p in paths)
+    return "".join(_without_ids(p.read_text(encoding="utf-8"), unnamed) for p in paths)
+
+
+def _without_ids(text: str, ids: Collection[str]) -> str:
+    """`text` with each string literal of `ids` that a `person(…)` call takes as its id, or a `different(…)` call as
+    a person, blanked to `""`. An id passed in a name, not a literal, stays as written."""
+    if not ids:
+        return text
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return text
+    spans: list[tuple[int, int, int, int]] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        f = node.func
+        name = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else ""
+        args = node.args[:1] if name == "person" else node.args if name == "different" else []
+        spans += [(a.lineno, a.col_offset, a.end_lineno or a.lineno, a.end_col_offset or 0) for a in args
+                  if isinstance(a, ast.Constant) and isinstance(a.value, str) and a.value in ids]
+    # Lines as `ast` counts them — split at "\n" alone, not at the form feeds `str.splitlines` splits at too — in
+    # bytes, as its columns count.
+    lines = text.encode("utf-8").split(b"\n")
+    for line, col, end_line, end_col in sorted(spans, reverse=True):  # from the end: earlier offsets hold
+        head, tail = lines[line - 1][:col], lines[end_line - 1][end_col:]
+        lines[line - 1:end_line] = [head + b'""' + tail]
+    return b"\n".join(lines).decode("utf-8")
 
 
 def legacy_config(village_dir: Path) -> SimpleNamespace:
@@ -179,7 +214,8 @@ def legacy_config(village_dir: Path) -> SimpleNamespace:
     folds, errors = read_folds(village_dir)
     if errors:
         raise FoldErrors(errors)
-    return build(folds, load_geni_layer(village_dir, folds), fold_text(village_dir))
+    layer = load_geni_layer(village_dir, folds)
+    return build(folds, layer, fold_text(village_dir, folds, layer))
 
 
 def structure(value: Any) -> Any:

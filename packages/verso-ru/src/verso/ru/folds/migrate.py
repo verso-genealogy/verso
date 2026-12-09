@@ -601,9 +601,11 @@ def render(result: Result, village: str) -> dict[str, str]:
     by_file: dict[str, list[str]] = {}
     for p in result.persons:
         by_file.setdefault(file_of(p.surname), []).append(person_src(p))
-    for res_name, mentions in result.different:
+    # The comment names no res_name: the old config never wrote it, and a reader of the folds' text asks it whether
+    # the config names one (`LooseIndex.is_loose`). The report lists them.
+    for _, mentions in result.different:
         by_file.setdefault(NO_SURNAME, []).append(
-            f"# {res_name}: two people (D5)\ndifferent(" + ",\n          ".join(mentions) + ")")
+            "# two people under one res_name (D5)\ndifferent(" + ",\n          ".join(mentions) + ")")
     out: dict[str, str] = {}
     header = f"# {village}: person folds, written by verso folds-migrate.\n"
     for name, chunks in sorted(by_file.items()):
@@ -656,7 +658,8 @@ def check(village: Path, old: Any, old_text: str, m: Map, dead: Iterable[tuple[s
     folds, errors = read_folds(village)
     if errors:
         return str(errors[0])
-    new = build(folds, load_geni_layer(village, folds), fold_text(village))
+    layer = load_geni_layer(village, folds)
+    new = build(folds, layer, fold_text(village, folds, layer))
     old_profiles = {k: {**e, "profile_names": [s for s in e["profile_names"] if s not in dropped]}
                     for k, e in getattr(old, "profiles_to_consolidate", {}).items()}
     if list(new.profiles_to_consolidate) != list(old_profiles):

@@ -42,6 +42,42 @@ def test_migrate_roundtrip_fixture(tmp_path: Path, capsys: pytest.CaptureFixture
         assert ours == _partition(w)  # the hand-written new form folds the same personas
 
 
+def _copy_of_the_birth(v: Path) -> None:
+    """A second copy of the 1850 birth, in another delo: its personas mint the first copy's res_names."""
+    births = v / "1850" / "zamanilovka_births_1850.py"
+    births.with_name("zamanilovka_births_1850_copy.py").write_text(
+        births.read_text(encoding="utf-8").replace('"12", "3", "46"', '"12", "3", "47"')
+        .replace("zamanilovka_births_1850 =", "zamanilovka_births_1850_copy ="), encoding="utf-8")
+
+
+def test_migrate_d5_person_leaves_loose_as_it_was(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """A second copy of the birth (another delo) mints the same res_names: those the config does not fold become
+    explicit persons (D5), named by their res_name. The old config never wrote that name, so the adapter's text must
+    not show it either — a reader (`LooseIndex.is_loose`) asks the text whether the config names a res_name."""
+    with village(tmp_path, legacy=True, new=False) as v:
+        _copy_of_the_birth(v)
+        assert migrate.main(["--village", str(v), "--report", str(tmp_path / "r.md")]) == 0
+        report = (tmp_path / "r.md").read_text(encoding="utf-8")
+        shared = "_1850_03_04_savva_kuzmich_chernilkin_mk_births_7_god_parent_1"
+        assert "of them explicit (D5): 0" not in report
+        assert f'person("{shared}",' in (v / "persons" / "chernilkin.py").read_text(encoding="utf-8")
+        assert migrate.main(["--village", str(v), "--check"]) == 0, capsys.readouterr().err
+        from verso.core.pipeline.config import config_text
+        assert shared not in config_text(v)
+
+
+def test_migrate_d5_apart_writes_different_and_checks(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """The same copy, the shared res_name ruled two people (`--apart`): `different(…)` of its mentions, and the text
+    still does not name it."""
+    with village(tmp_path, legacy=True, new=False) as v:
+        _copy_of_the_birth(v)
+        shared = "_1850_03_04_savva_kuzmich_chernilkin_mk_births_7_god_parent_1"
+        assert migrate.main(["--village", str(v), "--apart", shared]) == 0
+        persons = "".join(p.read_text(encoding="utf-8") for p in (v / "persons").glob("*.py"))
+        assert "different(mention(" in persons and f'person("{shared}"' not in persons
+        assert migrate.main(["--village", str(v), "--check", "--apart", shared]) == 0, capsys.readouterr().err
+
+
 def test_migrate_places_comments(tmp_path: Path):
     with village(tmp_path, legacy=True, new=False) as v:
         assert migrate.main(["--village", str(v)]) == 0
