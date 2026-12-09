@@ -267,6 +267,8 @@ and its settings, `<village>/village.toml`, read from the village's own director
 - `[geni]` — the Geni projects every profile joins, and `project_rules`: a project for a profile
   whose place (its name or its expanded location) contains a substring — the core's; every other
   table is a plugin's (verso-ru's below), and one no enabled plugin reads is an unknown key;
+- `[export]` — `derived_persons`, the targets that emit the persons a fold derives without a record writing
+  them (a household's head the roll leaves out): `["geni", "familio"]` when not written — the core's;
 - `[census]` — the legacy order of the census rolls, and exceptions to the revision chain;
 - `[timeline]` — the village's eras on its timeline;
 - `[sheets]` — the Google sheet its records are imported from;

@@ -2,7 +2,7 @@
 """IMP001 — a DSL file imports the DSL's facade and nothing else (DSL v1).
 
 The facade `verso.ru.dsl`, its three catalogs (`verso.ru.dsl.statuses`, `.causes_of_death`,
-`.marital_status`) and the corpus's own statuses (`<corpus dir>.statuses`, `corpus.statuses`
+`.marital_status`), a person fold's (`verso.ru.dsl.persons`, which `persons/*.py` imports) and the corpus's own statuses (`<corpus dir>.statuses`, `corpus.statuses`
 here) are all a DSL file
 needs; anything else — `geni.*` (DSL v0, whose alias is gone), `calendar`, `os`, a module
 of the library — is an import the DSL's contract (`verso dsl-surface`) does not cover.
@@ -20,7 +20,11 @@ from verso.ru.linters.issue import as_dict, issue
 from verso.ru.linters.checks import shared_ast
 
 FACADE = frozenset({"verso.ru.dsl", "verso.ru.dsl.statuses", "verso.ru.dsl.causes_of_death",
-                    "verso.ru.dsl.marital_status"})
+                    "verso.ru.dsl.marital_status", "verso.ru.dsl.persons"})
+
+
+# A village's Geni layer (`<village>/geni.py`) imports Geni's models and the layer's calls beside the facade.
+GENI_LAYER = frozenset({"verso.core.targets.geni", "verso.core.targets.geni.layer"})
 
 
 def allowed() -> frozenset[str]:
@@ -45,7 +49,7 @@ def check_file_structured(path: Path) -> list[dict[str, Any]]:
         tree = shared_ast.parse(Path(path).read_text(encoding="utf-8"))
     except SyntaxError:
         return []
-    ok = allowed()
+    ok = allowed() | (GENI_LAYER if Path(path).name == "geni.py" else frozenset())
     return [as_dict(issue("IMP001", "upgrade", node.lineno, level="error", token=module, module=module, path=shlex.quote(str(path)))
                     if _upgraded(module) else
                     issue("IMP001", "outside", node.lineno, level="error", token=module, module=module))

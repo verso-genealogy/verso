@@ -43,6 +43,16 @@ packages = ["verso.core.records"]
 name = "core.ratchet"
 packages = ["verso.core.ratchet"]
 [[tier]]
+# A village's person folds: the model, their load against the records, Identity — above the records and the
+# ratchet they read, below the pipeline that builds them.
+name = "core.folds"
+packages = ["verso.core.folds"]
+[[tier]]
+# The Geni target layer of a village's folds (`geni.py`): it reads the folds' model and load, so it stands above them,
+# though it lives with Geni's models.
+name = "core.target_layers"
+packages = ["verso.core.targets.geni.layer"]
+[[tier]]
 name = "core.pipeline"
 packages = ["verso.core.pipeline"]
 [[tier]]
@@ -62,6 +72,10 @@ packages = ["verso.ru.naming", "verso.ru.relationship"]
 [[tier]]
 name = "ru.domain"
 packages = ["verso.ru.domain", "verso.ru.church_calendar", "verso.ru.notes"]
+[[tier]]
+# The vocabulary of a person fold and its calls — under the DSL's facade, which gives them to `persons/*.py`.
+name = "ru.folds"
+packages = ["verso.ru.folds"]
 [[tier]]
 name = "ru.dsl"
 packages = ["verso.ru.dsl"]
@@ -95,6 +109,15 @@ packages = ["verso.ru.cli", "verso.ru.plugin", "verso.ru.scans.cli"]
 # The advice for a book's defaults counts what the redundancy rules find (`linters.on_json`) and replays the records: it
 # stands a tier above the linters, beside the household page's hints.
 "verso.ru.records.defaults_advice" = "ru.analysis"
+# The fold rules read the census records (a household's unrecorded head) and the translator's res_name: a tier above
+# both, though they live with the fold's vocabulary under the facade.
+"verso.ru.folds.rules" = "ru.analysis"
+# The fold commands (`verso folds-check`, `folds-index`, `folds-repin`, `folds-migrate`) translate a village: the
+# entry's tier, as every command's.
+"verso.ru.folds.check" = "ru.entry"
+"verso.ru.folds.index_cli" = "ru.entry"
+"verso.ru.folds.slugs" = "ru.entry"
+"verso.ru.folds.migrate" = "ru.entry"
 
 # The corpus's package. The library and the App do not import it (LAY005) — they
 # read the corpus's data through the workspace. The DSL imports it (`corpus.statuses`).

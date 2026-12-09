@@ -8,6 +8,8 @@ profile on Geni. A village says which records are whom in its consolidation conf
 `<village>/generate_config_names.py`, and `verso generate-tf` writes one profile for each
 ([from the DSL to Geni](geni.md)).
 
+A village can also say this as [person folds](persons.md): `persons/*.py` and `geni.py`, by the records' ids.
+
 Two rules hold throughout:
 
 - **Finding is read-only; joining is explicit.** Every command that looks for people to join, or for a join

@@ -20,6 +20,7 @@ import shlex
 import sys
 from pathlib import Path
 
+from verso.core.pipeline.config import config_text
 from verso.ru.cli.facts import kin_error_notes, village_path
 from verso.ru.consolidation.death_age import find_death_age_conflicts, load_village_records
 from verso.ru.consolidation.estate_conflicts import estate_conflicts_of
@@ -97,9 +98,7 @@ def findings_snapshot(village_dir: Path) -> str:
     fathers = father_findings(believed, identity, kin_error_notes(gen))
     fathers_across = [f for f in fathers if f.across]
     two_deaths = death_claims(believed, identity)
-    config = village_dir / "generate_config_names.py"
-    loose = loose_keys(believed, identity, LooseIndex(
-        gen, slots, config.read_text(encoding="utf-8") if config.is_file() else ""))
+    loose = loose_keys(believed, identity, LooseIndex(gen, slots, config_text(village_dir)))
     variants = [r for r in match(believed, identity,
                                  name_variants_channel(lambda key: key in loose))
                 if r.is_candidate]

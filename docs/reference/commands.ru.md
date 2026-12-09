@@ -11,6 +11,7 @@
 
 | Команда | Модуль | Что делает |
 |---|---|---|
+| `verso persons-schema` | `verso.core.folds.codec` | persons-v1 — своды персон села в JSON, рядом с JSON его записей: `<root>/<village>/persons.json`. |
 | [`verso records-schema`](../records-json.ru.md) | `verso.core.records.schema` | records-v1.json — JSON Schema для JSON записей, собранная из таблицы полей. |
 | [`verso scans`](../scans.ru.md) | `verso.core.scans.cli` | Инструменты для кадров, уже лежащих на диске каталогом изображений альбома (`verso scans <subcommand>`). |
 | `verso tools` | `verso.core.tools` | Где лежат terraform и geni: сначала PATH, потом `[tools] path` рабочего пространства. |
@@ -52,6 +53,10 @@
 | `verso fix-combined-name-patronymic` | `verso.ru.cli.fix_combined_name_patronymic` | Исправление: разбивает «Имя Отчество», сохранённые одной строкой, на отдельные name_orig и patr_orig/patr_old. |
 | `verso fix-ich-patronymics` | `verso.ru.cli.fix_ich_patronymics` | Исправление: убирает явное отчество в современной форме у умершего или ребёнка, когда указан отец. |
 | `verso fix-parent-ages` | `verso.ru.cli.fix_parent_ages` | fix-parent-ages: возрасты родителей в гражданской записи о рождении — из текста комментария в поля. |
+| `verso folds-check` | `verso.ru.folds.check` | folds-check: своды села загружены и проверены — то, что запускает CI корпуса. |
+| `verso folds-index` | `verso.ru.folds.index_cli` | folds-index: пишет индекс персон села в кэш, для правила сводов в редакторе (PRS001). |
+| `verso folds-migrate` | `verso.ru.folds.migrate` | folds-migrate: `generate_config_names.py` села, переписанный сводами лиц — `persons/*.py` и `geni.py`. |
+| `verso folds-repin` | `verso.ru.folds.slugs` | folds-repin: метка, которой записи больше не дают, переписана — исправление чтения, подтверждённое человеком. |
 | [`verso generate-familio-tf`](../familio.ru.md#семейное-дерево-на-familio) | `verso.ru.cli.generate_familio_tf` | Пишет `familio_*.tf` для кровных родственников села. |
 | [`verso generate-tf`](../geni.ru.md#как-пишется-дерево) | `verso.ru.cli.generate_tf` | Пишет Terraform-файлы `.tf` села из его записей на Python-DSL. |
 | `verso generate-timeline` | `verso.ru.cli.generate_timeline` | Рисует кровных родственников села как генеалогическую хронологию — одна HTML-страница. |

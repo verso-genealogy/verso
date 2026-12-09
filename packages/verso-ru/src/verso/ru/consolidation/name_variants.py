@@ -61,6 +61,7 @@ import sys
 from collections.abc import Callable
 from pathlib import Path
 
+from verso.core.pipeline.config import config_text
 from verso.ru.consolidation.reconcile import findings_to_json, format_audit, format_report
 from verso.ru.facts.checks.reconcile import (
     Channel, Side, audit_folded, corpus_proper, lists_and_cards, match)
@@ -123,8 +124,7 @@ def main(argv: list[str] | None = None) -> int:
     facts, gen, slots = consolidated_facts(village)
     believed = facts.believed()
     identity = consolidated_identity(gen, slots.object_of)
-    config = village / "generate_config_names.py"
-    index = LooseIndex(gen, slots, config.read_text() if config.is_file() else "")
+    index = LooseIndex(gen, slots, config_text(village))
     loose = loose_keys(believed, identity, index)
     channel = name_variants_channel(lambda key: key in loose)
     profiles = gen.canonical_profiles()

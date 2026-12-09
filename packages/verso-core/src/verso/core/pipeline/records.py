@@ -41,6 +41,11 @@ from typing import Any
 
 from verso.core.targets.geni.held import LIST_FILE
 
+from verso.core.folds.codec import PERSONS, decode, encode
+from verso.core.folds.cache import write_index_cache
+from verso.core.folds.index import IdIndex, build_index
+from verso.core.folds.load import fold_files, load_folds, shown_path
+from verso.core.folds.model import Folds
 from verso.core.pipeline.load import record_namespace, village_modules
 from verso.core.records import SCHEMA_ID
 from verso.core.records.decode import decode_file
@@ -95,8 +100,9 @@ def _count(doc: Mapping[str, object]) -> int:
     return sum(len(run["records"]) for d in documents if "pages" in d for run in d["pages"])
 
 
-def export_village(village_dir: str | Path, out_root: str | Path) -> Exported:
-    """Write `<out_root>/<village>/…` for one village; what was written and skipped."""
+def export_village(village_dir: str | Path, out_root: str | Path, *, cache: bool = False) -> Exported:
+    """Write `<out_root>/<village>/…` for one village; what was written and skipped. `cache` also writes the
+    village's index of personas to the workspace's cache, for the editor's fold rule (`verso.core.folds.cache`)."""
     village_dir, out_root = Path(village_dir), Path(out_root)
     reading = root()
     if reading is not None and reading.resolve() == out_root.resolve():
@@ -112,10 +118,12 @@ def export_village(village_dir: str | Path, out_root: str | Path) -> Exported:
     ids = Ids()
     exported = Exported()
     sources: dict[str, str] = {}
+    namespaces: list[Mapping[str, object]] = []
     for dsl_file, module in village_modules(village_dir, skipped=skipped):
         rel = dsl_file.relative_to(village_dir).as_posix()
         sources[rel] = _sha256(dsl_file)
         namespace = record_namespace(module)
+        namespaces.append(namespace)
         doc = encode_namespace(namespace, village=village_dir.name, file=rel,
                                sha256=sources[rel], ids=ids)
         _notes(dsl_file, namespace, doc, rel, exported)
@@ -132,7 +140,59 @@ def export_village(village_dir: str | Path, out_root: str | Path) -> Exported:
     index = {"schema": SCHEMA_ID, "village": village_dir.name, "files": dict(sorted(sources.items())),
              "skipped": exported.skipped, "inputs": inputs(village_dir)}
     (target / INDEX).write_text(dumps(index), encoding="utf-8")
+    personas = build_index(namespaces) if cache or fold_files(village_dir) else None
+    if cache and personas is not None:
+        write_index_cache(village_dir, personas)
+    if fold_files(village_dir):
+        write_persons(village_dir, target, namespaces, personas)
     return exported
+
+
+def persons_inputs(village_dir: Path, index_json: Path) -> dict[str, object]:
+    """What a `persons.json` rests on (persons-v1): the library's code, the export's `index.json`, each fold file."""
+    return {"code": code_fingerprint(), "index": _sha256(index_json) if index_json.is_file() else "",
+            "files": {shown_path(p, village_dir): _sha256(p) for p in fold_files(village_dir)}}
+
+
+def write_persons(village_dir: Path, target: Path, namespaces: list[Mapping[str, object]],
+                  index: IdIndex | None = None) -> Path:
+    """The village's folds, checked against the records just exported, as `<target>/persons.json` (persons-v1):
+    beside `index.json`, which they leave as it was, with inputs of their own."""
+    index = index if index is not None else build_index(namespaces)
+    folds = load_folds(village_dir, index)
+    out = target / PERSONS
+    out.write_text(dumps(encode(folds, village_dir, persons_inputs(village_dir, target / INDEX))), encoding="utf-8")
+    return out
+
+
+def read_persons(village_dir: Path) -> Folds | None:
+    """The village's folds from the export under `root()` (`persons.json`), None where it has none and the village
+    no fold file; an export that is not the folds' any more is `StaleRecords`."""
+    root_ = root()
+    assert root_ is not None
+    village_dir = Path(village_dir)
+    name = village_dir.name
+    hint = _hint(name)
+    path = root_ / name / PERSONS
+    if not path.is_file():
+        if fold_files(village_dir):
+            raise StaleRecords(t("folds.codec.missing", village=name, hint=hint))
+        return None
+    doc: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+    recorded: dict[str, Any] = doc.get("inputs", {})
+    now = persons_inputs(village_dir, root_ / name / INDEX)
+    if recorded.get("code") != now["code"]:
+        raise StaleRecords(t("folds.codec.stale_persons", village=name, what=t("folds.codec.changed_code"), hint=hint))
+    if recorded.get("index") != now["index"]:
+        raise StaleRecords(t("folds.codec.stale_persons", village=name, what=t("folds.codec.changed_index"),
+                             hint=hint))
+    files: dict[str, str] = recorded.get("files", {})
+    current: dict[str, str] = now["files"]  # type: ignore[assignment]
+    for file in sorted(files.keys() | current.keys()):
+        if files.get(file) != current.get(file):
+            raise StaleRecords(t("folds.codec.stale_persons", village=name,
+                                 what=t("folds.codec.changed_file", file=file), hint=hint))
+    return decode(doc)
 
 
 def _notes(dsl_file: Path, namespace: Mapping[str, object], doc: dict[str, Any], rel: str,

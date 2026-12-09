@@ -37,8 +37,9 @@ def test_the_surface_is_written():
 def test_the_surface_names_the_facade_and_its_catalogs():
     modules = surface.surface()["modules"]
     assert set(modules) == {"verso.ru.dsl", "verso.ru.dsl.statuses", "verso.ru.dsl.causes_of_death",
-                            "verso.ru.dsl.marital_status"}
+                            "verso.ru.dsl.marital_status", "verso.ru.dsl.persons"}
     assert modules["verso.ru.dsl"]["Month"]["kind"] == "enum"
+    assert modules["verso.ru.dsl.persons"]["person"]["params"][0] == ["id", "POSITIONAL_OR_KEYWORD", None]
     assert modules["verso.ru.dsl"]["birth"]["kind"] == "function"
     assert modules["verso.ru.dsl.statuses"]["WIDOW"] == {"kind": "constant", "value": "вдова", "gender": "FEMALE"}
 

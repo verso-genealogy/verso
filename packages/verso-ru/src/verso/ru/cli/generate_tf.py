@@ -16,7 +16,8 @@ from pathlib import Path
 from typing import Any
 
 from verso.ru import corpus_data
-from verso.core.pipeline.config import consolidation_state_blocks, village_config
+from verso.core.pipeline.config import consolidation_state_blocks, has_folds, village_config
+from verso.core.records.ids import RecordIds
 from verso.ru.pipeline.translate import feed_all_records, make_consolidation
 from verso.core.targets.geni.fmt import terraform_fmt
 
@@ -244,7 +245,8 @@ def main(argv: list[str] | None = None) -> int:
         prev_revision=settings.prev_revision,
     )
     skipped: list[tuple[Path, Exception]] = []
-    feed_all_records(gen, village_dir, years, skipped)
+    ids = RecordIds()
+    feed_all_records(gen, village_dir, years, skipped, ids=ids)
 
     # Strict guard: a file that failed to import contributed no records, so
     # the consolidated_*.tf would be written WITHOUT them — a silent data
@@ -262,6 +264,18 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     gen.finalize()
+
+    # A village whose folds are `persons/` and `geni.py`: the Geni layer agrees with the translation — every legacy
+    # string and union name folds something, and the strings reach exactly the persons' mentions — before anything
+    # is written (today's CST001/CST002, refused rather than warned of: the new form has no baseline).
+    if has_folds(village_dir) and not years:
+        from verso.ru.targets.geni.legacy_config import geni_layer_findings
+        findings = geni_layer_findings(village_dir, gen, ids)
+        if findings:
+            for finding in findings:
+                print(f"error: {village_dir / str(finding.site.path) if finding.site else village_dir}"
+                      f"{':' + str(finding.site.line) if finding.site else ''}: {finding.message}", file=sys.stderr)
+            return 2
 
     # Surface any field value the consolidation merge silently dropped. Warn
     # by default (CI stays green); `--fail-on-conflicts` turns it into a
@@ -308,7 +322,7 @@ def main(argv: list[str] | None = None) -> int:
     # as a separate target costs a second full translation. Warn only: CI
     # already fails on new entries, and pre-existing debt sits in the village
     # baseline.
-    if gcn_module is not None and not years:
+    if gcn_module is not None and not years and not has_folds(village_dir):
         from verso.ru.consolidation.stale_stubs import (
             findings_for, format_report, load_baseline)
         stale = findings_for(gcn_module, gen.consolidation)

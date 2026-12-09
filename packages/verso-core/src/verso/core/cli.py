@@ -1,8 +1,8 @@
 """`verso <команда>`: one command for each module of the library that runs as a program.
 
 A command is its module's name with hyphens — `verso generate-tf` is
-`python -m verso.ru.cli.generate_tf` —, but for six names too general to stand alone
-(`records-schema`, `ui-schema`, `build-batches`, `verify-batch`, `validate-import`, `import-sheets`). The module runs as
+`python -m verso.ru.cli.generate_tf` —, but for seven names too general to stand alone
+(`records-schema`, `persons-schema`, `ui-schema`, `build-batches`, `verify-batch`, `validate-import`, `import-sheets`). The module runs as
 `__main__` through runpy, so it reads its arguments, prints and exits as under `python -m`,
 but that its usage names the program `verso <команда>`.
 `--lang LANG` speaks LANG: it is `VERSO_LANG=LANG` for this command (`verso.core.i18n`).
@@ -37,6 +37,7 @@ _CONFIG = "verso.toml"
 
 # The core's own commands; each installed plugin brings its own (`Plugin.commands`).
 COMMANDS: dict[str, str] = {
+    "persons-schema": "verso.core.folds.codec",
     "records-schema": "verso.core.records.schema",
     "scans":          "verso.core.scans.cli",
     "tools":          "verso.core.tools",

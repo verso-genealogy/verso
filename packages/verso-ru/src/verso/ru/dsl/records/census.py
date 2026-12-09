@@ -395,6 +395,37 @@ class CensusHousehold:
                 p.birth_last_name_modern = feminize_surname(src_surname)
 
 
+def implies_head_of_family(household: CensusHousehold) -> bool:
+    """Whether a household implies an ancestor its roll does not record: member 1 exists and refers to no one,
+    no FATHER or MOTHER of member 1 is written, and a BROTHER or SISTER of member 1 is — without an upward link of
+    their own (`parent_member`), or hidden. The Geni translator mints that ancestor a head-of-family profile;
+    a fold names it by `implied(record, "head", pin)`."""
+    members = household.members
+    if not members:
+        return False
+    first = next((m for m in members if m.number == 1), None)
+    if first is None or first.ref_member is not None:
+        return False
+
+    def head_parent(m: CensusMember) -> bool:
+        if m.role not in (CensusRole.FATHER, CensusRole.MOTHER):
+            return False
+        return (m.ref_member if m.ref_member is not None else 1) == 1
+
+    if any(head_parent(m) for m in members):
+        return False
+    for m in members:
+        if m.role not in (CensusRole.BROTHER, CensusRole.SISTER):
+            continue
+        if getattr(m, "parent_member", None) is not None:
+            continue
+        if m.is_hidden():
+            return True
+        if (m.ref_member if m.ref_member is not None else 1) == 1:
+            return True
+    return False
+
+
 class CensusRecords:
     def __init__(
             self,

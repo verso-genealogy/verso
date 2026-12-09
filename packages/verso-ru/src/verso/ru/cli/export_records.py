@@ -29,7 +29,7 @@ def main(argv: list[str] | None = None) -> int:
         from verso.core.workspace import current
         out = current().root / "records"
     try:
-        exported = export_village(Path(args.village), out)
+        exported = export_village(Path(args.village), out, cache=not args.out)  # a scratch export caches nothing
     except ExportError as exc:
         print(exc, file=sys.stderr)
         return 2

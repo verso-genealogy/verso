@@ -71,7 +71,7 @@ def test_every_code_has_a_scope():
     scope `source`, ZGS003 is a finding about a book, ULC001 reads one fact of the whole file, the LEX codes a names
     layer's files, and every other code is a record's."""
     table = hosted.readiness()
-    assert len(table) == 112
+    assert len(table) == 113
     assert {r.scope for r in table.values()} == {"record", "set", "file", "source", "layer"}
     assert {c for c, r in table.items() if r.scope == "layer"} == set(LINTER_CODES["lexicon"])
     assert {table[c].cls for c in LINTER_CODES["lexicon"]} == {"context"}
@@ -256,9 +256,10 @@ def test_only_the_form_of_the_text_is_source():
     """A redundant kwarg (a written value equal to the one it would inherit) is `written` and `derived`
     together — JSON keeps both — so only the codes about the text's own form need a file. DWM001 is the one
     other: a month section of None declares that the book wrote no month and leaves no trace in the export, so a
-    record in one reads as a record in none."""
+    record in one reads as a record in none. PRS001 reads a fold file (`persons/*.py`), which is no record at all."""
     table = hosted.readiness()
-    assert {c for c, r in table.items() if r.cls == "source"} == {"SLC001", "SLC002", "CML001", "IMP001", "DWM001"}
+    assert {c for c, r in table.items() if r.cls == "source"} == {"SLC001", "SLC002", "CML001", "IMP001", "DWM001",
+                                                                  "PRS001"}
     assert {table[c].cls for c in ("VSR001", "CSR001", "CRD006", "BRD001", "RVR001", "DRA002")} == {"derived"}
 
 

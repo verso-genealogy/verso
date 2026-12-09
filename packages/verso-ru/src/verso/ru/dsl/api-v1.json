@@ -2549,6 +2549,335 @@
     "value": "вдовец"
    }
   },
+  "verso.ru.dsl.persons": {
+   "Baptism": {
+    "kind": "class",
+    "params": [
+     [
+      "date",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "place",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "after",
+      "KEYWORD_ONLY",
+      "None"
+     ],
+     [
+      "before",
+      "KEYWORD_ONLY",
+      "None"
+     ]
+    ]
+   },
+   "Birth": {
+    "kind": "class",
+    "params": [
+     [
+      "date",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "place",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "after",
+      "KEYWORD_ONLY",
+      "None"
+     ],
+     [
+      "before",
+      "KEYWORD_ONLY",
+      "None"
+     ]
+    ]
+   },
+   "Burial": {
+    "kind": "class",
+    "params": [
+     [
+      "date",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "place",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "after",
+      "KEYWORD_ONLY",
+      "None"
+     ],
+     [
+      "before",
+      "KEYWORD_ONLY",
+      "None"
+     ]
+    ]
+   },
+   "CauseOfDeath": {
+    "kind": "class",
+    "params": [
+     [
+      "text",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ]
+    ]
+   },
+   "Date": {
+    "kind": "class",
+    "params": [
+     [
+      "year",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "month",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "day",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "circa",
+      "POSITIONAL_OR_KEYWORD",
+      "False"
+     ],
+     [
+      "range",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "end_year",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "end_month",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "end_day",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "end_circa",
+      "POSITIONAL_OR_KEYWORD",
+      "False"
+     ]
+    ]
+   },
+   "Death": {
+    "kind": "class",
+    "params": [
+     [
+      "date",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "place",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "after",
+      "KEYWORD_ONLY",
+      "None"
+     ],
+     [
+      "before",
+      "KEYWORD_ONLY",
+      "None"
+     ]
+    ]
+   },
+   "Gender": {
+    "kind": "enum",
+    "members": {
+     "MALE": "'муж'",
+     "FEMALE": "'жен'"
+    }
+   },
+   "Known": {
+    "kind": "class",
+    "params": [
+     [
+      "facts",
+      "VAR_POSITIONAL",
+      null
+     ]
+    ]
+   },
+   "Name": {
+    "kind": "class",
+    "params": [
+     [
+      "given",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "patronymic",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "surname",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "maiden",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "aliases",
+      "POSITIONAL_OR_KEYWORD",
+      "()"
+     ]
+    ]
+   },
+   "Occupation": {
+    "kind": "class",
+    "params": [
+     [
+      "text",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ]
+    ]
+   },
+   "Reject": {
+    "kind": "class",
+    "params": [
+     [
+      "facts",
+      "VAR_POSITIONAL",
+      null
+     ]
+    ]
+   },
+   "Residence": {
+    "kind": "class",
+    "params": [
+     [
+      "place",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ]
+    ]
+   },
+   "Sex": {
+    "kind": "class",
+    "params": [
+     [
+      "gender",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ]
+    ]
+   },
+   "different": {
+    "kind": "function",
+    "params": [
+     [
+      "items",
+      "VAR_POSITIONAL",
+      null
+     ]
+    ]
+   },
+   "implied": {
+    "kind": "function",
+    "params": [
+     [
+      "record",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "role",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "pin",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ]
+    ]
+   },
+   "mention": {
+    "kind": "function",
+    "params": [
+     [
+      "id",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "slug",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ]
+    ]
+   },
+   "person": {
+    "kind": "function",
+    "params": [
+     [
+      "id",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "mentions",
+      "VAR_POSITIONAL",
+      null
+     ],
+     [
+      "name",
+      "KEYWORD_ONLY",
+      "None"
+     ],
+     [
+      "reject",
+      "KEYWORD_ONLY",
+      "()"
+     ],
+     [
+      "known",
+      "KEYWORD_ONLY",
+      "()"
+     ],
+     [
+      "fixed",
+      "KEYWORD_ONLY",
+      "()"
+     ]
+    ]
+   }
+  },
   "verso.ru.dsl.statuses": {
    "BUDNY_PEASANT": {
     "kind": "constant",

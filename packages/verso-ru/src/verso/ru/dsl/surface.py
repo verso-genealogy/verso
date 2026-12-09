@@ -27,7 +27,8 @@ from typing import Any
 import verso.ru.dsl
 from verso.ru.messages import t
 
-MODULES = ("verso.ru.dsl", "verso.ru.dsl.causes_of_death", "verso.ru.dsl.marital_status", "verso.ru.dsl.statuses")
+MODULES = ("verso.ru.dsl", "verso.ru.dsl.causes_of_death", "verso.ru.dsl.marital_status", "verso.ru.dsl.persons",
+           "verso.ru.dsl.statuses")
 API_FILE = Path(str(files("verso.ru.dsl").joinpath(f"api-v{verso.ru.dsl.DSL_API}.json")))
 # The file as a commit names it, under whichever directory the layout keeps the package in.
 SURFACE_PATH = f"verso/ru/dsl/{API_FILE.name}"

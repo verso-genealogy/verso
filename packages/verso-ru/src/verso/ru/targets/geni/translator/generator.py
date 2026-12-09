@@ -212,6 +212,8 @@ class TerraformGenerator:
         # Every res_name minted for one appearance — what a per-record stub
         # is, until a fold names it a canonical (`_add_to_consolidated_unions`).
         self._minted_res_names: set[str] = set()
+        # The head-of-family profile minted for a household whose roll leaves its head out (`stub_minted_for`).
+        self._stub_for_household: dict[int, tuple[object, str]] = {}
         # The about SECTION each appearance's profile was minted with, by the
         # same DSL `Person` object — the text a canonical's about is folded
         # together from. Once folded it survives only inside that joined
@@ -1830,6 +1832,16 @@ class TerraformGenerator:
         caller must refuse rather than guess, and count its refusals.
         """
         return self._minted_for_person.get(person)
+
+    def stub_minted_for(self, household: object) -> str | None:
+        """The head-of-family res_name this run minted for a household whose roll leaves its head out, else None:
+        the profile a fold's `implied(record, "head", …)` names."""
+        held = self._stub_for_household.get(id(household))
+        return held[1] if held is not None and held[0] is household else None
+
+    def minted_res_names(self) -> frozenset[str]:
+        """Every res_name this run minted for an appearance (before any fold)."""
+        return frozenset(self._minted_res_names)
 
     def document_minted_for(self, record: object) -> str | None:
         """The geni_document res_name this run emitted for one DSL record
@@ -6543,56 +6555,13 @@ class TerraformGenerator:
 
         Mirrors the earlier generator's virtual-father injection.
         """
-        from verso.ru.dsl.records.census import CensusRole
+        from verso.ru.dsl.records.census import implies_head_of_family
 
+        # Member 1 exists and refers to no one, no parent of member 1 is written, and a BROTHER or SISTER of
+        # member 1 is (hidden, or without `parent_member`): the predicate a fold's `implied(…, "head", …)` reads too.
+        if not implies_head_of_family(household):
+            return None
         members = household.members
-        if not members:
-            return None
-        # Member 1 must exist and carry no explicit ref (a head or
-        # otherwise-unlinked first row).
-        first = next((m for m in members if m.number == 1), None)
-        if first is None or first.ref_member is not None:
-            return None
-        # If the household has a FATHER/MOTHER member of HEAD, the
-        # head's parent generation is explicitly recorded — no virtual
-        # head-of-family stub needed (the BROTHERS' father IS the
-        # recorded FATHER member). Only consider MOTHER/FATHER members
-        # whose `effective_ref` points at HEAD (member 1); a MOTHER
-        # member with `ref_member=N` (N≠1) describes someone else's
-        # mother (e.g. m2's mother where she is the wife of the head's
-        # brother, not the head's mother).
-        ascending_roles = (CensusRole.FATHER, CensusRole.MOTHER)
-        def _is_head_parent(m):
-            if m.role not in ascending_roles:
-                return False
-            eff_ref = m.ref_member if m.ref_member is not None else 1
-            return eff_ref == 1
-        if any(_is_head_parent(m) for m in members):
-            return None
-        # Look for a BROTHER or SISTER pointing at #1 (explicit or default)
-        # AND lacking an explicit upward-link via `parent_member`. When
-        # parent_member is set, the BROTHER's father is already
-        # captured as a hidden ancestor in this household — no virtual
-        # head-of-family stub needed.
-        trigger = False
-        for m in members:
-            if m.role not in (CensusRole.BROTHER, CensusRole.SISTER):
-                continue
-            if getattr(m, "parent_member", None) is not None:
-                continue
-            # Hidden BROTHER/SISTER use `ref_member` to encode their
-            # SPOUSE (not parent — that goes via parent_member). They're
-            # still HEAD's sibling for the head_of_family stub trigger,
-            # which represents the (unrecorded) shared ancestor.
-            if m.is_hidden():
-                trigger = True
-                break
-            effective_ref = m.ref_member if m.ref_member is not None else 1
-            if effective_ref == 1:
-                trigger = True
-                break
-        if not trigger:
-            return None
 
         year = records.year
         page_month = getattr(household, "record_month", None) or 0
@@ -6641,6 +6610,7 @@ class TerraformGenerator:
             ),
         )
         self._emit_profile(filename, stub)
+        self._stub_for_household.setdefault(id(household), (household, stub_res_name))
         return stub_res_name
 
     def _render_census_member_lines(self, m, household=None, *,

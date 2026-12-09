@@ -45,6 +45,7 @@ import verso.ru.linters.checks.military_status as check_military_status
 import verso.ru.linters.checks.status_orthography as check_status_orthography
 import verso.ru.linters.checks.name_orthography as check_name_orthography
 import verso.ru.linters.checks.dsl_imports as check_dsl_imports
+import verso.ru.linters.checks.folds as check_folds
 from verso.ru.linters.issue import as_dict, issue
 from verso.ru.messages import t
 from verso.ru.linters.checks import shared_ast
@@ -240,6 +241,21 @@ LINTERS: tuple[Linter, ...] = (
     Linter("divorces", check_divorces.check_file_structured, check_divorces.check_file, advisory=True),
 )
 
+# A person fold (`<village>/persons/*.py`) and its Geni layer (`<village>/geni.py`) are no record files: the records' checks would read its `person(…)` as
+# the records' `person`. It takes its own rules alone.
+FOLD_LINTERS: tuple[Linter, ...] = (
+    Linter("dsl_imports", check_dsl_imports.check_file_structured, check_dsl_imports.check_file),
+    Linter("folds", check_folds.check_file_structured, check_folds.check_file),
+)
+
+
+def linters_for(path: Path) -> tuple[Linter, ...]:
+    """The linters of one file: a person fold's (`persons/*.py`), the Geni layer's (`geni.py`: its imports alone),
+    else a record file's."""
+    if Path(path).parent.name == "persons":
+        return FOLD_LINTERS
+    return FOLD_LINTERS[:1] if Path(path).name == "geni.py" else LINTERS
+
 
 def check_file_json(path: Path) -> list[dict[str, Any]]:
     """Run every registered linter on a file and return structured results.
@@ -250,7 +266,7 @@ def check_file_json(path: Path) -> list[dict[str, Any]]:
     half-typed IDE buffer must not produce one duplicate per linter.
     """
     results = []
-    for linter in LINTERS:
+    for linter in linters_for(path):
         try:
             issues = linter.structured(path)
         except SyntaxError:
@@ -367,7 +383,7 @@ def main():
             if json_mode:
                 all_results.extend([
                     {"file": str(p), "linter": linter.name, "issues": []}
-                    for linter in LINTERS
+                    for linter in linters_for(p)
                 ])
             continue
 
@@ -376,7 +392,7 @@ def main():
         else:
             # Text mode runs the plain checks unwrapped: a crashed check
             # raises and fails the run loudly (traceback + non-zero exit).
-            for linter in LINTERS:
+            for linter in linters_for(p):
                 if linter.advisory and baseline_path is not None:
                     # One run, the structured one: it gates and it prints the new findings.
                     advisory.extend((f"{p}:{i['line']}: {i['message']}", i["message"])

@@ -27,6 +27,12 @@ destination = "куда выбыл: «{place}» нет среди мест ко�
 parish_village = "приход: «{place}» нет среди мест корпуса — в TF уйдёт без блока location. Добавьте место или напишите известное."
 default_residence = "место по умолчанию книги: «{place}» нет среди мест корпуса — в TF уйдёт без блока location. Добавьте место или напишите известное."
 
+[PRS001]
+unknown = "нет такой записи или персоны: {id}"
+stale = "метка устарела: у {id} написано «{written}», в записи «{found}» — verso folds-repin"
+not_implied = "{id}: запись не подразумевает «{role}»"
+stale_cache = "индекс устарел: записи {village} изменились — verso folds-index --village {village}"
+
 [IMP001]
 outside = "импорт не из фасада DSL: {module}"
 upgrade = "импорт не из фасада DSL: {module} — verso upgrade-dsl {path}"
@@ -2438,3 +2444,67 @@ hint_swapped_december = "дни перепутаны? — или погребе�
 hint_swapped = "дни перепутаны? — или погребение в следующем месяце, которого запись не называет: b_month=Month.{month} (если в самой книге погребение раньше смерти, объявите source_date_error=)"
 hint_override = "d_month=Month.{death_month} перекрывает блок, а b_month всё ещё наследует Month.{burial_month} — если перекрытие относится к погребению, перенесите его в b_month= (если в самой книге погребение раньше смерти, объявите source_date_error=)"
 hint_before = "b_month=Month.{month} называет месяц раньше месяца смерти (если в самой книге погребение раньше смерти, объявите source_date_error=)"
+
+[folds.vocabulary]
+range = "range {range}: after, before или between"
+not_a_number = "{field} = {value}: нужно целое число"
+place = "нет такого места: {place} — место корпуса по имени (places.toml)"
+one_date = "одно из date=, after=, before="
+date = "date {value}: нужно Date(…)"
+empty = "{fact}: ничего не сказано"
+aliases = "aliases {value}: нужен список имён"
+not_a_fact = "{where}: {value} — не факт"
+mode = "{mode}= {value}: нужно {expected}"
+twice = "{field} дважды в одном {where}"
+unread = "{mode}: {field} — его не читает ни одна цель"
+
+[folds.adapter]
+unread_options = "{id}: свойства без geni(…) — их не читает ни одна цель"
+place_target = "places: {event}: принять его могут {count} событий known=/fixed= лица, а нужно одно без места"
+
+[folds.geni_check]
+unreached = "{mention}: его профиль {res_name} сводит «{found}», а не legacy этой персоны"
+unmentioned = "legacy {legacy} сводит {persona}, а персона {id} его не упоминает"
+dead_legacy = "legacy {legacy}: такого профиля не даёт ни одна запись"
+dead_union = "союз {name}: такого союза не даёт ни одна запись"
+no_profile = "{name}: такого профиля в переводе нет"
+uncarried = "лицо {id}: нет записи geni(…), а упоминания дают несколько профилей ({names}): на Geni они останутся раздельно"
+
+[folds.cli]
+help_village = "каталог села"
+help_translate = "ещё и перевести село и сверить с переводом его слой Geni"
+help_yes = "переписать перечисленные метки"
+index_description = "Пишет индекс персон села в кэш для правила сводов в редакторе (PRS001)."
+index_written = "персон: {count} → {path}"
+check_description = "Своды села: загрузка и проверка по записям и по слою Geni."
+warning = "{village}: {text}"
+found = "ошибок в сводах: {count}"
+clean = "{village}: своды загружаются"
+slugs_description = "Перечисляет метки, которых записи больше не дают, и с --yes переписывает их."
+slugs_line = "{site}: {id}: было «{written}» → стало «{found}»"
+slugs_none = "{village}: устаревших меток нет"
+slugs_ask = "меток к замене: {count} — сверьте каждую с записью, затем --yes"
+slugs_done = "переписано меток: {count}"
+
+[folds.migrate]
+description = "Переписать сводный конфиг села в своды лиц: persons/*.py и geni.py."
+help_check = "сверить своды со старым конфигом (generate_config_names.py.legacy), ничего не писать"
+help_report = "записать отчёт о переносе (markdown) в этот файл"
+help_apart = "res_name двух персон, которых владелец признал разными людьми: пишется как different(…)"
+no_config = "{village}: нет generate_config_names.py для переноса"
+already = "{village}: своды уже написаны (есть persons/ или geni.py)"
+place = "{where}: место «{body}» — не из мест корпуса"
+empty_event = "{where}: пустое событие {kind}"
+field = "{where}: поле, которого своды не держат: {field}"
+unreached = "{where}: «{legacy}» сводит профиль, которого не назвать упоминанием"
+no_mention = "{where}: ни одна строка записи ничего не сводит"
+mixed = "{where}: элемент additional_info смешивает поля Geni с полями лица"
+interleaved = "{where}: в additional_info элементы Geni перемежаются с полями лица"
+differs = "своды расходятся со старым конфигом: {where}"
+equal = "{village}: своды воспроизводят старый конфиг"
+stopped = "записей, которые не написать без догадки: {count}; ничего не записано"
+written = "{village}: лиц записано: {persons}; мёртвых строк выброшено: {dead}; смешанных комментариев на вычитку: {mixed}"
+dead_in_state = "{where}: «{legacy}» ничего не сводит, а запись пишет блоки состояния: без неё пропадёт её блок moved/removed"
+reject_place = "{where}: отброшенное событие {kind} с местом: reject= держит только даты"
+taken = "{res_name}: этот res_name у двух персон, и у записи конфига тот же ключ"
+raw_place_twice = "{where}: два события «{event}» с местом не из корпуса, или одно рядом с другим того же вида"

@@ -237,6 +237,25 @@ under the corpus directory, not under the village: verso-app 0.5.1's importer re
 `names/…` as `<source>/<village>/<key>`, so an import with a source root from a corpus holding `statuses.toml`
 read as stale (fixed in verso-app 0.5.2).
 
+### Person folds (`persons.json`)
+
+A village that writes its person folds (`<village>/persons/*.py`) gets a `persons.json` beside its `index.json`
+(schema `persons-v1`, `verso.core.folds.codec`; the JSON Schema is `persons-v1.json` beside the codec). The export
+loads the folds and checks them against the records it has just written: a fold that does not resolve stops it.
+
+- `persons` — each `person(…)`: its `id`, the `file` and `line` it is written on, its `mentions` (`{"id", "slug"}`,
+  or `{"record", "role", "pin"}` for a person a record implies without writing), what it says beyond them as
+  written (`written`: each value `{"kind": <class>, …}`), and its `#` comments (`note`);
+- `different` — each `different(…)`: its `items` (`{"id", "slug"}` or `{"person"}`), `file`, `line`, `note`;
+- `notes` — the comments bound to no call (a file's header), by file;
+- `inputs` — its own: `code` (as `index.json`'s), `index` (the SHA-256 of the export's `index.json`) and `files`
+  (each fold file → its SHA-256). `index.json` does not change when a fold does.
+
+With `VERSO_RECORDS` the folds are read from `persons.json` in place of `persons/*.py`, and checked against the
+records read from the export; a `persons.json` whose inputs are not the folds' any more — a fold file changed, the
+export written again, the library changed — or one missing beside a `persons/` stops the program (`StaleRecords`).
+The village's Geni layer (`geni.py`) is never exported.
+
 ## A single record
 
 `verso.core.records.encode.encode_record(record, record_id, record_set=…)` writes one record as the export

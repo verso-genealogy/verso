@@ -3,6 +3,11 @@
 # when the code says otherwise, the translation is stale and `make reference check=1` names it.
 
 [commands]
+"folds-check" = { en = "folds-check: a village's folds loaded and checked — what a corpus's CI runs.", ru = "folds-check: своды села загружены и проверены — то, что запускает CI корпуса." }
+"folds-index" = { en = "folds-index: write a village's index of personas to its cache, for the editor's fold rule (PRS001).", ru = "folds-index: пишет индекс персон села в кэш, для правила сводов в редакторе (PRS001)." }
+"folds-migrate" = { en = "folds-migrate: a village's `generate_config_names.py` written as person folds — `persons/*.py` and `geni.py`.", ru = "folds-migrate: `generate_config_names.py` села, переписанный сводами лиц — `persons/*.py` и `geni.py`." }
+"folds-repin" = { en = "folds-repin: a slug the records no longer give, rewritten — a reading correction a person has confirmed.", ru = "folds-repin: метка, которой записи больше не дают, переписана — исправление чтения, подтверждённое человеком." }
+"persons-schema" = { en = "persons-v1 — a village's folds as JSON, beside its records JSON: `<root>/<village>/persons.json`.", ru = "persons-v1 — своды персон села в JSON, рядом с JSON его записей: `<root>/<village>/persons.json`." }
 "records-schema" = { en = "records-v1.json — the JSON Schema of the records JSON, built from the field table.", ru = "records-v1.json — JSON Schema для JSON записей, собранная из таблицы полей." }
 "scans" = { en = "The scan tools on frames already on disk, a directory of an album's images (`verso scans <subcommand>`).", ru = "Инструменты для кадров, уже лежащих на диске каталогом изображений альбома (`verso scans <subcommand>`)." }
 "tools" = { en = "Where terraform and geni are: PATH first, then the workspace's `[tools] path`.", ru = "Где лежат terraform и geni: сначала PATH, потом `[tools] path` рабочего пространства." }
@@ -90,6 +95,7 @@
 "deaths_relatives" = { en = "AST-based linter guarding the ONE-relative limit of `death()` records.", ru = "Линтер на AST, следящий, чтобы в записи `death()` был не больше ОДНОГО родственника." }
 "deaths_residence" = { en = "AST-based linter that checks residence alignment between the deceased and the relative(s) named in a `death()` record.", ru = "Линтер на AST, сверяющий место жительства умершего и родственников, названных в записи `death()`." }
 "divorces" = { en = "AST-based linter (DVC001) for an act of divorce that names its marriage as text.", ru = "Линтер на AST (DVC001) для акта о разводе, который называет свой брак текстом." }
+"folds" = { en = "PRS001 — a fold's mention that names no persona, or whose slug is not the record's.", ru = "PRS001 — упоминание в своде, которое не называет персону или чья метка не та, что в записи." }
 "dsl_imports" = { en = "IMP001 — a DSL file imports the DSL's facade and nothing else (DSL v1).", ru = "IMP001 — DSL-файл импортирует фасад DSL и ничего больше (DSL v1)." }
 "external_sources" = { en = "AST-based linter for external-source DSL records (`criminal_record()` / `wwi_record()` / `wwii_record()` from verso.ru.dsl).", ru = "Линтер на AST для записей DSL из внешних источников (`criminal_record()` / `wwi_record()` / `wwii_record()` из verso.ru.dsl)." }
 "file_bindings" = { en = "What a DSL file binds at its top level, for the checks that follow a name.", ru = "Что DSL-файл связывает на верхнем уровне, — для проверок, которые идут по имени." }
