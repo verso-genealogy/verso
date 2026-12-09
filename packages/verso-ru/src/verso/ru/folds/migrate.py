@@ -369,7 +369,7 @@ def convert_entry(key: str, entry: Mapping[str, Any], m: Map, result: Result,
         raise Unresolved(t("folds.migrate.no_mention", where=where))
     options: list[str] = []
     pref = entry.get("preference")
-    if pref is not None:
+    if pref is not None and set_fields(pref):  # an empty `GeniProfile()` pins nothing: the translator reads it as none
         options.append(f"name={facts_src(pref, where + '.preference', allowed=_NAMES)[0]}")
     ignores = entry.get("ignore") or []
     if ignores:
@@ -645,6 +645,11 @@ def report_text(result: Result, village: str) -> str:
 
 # --- the check
 
+def _empty(value: Any) -> bool:
+    """A config value that says nothing: none, an empty list, or a `GeniProfile()` with no field set."""
+    return not value or (isinstance(value, GeniProfile) and not set_fields(value))
+
+
 def _folded_by(config: Any) -> tuple[dict[str, str], dict[str, str | None]]:
     """What the translator folds a res_name by, of a config: its merged move list with the spelling aliases, and the
     index of names with the surname stripped — both as mappings, their order aside."""
@@ -677,7 +682,7 @@ def check(village: Path, old: Any, old_text: str, m: Map, dead: Iterable[tuple[s
         ours = new.profiles_to_consolidate[key]
         for name in sorted(set(entry) | set(ours)):
             if structure(entry.get(name)) != structure(ours.get(name)) and not (
-                    not entry.get(name) and not ours.get(name)):
+                    _empty(entry.get(name)) and _empty(ours.get(name))):
                 return f"profiles_to_consolidate[{key!r}][{name!r}]"
     old_unions = {k: ({**e, "union_names": [n for n in e["union_names"] if n not in dropped_unions]}
                       if "union_names" in e else e) for k, e in getattr(old, "unions_to_consolidate", {}).items()}

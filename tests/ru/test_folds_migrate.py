@@ -108,6 +108,18 @@ def test_check_still_finds_a_hand_written_move_it_lost(tmp_path: Path, capsys: p
         assert "profile_move_list" in capsys.readouterr().err
 
 
+def test_an_empty_preference_is_none(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """`preference=GeniProfile()` pins nothing — the translator reads it as no preference — so the codemod writes no
+    `name=`, and the check holds the two alike."""
+    with village(tmp_path, legacy=True, new=False) as v:
+        _edit(v / CONFIG, '"additional_info": [GeniProfile(first_name="Игнатий")],',
+              '"additional_info": [GeniProfile(first_name="Игнатий")],\n        "preference": GeniProfile(),')
+        assert migrate.main(["--village", str(v)]) == 0, capsys.readouterr().err
+        persons = "".join(p.read_text(encoding="utf-8") for p in sorted((v / "persons").glob("*.py")))
+        assert "name=" not in persons.split('person("ignatij_brjukvin"')[1].split("person(")[0]
+        assert migrate.main(["--village", str(v), "--check"]) == 0, capsys.readouterr().err
+
+
 def test_migrate_places_comments(tmp_path: Path):
     with village(tmp_path, legacy=True, new=False) as v:
         assert migrate.main(["--village", str(v)]) == 0
