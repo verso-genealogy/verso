@@ -99,6 +99,22 @@ class SourceNotes:
 
 
 @dataclass(frozen=True)
+class FoldRules:
+    """What a plugin says of its records for person folds (`verso.core.folds`).
+
+    `slug_of(record, role, slot, person)` is a persona's slug — the person's name as the plugin spells it, read
+    off the DSL objects; `is_person(record, role, slot)` whether a slot is a person a fold may name (ru: not an
+    officiating clergyman); `admitted(record)` whether a record is read (None: reviewed, or listed by the review
+    ratchet); `implies(record)` the roles a record implies without writing them, each with its pin — the slug of
+    the record's first written person (ru: a household whose head the roll does not record implies `head`).
+    """
+    slug_of: Callable[[Any, str, int | None, Any], str]
+    is_person: Callable[[Any, str, int | None], bool] | None = None
+    admitted: Callable[[Any], bool] | None = None
+    implies: Callable[[Any], Mapping[str, str]] | None = None
+
+
+@dataclass(frozen=True)
 class Plugin:
     """What a plugin gives the core. The factories are called when the core first asks, in
     the workspace that enables the plugin: importing a plugin's module costs nothing."""
@@ -139,6 +155,8 @@ class Plugin:
     # The `#` notes of a DSL file, read from its text (records v1.x): what the export puts on
     # the file's and the records' nodes. A plugin without it exports no notes.
     notes: Callable[[str], SourceNotes] | None = None
+    # The rules a village's person folds are checked by (`verso.core.folds`): a plugin without them reads no fold.
+    folds: Callable[[], FoldRules] | None = None
 
 
 # adding()'s blocks, innermost last: the plugins each adds, and whether the entry points show.
@@ -367,6 +385,30 @@ def ui() -> Mapping[str, Any]:
         # The declared package last: the labels are its catalog's keys, whatever the hints write.
         return {**tomllib.loads(factory().read_text(encoding="utf-8")), "package": given[0].package}
     return _cached(ws, "ui", answer)
+
+
+def folds() -> FoldRules | None:
+    """The fold rules of the one enabled plugin that gives them; None when none does."""
+    from verso.core import workspace
+    ws = workspace.current()
+
+    def answer() -> FoldRules | None:
+        given = [p for p in enabled() if p.folds is not None]
+        if not given:
+            return None
+        if len(given) > 1:
+            raise PluginError(t("plugins.two_folds", config=ws.root / workspace.CONFIG, first=given[0].name,
+                                second=given[1].name))
+        factory = given[0].folds
+        assert factory is not None
+        return factory()
+    return _cached(ws, "folds", answer)
+
+
+def no_folds_message() -> object:
+    """What a load of folds says when no enabled plugin gives their rules."""
+    from verso.core import workspace
+    return t("plugins.no_folds", config=workspace.current().root / workspace.CONFIG)
 
 
 def kind_of(record_set: object) -> RecordKind | None:

@@ -14,7 +14,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
-from verso.core.plugins import ContentProfile, Dsl, Plugin, RecordKind
+from verso.core.plugins import ContentProfile, Dsl, FoldRules, Plugin, RecordKind
 from verso.core.ratchet import CallDialect, RecordCall
 from verso.core.records.fields import ClassSpec, ListOf, TypeSpec, Vocabulary, parse_fields
 from verso.core.records.ids import BookKey, Token
@@ -134,8 +134,21 @@ def _ui() -> Traversable:
     return files("tests.core").joinpath("ui-hints.toml")
 
 
+def _toy_slug(record: Any, role: str, slot: int | None, person: Any) -> str:  # noqa: ARG001 — FoldRules' signature
+    """A toy persona's slug: its name, lower case, words joined by `_`."""
+    return "_".join(person.name.lower().split())
+
+
+def _toy_is_person(record: Any, role: str, slot: int | None) -> bool:  # noqa: ARG001 — FoldRules' signature
+    """A note numbered 0 is the toy's officiant: no person a fold may name."""
+    return record.number != 0
+
+
+TOY_FOLDS = FoldRules(slug_of=_toy_slug, is_person=_toy_is_person)
+
+
 TOY = Plugin(name="toy", package="tests.core", commands={"toy-hello": "tests.core.hello"},
              dsl=lambda: TOY_DSL, transliterate=lambda: str.upper,
              content=lambda: ContentProfile(native="xx", latin="en-US"),
              village_tables={"toy": _toy_table}, place_attributes=("toy_id",), names_tables=("toy_names.csv",),
-             ui=_ui)
+             ui=_ui, folds=lambda: TOY_FOLDS)
