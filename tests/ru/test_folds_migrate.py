@@ -133,6 +133,24 @@ def test_an_empty_union_option_is_none(tmp_path: Path, option: str, capsys: pyte
         assert migrate.main(["--village", str(v), "--check"]) == 0, capsys.readouterr().err
 
 
+def test_the_codemod_writes_the_config_as_the_file_says(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """An `additional_info` item gives a burial its date, and the override its place. The translator writes the
+    override's place into the very event the item gave the profile — so the codemod translates a copy of its own, and
+    writes the known burial as the file says it: without the place, which stays the override's (`fixed=`)."""
+    with village(tmp_path, legacy=True, new=False) as v:
+        _edit(v / CONFIG, 'GeniProfile(death=GeniEvent(date=GeniDate(year=1890, date_range="after"))),',
+              'GeniProfile(death=GeniEvent(date=GeniDate(year=1890, date_range="after"))),\n'
+              '            GeniProfile(burial=GeniEvent(date=GeniDate(day=16, month=12, year=1890))),')
+        _edit(v / CONFIG, '"override": GeniProfile(current_residence=locations["Заманиловка"], about="Из записок семьи."),',
+              '"override": GeniProfile(current_residence=locations["Заманиловка"], about="Из записок семьи.",\n'
+              '                            burial=GeniEvent(location=locations["Заманиловка"])),')
+        assert migrate.main(["--village", str(v)]) == 0, capsys.readouterr().err
+        persons = (v / "persons" / "brjukvin.py").read_text(encoding="utf-8")
+        assert "Known(Burial(Date(1890, 12, 16)))" in persons
+        assert 'fixed=[Burial(place="Заманиловка"), Residence("Заманиловка")]' in persons
+        assert migrate.main(["--village", str(v), "--check"]) == 0, capsys.readouterr().err
+
+
 def test_migrate_places_comments(tmp_path: Path):
     with village(tmp_path, legacy=True, new=False) as v:
         assert migrate.main(["--village", str(v)]) == 0

@@ -167,10 +167,13 @@ class Map:
     ids: Any = None
 
 
-def build_map(village: Path, old: Any) -> Map:
+def build_map(village: Path, path: Path) -> Map:
+    """Which personas each string of the old config at `path` folds: the village translated with it. The translator
+    gets a copy of the config of its own — it writes into the objects it is given (an override's place into the very
+    event an `additional_info` item gave the profile) — so the codemod writes, and `--check` holds, what the file says."""
     from verso.ru.pipeline.translate import translate_village
     ids = RecordIds()
-    gen, _ = translate_village(village, admit_all_unreviewed=True, ids=ids, config=old)
+    gen, _ = translate_village(village, admit_all_unreviewed=True, ids=ids, config=load_old(path))
     cons = gen.consolidation
     out = Map(gen=gen, ids=ids, hit=set(cons.hit_profile_keys), hit_unions=set(cons.hit_union_keys))
     for _, record_set in gen.fed_sources:
@@ -756,7 +759,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     text = path.read_text(encoding="utf-8")
     old = load_old(path)
-    m = build_map(village, old)
+    m = build_map(village, path)
     result = convert(old, text, m, args.apart)
     if args.report:
         Path(args.report).write_text(report_text(result, village.name), encoding="utf-8")
