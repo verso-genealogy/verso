@@ -15,6 +15,7 @@ by the generator and by the consolidation checks alike. What the config folds â€
 
 from __future__ import annotations
 
+import importlib.machinery
 import importlib.util
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -60,11 +61,21 @@ def load_config(path: Path) -> Any:
     resolved = given.resolve()
     if not resolved.is_file():
         raise FileNotFoundError(str(t("consolidation_config.missing", path=path)))
-    spec = importlib.util.spec_from_file_location(f"generate_config_names__{resolved.parent.name}", str(resolved))
-    if spec is None or spec.loader is None:
+    name = f"generate_config_names__{resolved.parent.name}"
+    if importlib.util.spec_from_file_location(name, str(resolved)) is None:
         raise ImportError(str(t("consolidation_config.not_py", path=path)))
+    return run_config(resolved, name)
+
+
+def run_config(path: Path, name: str) -> Any:
+    """The config file at `path` run as a module named `name`, whatever its suffix: compiled from the source,
+    registered nowhere, its `__file__` the file's. `load_config` runs a village's so, and the fold codemod
+    (`verso.ru.folds.migrate`) a `generate_config_names.py.legacy` directly, whatever the village holds beside it."""
+    spec = importlib.util.spec_from_file_location(
+        name, str(path), loader=importlib.machinery.SourceFileLoader(name, str(path)))
+    assert spec is not None  # a location and a loader given: always a spec
     module = importlib.util.module_from_spec(spec)
-    exec(compile(resolved.read_bytes(), str(resolved), "exec"), vars(module))
+    exec(compile(path.read_bytes(), str(path), "exec"), vars(module))
     return module
 
 
