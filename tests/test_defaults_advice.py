@@ -32,6 +32,8 @@ from verso.ru.domain.status import Status
 from verso.ru.dsl.records.births import birth, birth_records
 from verso.ru.dsl.records.census import CensusRole, census_records, household, member
 from verso.ru.dsl.records.deaths import death, death_records
+from verso.ru.dsl.records.divorces import divorce, divorce_records
+from verso.ru.dsl.records.external_sources import external_source_records, wwi_record
 from verso.ru.dsl.records.marriages import marriage, marriage_records
 from verso.ru.linters.on_json import Unsupported, lint_records
 from verso.ru.records import defaults_advice as advice
@@ -204,6 +206,71 @@ def test_a_book_that_does_not_replay_gets_no_candidates():
     head["written"]["status"] = {"text": "крестьянка", "gender": "female"}       # a woman's status on «Иванъ»
     found = advise_defaults(data, document=0)
     assert all(not a.candidates for a in found.values())
+
+
+# --- the records the App's book edit passes over: a divorce, an external card ------------------------------------
+#
+# The App's book edit passes over the records its page has no kind for (a divorce, an external card) when it plans a
+# change and strips what it made redundant. That is safe only while a change it makes can never reach one: their record
+# sets have no field the dialog sets (a divorces set does take a residence default in the DSL, but `fills` offers none),
+# a set whose defaults are set holding one gets nothing counted, and a set beside them in the file is advised as alone.
+
+def _divorces(defaults: RecordDefaults | None = None) -> Any:
+    return divorce_records(*HEAD, *page("2", divorce(1, husband=person("Петръ", "Ивановъ", status=PEASANT),
+                                                     wife=person("Анна", "Петрова"))), defaults=defaults)
+
+
+def _cards() -> Any:
+    return external_source_records("Маниловка", wwi_record(person("Петръ", "Ивановъ", status=PEASANT),
+                                                           source_url="https://example.org/card/1"))
+
+
+@pytest.mark.parametrize("kind", ["divorces", "external_sources"])
+def test_a_divorce_and_a_card_have_no_field_to_advise(kind: str):
+    """Their record sets have no field the dialog sets (`fills`): the advice has none for them — a divorces set's own
+    residence default (the DSL's `divorce_records(defaults=)`) included."""
+    assert fields_of(kind) == ()
+    data = _file("other", _divorces(RecordDefaults(residence="Маниловка")) if kind == "divorces" else _cards())
+    assert data["documents"][0]["kind"] == kind
+    if kind == "divorces":
+        assert data["documents"][0]["written"]["defaults"] == {"residence": "Маниловка"}
+    assert advise_defaults(data, document=0) == {}
+
+
+@pytest.mark.parametrize("defaults", [RecordDefaults(status_male=SOLDIER), None], ids=["defaults", "none"])
+@pytest.mark.parametrize("kind", ["divorces", "external_sources"])
+def test_a_set_holding_a_divorce_or_a_card_gets_nothing_counted(kind: str, defaults: RecordDefaults | None):
+    """A divorce or a card among a births set's records: once the set has a default, the record does not replay (the
+    App's book edit rebuilds through the replay, so refuses the change), and the advice counts nothing — whether the
+    set has defaults yet or not."""
+    data = _births([PEASANT] * 3, defaults)
+    other = _file("other", _divorces() if kind == "divorces" else _cards())
+    data["documents"][0]["pages"][0]["records"].append(other["documents"][0]["pages"][0]["records"][0])
+    if defaults is not None:
+        with pytest.raises(FormatError):
+            replay_file(data)
+    found = advise_defaults(data, document=0)
+    assert found and all(not a.candidates and a.standing == 0 for a in found.values())
+
+
+def test_a_set_beside_a_divorce_and_a_card_is_advised_as_alone():
+    """A file of a births set, a divorces set with a residence default and a set of cards, whose persons write the
+    births' candidate «крестьянин»: the births' advice is what it is in a file of its own — the other sets' persons are
+    neither written nor standing."""
+    fathers = [PEASANT] * 4 + [None]
+    alone = _births(fathers, RecordDefaults(status_male=SOLDIER))
+    together = json.loads(json.dumps(encode_namespace(
+        {"births": birth_records(*HEAD, *page("1", *[
+            birth(n, Gender.MALE, 1, 2, b_month=Month.MARCH, child=person("Иванъ"),
+                  father=person("Петръ", "Ивановъ", status=status), mother=person("Марья", "Петрова"))
+            for n, status in enumerate(fathers, start=1)]), defaults=RecordDefaults(status_male=SOLDIER)),
+         "divorces": _divorces(RecordDefaults(residence="Маниловка")), "cards": _cards()},
+        village="Маниловка", file="1900/f.py", sha256="0" * 64, ids=Ids()), ensure_ascii=False))
+    assert [d["kind"] for d in together["documents"]] == ["births", "divorces", "external_sources"]
+    found = advise_defaults(together, document=0)
+    assert found == advise_defaults(alone, document=0)
+    peasant = _value(found, "status_male", "крестьянин")
+    assert peasant.tried and peasant.written == 4                      # the four fathers: not the divorce, not the card
 
 
 def test_the_memo_replays_nothing_again(monkeypatch: pytest.MonkeyPatch):
