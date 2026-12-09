@@ -59,6 +59,20 @@ from verso.core.messages import t
 
 INDEX = "index.json"
 ENV = "VERSO_RECORDS"
+#: The files of an export that hold no records, beside a village's year directories: what names the record files
+#: (`index.json`) and the folds (`persons.json`, persons-v1). A reader of an export's `*.json` as records-v1 passes
+#: them by (`record_files`); in a year directory a file of that name is a book like any (a DSL file `persons.py`).
+NOT_RECORDS = frozenset({INDEX, PERSONS})
+
+
+def holds_records(path: Path) -> bool:
+    """Whether an export's `*.json` at `path` is a file of records: in a year directory, or not of `NOT_RECORDS`."""
+    return path.name not in NOT_RECORDS or path.parent.name.isdigit()
+
+
+def record_files(folder: Path) -> list[Path]:
+    """The records-v1 files under `folder`, in name order: each `*.json` that `holds_records`."""
+    return [path for path in sorted(Path(folder).rglob("*.json")) if holds_records(path)]
 
 _ROOT: ContextVar[Path | None] = ContextVar("records_root", default=None)
 _CHECKED: dict[tuple[str, str], tuple[object, dict[str, Any]]] = {}

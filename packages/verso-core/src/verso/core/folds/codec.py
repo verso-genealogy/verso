@@ -37,10 +37,11 @@ from verso.core import plugins
 from verso.core.folds.load import fold_files, shown_path
 from verso.core.folds.model import Different, Folds, Implied, Mention, Person, Site
 from verso.core.messages import t
+from verso.core.records import PERSONS_FILE
 
 SCHEMA = "persons-v1"
 SCHEMA_FILE = "persons-v1.json"
-PERSONS = "persons.json"
+PERSONS = PERSONS_FILE
 
 
 # --- the `#` notes of a fold file

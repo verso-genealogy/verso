@@ -93,18 +93,20 @@ def _from_village(village_dir: Path) -> tuple[str, list[tuple[str, dict[str, Any
 
 def _from_folder(folder: Path) -> tuple[str, list[tuple[str, dict[str, Any]]], dict[str, str]]:
     """Every records-v1 file under `folder` (`index.json` is no file of records, but names the DSL files that did
-    not import); all of one village."""
+    not import; `persons.json`, the folds, is none either: `records.NOT_RECORDS`); all of one village."""
     if not folder.is_dir():
         raise _Refused(str(t("cli.export_gedcom.no_folder", folder=folder)))
     files: list[tuple[str, dict[str, Any]]] = []
     skipped: dict[str, str] = {}
     for path in sorted(folder.rglob("*.json")):
         rel = path.relative_to(folder).as_posix()
+        if path.name != records.INDEX and not records.holds_records(path):    # the folds, unread
+            continue
         try:
             node = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as exc:
             raise _Refused(str(t("cli.export_gedcom.unreadable", rel=rel, error=type(exc).__name__))) from exc
-        if path.name == records.INDEX:
+        if not records.holds_records(path):                                      # the index: what it skipped
             named = cast("dict[str, Any]", node).get("skipped") if isinstance(node, dict) else None
             if isinstance(named, dict):
                 skipped.update({str(k): str(v) for k, v in cast("dict[str, Any]", named).items()})

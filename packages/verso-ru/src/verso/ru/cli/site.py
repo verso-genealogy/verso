@@ -19,7 +19,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
-from verso.core.pipeline.records import INDEX, ExportError, export_village
+from verso.core.pipeline.records import INDEX, ExportError, export_village, record_files
 from verso.ru.messages import t
 from verso.ru.site import SiteError, build
 
@@ -27,8 +27,7 @@ from verso.ru.site import SiteError, build
 def _read(root: Path) -> tuple[list[dict[str, Any]], dict[str, str]]:
     """The file nodes of an export of one village, and what it skipped."""
     index = json.loads((root / INDEX).read_text(encoding="utf-8"))
-    files = [json.loads(path.read_text(encoding="utf-8")) for path in sorted(root.rglob("*.json"))
-             if path.name != INDEX]
+    files = [json.loads(path.read_text(encoding="utf-8")) for path in record_files(root)]
     return files, dict(index.get("skipped") or {})
 
 

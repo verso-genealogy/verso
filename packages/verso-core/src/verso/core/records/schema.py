@@ -9,7 +9,7 @@ imported only by `--validate`.
 
     python -m verso.core.records.schema --write          # regenerate records-v1.json
     python -m verso.core.records.schema --check          # exit 1 if the committed file is stale
-    python -m verso.core.records.schema --validate DIR   # every *.json under DIR
+    python -m verso.core.records.schema --validate DIR   # every *.json under DIR but the folds' persons.json
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
-from verso.core.records import SCHEMA_ID
+from verso.core.records import PERSONS_FILE, SCHEMA_ID
 from verso.core.records.notes import ANCHORS, NOTE
 from verso.core.records.fields import (
     CONTEXT_KEY, PERSON, WRAPPER_KEY, ClassSpec, ListOf, OneOf, TypeSpec, Vocabulary, code, enum_code, factory_params,
@@ -265,12 +265,14 @@ def check_keys(doc: dict[str, Any]) -> list[str]:
 
 
 def validate(directory: Path) -> list[str]:
-    """«file: path: error» for every invalid *.json under `directory`."""
+    """«file: path: error» for every invalid *.json under `directory` — but an export's `persons.json` beside its year
+    directories, the folds, which persons-v1 checks (`verso persons-schema --validate`)."""
     from jsonschema import Draft202012Validator
 
     validator = Draft202012Validator(load_schema())
     problems = []
-    for path in sorted(directory.rglob("*.json")):
+    for path in sorted(p for p in directory.rglob("*.json")
+                       if p.name != PERSONS_FILE or p.parent.name.isdigit()):
         doc = json.loads(path.read_text(encoding="utf-8"))
         for error in sorted(validator.iter_errors(doc), key=lambda e: list(e.path))[:3]:
             where = "/".join(str(p) for p in error.path)
