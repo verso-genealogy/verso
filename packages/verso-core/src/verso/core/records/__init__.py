@@ -8,6 +8,9 @@ pure — dicts and objects in and out; reading and writing files is `verso.core.
 """
 
 SCHEMA_ID = "records-v1"
+# The folds beside a village's records in an export (persons-v1, `verso.core.folds.codec`): a file of the export that
+# holds no records. Named here, under the folds, so that a reader of the records can pass it by.
+PERSONS_FILE = "persons.json"
 
 
 class FormatError(ValueError):
