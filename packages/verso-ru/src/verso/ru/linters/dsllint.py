@@ -240,6 +240,17 @@ LINTERS: tuple[Linter, ...] = (
     Linter("divorces", check_divorces.check_file_structured, check_divorces.check_file, advisory=True),
 )
 
+# A person fold (`<village>/persons/*.py`) is no record file: the records' checks would read its `person(…)` as
+# the records' `person`. It takes its own rules alone.
+FOLD_LINTERS: tuple[Linter, ...] = (
+    Linter("dsl_imports", check_dsl_imports.check_file_structured, check_dsl_imports.check_file),
+)
+
+
+def linters_for(path: Path) -> tuple[Linter, ...]:
+    """The linters of one file: a person fold's (`persons/*.py`), else a record file's."""
+    return FOLD_LINTERS if Path(path).parent.name == "persons" else LINTERS
+
 
 def check_file_json(path: Path) -> list[dict[str, Any]]:
     """Run every registered linter on a file and return structured results.
@@ -250,7 +261,7 @@ def check_file_json(path: Path) -> list[dict[str, Any]]:
     half-typed IDE buffer must not produce one duplicate per linter.
     """
     results = []
-    for linter in LINTERS:
+    for linter in linters_for(path):
         try:
             issues = linter.structured(path)
         except SyntaxError:
@@ -367,7 +378,7 @@ def main():
             if json_mode:
                 all_results.extend([
                     {"file": str(p), "linter": linter.name, "issues": []}
-                    for linter in LINTERS
+                    for linter in linters_for(p)
                 ])
             continue
 
@@ -376,7 +387,7 @@ def main():
         else:
             # Text mode runs the plain checks unwrapped: a crashed check
             # raises and fails the run loudly (traceback + non-zero exit).
-            for linter in LINTERS:
+            for linter in linters_for(p):
                 if linter.advisory and baseline_path is not None:
                     # One run, the structured one: it gates and it prints the new findings.
                     advisory.extend((f"{p}:{i['line']}: {i['message']}", i["message"])

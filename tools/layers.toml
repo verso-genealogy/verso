@@ -68,6 +68,10 @@ packages = ["verso.ru.naming", "verso.ru.relationship"]
 name = "ru.domain"
 packages = ["verso.ru.domain", "verso.ru.church_calendar", "verso.ru.notes"]
 [[tier]]
+# The vocabulary of a person fold and its calls — under the DSL's facade, which gives them to `persons/*.py`.
+name = "ru.folds"
+packages = ["verso.ru.folds"]
+[[tier]]
 name = "ru.dsl"
 packages = ["verso.ru.dsl"]
 [[tier]]
@@ -100,6 +104,9 @@ packages = ["verso.ru.cli", "verso.ru.plugin", "verso.ru.scans.cli"]
 # The advice for a book's defaults counts what the redundancy rules find (`linters.on_json`) and replays the records: it
 # stands a tier above the linters, beside the household page's hints.
 "verso.ru.records.defaults_advice" = "ru.analysis"
+# The fold rules read the census records (a household's unrecorded head) and the translator's res_name: a tier above
+# both, though they live with the fold's vocabulary under the facade.
+"verso.ru.folds.rules" = "ru.analysis"
 
 # The corpus's package. The library and the App do not import it (LAY005) — they
 # read the corpus's data through the workspace. The DSL imports it (`corpus.statuses`).

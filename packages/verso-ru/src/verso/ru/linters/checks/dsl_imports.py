@@ -2,7 +2,7 @@
 """IMP001 — a DSL file imports the DSL's facade and nothing else (DSL v1).
 
 The facade `verso.ru.dsl`, its three catalogs (`verso.ru.dsl.statuses`, `.causes_of_death`,
-`.marital_status`) and the corpus's own statuses (`<corpus dir>.statuses`, `corpus.statuses`
+`.marital_status`), a person fold's (`verso.ru.dsl.persons`, which `persons/*.py` imports) and the corpus's own statuses (`<corpus dir>.statuses`, `corpus.statuses`
 here) are all a DSL file
 needs; anything else — `geni.*` (DSL v0, whose alias is gone), `calendar`, `os`, a module
 of the library — is an import the DSL's contract (`verso dsl-surface`) does not cover.
@@ -20,7 +20,7 @@ from verso.ru.linters.issue import as_dict, issue
 from verso.ru.linters.checks import shared_ast
 
 FACADE = frozenset({"verso.ru.dsl", "verso.ru.dsl.statuses", "verso.ru.dsl.causes_of_death",
-                    "verso.ru.dsl.marital_status"})
+                    "verso.ru.dsl.marital_status", "verso.ru.dsl.persons"})
 
 
 def allowed() -> frozenset[str]:

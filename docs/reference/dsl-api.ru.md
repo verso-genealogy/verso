@@ -122,6 +122,26 @@
 - `WIDOW` = `вдова`
 - `WIDOWER` = `вдовец`
 
+## `verso.ru.dsl.persons`
+
+- `Baptism` (класс)
+- `Birth` (класс)
+- `Burial` (класс)
+- `CauseOfDeath` (класс)
+- `Date` (класс)
+- `Death` (класс)
+- `Gender` (перечисление): `MALE`, `FEMALE`
+- `Known` (класс)
+- `Name` (класс)
+- `Occupation` (класс)
+- `Reject` (класс)
+- `Residence` (класс)
+- `Sex` (класс)
+- `different(*items)`
+- `implied(record, role, pin)`
+- `mention(id, slug)`
+- `person(id, *mentions, name=None, reject=(), known=(), fixed=())`
+
 ## `verso.ru.dsl.statuses`
 
 - `BUDNY_PEASANT` = `будный крестьянин`

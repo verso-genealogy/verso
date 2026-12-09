@@ -13,7 +13,7 @@ from importlib.resources.abc import Traversable
 from pathlib import Path
 from typing import Any
 
-from verso.core.plugins import ContentProfile, Dsl, Plugin, SourceNotes
+from verso.core.plugins import ContentProfile, Dsl, FoldRules, Plugin, SourceNotes
 
 
 def _dsl() -> Dsl:
@@ -37,6 +37,12 @@ def _notes(source: str) -> SourceNotes:
     from verso.ru.dsl.notes import read_notes
     notes, numbers = read_notes(source)
     return SourceNotes(notes=notes, numbers=numbers)
+
+
+def _folds() -> FoldRules:
+    """The rules a person fold is checked by (`verso.ru.folds.rules`)."""
+    from verso.ru.folds.rules import RULES
+    return RULES
 
 
 def _transliterate() -> Callable[[str], str]:
@@ -175,4 +181,4 @@ PLUGIN = Plugin(name="ru", package="verso.ru", commands=COMMANDS, scans=SCANS, d
                 names_tables=("names.csv", "names_ignore.csv", "patronymics_ignore.csv"),
                 names_layer_files=("names.tsv", "forms.tsv", "patronymics.tsv"), names_base_digest=_names_base_digest,
                 ui=_ui,
-                vocabulary=("ru", VOCABULARY_VERSION), default_lang=DEFAULT_LANG, notes=_notes)
+                vocabulary=("ru", VOCABULARY_VERSION), default_lang=DEFAULT_LANG, notes=_notes, folds=_folds)

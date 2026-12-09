@@ -122,6 +122,26 @@ What a DSL file may import (IMP001 refuses anything else). `DSL_API` rises only 
 - `WIDOW` = `вдова`
 - `WIDOWER` = `вдовец`
 
+## `verso.ru.dsl.persons`
+
+- `Baptism` (class)
+- `Birth` (class)
+- `Burial` (class)
+- `CauseOfDeath` (class)
+- `Date` (class)
+- `Death` (class)
+- `Gender` (enum): `MALE`, `FEMALE`
+- `Known` (class)
+- `Name` (class)
+- `Occupation` (class)
+- `Reject` (class)
+- `Residence` (class)
+- `Sex` (class)
+- `different(*items)`
+- `implied(record, role, pin)`
+- `mention(id, slug)`
+- `person(id, *mentions, name=None, reject=(), known=(), fixed=())`
+
 ## `verso.ru.dsl.statuses`
 
 - `BUDNY_PEASANT` = `будный крестьянин`

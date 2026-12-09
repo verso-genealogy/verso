@@ -2438,3 +2438,16 @@ hint_swapped_december = "дни перепутаны? — или погребе�
 hint_swapped = "дни перепутаны? — или погребение в следующем месяце, которого запись не называет: b_month=Month.{month} (если в самой книге погребение раньше смерти, объявите source_date_error=)"
 hint_override = "d_month=Month.{death_month} перекрывает блок, а b_month всё ещё наследует Month.{burial_month} — если перекрытие относится к погребению, перенесите его в b_month= (если в самой книге погребение раньше смерти, объявите source_date_error=)"
 hint_before = "b_month=Month.{month} называет месяц раньше месяца смерти (если в самой книге погребение раньше смерти, объявите source_date_error=)"
+
+[folds.vocabulary]
+range = "range {range}: after, before или between"
+not_a_number = "{field} = {value}: нужно целое число"
+place = "нет такого места: {place} — место корпуса по имени (places.toml)"
+one_date = "одно из date=, after=, before="
+date = "date {value}: нужно Date(…)"
+empty = "{fact}: ничего не сказано"
+aliases = "aliases {value}: нужен список имён"
+not_a_fact = "{where}: {value} — не факт"
+mode = "{mode}= {value}: нужно {expected}"
+twice = "{field} дважды в одном {where}"
+unread = "{mode}: {field} — его не читает ни одна цель"
