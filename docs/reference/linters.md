@@ -29,6 +29,7 @@ The baseline ratchet (`dsllint --baseline FILE`) keeps a row per advisory findin
 | `dsl_imports` | IMP001 | IMP001 — a DSL file imports the DSL's facade and nothing else (DSL v1). |
 | `external_sources` | ESC001, ESC002, ESC003, ESC004 | AST-based linter for external-source DSL records (`criminal_record()` / `wwi_record()` / `wwii_record()` from verso.ru.dsl). |
 | `file_bindings` | — | What a DSL file binds at its top level, for the checks that follow a name. |
+| `folds` | PRS001 | PRS001 — a fold's mention that names no persona, or whose slug is not the record's. |
 | `genders` | GND001 | AST-based linter to check gender-role constraints in genealogy DSL records. |
 | `hidden_flag` | HID001, HID002 | AST-based linter that flags the legacy implicit `hidden` sentinels on census `member()` / `CensusMember(...)` calls. |
 | `lexicon` | LEX001, LEX002, LEX003, LEX004, LEX005, LEX006, LEX007, LEX008, LEX009, LEX010 | The names layers' own check, not a DSL one — a layer's three TSV files read in the sum of the layers under it. |

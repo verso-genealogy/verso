@@ -9,3 +9,6 @@ build/
 ide/*/node_modules/
 ide/intellij-dsllint/build/
 ide/intellij-dsllint/.gradle/
+
+# The editor's index of personas (verso.core.folds.cache)
+.verso/

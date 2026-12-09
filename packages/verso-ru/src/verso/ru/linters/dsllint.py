@@ -45,6 +45,7 @@ import verso.ru.linters.checks.military_status as check_military_status
 import verso.ru.linters.checks.status_orthography as check_status_orthography
 import verso.ru.linters.checks.name_orthography as check_name_orthography
 import verso.ru.linters.checks.dsl_imports as check_dsl_imports
+import verso.ru.linters.checks.folds as check_folds
 from verso.ru.linters.issue import as_dict, issue
 from verso.ru.messages import t
 from verso.ru.linters.checks import shared_ast
@@ -244,12 +245,16 @@ LINTERS: tuple[Linter, ...] = (
 # the records' `person`. It takes its own rules alone.
 FOLD_LINTERS: tuple[Linter, ...] = (
     Linter("dsl_imports", check_dsl_imports.check_file_structured, check_dsl_imports.check_file),
+    Linter("folds", check_folds.check_file_structured, check_folds.check_file),
 )
 
 
 def linters_for(path: Path) -> tuple[Linter, ...]:
-    """The linters of one file: a person fold's (`persons/*.py`), else a record file's."""
-    return FOLD_LINTERS if Path(path).parent.name == "persons" or Path(path).name == "geni.py" else LINTERS
+    """The linters of one file: a person fold's (`persons/*.py`), the Geni layer's (`geni.py`: its imports alone),
+    else a record file's."""
+    if Path(path).parent.name == "persons":
+        return FOLD_LINTERS
+    return FOLD_LINTERS[:1] if Path(path).name == "geni.py" else LINTERS
 
 
 def check_file_json(path: Path) -> list[dict[str, Any]]:

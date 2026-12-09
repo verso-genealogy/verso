@@ -27,6 +27,12 @@ destination = "куда выбыл: «{place}» нет среди мест ко�
 parish_village = "приход: «{place}» нет среди мест корпуса — в TF уйдёт без блока location. Добавьте место или напишите известное."
 default_residence = "место по умолчанию книги: «{place}» нет среди мест корпуса — в TF уйдёт без блока location. Добавьте место или напишите известное."
 
+[PRS001]
+unknown = "нет такой записи или персоны: {id}"
+stale = "метка устарела: у {id} написано «{written}», в записи «{found}» — verso folds-reslug"
+not_implied = "{id}: запись не подразумевает «{role}»"
+stale_cache = "индекс устарел: записи {village} изменились — verso folds-index --village {village}"
+
 [IMP001]
 outside = "импорт не из фасада DSL: {module}"
 upgrade = "импорт не из фасада DSL: {module} — verso upgrade-dsl {path}"
@@ -2461,3 +2467,38 @@ unmentioned = "legacy {legacy} сводит {persona}, а персона {id} е
 dead_legacy = "legacy {legacy}: такого профиля не даёт ни одна запись"
 dead_union = "союз {name}: такого союза не даёт ни одна запись"
 no_profile = "{name}: такого профиля в переводе нет"
+
+[folds.cli]
+help_village = "каталог села"
+help_translate = "ещё и перевести село и сверить с переводом его слой Geni"
+help_yes = "переписать перечисленные метки"
+index_description = "Пишет индекс персон села в кэш для правила сводов в редакторе (PRS001)."
+index_written = "персон: {count} → {path}"
+check_description = "Своды села: загрузка и проверка по записям и по слою Geni."
+warning = "{village}: {text}"
+found = "ошибок в сводах: {count}"
+clean = "{village}: своды загружаются"
+reslug_description = "Перечисляет метки, которых записи больше не дают, и с --yes переписывает их."
+reslug_line = "{site}: {id}: было «{written}» → стало «{found}»"
+reslug_none = "{village}: устаревших меток нет"
+reslug_ask = "меток к замене: {count} — сверьте каждую с записью, затем --yes"
+reslug_done = "переписано меток: {count}"
+
+[folds.migrate]
+description = "Переписать сводный конфиг села в своды лиц: persons/*.py и geni.py."
+help_check = "сверить своды со старым конфигом (generate_config_names.py.legacy), ничего не писать"
+help_report = "записать отчёт о переносе (markdown) в этот файл"
+help_apart = "res_name двух персон, которых владелец признал разными людьми: пишется как different(…)"
+no_config = "{village}: нет generate_config_names.py для переноса"
+already = "{village}: своды уже написаны (есть persons/ или geni.py)"
+place = "{where}: место «{body}» — не из мест корпуса"
+empty_event = "{where}: пустое событие {kind}"
+field = "{where}: поле, которого своды не держат: {field}"
+unreached = "{where}: «{legacy}» сводит профиль, которого не назвать упоминанием"
+no_mention = "{where}: ни одна строка записи ничего не сводит"
+mixed = "{where}: элемент additional_info смешивает поля Geni с полями лица"
+interleaved = "{where}: в additional_info элементы Geni перемежаются с полями лица"
+differs = "своды расходятся со старым конфигом: {where}"
+equal = "{village}: своды воспроизводят старый конфиг"
+stopped = "записей, которые не написать без догадки: {count}; ничего не записано"
+written = "{village}: лиц записано: {persons}; мёртвых строк выброшено: {dead}; смешанных комментариев на вычитку: {mixed}"

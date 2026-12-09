@@ -42,7 +42,8 @@ from typing import Any
 from verso.core.targets.geni.held import LIST_FILE
 
 from verso.core.folds.codec import PERSONS, decode, encode
-from verso.core.folds.index import build_index
+from verso.core.folds.cache import write_index_cache
+from verso.core.folds.index import IdIndex, build_index
 from verso.core.folds.load import fold_files, load_folds, shown_path
 from verso.core.folds.model import Folds
 from verso.core.pipeline.load import record_namespace, village_modules
@@ -99,8 +100,9 @@ def _count(doc: Mapping[str, object]) -> int:
     return sum(len(run["records"]) for d in documents if "pages" in d for run in d["pages"])
 
 
-def export_village(village_dir: str | Path, out_root: str | Path) -> Exported:
-    """Write `<out_root>/<village>/…` for one village; what was written and skipped."""
+def export_village(village_dir: str | Path, out_root: str | Path, *, cache: bool = False) -> Exported:
+    """Write `<out_root>/<village>/…` for one village; what was written and skipped. `cache` also writes the
+    village's index of personas to the workspace's cache, for the editor's fold rule (`verso.core.folds.cache`)."""
     village_dir, out_root = Path(village_dir), Path(out_root)
     reading = root()
     if reading is not None and reading.resolve() == out_root.resolve():
@@ -138,8 +140,11 @@ def export_village(village_dir: str | Path, out_root: str | Path) -> Exported:
     index = {"schema": SCHEMA_ID, "village": village_dir.name, "files": dict(sorted(sources.items())),
              "skipped": exported.skipped, "inputs": inputs(village_dir)}
     (target / INDEX).write_text(dumps(index), encoding="utf-8")
+    personas = build_index(namespaces) if cache or fold_files(village_dir) else None
+    if cache and personas is not None:
+        write_index_cache(village_dir, personas)
     if fold_files(village_dir):
-        write_persons(village_dir, target, namespaces)
+        write_persons(village_dir, target, namespaces, personas)
     return exported
 
 
@@ -149,10 +154,11 @@ def persons_inputs(village_dir: Path, index_json: Path) -> dict[str, object]:
             "files": {shown_path(p, village_dir): _sha256(p) for p in fold_files(village_dir)}}
 
 
-def write_persons(village_dir: Path, target: Path, namespaces: list[Mapping[str, object]]) -> Path:
+def write_persons(village_dir: Path, target: Path, namespaces: list[Mapping[str, object]],
+                  index: IdIndex | None = None) -> Path:
     """The village's folds, checked against the records just exported, as `<target>/persons.json` (persons-v1):
     beside `index.json`, which they leave as it was, with inputs of their own."""
-    index = build_index(namespaces)
+    index = index if index is not None else build_index(namespaces)
     folds = load_folds(village_dir, index)
     out = target / PERSONS
     out.write_text(dumps(encode(folds, village_dir, persons_inputs(village_dir, target / INDEX))), encoding="utf-8")

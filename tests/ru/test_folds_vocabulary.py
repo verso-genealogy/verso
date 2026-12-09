@@ -140,8 +140,8 @@ def test_imp001_covers_persons_dir(tmp_path: Path):
     path.write_text('import os\nfrom verso.ru.dsl.persons import mention, person\n\nperson("x", '
                     'mention("r1:Заманиловка/1-2-3/1850/birth/m4/father", "x"))\n', encoding="utf-8")
     linters = dsllint.linters_for(path)
-    assert [lt.name for lt in linters] == ["dsl_imports"]
-    found = [issue for lt in linters for issue in lt.structured(path)]
+    assert [lt.name for lt in linters] == ["dsl_imports", "folds"]
+    found = [issue for lt in linters for issue in lt.structured(path)]  # no cache: PRS001 is silent
     assert [(i["line"], i["message"].code) for i in found] == [(1, "IMP001")]
 
 

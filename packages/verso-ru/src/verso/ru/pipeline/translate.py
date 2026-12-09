@@ -158,8 +158,12 @@ def translate_village(village_dir, years: list[int] | None = None, *,
                       admit_all_unreviewed: bool = False,
                       seen: list[tuple[str, Any, ratchet.RecordPrint]] | None = None,
                       ids: RecordIds | None = None,
-                      untranslated: list[tuple[str, Any]] | None = None):
+                      untranslated: list[tuple[str, Any]] | None = None,
+                      config: Any = None):
     """Run the full DSL→domain translation for a village and `finalize()`.
+
+    `config`: the consolidation config to translate with in place of the village's own (`village_config`) — the
+    codemod of the folds translates with the old file it is converting.
 
     Loads `generate_config_names.py` (when present) into a `Consolidation`,
     discovers + feeds all DSL records, and finalizes the generator. Returns
@@ -187,7 +191,7 @@ def translate_village(village_dir, years: list[int] | None = None, *,
 
     village_dir = Path(village_dir)
     consolidation = None
-    gcn = village_config(village_dir) if use_consolidation else None
+    gcn = (config if config is not None else village_config(village_dir)) if use_consolidation else None
     if gcn is not None:
         consolidation = make_consolidation(gcn)
     settings = corpus_data.village(village_dir)
