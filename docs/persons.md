@@ -1,0 +1,128 @@
+# Person folds
+
+**English** · [Русский](persons.ru.md)
+
+Person folds are the new form of a village's [consolidation](consolidating.md): which mentions in the records are
+one person, said by the records' own ids instead of the profile names the Geni translator mints. It is two kinds of
+file beside the year directories:
+
+- `<village>/persons/*.py`: the folds themselves, one `person(…)` per person, in files by surname. They are
+  neutral: they name no Geni profile, project or state block, and a village's public repository carries them.
+- `<village>/geni.py`: the Geni side of each person (its legacy profile names, the state options, what only Geni
+  reads) and the union folds. It is never published.
+
+A village has one form or the other: `generate_config_names.py`, or `persons/` with `geni.py`. Both at once is a
+load error. With folds, every reader of the old config (the translator, `verso facts`, the consolidation
+channels) gets the same structures, rebuilt from the two files by the adapter.
+
+## A fold
+
+```python
+from verso.ru.dsl.persons import Death, Known, Name, Reject, Residence, implied, mention, person
+
+# Фома: жених 1849 года и отец 1850-го.
+person("foma_lukich_brjukvin",
+       mention("r1:Заманиловка/12-3-45/1849/marriage/3/groom", "foma_lukich_brjukvin"),
+       mention("r1:Заманиловка/12-3-46/1850/birth/m7/father", "foma_lukich_brjukvin"),
+       name=Name(surname="Брюквин", aliases=["Брюквинъ"]),
+       reject=[Reject(Name(patronymic="Игнатьевич"))],
+       known=[Known(Death(after=1890))],
+       fixed=[Residence("Заманиловка")])
+
+# Отец Нила и Фомы, в сказке не записан.
+person("ignatij_brjukvin",
+       implied("r1:Заманиловка/12-3-47/1850/household/4", "head", "nil_ignatevich_brjukvin"),
+       known=[Known(Name(given="Игнатий"))])
+```
+
+- `mention(id, slug)` names a persona by its [`r1` id](records-json.md#ids) and the slug its record gives: the
+  person's name as the record reads it (`given_patronymic_surname`, in the res_name's transliteration). The slug
+  guards the id: a shifted id or a changed reading is a load error, not a fold of the wrong person.
+- `implied(record, role, pin)` names a person a record implies but does not write, such as the unrecorded head of a
+  census household; the pin is the slug of the person the implication hangs on (the household's first member).
+- `different(a, b, …)` says that mentions are different people, so no fold may join them.
+- The four modes say what the person is, beyond the records:
+  - `name=` is the name to show: a `Name(given, patronymic, surname, maiden, aliases)`.
+  - `reject=` lists readings to ignore: names and event dates.
+  - `known=` lists what is known from elsewhere, in groups (`Known(…)`): names, births, baptisms, deaths,
+    burials, residence, occupation, cause of death.
+  - `fixed=` lists what overrides the records.
+
+  A place is one of the corpus's places, by key. A fact no enabled target reads is a load error.
+
+## Load errors
+
+`persons/*.py` are loaded against the village's records, and an error names its file and line:
+
+- an id that names no persona, with the nearest ids of the same book;
+- a slug that is not the record's: «stale slug», which `verso folds-reslug` repairs;
+- a mention in two persons, a person id twice, or `different` naming one person twice;
+- an `implied` role the record does not imply, or a stale pin.
+
+`verso folds-check --village V` loads and checks the folds and the Geni layer; `--translate` also holds
+`geni.py` to the translation: every legacy name and union name folds something. This is the check a corpus's CI
+runs.
+
+## `geni.py`
+
+```python
+from verso.core.targets.geni import GeniProfile
+from verso.core.targets.geni.layer import KNOWN, geni, geni_union
+
+geni("foma_lukich_brjukvin",
+     legacy=["_1849_01_20_foma_lukich_brjukvin_mk_marriages_3_groom",
+             "_1850_03_04_foma_lukich_brjukvin_mk_births_7_father"],
+     keeper="_1850_03_04_foma_lukich_brjukvin_mk_births_7_father",
+     moved=True,
+     additional_info=[GeniProfile(projects=["data.geni_project.zamanilovka.id"]), KNOWN],
+     override=GeniProfile(about="…"))
+```
+
+`legacy` keeps the profile names the state knows the person by. `additional_info` and `override` hold only what
+Geni alone reads (`projects`, `about`); `KNOWN` places the person's `known=` groups among them, first by default.
+
+## Repairing a stale slug
+
+A corrected reading renames a persona, and every fold of it fails with «stale slug».
+`verso folds-reslug --village V` lists each one with its file and line, the id, the slug written and the slug the
+record gives. Check each against its record, then run `--yes`, which rewrites exactly those literals. An id that
+names no persona is never touched: correct it by hand.
+
+## In the editor: PRS001
+
+The IDE plugins run PRS001 on `persons/*.py`: a mention that names no persona, a stale slug, an `implied` role the
+record does not imply. It reads the village's cached index, `<workspace>/.verso/ids/<village>.json`, which
+`verso export-records` (into the workspace's `records/`, not with `--out`) and `verso folds-index --village V`
+write; it runs no DSL file. When a DSL file of the
+village is newer than the cache, the rule reports «index is stale» and checks nothing. Without a cache it is silent.
+`.verso/` is a cache: ignore it in the corpus's `.gitignore`.
+
+## Moving a village: `verso folds-migrate`
+
+```bash
+verso folds-migrate --village V --report migrate.md
+verso folds-migrate --village V --check
+```
+
+The codemod translates the village once with its config and resolves each `profile_names` string to the personas it
+folds, then writes `persons/*.py` and `geni.py` in the config's order, with each comment beside its entry. A comment
+about Geni alone goes to `geni.py`, any other to `persons/`. The old file becomes
+`generate_config_names.py.legacy`, which only `--check` reads.
+
+- A string that folds nothing is dropped and listed in the report.
+- A res_name two personas share that no entry folds becomes an explicit `person(…)`. `--apart RES_NAME` writes
+  `different(…)` instead, for one the owner ruled two people.
+- Anything it cannot write without a guess stops it with exit 2, and nothing is written. That is a string that
+  folds a profile no mention can name, a place not of the corpus, or an `additional_info` that interleaves Geni's
+  items with the person's.
+
+`--check` rebuilds the old structures from the new files and holds them to the `.legacy` file: every entry and its
+order, `additional_info`'s order, the move lists, which res_names the text names, and the partition of the personas
+into persons. It exits 1 at the first difference and names it.
+
+## `persons.json`
+
+`verso export-records` writes the folds beside the records as `persons.json` (schema `persons-v1`), so a reader
+of the [records JSON](records-json.md) has them without running Python.
+A persona no fold joins is a person of its own (a derived person). `[export] derived_persons` in a village's
+`village.toml` names the targets that emit those; by default `geni` and `familio`.
