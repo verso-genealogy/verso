@@ -43,6 +43,11 @@ packages = ["verso.core.records"]
 name = "core.ratchet"
 packages = ["verso.core.ratchet"]
 [[tier]]
+# A village's person folds: the model, their load against the records, Identity — above the records and the
+# ratchet they read, below the pipeline that builds them.
+name = "core.folds"
+packages = ["verso.core.folds"]
+[[tier]]
 name = "core.pipeline"
 packages = ["verso.core.pipeline"]
 [[tier]]
