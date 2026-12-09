@@ -3,8 +3,8 @@ corpus data with (the rest of it is the plugins').
 
 `<village>/village.toml` holds one village's settings (`village()`), read from the village's
 directory itself: the translator is handed a path, and a test's village in a temporary
-directory is no village of verso.toml. The core reads `schema` and `[geni]`, the Geni
-projects its models take; every other table is an enabled plugin's, parsed by the plugin's
+directory is no village of verso.toml. The core reads `schema`, `[geni]`, the Geni
+projects its models take, and `[export]`, which targets emit a fold's derived persons; every other table is an enabled plugin's, parsed by the plugin's
 `village_tables` hook (ru: `[census]`, `[timeline]`, `[sheets]`, `[csv]`), and a table no
 enabled plugin reads is an unknown key. The corpus's own files (ru: `estates.toml`,
 `timeline.toml`) are the plugins' to read, through `corpus_file()`.
@@ -41,6 +41,9 @@ class Village:
     """A village's settings (`village.toml`); every part optional."""
     projects: tuple[str, ...] = ()                                  # [geni] projects
     project_rules: Mapping[str, str] = field(default=_EMPTY)        # [geni.project_rules]
+    # [export] derived_persons: the targets that emit the folds' derived persons; None, not written: the default
+    # (`verso.core.folds.identity.DERIVED_BY_DEFAULT`).
+    derived_persons: tuple[str, ...] | None = None
     # The enabled plugins' tables, parsed by their hooks, by name; a table not written is absent.
     tables: Mapping[str, Any] = field(default=MappingProxyType({}))
 
@@ -51,8 +54,9 @@ class Village:
 
 # The keys of the core's part of a village.toml, by table ("" is the top level).
 VILLAGE_KEYS: dict[str, frozenset[str]] = {
-    "": frozenset({"schema", "geni"}),
+    "": frozenset({"schema", "geni", "export"}),
     "geni": frozenset({"projects", "project_rules"}),
+    "export": frozenset({"derived_persons"}),
 }
 
 
@@ -145,5 +149,10 @@ def village(village_dir: str | Path) -> Village:
         raise wrong(path, "geni.project_rules", t("corpus_data.expected_table"))
     projects = strings(path, "geni.projects", geni.get("projects", []))
     project_rules = string_map(path, "geni.project_rules", rules)  # pyright: ignore[reportUnknownArgumentType]
+    export = table(path, data, "export")
+    check_keys(path, "export", export, VILLAGE_KEYS)
+    derived = (strings(path, "export.derived_persons", export["derived_persons"]) if "derived_persons" in export
+               else None)
     tables = {name: parse(path, table(path, data, name)) for name, parse in hooks.items() if name in data}
-    return Village(projects=projects, project_rules=project_rules, tables=MappingProxyType(tables))
+    return Village(projects=projects, project_rules=project_rules, derived_persons=derived,
+                   tables=MappingProxyType(tables))

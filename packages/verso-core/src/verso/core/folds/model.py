@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 
 from verso.core.messages import t
-from verso.core.records.ids import ID_SCHEME, parse
+from verso.core.records.ids import ID_SCHEME
 
 
 @dataclass(frozen=True, slots=True, order=True)
@@ -63,13 +63,15 @@ def _site_key(error: FoldError) -> tuple[str, int, str]:
 
 
 def _check_id(value: object, site: Site | None, *, persona: bool) -> None:
+    """An id of rule r1 naming a persona (`persona`) or a record: its segments counted as `ids.parse` reads them —
+    a year where the third is all digits —, without parsing it, which a load of thousands of mentions pays for."""
     if not isinstance(value, str) or not value.startswith(f"{ID_SCHEME}:"):
         raise FoldError(site, t("folds.model.scheme", id=repr(value), scheme=ID_SCHEME))
-    try:
-        parsed = parse(value)
-    except (ValueError, IndexError):
-        raise FoldError(site, t("folds.model.not_an_id", id=value)) from None
-    if parsed.token is None or (parsed.persona is None) == persona:
+    segments = value[len(ID_SCHEME) + 1:].split("/")
+    if len(segments) < 4 or not all(segments):
+        raise FoldError(site, t("folds.model.not_an_id", id=value))
+    record_length = 5 if segments[2].isdigit() else 4
+    if len(segments) != record_length + persona:
         raise FoldError(site, t("folds.model.not_a_persona", id=value) if persona
                         else t("folds.model.not_a_record", id=value))
 

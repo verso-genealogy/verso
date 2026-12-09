@@ -10,12 +10,14 @@ nearest ids of the book), never picks: a fold that no longer resolves is the aut
 """
 from __future__ import annotations
 
+import bisect
 import sys
 from collections.abc import Generator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import CodeType
 
 from verso.core.folds.index import IdIndex
 from verso.core.folds.model import Different, FoldError, FoldErrors, Folds, Implied, Mention, Person, Site
@@ -32,6 +34,9 @@ class Collector:
     different: list[Different] = field(default_factory=list[Different])
     file: str = ""
     shown: str = ""
+    # The sites of the file running, their lines not yet read: (site, code, offset). A frame's line costs a walk
+    # of its code's line table, so a file of thousands of calls reads every line in one walk after it has run.
+    pending: list[tuple[Site, CodeType, int]] = field(default_factory=list[tuple[Site, CodeType, int]])
 
 
 _current: ContextVar[Collector | None] = ContextVar("verso_folds_collector", default=None)
@@ -61,9 +66,28 @@ def site() -> Site | None:
     frame = sys._getframe(1)  # pyright: ignore[reportPrivateUsage] — the cheapest walk up the stack
     while frame is not None:
         if frame.f_code.co_filename == c.file:
-            return Site(c.shown, frame.f_lineno or 0)
+            where = Site(c.shown, 0)
+            c.pending.append((where, frame.f_code, frame.f_lasti))
+            return where
         frame = frame.f_back
     return None
+
+
+def _resolve(pending: list[tuple[Site, CodeType, int]]) -> None:
+    """Give the sites of a file their lines: one walk of each code's line table."""
+    tables: dict[int, tuple[list[int], list[int]]] = {}     # by id(): a code object hashes its whole bytecode
+    for where, code, offset in pending:
+        if id(code) not in tables:
+            starts: list[int] = []
+            lines: list[int] = []
+            for start, _, line in code.co_lines():
+                starts.append(start)
+                lines.append(line or 0)
+            tables[id(code)] = (starts, lines)
+        starts, lines = tables[id(code)]
+        i = bisect.bisect_right(starts, offset) - 1
+        object.__setattr__(where, "line", lines[i] if i >= 0 else 0)
+    pending.clear()
 
 
 def shown_path(path: Path, root: Path) -> str:
@@ -88,6 +112,7 @@ def run_file(path: Path, c: Collector) -> list[FoldError]:
         return [FoldError(Site(c.shown, _line_in(error, c.file)),
                           t("folds.load.syntax", error=f"{type(error).__name__}: {error}"))]
     finally:
+        _resolve(c.pending)
         c.file = c.shown = ""
     return []
 
