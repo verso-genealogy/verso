@@ -159,3 +159,28 @@ def test_no_dsl_imports():
         if "scans" in path.relative_to(root).parts or path.name == "plugin.py":
             continue
         assert not {m for m in _imports(path) if m.startswith("verso.ru.scans")}, path
+
+
+class DeclaredSingleFrames(unittest.TestCase):
+    """`single` in an album of spreads: a frame named there is one page, whatever its image or its name says."""
+
+    def test_load_pages_keeps_a_declared_frame_whole(self):
+        with directory_of(["10об.jpg", "11об.jpg", "12об.jpg"]) as path:
+            pages, _ = load_pages(Path(path), expand=True, single={"11об"})
+            self.assertEqual([("10об", "L"), ("11", "R"), ("11об", ""), ("12об", "L"), ("13", "R")],
+                             [(p.label, p.half) for p in pages])
+            # Undeclared, the same frame is a spread: its name gives one лист and its facing side has no file.
+            pages, _ = load_pages(Path(path), expand=True)
+            self.assertIn(("12", "R"), [(p.label, p.half) for p in pages])
+
+    def test_spread_frames_takes_the_declared_frames(self):
+        from verso.core.scans.stanza import Stanza
+        from verso.ru.scans.album import spread_frames
+        with directory_of(["10об.jpg", "11об.jpg"]) as path:
+            single = spread_frames(Path(path), Stanza(title="a", frames="spread", single=frozenset({"11об"})))
+            assert single is not None
+            pages = {p.label: p for p in load_pages(Path(path))[0]}
+            self.assertTrue(single(pages["11об"]))
+            self.assertFalse(single(pages["10об"]))
+            # An album of sides is what its names say: no frame is asked about.
+            self.assertIsNone(spread_frames(Path(path), Stanza(title="a", single=frozenset({"11об"}))))

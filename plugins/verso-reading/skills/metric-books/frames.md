@@ -68,6 +68,8 @@ enhance = 1.7
   leaf from its half (the `--part` columns are the leaf's), `spread` stacks the halves, `zoom`/`rows` find either
   leaf; `--frames` reads frames by position, whole. Safe on mixed albums: a page whose facing side has its own file is
   left alone, and so is a frame that STANDS (taller than wide, after its tag and `rotate`) — `standing_frames`.
+  **`single = ["90об", "31аоб"]`** names the frames shot as one page outright, by their label — for a frame that lies
+  on its side, and for a reader that has the frames' names but not their images (the review server, on a Disk).
 - **`top`/`bottom`** make `zoom --row N OF` land: the writing area starts at a different height in every дело, and a
   page whose last third is signatures divides into rows that are all too tall.
 - **`rotate`** turns every frame that many degrees counter-clockwise on top of its tag;

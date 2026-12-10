@@ -99,3 +99,13 @@ def test_a_file_that_is_no_toml_is_refused_not_guessed(tmp_path):
     (tmp_path / "scans.toml").write_text('[album."Маниловка 1902"\nframes = "spread"\n', encoding="utf-8")
     with pytest.raises(stanza.StanzaError, match=r"scans\.toml is not TOML.*line 1"):
         stanza.for_album(tmp_path)
+
+
+def test_an_album_of_spreads_names_its_single_frames_by_their_label():
+    # `single`: the frames of an album of spreads shot as one page, named as `rotate_frames` names a page — a label
+    # with or without the file's leading zeros; anything but a list of strings declares nothing.
+    album = parse('[album."a"]\nframes = "spread"\nsingle = ["090об", "12об", "7", 3, "0005а", "31а об", "40 Об", " "]\n'
+                  ).albums["a"]
+    assert album.single == frozenset({"90об", "12об", "7", "5а", "31аоб", "40об"})
+    for body in ("", 'single = "12об"', "single = 12", "single = { a = 1 }"):
+        assert parse(f'[album."a"]\n{body}\n').albums["a"].single == frozenset()

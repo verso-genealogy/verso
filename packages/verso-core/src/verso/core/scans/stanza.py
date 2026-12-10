@@ -1,7 +1,8 @@
 """An album's geometry, read from its stanza of `scans.toml` — never written.
 
 `scans.toml` describes the photography of each дело: `[album."<title>"]` with where the writing begins and ends
-(`top`, `bottom`), whether a frame is a spread (`frames`), the turn the frames need on top of their own tag
+(`top`, `bottom`), whether a frame is a spread (`frames`) and which frames of an album of spreads hold one page
+(`single`), the turn the frames need on top of their own tag
 (`rotate`, per frame `rotate_frames`), the push a faded hand needs (`enhance`), and — in an album's own copy of
 the file — the `village` directory whose `scans.toml` is the durable one. Its windows (`[[album."…".box]]`) and the
 other keys are the review page's (Verso writes the file); this module reads only what the scan tools cut by, and
@@ -16,6 +17,7 @@ Pure: `tomllib`, no Pillow.
 """
 from __future__ import annotations
 
+import re
 import tomllib
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -44,6 +46,10 @@ class Stanza:
     # 1 is plain autocontrast; above it the faded-hand push (`look.legible`).
     enhance: float = 1.0
     village: str = ""
+    # Under `frames = "spread"`: the frames shot as one page, by the label of the page their name gives («90об»), as
+    # `rotate_frames` names a page. The image tells it where the frames are at hand (`standing_frames`); where only
+    # their names are — the review server's listing of a Disk — this is the only word.
+    single: frozenset[str] = frozenset()
 
     def rotation_for(self, label: str) -> int:
         """The turn for the page `label`: its own entry, else the album's."""
@@ -81,6 +87,20 @@ def _enhance(body: Mapping[str, object]) -> float:
     return float(enhance)
 
 
+# A label's leading zeros, as the file's name has them («090об» is л. 90об).
+_ZEROS = re.compile(r"^0+(?=\d)")
+_SPACE = re.compile(r"\s+")
+
+
+def _single(raw: object) -> frozenset[str]:
+    """The labels of the frames `single` declares, as a page's label is written (`12аоб`): lower case, no space, no
+    leading zero — «090 Об» is 90об. Nothing for anything but a list, and no entry for an item that is no string."""
+    if not isinstance(raw, list):
+        return frozenset()
+    labels = (_ZEROS.sub("", _SPACE.sub("", item).lower()) for item in raw if isinstance(item, str))
+    return frozenset(label for label in labels if label)
+
+
 def parse(text: str) -> Stanzas:
     """The albums of the TOML `text`. An empty or album-less file is no album."""
     data = tomllib.loads(text)
@@ -99,6 +119,7 @@ def parse(text: str) -> Stanzas:
             if isinstance(per_frame, dict) else (),
             enhance=_enhance(body),
             village=body.get("village", ""),
+            single=_single(body.get("single")),
         )
     return Stanzas(albums=albums)
 

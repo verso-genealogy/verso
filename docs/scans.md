@@ -51,6 +51,7 @@ The album's stanza, `[album."<title>"]`, is read and never written:
 | Key | What it does |
 |---|---|
 | `frames` | `"spread"`: a frame named by one leaf holds the facing side too — a frame standing up stays one page (`check`, `headers`, `crops`, `spread`, `zoom`, `rows`) |
+| `single` | under `frames = "spread"`, the frames shot as one page, by the label their name gives (`["90об", "31аоб"]`; leading zeros, spaces and case do not matter): each stays one page, whatever its image — the word for a frame that lies on its side, and for a reader that sees only the names. Ignored outside `frames = "spread"` and under `--frames` |
 | `top`, `bottom` | where the writing begins and ends, as fractions of the leaf (`zoom`, `rows`) |
 | `rotate`, `rotate_frames` | the turn on top of the frame's own EXIF tag, for the album and per page |
 | `enhance` | the push a faded hand needs (`zoom`, when no `--enhance` is given) |
