@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.72 — 2026-12-10
+
+### Fixed
+
+- `verso folds-migrate` translated the village with the old config's own objects and then wrote from them. The
+  translator writes an override's place into the very event an `additional_info` item gave the profile, so the
+  codemod wrote `known=` with that place (`Known(Burial(…, place=…))`), and `--check`, comparing with the same objects,
+  could not see it: `generate-tf --strict` then found the override redundant (ROV001). The translator now gets a copy
+  of the config of its own; the codemod writes, and `--check` holds, what the file says.
+
 ## 0.1.71 — 2026-12-09
 
 ### Changed
