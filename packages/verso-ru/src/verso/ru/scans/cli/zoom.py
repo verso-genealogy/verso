@@ -103,7 +103,7 @@ def locate(args: argparse.Namespace) -> Target:
                                      title=album_title, album=album)
     pages, by_frame = load_pages(directory, force_frames=args.frames,
                                  expand=bool(album and album.frames == "spread"),
-                                 turn=album.rotate if album else 0)
+                                 turn=album.rotate if album else 0, single=album.single if album else ())
 
     wanted = args.folio
     if by_frame and wanted.isdigit():

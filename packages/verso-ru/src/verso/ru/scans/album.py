@@ -9,7 +9,7 @@ Pillow is imported where it is used.
 """
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -34,11 +34,18 @@ def album_of(directory: Path, *, layout: str | None = None, village: str | None 
 
 def spread_frames(directory: Path, album: Stanza | None) -> Callable[[Page], bool] | None:
     """For an album whose stanza says `frames = "spread"` — its frames are spreads named by their left leaf — which
-    of its frames stand up as one page (`standing_frames`); None for every other album, whose frames are what their
-    names say."""
+    of its frames hold one page: those the stanza declares `single`, and those that stand up (`standing_frames`);
+    None for every other album, whose frames are what their names say."""
     if album is None or album.frames != "spread":
         return None
-    return standing_frames(directory, album.rotate)
+    return _one_page(standing_frames(directory, album.rotate), album.single)
+
+
+def _one_page(standing: Callable[[Page], bool], single: Collection[str] = ()) -> Callable[[Page], bool]:
+    """A frame holds one page when the stanza declares it `single` — by the label of the page its name gives — or
+    when `standing` says its image stands up."""
+    declared = frozenset(single)
+    return lambda page: page.label in declared or standing(page)
 
 
 def open_page(directory: Path, page: Page, rotate: int = 0) -> Any:
@@ -93,19 +100,20 @@ def standing_frames(directory: Path, turn: int = 0) -> Callable[[Page], bool]:
 
 
 def load_pages(directory: Path, *, force_frames: bool = False, expand: bool = False,
-               turn: int = 0) -> tuple[list[Page], bool]:
+               turn: int = 0, single: Collection[str] = ()) -> tuple[list[Page], bool]:
     """(pages in reading order, whether the frame-index fallback was used).
 
     Falling back silently would be wrong — the fallback verifies nothing — so the caller prints a note
     (`note_frame_mode`); refusing outright would be worse, because it is what made the tools unusable on albums that
     sit in a library as the phone named them. `expand`: the album's frames are spreads named by one leaf
-    (`frames = "spread"`), and a frame standing up among them is one page, whatever its name says.
+    (`frames = "spread"`), and a frame standing up among them is one page, whatever its name says — as is one whose
+    label the stanza's `single` names.
     """
     names = image_names(directory)
     if not force_frames:
         pages, _ = parse_album(names)
         if expand:
-            pages = expand_spreads(pages, standing_frames(directory, turn))
+            pages = expand_spreads(pages, _one_page(standing_frames(directory, turn), single))
         if pages:
             return pages, False
     return frame_pages(names), True

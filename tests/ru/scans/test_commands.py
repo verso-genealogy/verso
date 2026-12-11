@@ -92,3 +92,28 @@ def test_a_broken_scans_toml_is_refused_with_exit_2(sub: str, tmp_path: Path, ca
     assert main(["scans", sub, str(tmp_path), *more.get(sub, [])]) == 2
     err = capsys.readouterr().err
     assert err.startswith("verso scans: ") and "scans.toml is not TOML" in err and "Traceback" not in err
+
+
+@pytest.mark.parametrize("single", [True, False])
+def test_a_frame_the_stanza_declares_single_is_one_page(single: bool, tmp_path: Path,
+                                                        capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch):
+    """`single = ["11об"]`: the spread `0002_11об.jpg` lies on its side as `0001_10об.jpg` does, yet every subcommand
+    that reads the stanza takes it for one page — л. 12, its right half, is no page of the album. Undeclared, it is."""
+    pytest.importorskip("PIL")
+    from tests.scans_album import SPREAD_TOML, draw_spreads
+    album = draw_spreads(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("VERSO_LANG", "en")
+    (album / "scans.toml").write_text(SPREAD_TOML + ('single = ["11об"]\n' if single else ""), encoding="utf-8")
+    pages = "лл. 10об, 11, 11об, 12об" if single else "лл. 10об, 11, 11об, 12, 12об"
+
+    main(["scans", "check", str(album)])
+    assert ("absent from the album: 12" in capsys.readouterr().out) is single
+    assert main(["scans", "headers", str(album), "--out", str(tmp_path / "h")]) == 0
+    assert f"headers_00.jpg: {pages}\n" in capsys.readouterr().out
+    assert main(["scans", "crops", str(album), "--out", str(tmp_path / "c")]) == 0
+    assert ("0002_12_a.jpg" in {p.name for p in (tmp_path / "c").iterdir()}) is not single
+    assert (main(["scans", "zoom", str(album), "--folio", "12", "--out", str(tmp_path / "z.jpg")]) == 0) is not single
+    capsys.readouterr()
+    assert (main(["scans", "rows", str(album), "--part", "1", "--folio", "12",
+                  "--out", str(tmp_path / "r.jpg")]) == 0) is not single

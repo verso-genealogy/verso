@@ -110,7 +110,7 @@ def run(args: argparse.Namespace) -> int:
     album = stanzas.album(title) if title else None
     pages, by_frame = load_pages(directory, force_frames=args.frames,
                                  expand=bool(album and album.frames == "spread"),
-                                 turn=album.rotate if album else 0)
+                                 turn=album.rotate if album else 0, single=album.single if album else ())
     if by_frame:
         note_frame_mode(directory, len(pages))
     bounds = leaf(args, album)
