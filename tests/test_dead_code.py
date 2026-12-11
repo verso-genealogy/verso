@@ -11,6 +11,7 @@ import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest import mock
 
 import pytest
 
@@ -202,6 +203,60 @@ class ARepositoryInsideAWorktree(unittest.TestCase):
         (copy / "caller.py").write_text("from geni.a import orphan\n\norphan()\n",
                                         encoding="utf-8")
         self.assertEqual(["orphan"], t.dead())
+
+
+class AFileGoneBeforeItIsRead(unittest.TestCase):
+    """The scan lists the tree, then reads each file: two moments. Under pytest-xdist another
+    worker's temporary `.py` under the root can be listed and removed before it is read, and the
+    scan crashed on FileNotFoundError. A file that is gone has nothing to say; it is passed over.
+    Any other failure to read still fails the scan."""
+
+    GONE = "vanishing.py"
+
+    def _racing(self, t: _Tree) -> None:
+        """Plant `vanishing.py` in the package and at the root; each listing still sees it, and it
+        is removed before the scan reads it — as another worker's cleanup would."""
+        t.package(self.GONE, "def vanished_helper():\n    pass\n")
+        t.elsewhere(self.GONE, "x = 1\n")
+        listed = dead_code._python_files
+
+        def racing(root: Path):
+            paths = list(listed(root))
+            for path in paths:
+                if path.name == self.GONE:
+                    path.unlink(missing_ok=True)
+            yield from paths
+
+        patcher = mock.patch.object(dead_code, "_python_files", racing)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def test_dead_functions_skip_it(self):
+        t = _Tree(self)
+        t.package("a.py", "def used():\n    pass\n\n\ndef orphan():\n    pass\n")
+        t.package("b.py", "from geni.a import used\n\nused()\n")
+        self._racing(t)
+        self.assertEqual(["orphan"], t.dead())
+
+    def test_schema_keys_skip_it(self):
+        t = _Tree(self)
+        t.package("a.py", 'def f(entry):\n    return entry.get("keeper")\n')
+        self._racing(t)
+        self.assertEqual(["legacy"], [k for k, _ in find_dead_schema_keys(
+            t.root, {"profiles_to_consolidate": {"keeper", "legacy"}}, library=TOY)])
+
+    def test_another_read_error_still_fails(self):
+        t = _Tree(self)
+        t.package("a.py", "def orphan():\n    pass\n")
+        read_text = Path.read_text
+
+        def denied(path: Path, *args, **kwargs):
+            if path.name == "a.py":
+                raise PermissionError(13, "Permission denied", str(path))
+            return read_text(path, *args, **kwargs)
+
+        with mock.patch.object(Path, "read_text", denied), self.assertRaises(PermissionError):
+            t.dead()
 
 
 class TheDefaultRoot(unittest.TestCase):

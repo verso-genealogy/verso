@@ -84,6 +84,20 @@ def _python_files(root: Path):
         yield path
 
 
+def _parsed(path: Path) -> ast.Module | None:
+    """The file's tree, or None for one there is nothing to read in: not Python, not UTF-8, or gone.
+
+    Gone: the scan lists the tree and then reads each file, two moments apart. Under pytest-xdist
+    another worker's temporary `.py` under the root can be listed and removed before it is read,
+    and the scan crashed on FileNotFoundError. A file that is no longer there defines and calls
+    nothing. Any other failure to read it (a permission, a directory named `*.py`) still raises.
+    """
+    try:
+        return ast.parse(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, SyntaxError, UnicodeDecodeError):
+        return None
+
+
 def collect_definitions(package: Path, root: Path | None = None) -> dict[str, list[str]]:
     """{name: [file:line, ...]} for every function defined under `package`.
 
@@ -93,9 +107,7 @@ def collect_definitions(package: Path, root: Path | None = None) -> dict[str, li
     root = root or workspace.current().root
     found: dict[str, list[str]] = collections.defaultdict(list)
     for path in _python_files(package):
-        try:
-            tree = ast.parse(path.read_text(encoding="utf-8"))
-        except (SyntaxError, UnicodeDecodeError):
+        if (tree := _parsed(path)) is None:
             continue
         for node in ast.walk(tree):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -112,9 +124,7 @@ def collect_references(root: Path) -> set[str]:
     """
     used: set[str] = set()
     for path in _python_files(root):
-        try:
-            tree = ast.parse(path.read_text(encoding="utf-8"))
-        except (SyntaxError, UnicodeDecodeError):
+        if (tree := _parsed(path)) is None:
             continue
         for node in ast.walk(tree):
             if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
@@ -230,9 +240,7 @@ def find_dead_schema_keys(root: Path | None = None,
     sources += sorted(root.glob("*/generate_config_names.py"))
     used: set[str] = set()
     for path in sources:
-        try:
-            tree = ast.parse(path.read_text(encoding="utf-8"))
-        except (SyntaxError, UnicodeDecodeError):
+        if (tree := _parsed(path)) is None:
             continue
         for node in ast.iter_child_nodes(tree):
             if _is_schema_declaration(node):
