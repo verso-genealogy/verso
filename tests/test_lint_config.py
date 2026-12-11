@@ -862,6 +862,9 @@ DUPLICATED = ("profiles_to_consolidate = {\n"
 def test_help_is_usage_not_a_path(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
     from verso.core.cli import main as verso
     monkeypatch.setattr(sys, "argv", list(sys.argv))   # `verso` sets the command's argv and leaves it
+    monkeypatch.setenv("NO_COLOR", "1")                 # argparse colours its help where the terminal asks
+    monkeypatch.delenv("FORCE_COLOR", raising=False)
+    monkeypatch.delenv("PYTHON_COLORS", raising=False)
     monkeypatch.delitem(sys.modules, "verso.ru.consolidation.lint_config")   # runpy runs it afresh, as `verso` does
     assert verso(["lint-config", "--help"]) == 0
     out = capsys.readouterr().out
@@ -887,12 +890,17 @@ def test_no_path_reads_the_config_in_the_working_directory(tmp_path: Path, monke
     assert "CCN001" in capsys.readouterr().out
 
 
-def test_a_second_path_or_an_unknown_flag_is_exit_2(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    for argv in (["lint-config", "a.py", "b.py"], ["lint-config", "--strict"]):
+def test_a_second_path_an_unknown_flag_or_no_file_is_exit_2(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                             capsys: pytest.CaptureFixture[str]) -> None:
+    monkeypatch.chdir(tmp_path)
+    for argv in (["lint-config", "a.py", "b.py"], ["lint-config", "--strict"], ["lint-config", "missing.py"],
+                 ["lint-config"]):
         with pytest.raises(SystemExit) as done:
             main(argv)
         assert done.value.code == 2
-    assert capsys.readouterr().err.count("usage: ") == 2
+    err = capsys.readouterr().err
+    assert err.count("usage: ") == 4
+    assert "missing.py: no such file" in err
 
 
 if __name__ == "__main__":

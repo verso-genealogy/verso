@@ -13,7 +13,7 @@ linter targets (Python silently overwrites duplicate dict keys at
 literal-eval time).
 
 Exit status: 1 if any error-severity finding is reported, 2 on a village that writes its
-folds (`verso folds-check --translate` checks those) or on bad arguments, else 0.
+folds (`verso folds-check --translate` checks those), on bad arguments or a missing file, else 0.
 """
 
 from __future__ import annotations
@@ -816,11 +816,13 @@ def _format_findings(findings: Iterable[Finding], *, as_json: bool) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """`verso lint-config [--json] [PATH]`; `argv` is `sys.argv`-shaped (its first item, the program, is skipped)."""
+    """`verso lint-config [--json] [PATH]`; `argv` is `sys.argv`-shaped (its first item, the program, is skipped).
+    Bad usage and a PATH that is not a file raise `SystemExit(2)` (argparse's), as `--help` raises `SystemExit(0)`."""
     parser = argparse.ArgumentParser(
         description=(__doc__ or "").split("\n")[0],
         epilog="Exit status: 1 on an error-severity finding, 2 on a village that writes its folds "
-               "(persons/, geni.py: `verso folds-check --translate` checks them) or on bad arguments, else 0.")
+               "(persons/, geni.py: `verso folds-check --translate` checks them), on bad arguments or a PATH "
+               "that is not a file, else 0.")
     parser.add_argument("path", nargs="?", type=Path, default=None, metavar="PATH",
                         help="the config to read (default: ./generate_config_names.py)")
     parser.add_argument("--json", action="store_true", help="the findings as JSON")
@@ -834,6 +836,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{target.parent.name} writes its folds (persons/, geni.py): lint-config reads generate_config_names.py; "
               f"run `verso folds-check --village {target.parent} --translate`", file=sys.stderr)
         return 2
+    if not target.is_file():
+        parser.error(f"{target}: no such file")
     findings = lint_file(target)
     output = _format_findings(findings, as_json=as_json)
     if output:

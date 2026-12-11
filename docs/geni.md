@@ -293,4 +293,5 @@ man's two successive wives, which Geni reports as duplicate spouses — is recor
 
 After `--write`: a refreshed plan exported to `_plan.json`; `verso detector`, in the village's directory,
 which reads it and prints the `moved` and `removed` blocks the merged unions need (paste them into a file
-of your own); and `verso verify-plan` — with no destroy.
+of your own); a plan exported again, now with the blocks; and `verso verify-plan` — with no destroy. The
+command prints these steps with the village's paths.
