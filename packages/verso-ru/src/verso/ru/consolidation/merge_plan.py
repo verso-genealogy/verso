@@ -91,6 +91,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Protocol
+from verso.core.targets.geni.layer import GENI_FILE
 from verso.core.tools import tool
 from verso.ru.consolidation.plan import export_command, plan_command
 
@@ -332,28 +333,61 @@ def profile_names_in(source: str, key: str) -> list[str] | None:
     return None
 
 
+def legacy_in(source: str, key: str) -> list[str] | None:
+    """`legacy` of the call `geni(key, …)` in a `geni.py` source — the res_names its person folds on Geni — read
+    without executing it; None when no call names `key`, or its call writes no `legacy=` list (the old config's
+    history may still hold the records)."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return None
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "geni"
+                and node.args and isinstance(node.args[0], ast.Constant) and node.args[0].value == key):
+            continue
+        for keyword in node.keywords:
+            if keyword.arg == "legacy" and isinstance(keyword.value, (ast.List, ast.Tuple)):
+                return [e.value for e in keyword.value.elts
+                        if isinstance(e, ast.Constant) and isinstance(e.value, str)]
+        return None
+    return None
+
+
 def _git(cwd: Path, *args: str) -> str | None:
     proc = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=False)
     return proc.stdout if proc.returncode == 0 else None
 
 
-def declared_in_history(config: Path, key: str, depth: int = 5) -> tuple[list[str], str] | None:
-    """(`profile_names`, revision) of the last committed config that still declared
-    `key`: HEAD when only the working tree dropped it, else the parent of each
-    newest commit whose diff touches a line quoting the key."""
-    found = _git(config.parent, "rev-parse", "--show-toplevel")
+def declared_in_history(config: Path, key: str, depth: int = 5, *,
+                        layer: Path | None = None) -> tuple[list[str], str] | None:
+    """(the records, revision) of the last commit that still declared the consolidation key `key`. A village that
+    writes its folds in `persons/` declares it in its Geni layer — `geni(key, legacy=[…])` in `layer`, by default the
+    `geni.py` beside `config` —, and did in `config` (`profile_names`) before the codemod: the layer's history is
+    read first, then the config's, the file `config` names whether or not the working tree still holds it."""
+    for path, read in ((layer or config.parent / GENI_FILE, legacy_in), (config, profile_names_in)):
+        found = _declared_in(path, key, read, depth)
+        if found is not None:
+            return found
+    return None
+
+
+def _declared_in(path: Path, key: str, read: Callable[[str, str], list[str] | None],
+                 depth: int) -> tuple[list[str], str] | None:
+    """(what `read` finds of `key`, revision) in the last committed `path` that still declared it: HEAD when only the
+    working tree dropped it, else the parent of each newest commit whose diff touches a line quoting the key."""
+    found = _git(path.parent, "rev-parse", "--show-toplevel") if path.parent.is_dir() else None
     if found is None:
         return None
     top = Path(found.strip()).resolve()
-    rel = config.resolve().relative_to(top).as_posix()   # a pathspec from the top
-    quoted = f"[\"']{re.escape(key)}[\"']"   # the key as a dict key, either quote
+    rel = path.resolve().relative_to(top).as_posix()   # a pathspec from the top
+    quoted = f"[\"']{re.escape(key)}[\"']"   # the key quoted, either quote
     log = _git(top, "log", "--format=%H", f"-G{quoted}", "--", rel) or ""
     revs = ["HEAD"] + [f"{h}^" for h in log.split()[:depth]]
     for rev in revs:
         text = _git(top, "show", f"{rev}:{rel}")
         if text is None:
             continue
-        names = profile_names_in(text, key)
+        names = read(text, key)
         if names is not None:
             return names, rev
     return None
@@ -1004,14 +1038,28 @@ def load_plan(path: Path) -> dict[str, Any]:
     return json.loads(proc.stdout)
 
 
-def load_move_list(config: Path) -> dict[str, str]:
-    """record res_name → canonical, as the generator folds them (`make_consolidation`)."""
-    from verso.core.pipeline.config import load_config
+def load_move_list(village: Path, config: Path | None = None) -> dict[str, str]:
+    """record res_name → canonical, as the generator folds them (`make_consolidation`): of `config` when given, else
+    of the village's consolidation as the translator reads it — its folds (`persons/*.py` and `geni.py`) or its
+    `generate_config_names.py`; a village with neither folds nothing."""
+    from verso.core.folds.model import FoldError, FoldErrors
+    from verso.core.pipeline.config import load_config, village_config
     from verso.ru.pipeline.translate import make_consolidation
 
-    if not config.is_file():
-        raise SystemExit(f"cannot load {config}")
-    return dict(make_consolidation(load_config(config)).profile_move_list)
+    if config is not None:
+        if not config.is_file():
+            raise SystemExit(f"cannot load {config}")
+        loaded = load_config(config)
+    else:
+        if not village.is_dir():
+            raise SystemExit(f"no village at {village}")
+        try:
+            loaded = village_config(village)
+        except (FoldError, FoldErrors) as error:      # the folds do not load: theirs to say, `verso folds-check`
+            raise SystemExit(f"cannot load {village}: {error}") from None
+        if loaded is None:
+            return {}
+    return dict(make_consolidation(loaded).profile_move_list)
 
 
 def _parse_into(pairs: Sequence[str]) -> dict[str, str]:
@@ -1029,7 +1077,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     ap.add_argument("--village", required=True, help="village dir")
     ap.add_argument("--plan", help="plan JSON, or a binary .plan/.plan-fast "
                                    "(default: <village>/_plan.json)")
-    ap.add_argument("--config", help="default: <village>/generate_config_names.py")
+    ap.add_argument("--config", help="a consolidation config to read instead of the village's folds or config")
     ap.add_argument("--into", action="append", default=[], metavar="DUP=CANONICAL",
                     help="name the canonical (or profile-N) of a forgotten profile by hand")
     ap.add_argument("--json", action="store_true", help="machine-readable plan")
@@ -1059,10 +1107,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         for p in newer:
             print(f"warning: {p} is newer than {plan_path} — pass --plan {p}", file=sys.stderr)
 
-    move_list = load_move_list(config)
+    move_list = load_move_list(village, Path(args.config) if args.config else None)
 
     def history(key: str) -> tuple[list[str], str] | None:
-        return declared_in_history(config, key)
+        return declared_in_history(config, key, layer=village / GENI_FILE)
 
     plan = build(load_plan(plan_path), move_list, into=_parse_into(args.into), history=history)
 
