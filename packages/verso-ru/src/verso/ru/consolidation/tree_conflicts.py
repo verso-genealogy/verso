@@ -71,6 +71,8 @@ from verso.ru.consolidation.conflict_capture import (
     _geni_json, guid_to_resource, resource_to_canonical)
 from verso.ru.consolidation.detector import (
     _load_consolidate_config, write_new_entries_to_file)
+from verso.ru.consolidation.fold_writer import folds_village, write_folds
+from verso.ru.consolidation.fold_writer import report as fold_report
 from verso.ru.consolidation.plan import plan_paths
 
 # Fold tiers.
@@ -806,6 +808,16 @@ def main() -> int:
         if not new_entries:
             print("\n--write: no AUTO folds to append "
                   "(REVIEW/UNMAPPED folds are left for manual / tf-consolidate-write).")
+        elif (fold_dir := folds_village(config_path)) is not None:
+            print(f"\n--write: writing {len(new_entries)} canonical fold(s) into "
+                  f"{fold_dir.name}'s persons/ and geni.py …")
+            written = write_folds(fold_dir, {k: e["profile_names"] for k, e in new_entries.items()})
+            print(fold_report(written))
+            if written.errors:
+                return 1
+            print("Now: `verso detector --write` (union blocks) → "
+                  "a fresh plan exported to the village's `_plan.json` → "
+                  "`verso verify-plan` (expect 0-destroy).")
         else:
             print(f"\n--write: appending {len(new_entries)} canonical fold(s) into "
                   f"{config_path.name} …")

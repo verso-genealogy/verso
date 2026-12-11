@@ -15,6 +15,7 @@ from difflib import get_close_matches
 from pathlib import Path
 from typing import Any
 
+from verso.ru.consolidation.fold_writer import bare_persons, folds_village, report, village_map, write_folds
 from verso.ru.consolidation.plan import export_command, plan_paths
 
 
@@ -1051,12 +1052,13 @@ def main():
     parser.add_argument(
         "--config",
         default="generate_config_names.py",
-        help="Path to generate_config_names.py (default: generate_config_names.py)",
+        help="Path to generate_config_names.py (default: generate_config_names.py); where it is missing and the "
+             "village writes its folds (persons/, geni.py), they are read and written",
     )
     parser.add_argument(
         "--write",
         action="store_true",
-        help="When set, write new consolidation entries into generate_config_names.py",
+        help="When set, write the new folds: into the village's persons/ and geni.py, or its generate_config_names.py",
     )
     parser.add_argument(
         "--normalize-sort",
@@ -1068,8 +1070,11 @@ def main():
     )
 
     args = parser.parse_args()
+    fold_dir = folds_village(args.config)
 
     if args.normalize_sort:
+        if fold_dir is not None:
+            raise SystemExit(f"{fold_dir.name} writes its folds (persons/, geni.py): they have no sort order to fix")
         normalize_sort_profile_names(args.config)
         return
 
@@ -1087,12 +1092,34 @@ def main():
         if not duplicates:
             print(f"No duplicate profiles found in {args.plan}")
         else:
+            # A fold village's persons with no geni() entry hold ids too: a new fold must not take one of them for
+            # a stranger (the translation that tells their res_names is the one the write needs anyway).
+            vmap = None
+            naming = profiles_to_consolidate
+            if args.write and fold_dir is not None:
+                vmap = village_map(fold_dir)
+                bare = {key: {"profile_names": names} for key, names in bare_persons(fold_dir, vmap).items()}
+                naming = {**bare, **profiles_to_consolidate}
             # Create consolidated structure
-            new_entries, folded_canonicals = create_consolidated_structure(
-                duplicates, profiles_to_consolidate)
+            new_entries, folded_canonicals = create_consolidated_structure(duplicates, naming)
+            if fold_dir is not None:
+                # A person with no geni() entry joins the fold through its res_name: no removed{} of its own.
+                folded_canonicals = {k: v for k, v in folded_canonicals.items() if k in profiles_to_consolidate}
 
+            if args.write and fold_dir is not None:
+                written = write_folds(fold_dir, {k: e["profile_names"] for k, e in new_entries.items()},
+                                      absorb=folded_canonicals.keys(), vmap=vmap)
+                print(report(written))
+                # The removed{} of a folded canonical, only where its fold was written: one still in the
+                # configuration under a removed{} is a Terraform error.
+                notice = format_canonical_merge_notice(
+                    {} if written.errors else {k: t for k, t in folded_canonicals.items() if t in written.status})
+                if notice:
+                    print(notice)
+                if written.errors:
+                    raise SystemExit(1)
             # Optionally write to generate_config_names.py
-            if args.write:
+            elif args.write:
                 write_new_entries_to_file(new_entries, args.config)
                 # Canonical→canonical merges: the source's stubs were folded into
                 # the target (above); drop the now-redundant source entries.
@@ -1100,11 +1127,12 @@ def main():
                     n = delete_canonical_entries(args.config, folded_canonicals.keys())
                     print(f"Deleted {n} folded canonical entry(ies) from profiles_to_consolidate.")
 
-            # Format and print the output
-            print(format_output(new_entries))
-            notice = format_canonical_merge_notice(folded_canonicals)
-            if notice:
-                print(notice)
+            if not (args.write and fold_dir is not None):
+                # Format and print the output
+                print(format_output(new_entries))
+                notice = format_canonical_merge_notice(folded_canonicals)
+                if notice:
+                    print(notice)
 
         check_profiles_to_consolidate_for_duplicates(profiles_to_consolidate)
 

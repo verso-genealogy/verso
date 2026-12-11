@@ -34,7 +34,6 @@ from __future__ import annotations
 import argparse
 import ast
 import io
-import json
 import re
 import sys
 import tokenize
@@ -52,11 +51,11 @@ from verso.core.records.ids import RecordIds, persona_id, records_of
 from verso.core.targets.geni import GeniDate, GeniEvent, GeniProfile, GeniUnion
 from verso.core.targets.geni.layer import GENI_FILE, GENI_ONLY, set_fields
 from verso.ru.folds.rules import implies, slug_of
+from verso.ru.folds.text import NO_SURNAME, file_of, q
 from verso.ru.messages import t
 
 CONFIG = "generate_config_names.py"
 LEGACY = CONFIG + ".legacy"
-NO_SURNAME = "_bez_familii"
 # A comment line about Geni alone: a profile, union or project id, a state block, Terraform, a merge on Geni.
 _GENI_LINE = re.compile(r"profile-\d|union-\d|project-\d|terraform|moved|removed\{|destroy|keeper|adopt_external|"
                         r"lifecycle|import geni|data\.geni|tf-plan|\bapply\b|merge center|tree.?conflict|\bgeni\b|"
@@ -204,13 +203,6 @@ def build_map(village: Path, path: Path) -> Map:
 
 
 # --- values: the old config's Geni models as the fold's vocabulary, written as source
-
-def q(text: str) -> str:
-    """A Python string literal of `text`, double-quoted (triple where it spans lines)."""
-    if "\n" in text and "'''" not in text and "\\" not in text and not text.endswith("'"):
-        return "'''" + text + "'''"
-    return json.dumps(text, ensure_ascii=False)
-
 
 def _place(body: str | None, where: str) -> str | None:
     if body is None:
@@ -534,18 +526,6 @@ def convert(old: Any, text: str, m: Map, apart: Iterable[str] = ()) -> Result:
 
 
 # --- writing
-
-def file_of(surname: str) -> str:
-    """A persons file's name by surname: its res_name spelling, the feminine ending folded to the masculine."""
-    from verso.ru.naming.transliteration import generate_res_name
-    if not surname:
-        return NO_SURNAME
-    stem = generate_res_name(surname).strip("_")
-    for fem, masc in (("ova", "ov"), ("eva", "ev"), ("ina", "in"), ("yna", "yn"), ("aja", "ij")):
-        if stem.endswith(fem):
-            return stem[: -len(fem)] + masc
-    return stem or NO_SURNAME
-
 
 def _comment_lines(blocks: Sequence[Sequence[str]]) -> list[str]:
     return [("# " + line).rstrip() for block in blocks for line in block]
