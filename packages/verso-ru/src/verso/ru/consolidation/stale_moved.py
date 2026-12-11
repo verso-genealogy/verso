@@ -56,6 +56,7 @@ from pathlib import Path
 from typing import Any, NamedTuple
 
 from verso.core.pipeline.config import CONFIG_FILE, ConsolidationBlock, consolidation_state_blocks, load_config
+from verso.ru.consolidation.fold_writer import folds_village, prune_moved, report
 from verso.core.tools import tool
 
 CODE = "SMB001"
@@ -259,6 +260,18 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{args.village}: nothing to prune.")
             return 0
         cfg = Path(args.village) / "generate_config_names.py"
+        fold_dir = folds_village(cfg)
+        if fold_dir is not None:
+            written = prune_moved(fold_dir, {e.canonical for e in inert})
+            print(f"{args.village}: {len(written.status)} inert entr"
+                  f"{'y' if len(written.status) == 1 else 'ies'} pruned "
+                  f"({sum(e.blocks for e in inert)} generated blocks) — moved= and keeper= off their geni(…)")
+            print(report(written, what="fold"))
+            if written.errors:
+                return 1
+            print("\nNow: `verso folds-check --translate` + `verso generate-tf` and check the diff touches\n"
+                  "ONLY _moved_consolidated_profiles.tf.")
+            return 0
         before = cfg.read_text(encoding="utf-8")
         after, notes = prune_source(before, {e.canonical for e in inert})
         cfg.write_text(after, encoding="utf-8")

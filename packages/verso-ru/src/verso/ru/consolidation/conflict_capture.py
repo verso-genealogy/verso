@@ -459,7 +459,8 @@ def main() -> int:
                         pin_is_dead=_rpf001_verdict(village, captures)))
 
     if args.write and captures:
-        _apply_writes(config_path, captures)
+        if not _apply_writes(config_path, captures):
+            return 1
     if args.resolve and captures:
         _apply_resolves(captures)
     return 0
@@ -476,10 +477,29 @@ def _rpf001_verdict(village: Path, captures: list[Capture]) -> PinIsDead | None:
     return gen.preference_pin_is_dead
 
 
-def _apply_writes(config_path: str, captures: list[Capture]) -> None:
+def _apply_writes(config_path: str, captures: list[Capture]) -> bool:
+    """The notes into the config — or, for a village that writes its folds, into its `geni.py` (`additional_info`
+    of the person's `geni(…)` entry). False when the folds, so written, would not load (nothing is written)."""
     by_canon: dict[str, list[Capture]] = {}
     for c in captures:
         by_canon.setdefault(c.canonical, []).append(c)
+    from verso.ru.consolidation.fold_writer import add_additional_info, folds_village, report
+    fold_dir = folds_village(config_path)
+    if fold_dir is not None:
+        written = add_additional_info(fold_dir, {canon: additional_info_note(caps)
+                                                 for canon, caps in sorted(by_canon.items())})
+        for canon, status in sorted(written.status.items()):
+            if status == "no-entry":
+                print(f"  ⚠ {canon}: no geni(…) entry — capture by hand "
+                      f"(add the person's geni(…) entry or run the merge reconciliation first).")
+        print(report(written, what="note"))
+        if written.errors:
+            return False
+        counts: dict[str, int] = {}
+        for status in written.status.values():
+            counts[status] = counts.get(status, 0) + 1
+        print("\n--write summary: " + ", ".join(f"{k}={v}" for k, v in sorted(counts.items())))
+        return True
     content = Path(config_path).read_text(encoding="utf-8")
     statuses: dict[str, int] = {}
     for canon, caps in sorted(by_canon.items()):
@@ -492,6 +512,7 @@ def _apply_writes(config_path: str, captures: list[Capture]) -> None:
     Path(config_path).write_text(content, encoding="utf-8")
     print("\n--write summary: " + ", ".join(
         f"{k}={v}" for k, v in sorted(statuses.items())))
+    return True
 
 
 def _apply_resolves(captures: list[Capture]) -> None:

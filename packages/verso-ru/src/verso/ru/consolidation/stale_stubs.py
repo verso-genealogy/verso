@@ -283,6 +283,12 @@ def main(argv: list[str] | None = None) -> int:
                     help="for every stale entry (baselined ones too), print the "
                          "res_name it most likely became — a triage worklist")
     args = ap.parse_args(argv)
+    from verso.core.pipeline.config import has_folds
+    if has_folds(args.village):
+        # Its CST001/CST002 are `folds-check --translate`'s: every legacy string and union name must fold something.
+        print(f"{args.village} writes its folds (persons/, geni.py): stale-stubs reads generate_config_names.py; "
+              f"run `verso folds-check --village {args.village} --translate`", file=sys.stderr)
+        return 2
 
     corpora: dict[str, set[str]] = {}
     findings = find_stale(args.village, corpora if args.suggest else None)

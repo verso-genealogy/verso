@@ -828,6 +828,12 @@ def main(argv: list[str]) -> int:
         print("usage: verso lint-config [--json] [PATH]", file=sys.stderr)
         return 2
 
+    from verso.core.pipeline.config import has_folds
+    if not target.is_file() and has_folds(target.parent):
+        # Its structural rules are the folds' load errors (`folds-check`).
+        print(f"{target.parent.name} writes its folds (persons/, geni.py): lint-config reads generate_config_names.py; "
+              f"run `verso folds-check --village {target.parent} --translate`", file=sys.stderr)
+        return 2
     findings = lint_file(target)
     output = _format_findings(findings, as_json=as_json)
     if output:

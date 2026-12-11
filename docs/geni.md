@@ -194,7 +194,8 @@ verso stale-moved --village Степанчиково
 lists the entries all of whose addresses have left it — inert — and those still load-bearing. An entry
 with one address still in state has not been applied, and its blocks are what stands between the next
 apply and a destroyed profile: leave it. `--strict` exits 1 on an inert entry, `--json` prints both
-lists, and `--prune` deletes `generate_moved_block` and `keeper` from every inert entry of the config.
+lists, and `--prune` deletes `generate_moved_block` and `keeper` from every inert entry of the config
+(in a village that writes its folds, `moved=` and `keeper=` from the person's `geni(…)` entry).
 Prune is a choice, not a cleanup that must happen: the blocks cost nothing at plan time and are the way
 back if the state is ever rolled back. After pruning, regenerate: only
 `_moved_consolidated_profiles.tf` may change.
