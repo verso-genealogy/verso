@@ -5,6 +5,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.73 — 2026-12-11
+
+### Added
+
+- `scans.toml`: `single = ["90об", …]` in an album of spreads (`frames = "spread"`) names the frames shot as one
+  page, by the label their name gives; each stays one page in `check`, `headers`, `crops`, `spread`, `zoom` and
+  `rows`, as a frame that stands up already did. The stanza reader gives it as `Stanza.single`, and `load_pages`
+  takes it as `single=`: a reader that sees only the frames' names, not their images, has it to go by.
+
+### Fixed
+
+- `verso merge-plan` and `verso lint-kin` (FKN001) read only `generate_config_names.py`, which a village that writes
+  its folds in `persons/` and `geni.py` no longer has. `merge-plan` stopped («cannot load …»), and FKN001 checked
+  nothing without a word. Both now read the folds as the translator does: the move list `make_consolidation` builds
+  of them. `merge-plan` finds a dissolved key's records in `geni.py`'s history (`geni(key, legacy=[…])`), then in the
+  old config's from before the codemod, and a village with neither folds nor a config folds nothing. On a village
+  that keeps the old config both read it as before. `lint-kin` says so when the folds do not load (exit 2).
+- `verso dead-code` (DEAD001, DEAD002) passes over a `.py` file removed between listing the tree and reading
+  it — another pytest-xdist worker's temporary file — instead of crashing on `FileNotFoundError`; any other
+  error reading a file still fails the scan.
+
 ## 0.1.72 — 2026-12-10
 
 ### Fixed
