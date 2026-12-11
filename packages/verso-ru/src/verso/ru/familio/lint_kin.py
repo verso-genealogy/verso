@@ -13,6 +13,12 @@ suggesting its canonical target.
 FKN001: a KIN key equals a ``profile_move_list`` *source* key (a folded
 per-record stub) — replace it with the canonical it maps to.
 
+A village that writes its folds in ``persons/*.py`` and ``geni.py`` has no
+``generate_config_names.py``: there the folded stubs are the folds' own — every
+res_name a ``geni()`` call folds, as the translator folds them
+(``make_consolidation`` over the folds' adapter) —, and the folds are loaded,
+as the translator loads them, not parsed.
+
 Exit status: 1 if any error-severity finding is reported, else 0.
 """
 
@@ -67,11 +73,25 @@ def _move_list_map(gcn_path: Path) -> dict[str, str]:
     return out
 
 
+def _folds_move_list(village: Path) -> dict[str, str] | None:
+    """``{folded res_name: canonical}`` of a village that writes its folds in ``persons/`` and ``geni.py``, as the
+    translator folds them (each ``legacy`` string of a ``geni()`` call and its spelling aliases, a canonical that
+    keeps a record's own name left out); None for a village without them."""
+    from verso.core.pipeline.config import has_folds, village_config
+    from verso.ru.pipeline.translate import make_consolidation
+
+    if not has_folds(village):
+        return None
+    moves = make_consolidation(village_config(village)).profile_move_list
+    return {stub: canonical for stub, canonical in moves.items() if stub != canonical}
+
+
 def lint_file(kin_path: str | Path, gcn_path: str | Path | None = None) -> list[Finding]:
+    """FKN000/FKN001 of a ``familio_kin.py``. The folded stubs are `gcn_path`'s when given, else the village's: its
+    folds (``persons/``, ``geni.py``) where it writes them, else its ``generate_config_names.py``."""
     kin_path = Path(kin_path)
-    if gcn_path is None:
-        gcn_path = kin_path.parent / "generate_config_names.py"
-    gcn_path = Path(gcn_path)
+    folds = _folds_move_list(kin_path.parent) if gcn_path is None else None
+    gcn_path = Path(gcn_path) if gcn_path is not None else kin_path.parent / "generate_config_names.py"
 
     src = kin_path.read_text(encoding="utf-8")
     tree = ast.parse(src, filename=str(kin_path))
@@ -82,7 +102,7 @@ def lint_file(kin_path: str | Path, gcn_path: str | Path | None = None) -> list[
             message=f"could not find top-level `{KIN_VAR} = {{...}}` assignment",
         )]
 
-    folded = _move_list_map(gcn_path)  # source_stub -> canonical
+    folded = folds if folds is not None else _move_list_map(gcn_path)  # source_stub -> canonical
     findings: list[Finding] = []
     for key_node in kin.keys:
         if key_node is None:  # dict `**spread` has a None key
@@ -124,7 +144,13 @@ def main(argv: list[str]) -> int:
         print("usage: verso lint-kin [--json] [PATH]", file=sys.stderr)
         return 2
 
-    findings = lint_file(target)
+    from verso.core.folds.model import FoldError, FoldErrors
+    from verso.core.plugins import PluginError
+    try:
+        findings = lint_file(target)
+    except (FoldError, FoldErrors, PluginError) as error:  # the folds do not load: theirs to say, `verso folds-check`
+        print(f"lint-kin: {target}: {error}", file=sys.stderr)
+        return 2
     out = _format(findings, as_json=as_json)
     if out:
         print(out)
