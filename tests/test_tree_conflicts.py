@@ -15,7 +15,7 @@ from verso.ru.naming import names_registry
 from verso.ru.naming.layer_files import base
 from verso.ru.naming.lexicon import FormsEntry, Layer, Lexicon, NameEntry
 from verso.ru.consolidation.tree_conflicts import (
-    TreeConflictsUnavailable, fetch_list, gather, AUTO, DONE, PLACEHOLDER, REVIEW, UNMAPPED, Candidate, ConflictReport, build_new_entries, build_reports, filter_adjudicated, filter_mapped, format_report, is_placeholder, is_stale, name_mismatch, parse_adjudicated, parse_show, parse_subtree, plan_folds)
+    TreeConflictsUnavailable, fetch_list, gather, AUTO, DONE, PLACEHOLDER, REVIEW, UNMAPPED, Candidate, ConflictReport, build_new_entries, build_reports, filter_adjudicated, filter_mapped, format_report, is_placeholder, is_stale, name_mismatch, next_steps, parse_adjudicated, parse_show, parse_subtree, plan_folds)
 
 
 # A `duplicate_parents` show payload: father A (bigger subtree) vs father B,
@@ -587,3 +587,23 @@ class TestEndpointFailure(unittest.TestCase):
 
     def test_report_surfaces_failed_shows(self):
         self.assertIn("could not be read", format_report([], stale=0, failed=3))
+
+
+class TestNextSteps(unittest.TestCase):
+    """After `--write`: no writer authors union blocks; `verso detector`, read-only on the fresh plan, prints them."""
+
+    TAIL = ("a fresh plan exported to the village's `_plan.json` → `verso detector` in the village's directory "
+            "(prints the `moved`/`removed` blocks the merged unions need; paste them by hand) → "
+            "`verso verify-plan` (expect 0-destroy).")
+
+    def test_a_fold_village_goes_on_from_the_fold_report(self):
+        self.assertEqual("Then: " + self.TAIL, next_steps(folds=True))
+
+    def test_a_config_village_regenerates_first(self):
+        self.assertEqual("Now: `verso lint-config` + `verso generate-tf --village <village>` → " + self.TAIL,
+                         next_steps(folds=False))
+
+    def test_no_hint_sends_detector_write_for_union_blocks(self):
+        for folds in (True, False):
+            self.assertNotIn("detector --write", next_steps(folds=folds))
+            self.assertNotIn("union blocks", next_steps(folds=folds))

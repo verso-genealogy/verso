@@ -12,11 +12,13 @@ The file is parsed with `ast`, never imported: importing it executes
 linter targets (Python silently overwrites duplicate dict keys at
 literal-eval time).
 
-Exit status: 1 if any error-severity finding is reported, else 0.
+Exit status: 1 if any error-severity finding is reported, 2 on a village that writes its
+folds (`verso folds-check --translate` checks those) or on bad arguments, else 0.
 """
 
 from __future__ import annotations
 
+import argparse
 import ast
 import json
 import sys
@@ -813,20 +815,18 @@ def _format_findings(findings: Iterable[Finding], *, as_json: bool) -> str:
     return "\n".join(f.format_text() for f in findings)
 
 
-def main(argv: list[str]) -> int:
-    args = list(argv)
-    as_json = False
-    if "--json" in args:
-        as_json = True
-        args.remove("--json")
-
-    if len(args) == 1:
-        target = Path.cwd() / "generate_config_names.py"
-    elif len(args) == 2:
-        target = Path(args[1])
-    else:
-        print("usage: verso lint-config [--json] [PATH]", file=sys.stderr)
-        return 2
+def main(argv: list[str] | None = None) -> int:
+    """`verso lint-config [--json] [PATH]`; `argv` is `sys.argv`-shaped (its first item, the program, is skipped)."""
+    parser = argparse.ArgumentParser(
+        description=(__doc__ or "").split("\n")[0],
+        epilog="Exit status: 1 on an error-severity finding, 2 on a village that writes its folds "
+               "(persons/, geni.py: `verso folds-check --translate` checks them) or on bad arguments, else 0.")
+    parser.add_argument("path", nargs="?", type=Path, default=None, metavar="PATH",
+                        help="the config to read (default: ./generate_config_names.py)")
+    parser.add_argument("--json", action="store_true", help="the findings as JSON")
+    args = parser.parse_args((sys.argv if argv is None else argv)[1:])
+    as_json: bool = args.json
+    target: Path = args.path if args.path is not None else Path.cwd() / "generate_config_names.py"
 
     from verso.core.pipeline.config import has_folds
     if not target.is_file() and has_folds(target.parent):
@@ -842,4 +842,4 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    sys.exit(main())

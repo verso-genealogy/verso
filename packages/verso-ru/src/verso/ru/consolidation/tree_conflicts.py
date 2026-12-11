@@ -32,8 +32,8 @@ consolidation back-end the rest of the pipeline uses. It:
   4. With **`--write`**, appends the unambiguous (AUTO) profile folds into the
      config using the same writer `tf-consolidate-write` uses
      (`generate_moved_block: True`). It does **not** run the Geni merge (discovery
-     is read-only, the merge stays manual) and does **not** author union blocks (delegated to
-     `verso detector --write`, which needs a refreshed plan).
+     is read-only, the merge stays manual) and does **not** author the union blocks the merge
+     needs: `verso detector`, on a refreshed plan, prints them to paste by hand (`next_steps`).
 
 ⚠️ Run `--write` **after** the Geni merge, never before: folding two profiles
 that still carry distinct live guids would plan a destroy. This is now ENFORCED,
@@ -540,6 +540,19 @@ def format_report(reports: list[ConflictReport], stale: int,
     return "\n".join(lines)
 
 
+def next_steps(*, folds: bool) -> str:
+    """What to run after `--write` wired its folds. No writer authors the union blocks a merge needs:
+    `verso detector`, read-only on a refreshed plan, prints the `moved` / `removed` blocks to paste by hand
+    (its `--write` writes profile folds, not union blocks). On a fold village the fold report has just named
+    the first two steps (`folds-check --translate`, `generate-tf`), so this goes on from there."""
+    rest = ("a fresh plan exported to the village's `_plan.json` → `verso detector` in the village's directory "
+            "(prints the `moved`/`removed` blocks the merged unions need; paste them by hand) → "
+            "`verso verify-plan` (expect 0-destroy).")
+    if folds:
+        return "Then: " + rest
+    return "Now: `verso lint-config` + `verso generate-tf --village <village>` → " + rest
+
+
 # --------------------------------------------------------------------------- #
 # I/O
 # --------------------------------------------------------------------------- #
@@ -815,16 +828,13 @@ def main() -> int:
             print(fold_report(written))
             if written.errors:
                 return 1
-            print("Now: `verso detector --write` (union blocks) → "
-                  "a fresh plan exported to the village's `_plan.json` → "
-                  "`verso verify-plan` (expect 0-destroy).")
+            if written.files:
+                print(next_steps(folds=True))
         else:
             print(f"\n--write: appending {len(new_entries)} canonical fold(s) into "
                   f"{config_path.name} …")
             write_new_entries_to_file(new_entries, str(config_path))
-            print("Now: `verso detector --write` (union blocks) → "
-                  "a fresh plan exported to the village's `_plan.json` → "
-                  "`verso verify-plan` (expect 0-destroy).")
+            print(next_steps(folds=False))
 
     return 0
 
