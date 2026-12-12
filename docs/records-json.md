@@ -330,7 +330,7 @@ A new record of a metric book starts with a number from `verso.ru.numbering.next
 the DSL's skeleton (`verso.ru.dsl.source.insert`) and the App's records share. A book — a `book(…)` of a
 record set that holds several, else the record set — is numbered by sex
 once both sexes have a № 1 among its records: the new record takes the previous number of its sex + 1
-(1 where its sex has none yet). Any other book, and a record of no sex, takes the neighbour's + 1 (− 1
+(1 where its sex has none yet); `numbered_by_sex` says which kind a book is. Any other book, and a record of no sex, takes the neighbour's + 1 (− 1
 put before it). A sex given to the new record renumbers it, unless a number is given with it.
 
 It is built, not written — from the vocabulary and the plugin's hints, `verso/ru/records/ui-hints.toml`

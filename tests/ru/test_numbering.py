@@ -7,7 +7,7 @@ from __future__ import annotations
 import pytest
 
 from verso.ru.dsl import source
-from verso.ru.numbering import next_number
+from verso.ru.numbering import next_number, numbered_by_sex
 
 M, F = "м", "ж"
 
@@ -73,6 +73,24 @@ def test_no_number_below_one():
 
 def test_the_first_record_of_a_set_is_number_one():
     assert next_number([], None, "after", M) == 1
+
+
+def test_a_book_is_numbered_by_sex_once_both_sexes_have_a_number_one():
+    assert numbered_by_sex([(1, M), (1, F), (2, M)])
+    assert numbered_by_sex([(12, M), ("1", F), (1, M)])        # a № 1 written as digits counts
+    assert not numbered_by_sex([(1, M), (2, M), (3, F)])       # one sex alone: numbered through
+    assert not numbered_by_sex([(1, M), ("1а", F)])            # «1а» is no № 1
+    assert not numbered_by_sex([(1, None), (1, "")])           # no sex is none
+    assert not numbered_by_sex([])
+
+
+def test_the_rule_numbers_by_sex_exactly_where_the_book_is_numbered_by_sex():
+    for book in ([(1, M), (1, F), (2, M)], [(1, M), (2, F), (3, M)], [(5, M), (1, F), (1, M), (2, F)]):
+        by_sex = numbered_by_sex(book)
+        last = len(book) - 1
+        for sex in (M, F):
+            previous = next((n for n, s in reversed(book) if s == sex), 0)      # the previous of its sex, not the largest
+            assert next_number(book, last, "after", sex) == (previous + 1 if by_sex else book[last][0] + 1), (book, sex)
 
 
 def test_where_is_after_or_before():

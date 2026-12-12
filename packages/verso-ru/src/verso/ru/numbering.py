@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from collections.abc import Hashable, Sequence
 
-__all__ = ["next_number"]
+__all__ = ["next_number", "numbered_by_sex"]
 
 
 def _number(value: object) -> int | None:
@@ -30,8 +30,10 @@ def _number(value: object) -> int | None:
     return None
 
 
-def _by_sex(book: Sequence[tuple[object, Hashable | None]]) -> bool:
-    """Whether a book — its records' (number, sex) in order — is numbered by sex: two sexes each have a № 1."""
+def numbered_by_sex(book: Sequence[tuple[object, Hashable | None]]) -> bool:
+    """Whether a book — its records' (number, sex) in order — is numbered by sex: two sexes each have a № 1. What
+    `next_number` numbers by; a caller asks it too where a number's numbering matters beyond the next one (a number
+    taken: by a record of its sex in a book numbered by sex, by any record in a book numbered through)."""
     return len({sex for number, sex in book if sex and _number(number) == 1}) >= 2
 
 
@@ -45,7 +47,7 @@ def next_number(book: Sequence[tuple[object, Hashable | None]], at: int | None, 
         raise ValueError(f"where: 'after' or 'before', not {where!r}")
     if not book or at is None:
         return 1
-    if sex and _by_sex(book):
+    if sex and numbered_by_sex(book):
         before = book[:at + 1] if where == "after" else book[:at]
         previous = next((n for number, s in reversed(before) if s == sex and (n := _number(number)) is not None), 0)
         return previous + 1
