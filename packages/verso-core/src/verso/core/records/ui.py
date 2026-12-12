@@ -113,7 +113,7 @@ OFFER_GENDERS = frozenset({"male", "female"})
 FORMAT = (
     "schema", "records", "kinds", "person", "persona", "enums", "books", "label", "fields", "slots", "groups",
     "events", "draft", "rules", "rule", "path", "type", "enum", "catalog", "widget", "hidden", "ref",
-    "to", "choices", "role", "gender", "party", "row", "quick", "name", "item", "persons", "layout",
+    "to", "choices", "role", "gender", "party", "wife_of", "row", "quick", "name", "item", "persons", "layout",
     "orderable", "day", "month", "year", "late_days", "follows", "creatable", "code", "forms",
     "fills", "flags", "presets", "field", "fallback", "package", "of", "queue",
     "from", "advance", "after", "event", "number", "refs",          # the rules' keys
@@ -328,6 +328,13 @@ class _Build:
                 if not isinstance(side, str) or side not in person:
                     raise UiError(t("records.ui.unknown_path", kind=code_, path=side))
                 slot["party"] = side
+            # The slot whose person a page offers as this one's husband's wife on the record's day — a birth's
+            # mother, the father's (verso.ru.persons.people `wives_for`): a slot of the same kind.
+            husband = item.get("wife_of")
+            if husband is not None:
+                if husband not in roles or husband == role:
+                    raise UiError(t("records.ui.unknown_path", kind=code_, path=husband))
+                slot["wife_of"] = husband
             if "row" in item:
                 slot["row"] = [known(p) for p in item["row"]]
             if "quick" in item:
