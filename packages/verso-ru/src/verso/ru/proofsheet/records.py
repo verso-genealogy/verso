@@ -24,8 +24,22 @@ PART: Mapping[str, int] = {"birth": 1, "marriage": 2, "death": 3, "household": 1
 _GENDER = {"m": "м", "f": "ж"}  # i18n: content — the book's own words: мужской, женский
 _MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
            "november", "december")
-_EVENTS = ("birth", "baptism", "marriage", "death", "burial")
-_KINDS = ("birth", "marriage", "death", "household", "listed", "divorce", "card")
+_EVENTS = {"birth": t("proofsheet.event.birth"), "baptism": t("proofsheet.event.baptism"),
+           "marriage": t("proofsheet.event.marriage"), "death": t("proofsheet.event.death"),
+           "burial": t("proofsheet.event.burial")}
+_KINDS = {"birth": t("proofsheet.quote.kind.birth"), "marriage": t("proofsheet.quote.kind.marriage"),
+          "death": t("proofsheet.quote.kind.death"), "household": t("proofsheet.quote.kind.household"),
+          "listed": t("proofsheet.quote.kind.listed"), "divorce": t("proofsheet.quote.kind.divorce"),
+          "card": t("proofsheet.quote.kind.card")}
+_ROLES = {"child": t("proofsheet.role.child"), "father": t("proofsheet.role.father"),
+          "mother": t("proofsheet.role.mother"), "godparent": t("proofsheet.role.godparent"),
+          "priest": t("proofsheet.role.priest"), "deacon": t("proofsheet.role.deacon"),
+          "dyachok": t("proofsheet.role.dyachok"), "sexton": t("proofsheet.role.sexton"),
+          "groom": t("proofsheet.role.groom"), "bride": t("proofsheet.role.bride"),
+          "deceased": t("proofsheet.role.deceased"), "husband": t("proofsheet.role.husband"),
+          "wife": t("proofsheet.role.wife"), "witness": t("proofsheet.role.witness"),
+          "member": t("proofsheet.role.member"), "relative": t("proofsheet.role.relative"),
+          "person": t("proofsheet.role.person")}
 
 
 class RecordsMissing(Exception):
@@ -135,7 +149,7 @@ def _number_text(ref: RecordRef) -> str:
 
 
 def _header(ref: RecordRef) -> str:
-    kind = str(t(f"proofsheet.quote.kind.{ref.kind}")) if ref.kind in _KINDS else ref.kind
+    kind = str(_KINDS[ref.kind]) if ref.kind in _KINDS else ref.kind
     return str(t("proofsheet.quote.header", kind=kind, year=ref.year if ref.year is not None else "",
                  number=_number_text(ref), page=ref.page or ""))
 
@@ -162,11 +176,7 @@ def _person_text(person: Mapping[str, Any]) -> str:
 
 
 def _role_label(role: str) -> str:
-    return str(t(f"proofsheet.role.{role}")) if role in _ROLES else role
-
-
-_ROLES = frozenset({"child", "father", "mother", "godparent", "priest", "deacon", "dyachok", "sexton", "groom",
-                    "bride", "deceased", "husband", "wife", "witness", "member", "relative", "person"})
+    return str(_ROLES[role]) if role in _ROLES else role
 
 
 def _lines(node: Mapping[str, Any], persona: str | None, roles: Sequence[str]) -> list[tuple[str, str]]:
@@ -180,10 +190,10 @@ def _lines(node: Mapping[str, Any], persona: str | None, roles: Sequence[str]) -
         lines.append((_role_label(role), _person_text(person)))
     if persona is None:
         written = node.get("written") or {}
-        for event in _EVENTS:
+        for event, label in _EVENTS.items():
             date = _date(written.get(event))
             if date:
-                lines.append((str(t(f"proofsheet.event.{event}")), date))
+                lines.append((str(label), date))
         if written.get("comment"):
             lines.append((str(t("proofsheet.quote.comment")), str(written["comment"])))
     return lines
