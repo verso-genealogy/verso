@@ -25,6 +25,7 @@ _DELIMS = "“”«»„\""
 _DASHES = frozenset({"—", "–", "-"})
 _HEADER = re.compile(r"proofsheet-v1[ \t]+([a-z0-9][a-z0-9-]{0,63})[ \t]+([0-9]+)[ \t]+([0-9a-f]+)")
 _COPIED = re.compile(r"copied[ \t]+(\S+)")
+_ISO = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})")
 _LINE = re.compile(r"(q[0-9]{1,3}(?:\.[a-z0-9][a-z0-9_-]{0,15})?):\s*(.*)", re.DOTALL)
 _KEY = re.compile(r"[a-z0-9][a-z0-9_-]{0,15}")
 _BARE = re.compile(r"[A-Za-z0-9_-]+")
@@ -51,6 +52,7 @@ class Block:
     hash: str
     copied: str
     answers: Mapping[str, Answer]
+    listed: tuple[str, ...] = ()  # every target the block names, `—` ones too
 
 
 @dataclass(frozen=True)
@@ -90,8 +92,10 @@ def _value(target: str, value: str) -> Answer | None:
         own = json.loads('"' + rest[5:-1] + '"')
     except ValueError as e:
         raise BlockError(t("proofsheet.answers.bad_own", target=target, error=str(e))) from e
-    if not isinstance(own, str):  # pragma: no cover — a JSON string is a str
-        raise BlockError(t("proofsheet.answers.bad_own", target=target, error=type(own).__name__))
+    try:
+        own.encode("utf-8")  # a lone surrogate cannot be written
+    except UnicodeEncodeError as e:
+        raise BlockError(t("proofsheet.answers.bad_own", target=target, error=str(e))) from e
     return Answer(key, own)
 
 
@@ -99,21 +103,29 @@ def parse_block(text: str) -> Block:
     """The answers block in `text`: from its header line up to the first line that is not of its grammar."""
     # Not splitlines(): it splits on U+2028 and its kin, which an owner's word may carry.
     lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
-    start = next((i for i, ln in enumerate(lines) if _HEADER.fullmatch(ln.strip())), None)
-    if start is None:
+    heads = [i for i, ln in enumerate(lines) if _HEADER.fullmatch(ln.strip())]
+    if not heads:
         raise BlockError(t("proofsheet.answers.no_header"))
+    if len(heads) > 1:
+        raise BlockError(t("proofsheet.answers.two_blocks"))
+    start = heads[0]
     m = _HEADER.fullmatch(lines[start].strip())
     assert m is not None
     cm = _COPIED.fullmatch(lines[start + 1].strip()) if start + 1 < len(lines) else None
     if cm is None:
         raise BlockError(t("proofsheet.answers.no_copied"))
     try:
+        if not _ISO.fullmatch(cm.group(1)):
+            raise ValueError(cm.group(1))
         datetime.fromisoformat(cm.group(1))
     except ValueError as e:
         raise BlockError(t("proofsheet.answers.bad_copied", value=cm.group(1))) from e
     answers: dict[str, Answer] = {}
     seen: set[str] = set()
+    seen_order: list[str] = []
     for ln in lines[start + 2:]:
+        if not ln.strip():
+            continue  # a chat may space the lines out; the block ends at the first other line not of its grammar
         lm = _LINE.fullmatch(ln.strip())
         if lm is None:
             break
@@ -121,10 +133,11 @@ def parse_block(text: str) -> Block:
         if target in seen:
             raise BlockError(t("proofsheet.answers.dup_target", target=target))
         seen.add(target)
+        seen_order.append(target)
         answer = _value(target, lm.group(2))
         if answer is not None:
             answers[target] = answer
-    return Block(m.group(1), int(m.group(2)), m.group(3), cm.group(1), answers)
+    return Block(m.group(1), int(m.group(2)), m.group(3), cm.group(1), answers, tuple(seen_order))
 
 
 def check_block(block: Block, spec: Spec) -> list[Message]:
@@ -140,10 +153,18 @@ def check_block(block: Block, spec: Spec) -> list[Message]:
         return out  # the page is of another spec: its targets mean nothing here
     targets = set(spec.targets())
     plain = {q.id for q in spec.questions if not q.parts}
+    parted = {q.id: q for q in spec.questions if q.parts}
+    # the page writes every target (`—` for an unanswered one): a missing line is never read as withdrawn
+    missing = [x for x in spec.targets() if x not in block.listed]
+    if missing:
+        out.append(t("proofsheet.answers.missing_targets", targets=", ".join(missing)))
     for target, answer in block.answers.items():
         if target not in targets:
             if "." in target and target.partition(".")[0] in plain:
                 out.append(t("proofsheet.answers.part_without_parts", target=target))
+            elif target in parted:
+                parts = ", ".join(f"{target}.{p.key}" for p in parted[target].parts)
+                out.append(t("proofsheet.answers.answered_by_parts", target=target, parts=parts))
             else:
                 out.append(t("proofsheet.answers.unknown_target", target=target))
             continue
@@ -179,7 +200,11 @@ def merge(existing: Answers | None, block: Block) -> tuple[Answers, list[str]]:
             old = existing.answers
             closed = existing.closed
         elif existing.answers:
-            name = f"r{existing.rev}-{existing.hash}"
+            name = base = f"r{existing.rev}-{existing.hash}"
+            n = 1
+            while name in previous:  # never overwrite an earlier move: keep both
+                n += 1
+                name = f"{base}~{n}"
             previous[name] = dict(existing.answers)
             changes.append(str(t("proofsheet.answers.change_moved", name=name, n=len(existing.answers))))
     for target in [*block.answers, *(k for k in old if k not in block.answers)]:
@@ -193,7 +218,7 @@ def merge(existing: Answers | None, block: Block) -> tuple[Answers, list[str]]:
         else:
             changes.append(str(t("proofsheet.answers.change_changed", target=target, old=_show(before),
                                  new=_show(after))))
-    if closed is not None and any(c for c in changes):
+    if closed is not None and bool(changes):
         closed = None  # answered again after the close: what was applied is no longer the answers
     return Answers(block.id, block.rev, block.hash, block.copied, dict(block.answers), previous, closed), changes
 
@@ -256,7 +281,8 @@ def dump_answers(answers: Answers, order: Sequence[str] | None = None) -> str:
     for name, old in answers.previous.items():
         lines += ["", f"[previous.{_str(name)}.answers]", *_table(old, order)]
     if answers.closed:
-        lines += ["", "[closed]"] + [f"{k} = {_str(v)}" for k, v in answers.closed.items()]
+        lines += ["", "[closed]"] + [
+            f"{k if _BARE.fullmatch(k) else _str(k)} = {_str(v)}" for k, v in answers.closed.items()]
     return "\n".join(lines) + "\n"
 
 

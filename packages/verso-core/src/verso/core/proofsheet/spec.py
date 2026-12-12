@@ -287,6 +287,9 @@ class _Reader:
         if not isinstance(key, str) or not _KEY.fullmatch(key):
             self.bad(self.at(where, "key"), t("proofsheet.check.bad_key", key=str(key)))
             return None
+        if key == "clear":  # the block's word for a withdrawn answer
+            self.bad(self.at(where, "key"), t("proofsheet.check.reserved_key", key=key))
+            return None
         return key
 
     def fact(self, tbl: Mapping[str, Any], where: str) -> Fact | None:

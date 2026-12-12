@@ -169,6 +169,7 @@ def test_hash_is_stable_and_moves_on_any_edit():
 @pytest.mark.parametrize("old, new, code, where", [
     ('id = "q2"', 'id = "q1"', "C1", "q2"),
     ('key = "a"\ntext = "как предлагается"', 'key = "A b"\ntext = "как предлагается"', "C1", "q1.option[1].key"),
+    ('key = "a"\ntext = "как предлагается"', 'key = "clear"\ntext = "как предлагается"', "C1", "q1.option[1].key"),
     ('[[question.part]]', '[[question.option]]\nkey = "z"\ntext = "z"\n[[question.part]]', "C1", "q2"),
     ('scale = "reading"', 'rows = 3', "C1", "q1.crop[1]"),
     ('kind = "record"\nrecord = "r1:Хлестаковка/755-473-169/1900/birth/m5"', 'kind = "photo"\nrecord = "x"', "C1", "q1.crop[1]"),

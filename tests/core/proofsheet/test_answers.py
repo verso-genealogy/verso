@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import tomllib
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -21,6 +22,7 @@ from verso.core.proofsheet.answers import (
     parse_block,
 )
 from verso.core.proofsheet.spec import Spec, parse_spec
+
 
 def _spec() -> Spec:
     spec = parse_spec(tomllib.loads(EXAMPLE), KINDS)[0]
@@ -100,8 +102,6 @@ def test_curly_quotes_and_dashes_are_taken():
 def test_curled_fenced_block_keeps_the_words():
     own = 'он сказал "нет"\nи всё'
     raw = block("q1: a own=" + own_json(own), "q2.a: yes")
-    curled = raw.replace('own="', "own=“")
-    curled = curled[: curled.index("q2.a")].rstrip("\n")
     lines = raw.split("\n")
     lines[2] = lines[2].replace('own="', "own=“")
     lines[2] = lines[2][:-1] + "”"
@@ -143,15 +143,15 @@ def test_block_of_other_hash_refused():
     msgs = [str(m) for m in check_block(b, SPEC)]
     assert len(msgs) == 1 and "0a1b2c3d4e5f" in msgs[0] and H in msgs[0]
     msgs = [str(m) for m in check_block(parse_block(block("q1: a", rev=2)), SPEC)]
-    assert any("2" in m and "1" in m for m in msgs)
+    assert msgs == ["the block is of rev 2, the spec is rev 1"]
     msgs = [str(m) for m in check_block(parse_block(block("q1: a", id="other")), SPEC)]
     assert any("other" in m and "toy-1900-godparents" in m for m in msgs)
 
 
 def test_unknown_target_and_key_refused():
-    msgs = [str(m) for m in check_block(parse_block(block("q9: a", "q1: z", "q1.a: yes")), SPEC)]
+    msgs = [str(m) for m in check_block(parse_block(block("q1: z", "q9: a", "q1.a: yes", "q2.a: —")), SPEC)]
     assert len(msgs) == 3
-    assert "q9" in msgs[0] and "z" in msgs[1] and "q1.a" in msgs[2]
+    assert any("«z»" in m for m in msgs) and any("q9" in m for m in msgs) and any("q1.a" in m for m in msgs)
 
 
 def test_own_only_answer_and_unanswered_are_fine():
@@ -211,3 +211,65 @@ def test_dump_follows_spec_order_when_given():
     ans = Answers("s", 1, H, "c", {"q2.a": Answer("no", None), "q1": Answer("a", None)}, {}, None)
     text = dump_answers(ans, order=SPEC.targets())
     assert text.index("q1 =") < text.index('"q2.a" =')
+
+
+def test_blank_line_mid_block_keeps_the_later_answer():
+    b = parse_block(block("q1: a", "", "   ", "q2.a: no"))
+    assert dict(b.answers) == {"q1": Answer("a", None), "q2.a": Answer("no", None)}
+    assert check_block(b, SPEC) == []
+
+
+def test_block_missing_a_target_is_refused():
+    b = parse_block(block("q1: a"))
+    msgs = [str(m) for m in check_block(b, SPEC)]
+    assert len(msgs) == 1 and "q2.a" in msgs[0] and "q1," not in msgs[0]
+
+
+def test_bulleted_block_is_refused_not_merged_as_withdrawals():
+    existing, _ = merge(None, parse_block(block("q1: a", "q2.a: no")))
+    b = parse_block(block("- q1: a", "- q2.a: no"))
+    assert b.listed == ()
+    msgs = [str(m) for m in check_block(b, SPEC)]
+    assert len(msgs) == 1 and "q1" in msgs[0] and "q2.a" in msgs[0]
+    assert existing.answers  # nothing was touched
+
+
+def test_answer_to_a_question_with_parts_names_its_parts():
+    msgs = [str(m) for m in check_block(parse_block(block("q1: a", "q2: yes", "q2.a: —")), SPEC)]
+    assert len(msgs) == 1 and "q2.a" in msgs[0] and "no question" not in msgs[0]
+
+
+def test_two_blocks_refused():
+    with pytest.raises(BlockError):
+        parse_block(block("q1: a") + "\n\n" + block("q1: b"))
+
+
+@pytest.mark.parametrize("copied", ["2026-12-08", "2026-12-08T14:03:00", "2026-12-08T14:03+03:00", "yesterday"])
+def test_copied_needs_seconds_and_offset(copied: str):
+    with pytest.raises(BlockError):
+        parse_block(block("q1: a").replace("2026-12-08T14:03:00+03:00", copied))
+    assert parse_block(block("q1: a").replace("+03:00", "Z")).copied == "2026-12-08T14:03:00Z"
+
+
+def test_lone_surrogate_in_own_is_a_block_error():
+    with pytest.raises(BlockError):
+        parse_block(block('q1: own="\\ud800"'))
+
+
+def test_previous_is_never_overwritten():
+    h = "0a1b2c3d4e5f"
+    first, _ = merge(None, parse_block(block("q1: a", h=h)))
+    second, _ = merge(first, parse_block(block("q1: b")))
+    third, _ = merge(second, parse_block(block("q1: b", h=h)))
+    fourth, _ = merge(third, parse_block(block("q1: a")))
+    assert dict(fourth.previous["r1-" + h]) == {"q1": Answer("a", None)}
+    assert dict(fourth.previous["r1-" + h + "~2"]) == {"q1": Answer("b", None)}
+    assert dict(fourth.previous["r1-" + H]) == {"q1": Answer("b", None)}
+
+
+def test_closed_keys_are_quoted_and_round_trip(tmp_path: Path):
+    ans, _ = merge(None, parse_block(block("q1: a")))
+    closed = replace(close(ans, 'a "quoted" note', date(2026, 12, 9)), closed={"date": "2026-12-09", "a b": "c\nd"})
+    p = tmp_path / "answers.toml"
+    p.write_text(dump_answers(closed), encoding="utf-8")
+    assert load_answers(p) == closed
