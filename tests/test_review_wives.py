@@ -57,8 +57,12 @@ class Wives(unittest.TestCase):
         self.assertEqual([("Марія", "Кузьмина", "Пробина")], _wives(index, 1861))
 
     def test_a_wife_dead_by_the_day_is_not_offered(self):
-        # Between the burial and the second wedding: nobody.
-        self.assertEqual([], _wives(_index(*WIDOWED), 1857))
+        # Between the burial and the next wife's first record: not the dead one — the next, as a widower's next wife
+        # whose wedding the books may lack (a year of the books lost).
+        self.assertEqual([("Марія", "Кузьмина", "Пробина")], _wives(_index(*WIDOWED), 1857))
+
+    def test_a_widower_with_no_wife_after_is_offered_none(self):
+        self.assertEqual([], _wives(_index(*FIRST, _couple(PETR, ANNA, 1856, "d1856", wife_died=1856)), 1857))
 
     def test_a_wife_first_seen_after_the_day_when_none_was_before(self):
         self.assertEqual([("Анна", "Семенова", "Пробина")], _wives(_index(*FIRST), 1848))

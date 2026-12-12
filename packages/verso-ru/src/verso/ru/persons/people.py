@@ -539,16 +539,18 @@ class _Wife:
 
 
 def _on_the_day(wives: list[_Wife], at: Days) -> list[_Wife]:
-    """The wives of a day: the last married by it, alive on it, and those seen his wife after that wedding;
-    with no marriage by the day, the first after it."""
-    before = [w for w in wives if w.start <= at[1]]
+    """The wives of a day: the last married by it, alive on it, and those seen his wife after that wedding; with no
+    marriage by the day — or none whose wife is alive on it, a widower — the first after it."""
     alive = [w for w in wives if w.died is None or w.died >= at[0]]
-    if not before:
-        return sorted(alive, key=lambda w: (w.start, w.written))[:1]
-    newest = max(w.start for w in before)
     living = {id(w) for w in alive}
-    return sorted((w for w in before if id(w) in living and (w.start == newest or w.last >= newest)),
-                  key=lambda w: (-w.start, w.written))
+    before = [w for w in wives if w.start <= at[1]]
+    if before:
+        newest = max(w.start for w in before)
+        found = sorted((w for w in before if id(w) in living and (w.start == newest or w.last >= newest)),
+                       key=lambda w: (-w.start, w.written))
+        if found:
+            return found
+    return sorted((w for w in alive if w.start > at[1]), key=lambda w: (w.start, w.written))[:1]
 
 
 _pause_lock = threading.Lock()
