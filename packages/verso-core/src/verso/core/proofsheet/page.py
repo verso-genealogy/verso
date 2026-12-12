@@ -57,7 +57,7 @@ def _e(text: str) -> str:
 def _json_for_script(data: object) -> str:
     """JSON that can sit in a `<script>`: no `<`, `>`, `&`, U+2028, U+2029 left raw."""
     text = json.dumps(data, ensure_ascii=False)
-    for ch in "<>&  ":
+    for ch in "<>&\u2028\u2029":
         text = text.replace(ch, f"\\u{ord(ch):04x}")
     return text
 

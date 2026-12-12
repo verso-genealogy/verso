@@ -110,7 +110,7 @@ def test_a_record_without_id_names_its_file(tmp_path: Path):
     base = _hand_export(tmp_path, [])
     doc = {"documents": [{"pages": [{"page": None, "records": [{"label": "x"}]}]}]}
     (base / "Село" / "1900" / "f.json").write_text(json.dumps(doc), encoding="utf-8")
-    with pytest.raises(ValueError, match=r"f\.json"):
+    with pytest.raises(RecordsMissing, match=r"f\.json"):
         RecordIndex.load(base, "Село")
 
 

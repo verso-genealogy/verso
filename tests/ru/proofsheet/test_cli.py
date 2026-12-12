@@ -108,3 +108,10 @@ def test_village_scans_toml_not_toml_exits_2(mini: World, capsys: pytest.Capture
     (mini.village / "scans.toml").write_text("[album.", encoding="utf-8")
     assert main(["proofsheet", "check", str(spec), "--village", str(mini.village), "--frames", str(mini.frames)]) == 2
     assert "scans.toml" in capsys.readouterr().err
+
+
+def test_a_corrupt_records_export_exits_2(mini: World, capsys: pytest.CaptureFixture[str]):
+    spec = write_spec(mini, f"{BIRTHS}/m5")
+    next(mini.records.glob("*/*/*.json")).write_text("{not json", encoding="utf-8")
+    assert main(["proofsheet", "check", str(spec), "--frames", str(mini.frames)]) == 2
+    assert "Traceback" not in capsys.readouterr().err

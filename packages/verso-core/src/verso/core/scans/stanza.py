@@ -184,27 +184,37 @@ def parse(text: str) -> Stanzas:
 
 def _windows(title: str, raw_boxes: object) -> list[RecordWindow]:
     """The album's remembered windows. One that is not a list of four, or whose `angle` is no real number or lies
-    beyond `MAX_ANGLE`, is dropped. A window with no `folio`, `part` or `record` still raises, as in the App."""
+    beyond `MAX_ANGLE`, is dropped. A window with no `folio`, `part` or `record`
+    raises StanzaError (the App's reader raises too)."""
     found: list[RecordWindow] = []
     for raw in raw_boxes if isinstance(raw_boxes, list) else ():
+        if not isinstance(raw, dict):
+            raise StanzaError(str(t("scans.stanza.bad_window", album=title, error=repr(raw))))
         window = raw.get("box")
         if not (isinstance(window, list) and len(window) == 4):
             continue
         angle = raw.get("angle", 0)
         if not isinstance(angle, (int, float)) or isinstance(angle, bool) or abs(angle) > MAX_ANGLE:
             continue
-        raw_record = raw["record"]
-        found.append(RecordWindow(
-            album=title, folio=str(raw["folio"]), part=int(raw["part"]),
-            record=normalize_record(raw_record) if isinstance(raw_record, str) else int(raw_record),
-            box=Box(float(window[0]), float(window[1]), float(window[2]), float(window[3])),
-            gender=str(raw.get("gender", "") or ""),
-            note=raw.get("note", ""),
-            year=raw["year"] if isinstance(raw.get("year"), int) else None,
-            piece=raw["piece"] if isinstance(raw.get("piece"), int) else 1,
-            angle=float(angle),
-        ))
+        try:
+            found.append(_window(title, raw, window, angle))
+        except (KeyError, TypeError, ValueError, AttributeError) as error:
+            raise StanzaError(str(t("scans.stanza.bad_window", album=title, error=repr(error)))) from None
     return found
+
+
+def _window(title: str, raw: dict, window: list, angle: float) -> RecordWindow:
+    raw_record = raw["record"]
+    return RecordWindow(
+        album=title, folio=str(raw["folio"]), part=int(raw["part"]),
+        record=normalize_record(raw_record) if isinstance(raw_record, str) else int(raw_record),
+        box=Box(float(window[0]), float(window[1]), float(window[2]), float(window[3])),
+        gender=str(raw.get("gender", "") or ""),
+        note=raw.get("note", ""),
+        year=raw["year"] if isinstance(raw.get("year"), int) else None,
+        piece=raw["piece"] if isinstance(raw.get("piece"), int) else 1,
+        angle=float(angle),
+    )
 
 
 def load(path: Path) -> Stanzas:

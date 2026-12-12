@@ -35,7 +35,7 @@ from verso.ru.scans.album import open_page
 from verso.ru.scans.folio import FRAME_PREFIX
 
 __all__ = ["MARKER", "MARK_COLOURS", "MAX_WIDTH", "PAGE_WIDTH", "QUALITY", "BuildRefused", "BuildResult",
-           "CutError", "OutRefused", "build", "cut", "file_name"]
+           "CutError", "OutRefused", "WriteError", "build", "cut", "file_name"]
 
 # R9: what any crop may be at most wide, what a whole leaf is fit to, and the JPEG quality of every file written.
 MAX_WIDTH = 2400
@@ -66,6 +66,10 @@ class OutRefused(Exception):
 
 class CutError(Exception):
     """An image could not be cut — its frames are not there, or Pillow cannot read one: nothing was written."""
+
+
+class WriteError(Exception):
+    """`out` could not be written (a file in the way, a full disk): the message says what the system said."""
 
 
 @dataclass(frozen=True)
@@ -182,6 +186,8 @@ def _cut(plan: CropPlan, ctx: Context) -> tuple[Any, int | None]:
     else:
         scale, would = _window_scale(leaves[0], plan.box, plan.angle, plan.scale)
         image = cutting.window_image(leaves[0], plan.box, angle=plan.angle, scale=scale, grey=grey, enhance=enhance)
+    if image.mode not in ("L", "RGB"):   # an RGBA or 16-bit frame: JPEG takes neither
+        image = image.convert("RGB")
     image, was = _capped(image)
     return image, would if would is not None else was
 
@@ -266,6 +272,19 @@ def build(spec: Spec, ctx: Context, out: Path, *, source: Path) -> BuildResult:
     html = render_page(spec, images, _quotes(spec, ctx))
     manifest = "\n".join(lines) + "\n"
 
+    try:
+        _write(out, spec, source, cut_images, sheets, html, manifest)
+    except OSError as error:
+        raise WriteError(str(t("proofsheet.cut.write_failed", out=str(out), error=str(error)))) from None
+    contacts = [out / f"contact-{k}.jpg" for k in range(1, len(sheets) + 1)]
+    page = out / "index.html"
+    return BuildResult(images=images, manifest=manifest, contacts=contacts, page=page,
+                       sizes=tuple((sheet.width, sheet.height) for sheet in sheets), warnings=tuple(warnings))
+
+
+def _write(out: Path, spec: Spec, source: Path, cut_images: Sequence[tuple[str, Any]], sheets: Sequence[Any],
+           html: str, manifest: str) -> None:
+    """Everything cut and rendered goes to `out`: its marker first, then the crops and sheets, the page, the spec."""
     out.mkdir(parents=True, exist_ok=True)
     (out / MARKER).write_text(f"{spec.id} r{spec.rev} {spec.hash}\n", encoding="utf-8")
     crops = out / "crops"
@@ -276,14 +295,10 @@ def build(spec: Spec, ctx: Context, out: Path, *, source: Path) -> BuildResult:
     crops.mkdir()
     for name, image in cut_images:
         image.save(crops / name, quality=QUALITY)
-    contacts: list[Path] = []
     for k, sheet in enumerate(sheets, 1):
-        path = out / f"contact-{k}.jpg"
-        sheet.save(path, quality=QUALITY)
-        contacts.append(path)
-    page = out / "index.html"
-    page.write_text(html, encoding="utf-8")
-    shutil.copyfile(source, out / "spec.toml")
+        sheet.save(out / f"contact-{k}.jpg", quality=QUALITY)
+    (out / "index.html").write_text(html, encoding="utf-8")
+    kept = out / "spec.toml"   # a build of the build's own spec.toml: the copy is already there
+    if not (kept.exists() and source.resolve() == kept.resolve()):
+        shutil.copyfile(source, kept)
     (out / "manifest.txt").write_text(manifest, encoding="utf-8")
-    return BuildResult(images=images, manifest=manifest, contacts=contacts, page=page,
-                       sizes=tuple((sheet.width, sheet.height) for sheet in sheets), warnings=tuple(warnings))

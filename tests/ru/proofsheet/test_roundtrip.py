@@ -6,6 +6,7 @@ import re
 import shutil
 import subprocess
 import tomllib
+from typing import Any
 from pathlib import Path
 
 import pytest
@@ -112,6 +113,24 @@ def test_build_answer_take_round_trip(world: World, tmp_path: Path, capsys: pyte
     assert lines[2].startswith("q2.b  no («") and "  own: «только если" in lines[2] and "\\nи ещё»" in lines[2]
 
 
+def test_answers_that_cannot_be_written_exit_2(world: World, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+                                               monkeypatch: pytest.MonkeyPatch):
+    spec = write_spec(world)
+    block = block_for(build(world, spec, tmp_path / "out"), {"q1": ("a", None)})
+    real = Path.write_text
+
+    def refuse(self: Path, *args: Any, **kwargs: Any) -> int:
+        if self.name == "answers.toml":
+            raise PermissionError(13, "Permission denied", str(self))
+        return real(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "write_text", refuse)
+    capsys.readouterr()
+    assert take(spec, block) == 2
+    err = capsys.readouterr().err
+    assert "Permission denied" in err and "Traceback" not in err
+
+
 def test_block_from_stdin(world: World, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     import io
     spec = write_spec(world)
@@ -125,7 +144,7 @@ def test_block_from_stdin(world: World, tmp_path: Path, monkeypatch: pytest.Monk
 def test_page_script_writes_the_same_block(world: World, tmp_path: Path):
     spec = write_spec(world)
     data = build(world, spec, tmp_path / "out")
-    choices = {"q1": ("a", 'своё "слово" \\ и nbsp  и\nперенос'), "q2.a": ("yes", None),
+    choices = {"q1": ("a", 'своё "слово" \\ и nbsp\u2028 и\nперенос'), "q2.a": ("yes", None),
                "q2.b": (None, "  только слово  ")}
     state = {t: {"key": k, "own": o} for t, (k, o) in choices.items()}
     page_js = Path(page.__file__).parent / "assets" / "page.js"

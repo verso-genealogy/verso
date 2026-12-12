@@ -376,3 +376,32 @@ def test_an_unknown_source_is_refused(tmp_path: Path):
     plan_ = one_plan(spec, ctx_of(world))
     with pytest.raises(ValueError, match="unknown source"):
         cut(replace(plan_, source="file"), ctx_of(world))
+
+
+def test_a_build_of_the_builds_own_spec_toml_is_taken(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    world = sob_world(tmp_path, WINDOW_M3, records=RECORDS)
+    spec = write_spec(world, EVERYTHING, notes=NOTE)
+    out = tmp_path / "out"
+    assert run_build(world, spec, out) == 0
+    capsys.readouterr()
+    assert main(["proofsheet", "build", str(out / "spec.toml"), "--village", str(world.village), "--frames",
+                 str(world.frames), "--out", str(out), "--remember-hint", REMEMBER_HINT]) == 0, capsys.readouterr().err
+    assert (out / "spec.toml").read_bytes() == spec.read_bytes()
+
+
+def test_an_out_under_a_file_exits_2_and_a_colour_crop_of_an_rgba_frame_is_cut(tmp_path: Path,
+                                                                                 capsys: pytest.CaptureFixture[str]):
+    world = sob_world(tmp_path, WINDOW_M3, records=RECORDS)
+    spec = write_spec(world, EVERYTHING)
+    blocker = tmp_path / "blocker"
+    blocker.write_text("x", encoding="utf-8")
+    assert run_build(world, spec, blocker / "out") == 2
+    err = capsys.readouterr().err
+    assert str(blocker / "out") in err and "Traceback" not in err
+    for frame in (world.frames / SOB_ALBUM).glob("*_1об.jpg"):       # leaf 1об, the colour crop's, as an RGBA PNG
+        Image.open(frame).convert("RGBA").save(frame.with_suffix(".png"))
+        frame.unlink()
+    colour = EVERYTHING.replace('caption = "колонка"', 'caption = "колонка"\ncolour = true')
+    spec = write_spec(world, colour)
+    out = tmp_path / "out"
+    assert run_build(world, spec, out) == 0, capsys.readouterr().err

@@ -96,6 +96,13 @@ class RecordIndex:
         base = Path(root) / village
         if not (base / "index.json").is_file():
             raise RecordsMissing(str(t("proofsheet.records.missing", village=village)))
+        try:
+            return cls._read(base)
+        except (OSError, ValueError, AttributeError, TypeError) as error:   # JSONDecodeError is a ValueError
+            raise RecordsMissing(str(t("proofsheet.records.unreadable", file=str(base), error=str(error)))) from None
+
+    @classmethod
+    def _read(cls, base: Path) -> RecordIndex:
         index = json.loads((base / "index.json").read_text(encoding="utf-8"))
         entries: dict[str, _Entry] = {}
         for path in sorted(base.glob("*/*.json")):

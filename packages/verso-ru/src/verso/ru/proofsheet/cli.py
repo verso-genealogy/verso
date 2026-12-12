@@ -143,7 +143,7 @@ def build(args: argparse.Namespace) -> int:
     except cut.OutRefused as error:
         print(f"{_PROG}: {error}", file=sys.stderr)
         return 1
-    except cut.CutError as error:
+    except (cut.CutError, cut.WriteError) as error:
         print(f"{_PROG}: {error}", file=sys.stderr)
         return 2
     for finding in result.warnings:
@@ -178,7 +178,8 @@ def answers(args: argparse.Namespace) -> int:
                 print(f"{_PROG}: {t('proofsheet.cli.nothing_to_close')}", file=sys.stderr)
                 return 1
             current = ans.close(current, args.close, date.today())
-            file.write_text(ans.dump_answers(current, order=spec.targets()), encoding="utf-8")
+            if not _write_answers(file, ans.dump_answers(current, order=spec.targets())):
+                return 2
             print(t("proofsheet.cli.closed", note=args.close))
         if args.show:
             _show(spec, current)
@@ -199,11 +200,22 @@ def answers(args: argparse.Namespace) -> int:
             print(f"{_PROG}: {message}", file=sys.stderr)
         return 1
     merged, changes = ans.merge(current, block)
-    file.write_text(ans.dump_answers(merged, order=spec.targets()), encoding="utf-8")
+    if not _write_answers(file, ans.dump_answers(merged, order=spec.targets())):
+        return 2
     for change in changes:
         print(change)
     print(t("proofsheet.cli.taken", answered=len(merged.answers), total=len(spec.targets()), path=str(file)))
     return 0
+
+
+def _write_answers(file: Path, text: str) -> bool:
+    """`text` into `file`; False (said on stderr) when the system refuses."""
+    try:
+        file.write_text(text, encoding="utf-8")
+    except OSError as error:
+        print(f"{_PROG}: {error}", file=sys.stderr)
+        return False
+    return True
 
 
 def _show(spec: Spec, current: ans.Answers | None) -> None:

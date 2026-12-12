@@ -269,6 +269,7 @@ help_jpeg_dir = "the directory whose HEIC frames to write as JPEG"
 
 [scans.stanza]
 not_toml = "{path} is not TOML, so no album is read from it: {error}"
+bad_window = "album «{album}» in scans.toml has a remembered window that cannot be read: {error}"
 
 [scans.look]
 enhance_out_of_range = "enhance {enhance} is out of 1–{limit}"

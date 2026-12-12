@@ -2512,6 +2512,7 @@ raw_place_twice = "{where}: два события «{event}» с местом н
 [proofsheet.records]
 unknown = "{id}: такой записи в выгрузке нет"
 no_id = "{file}: запись без id"
+unreadable = "{file}: выгрузка записей не читается: {error}"
 missing = "{village}: выгрузки записей нет — сначала выгрузите записи: verso export-records"
 
 [proofsheet.quote]
@@ -2592,6 +2593,7 @@ no_frames = "{where}: нет кадров, из которых резать — 
 unreadable = "{where}: альбом «{album}», лист {folio}: кадр не читается: {error}"
 capped = "шире {cap} px: уменьшено с {width}"
 remember = "запомните окно: {hint}"
+write_failed = "{out}: сборку записать не удалось: {error}"
 out_foreign = "{out}: каталог не пуст и собран не proofsheet build (нет {marker}) — дайте пустой каталог или прежний --out"
 
 [proofsheet.role]

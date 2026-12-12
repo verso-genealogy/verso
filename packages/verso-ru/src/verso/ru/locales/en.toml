@@ -2397,6 +2397,7 @@ raw_place_twice = "{where}: two events of «{event}» with a place not of the co
 [proofsheet.records]
 unknown = "{id}: no such record in the export"
 no_id = "{file}: a record without an id"
+unreadable = "{file}: the records export does not read: {error}"
 missing = "{village}: no records export — export the records first: verso export-records"
 
 [proofsheet.quote]
@@ -2477,6 +2478,7 @@ no_frames = "{where}: no frames to cut from — build with --frames"
 unreadable = "{where}: album «{album}», leaf {folio}: the frame does not read: {error}"
 capped = "wider than {cap} px: scaled down from {width}"
 remember = "remember the window: {hint}"
+write_failed = "{out}: cannot write the build: {error}"
 out_foreign = "{out}: the directory is not empty and no proofsheet build made it (no {marker}) — give an empty directory or the former --out"
 
 [proofsheet.role]

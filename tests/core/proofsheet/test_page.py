@@ -168,12 +168,12 @@ def test_languages_differ():
 
 
 def test_script_closing_tag_in_prose_cannot_break_out():
-    evil = EXAMPLE.replace('title = "№ м5: имя младенца"', 'title = "</script><b>"').replace(
+    evil = EXAMPLE.replace('title = "№ м5: имя младенца"', 'title = "</script><b>\u2028\u2029"').replace(
         'title = "Где запись"', 'title = "<!--<script"')
     spec = spec_of(evil)
     html = render(spec)
     raw, data = data_block(html)
-    assert not any(c in raw for c in "<>&  ")
+    assert not any(c in raw for c in "<>&\u2028\u2029")
     assert data["id"] == spec.id
     assert "</script><b>" not in html and "&lt;/script&gt;&lt;b&gt;" in html
 

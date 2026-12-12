@@ -89,7 +89,7 @@ def _own_json(own: str) -> str:
     """The R6 `own=` value, as page.js writes it: a JSON string whose every `"` inside is `\\u0022`, and U+0085,
     U+00A0, U+2028, U+2029 are `\\uXXXX` too."""
     text = json.dumps(own, ensure_ascii=False)[1:-1].replace('\\"', "\\u0022")
-    for ch in "\u0085   ":
+    for ch in "\u0085\u00a0\u2028\u2029":
         text = text.replace(ch, f"\\u{ord(ch):04x}")
     return f'"{text}"'
 

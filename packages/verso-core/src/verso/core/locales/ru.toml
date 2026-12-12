@@ -270,6 +270,7 @@ help_jpeg_dir = "каталог, чьи кадры HEIC писать в JPEG"
 
 [scans.stanza]
 not_toml = "{path} — не TOML, и альбом из него не читается: {error}"
+bad_window = "в scans.toml у альбома «{album}» не читается запомненное окно: {error}"
 
 [scans.look]
 enhance_out_of_range = "enhance {enhance} вне 1–{limit}"

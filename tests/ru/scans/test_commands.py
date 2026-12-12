@@ -94,6 +94,23 @@ def test_a_broken_scans_toml_is_refused_with_exit_2(sub: str, tmp_path: Path, ca
     assert err.startswith("verso scans: ") and "scans.toml is not TOML" in err and "Traceback" not in err
 
 
+@pytest.mark.parametrize("window", ['folio = "10"\nbox = [0.1, 0.2, 0.9, 0.3]\n',
+                                    'folio = "10"\nrecord = 5\npart = "x"\nbox = [0.1, 0.2, 0.9, 0.3]\n',
+                                    'folio = "10"\nrecord = 5\npart = 1\nbox = ["a", 0.2, 0.9, 0.3]\n'])
+def test_a_malformed_remembered_window_is_refused_with_exit_2(window: str, tmp_path: Path,
+                                                              capsys: pytest.CaptureFixture[str],
+                                                              monkeypatch: pytest.MonkeyPatch):
+    """A hand-written window with no `record`, a junk `part` or a non-numeric box is said in a line, not a traceback."""
+    pytest.importorskip("PIL")
+    monkeypatch.setenv("VERSO_LANG", "en")
+    (tmp_path / "0001_10.jpg").write_bytes(b"")
+    (tmp_path / "scans.toml").write_text(
+        '[album."Hamlet 1902"]\nframes = "side"\n\n[[album."Hamlet 1902".box]]\n' + window, encoding="utf-8")
+    assert main(["scans", "zoom", str(tmp_path), "--folio", "10", "--box", "0", "0", "1", "1"]) == 2
+    err = capsys.readouterr().err
+    assert err.startswith("verso scans: ") and "remembered window" in err and "Traceback" not in err
+
+
 @pytest.mark.parametrize("single", [True, False])
 def test_a_frame_the_stanza_declares_single_is_one_page(single: bool, tmp_path: Path,
                                                         capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch):

@@ -38,7 +38,7 @@ def own_json(text: str) -> str:
     """What the page's `ownJson` writes: JSON, every inner quote as \\u0022."""
     s = json.dumps(text, ensure_ascii=False)[1:-1]
     s = s.replace('\\"', "\\u0022")
-    for ch in "\u0085   ":
+    for ch in "\u0085\u00a0\u2028\u2029":
         s = s.replace(ch, f"\\u{ord(ch):04x}")
     return f'"{s}"'
 
@@ -78,7 +78,7 @@ def test_own_word_round_trips_quotes_newlines():
 
 
 def test_own_word_with_unicode_separators_and_guillemets():
-    own = "слово «а» и вот так»"
+    own = "слово «а» и\u2028вот так»"
     b = parse_block(block(f"q1: a own={own_json(own)}"))
     assert b.answers["q1"] == Answer("a", own)
     ans, _ = merge(None, b)
