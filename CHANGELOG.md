@@ -5,6 +5,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.76 — 2026-12-12
+
+### Added
+
+- The people index answers who a man's wife is on a record's day (`PeopleIndex.wives_for`): of the women the
+  facts layer pairs him with (`SpouseOf` — a wedding, a birth's parents, a burial's widower, a двор), the last he
+  married by the day, if she is not dead by it; with no marriage by then, or a widower by then, the first after
+  it. Namesakes of his, and a wife seen with him after a later wife's wedding, give every one a row. A sighting
+  carries where its spouse's stands (`Sighting.spouse`); `spouses_of` reads the pairs off the facts.
+- The interface schema names the slot whose person a page offers as another slot's wife on the record's day
+  (`wife_of`): a birth's and a christening's mother, of the father. The page asks the people index for his wife
+  there without knowing a kind of record of its own.
+- `verso scans proofsheet check|build|answers`: a sheet of questions for the owner about readings of archival scans. A spec (`proofsheet-v1`, TOML) names the questions and the records and windows to cut; `build` writes one static page with the crops as files beside it, contact sheets for the session to look at, and a manifest; `answers` reads the block the page copies into `answers.toml` beside the spec. The plugin `verso-reading` gains the skill `proofsheet`.
+
+### Changed
+
+- The people index (`verso.ru.persons.people.PeopleIndex`) no longer hides a person whose life only a record
+  not yet checked against its scan (`reviewed=False`) rules out on the record's day — a misread age or burial.
+  Such a person is offered after those every record lets stand, marked `PersonSuggestion.unreviewed_life`;
+  what the checked records rule out stays out. A sighting says whether its record is checked (`Clue.draft`), and
+  `verso.ru.persons.lives.checked_only` reads a clue as the checked records alone would date it.
+
 ## 0.1.75 — 2026-12-12
 
 ### Changed
