@@ -21,6 +21,11 @@ packages = ["verso.core.messages"]
 name = "core.scans"
 packages = ["verso.core.scans"]
 [[tier]]
+# The proofsheet's spec: questions for the owner about readings of scans — a format that knows no book. It reads
+# scan geometry later (the page and the cuts): above the scan tools it will use, under what reads a workspace.
+name = "core.proofsheet"
+packages = ["verso.core.proofsheet"]
+[[tier]]
 name = "core.leaves"
 packages = ["verso.core", "verso.core.workspace", "verso.core.written"]
 [[tier]]
