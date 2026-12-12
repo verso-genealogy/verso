@@ -11,10 +11,10 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from verso.core.scans.image import image_names, pil
-from verso.core.scans.look import legible
+from verso.core.scans.image import image_names
 from verso.ru.messages import t
 from verso.ru.scans.album import album_of, find, open_page, spread_frames
+from verso.ru.scans.cutting import band_image
 from verso.ru.scans.cli import add_enhance_flag
 from verso.ru.scans.folio import VERSO_SUFFIX, expand_spreads, parse_album
 
@@ -34,7 +34,6 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
-    Image, _, _ = pil()
     directory = Path(args.directory)
     album = album_of(directory)
     pages, bad = parse_album(image_names(directory))
@@ -53,19 +52,8 @@ def run(args: argparse.Namespace) -> int:
         raise SystemExit(t("scans.spread.no_recto", p1=verso.number + 1, directory=directory))
 
     y0, y1 = args.band
-    halves = []
-    for page in (verso, recto):
-        im = open_page(directory, page, album.rotation_for(page.label) if album else 0)
-        crop = im.crop((0, int(im.height * y0), im.width, int(im.height * y1)))
-        crop = crop.resize((int(crop.width * args.scale), int(crop.height * args.scale)), Image.Resampling.LANCZOS)
-        halves.append(legible(crop, grey=True, enhance=args.enhance or 1.0))
-
-    width = max(h.width for h in halves)
-    sheet = Image.new("L", (width, sum(h.height + 12 for h in halves)), 255)
-    y = 0
-    for half in halves:
-        sheet.paste(half, (0, y))
-        y += half.height + 12
+    leaves = [open_page(directory, page, album.rotation_for(page.label) if album else 0) for page in (verso, recto)]
+    sheet = band_image(leaves, y0, y1, scale=args.scale, enhance=args.enhance or 1.0, side=False)
     out = Path(args.out) if args.out else directory / f"spread_{verso.label}_{y0:g}-{y1:g}.jpg"
     sheet.save(out, quality=93)
     print(f"{out}: л. {verso.label} (top) faces л. {recto.label} (bottom), "  # i18n: content — the book's own words: лист, ч., об, счётъ, кадр, the sex codes

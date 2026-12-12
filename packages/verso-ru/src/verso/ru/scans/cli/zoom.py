@@ -25,12 +25,11 @@ from pathlib import Path
 from typing import Any
 
 from verso.core.scans import stanza
-from verso.core.scans.image import pil
-from verso.core.scans.level import carry, slant, turn
-from verso.core.scans.look import legible
+from verso.core.scans.level import carry, slant
 from verso.core.scans.stanza import Stanza
 from verso.core.scans.window import Box
 from verso.ru.messages import t
+from verso.ru.scans import cutting
 from verso.ru.scans.album import find, load_pages, open_page
 from verso.ru.scans.cli import add_angle_flag, add_enhance_flag, add_frames_flag
 from verso.ru.scans.folio import FRAME_PREFIX, Page
@@ -128,14 +127,9 @@ def cut(args: argparse.Namespace, target: Target, *, box: Sequence[float] | None
     page = target.page
     window = _window(args, target, box)
 
-    Image, _, _ = pil()
-    im = turn(_upright(target), angle)
-    crop = im.crop(window.pixels(im.width, im.height))
-    crop = crop.resize((int(crop.width * args.scale), int(crop.height * args.scale)), Image.Resampling.LANCZOS)
-    # Greyscale + autocontrast is what makes a faded iron-gall hand legible at this zoom, so it is the DEFAULT here
-    # (unlike `crops`, where the sweep tier keeps colour to tell ink from paper damage).
     enhance = target.enhance
-    crop = legible(crop, grey=not args.colour, enhance=enhance)
+    crop = cutting.window_image(_upright(target), window, angle=angle, scale=args.scale, grey=not args.colour,
+                                enhance=enhance)
 
     out = Path(args.out) if args.out else target.directory / f"zoom_{page.label}_{args.tag}.jpg"
     crop.save(out, quality=93)

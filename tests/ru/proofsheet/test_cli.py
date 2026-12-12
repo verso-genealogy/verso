@@ -96,8 +96,10 @@ def test_hints_are_filled_in_the_output(mini: World, capsys: pytest.CaptureFixtu
     assert f"export 'Хлестаковка 1900' into '{empty / 'Хлестаковка 1900'}'" in capsys.readouterr().out
 
 
-def test_build_and_answers_not_yet(tmp_path: Path):
-    assert main(["proofsheet", "build", str(tmp_path / "spec.toml")]) == 2
+def test_build_of_no_spec_and_answers_not_yet(tmp_path: Path):
+    assert main(["proofsheet", "build", str(tmp_path / "spec.toml"), "--frames", str(tmp_path)]) == 2
+    with pytest.raises(SystemExit):                                   # --frames: a build cuts from the frames
+        main(["proofsheet", "build", str(tmp_path / "spec.toml")])
     assert main(["proofsheet", "answers", str(tmp_path / "spec.toml")]) == 2
 
 

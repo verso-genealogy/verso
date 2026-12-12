@@ -2462,6 +2462,14 @@ structure_help = "the spec's structure only (C1, C8, C9): no records, no frames"
 not_yet = "«{action}» is not there yet"
 no_village = "{spec}: no village — the spec is not under <village>/proofsheets/<id>/ beside a scans.toml; give --village"
 summary = "{questions} questions, {images} images, {refusals} refusals, {warnings} warnings"
+build_help = "cut the crops, build the page, the contact sheets and the manifest"
+out_help = "the build's directory (default ~/.cache/verso/proofsheets/<village>/<id>-r<rev>/); a non-empty one without a build's marker is left untouched"
+page = "page: {path}"
+
+[proofsheet.cut]
+capped = "wider than {cap} px: scaled down from {width}"
+remember = "remember the window: {hint}"
+out_foreign = "{out}: the directory is not empty and no proofsheet build made it (no {marker}) — give an empty directory or the former --out"
 
 [proofsheet.role]
 child = "child"

@@ -505,8 +505,8 @@ class _Planner:
                           hint=hint)]
 
     def sides(self, crop: Crop, ref: RecordRef | None, album: _Album, where: str) -> tuple[str, str]:
-        """(the об leaf, the recto facing it) of a spread: an outright `folio` names the об leaf (`verso scans
-        spread --folio`: «2» is 2об); a record's page is its own leaf, and a bare recto is the right half of the
+        """(the об leaf, the recto facing it) of a spread: an outright `folio` names the об leaf (as `--folio`
+        of `verso scans spread`: «2» is 2об); a record's page is its own leaf, and a bare recto is the right half of the
         spread its facing об leaf opens."""
         if "folio" in crop.params:
             named = str(crop.params["folio"])
