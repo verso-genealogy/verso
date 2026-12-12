@@ -35,6 +35,10 @@ life, and whether that life can reach a given day.
   allowed), older than `MAX_AGE_YEARS`, or dead before the day; and a life
   whose birth nothing dates, not when every appearance of it lies more than
   `UNDATED_WINDOW_YEARS` from the day.
+* **A record not yet checked** (`reviewed=False`) is read like any other — a
+  sweep's people are offered while it is read — and says so (`Clue.draft`).
+  What it alone rules out is asked again without its ages and burials
+  (`checked_only`): the people index marks such a life instead of hiding it.
 
 Pure: assertions in, verdicts out. Loading modules is `verso.app_dsl.service`'s job.
 """
@@ -162,11 +166,21 @@ class Clue:
     present: bool = False            # alive on the day of the entry
     newborn: bool = False            # the child a christening names
     adult: bool = False              # in a slot only an adult fills (`ADULT_SLOTS`)
+    draft: bool = False              # of a record not yet checked against its scan (`reviewed=False`)
 
 
-def undated(person: Any, year: int | None) -> Clue:
+def undated(person: Any, year: int | None, *, draft: bool = False) -> Clue:
     """An appearance the facts layer did not read: dated by its file alone."""
-    return Clue(life_key(person), year_days(year))
+    return Clue(life_key(person), year_days(year), draft=draft)
+
+
+def checked_only(c: Clue) -> Clue:
+    """What `c` says of a life when a record not yet checked is no evidence of a birth or a death: its
+    appearance stays — on its day, in its slot — and the age or burial it reads, which a misreading may
+    have put decades off, goes. A checked record's clue is itself."""
+    if not c.draft or (c.born is None and c.died is None):
+        return c
+    return Clue(c.key, c.on, None, None, c.present, c.newborn, c.adult, c.draft)
 
 
 def clues_of(facts: AssertionSet, slots: Any, *, year: int | None = None) -> dict[int, Clue]:

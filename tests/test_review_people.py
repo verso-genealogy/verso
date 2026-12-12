@@ -1,6 +1,7 @@
 """verso.ru.persons.people — a whole person offered under the review page's name fields."""
 from __future__ import annotations
 
+import dataclasses
 import unittest
 from types import SimpleNamespace
 
@@ -233,6 +234,75 @@ class Life(unittest.TestCase):
                          [p.status for p in index.suggest("иоан", "петр", "", village="Маниловка", at=_at(1865))])
         self.assertEqual(["солдатъ", "дьячокъ"],
                          [p.status for p in index.suggest("иоан", "петр", "", village="Маниловка", at=_at(1905))])
+
+
+def _draft(c: Clue) -> Clue:
+    return dataclasses.replace(c, draft=True)
+
+
+GROOM = _seen("Петръ", "Ивановъ", "Ляпкинъ", "", "Маниловка", "м", ("Петр", "Иванович", "Ляпкин"))
+
+
+def _buried(*, draft: bool) -> PeopleIndex:
+    """The groom of 1880, born 1860, and a burial of 1890 — read and checked, or not yet checked."""
+    burial = _clue(GROOM, 1890, born=1860, age=30, died=1890)
+    return PeopleIndex([Sighting("Маниловка", 1880, GROOM, _clue(GROOM, 1880, born=1860, age=20)),
+                        Sighting("Маниловка", 1890, None, _draft(burial) if draft else burial, ("Маниловка/1890", 0))])
+
+
+class Unreviewed(unittest.TestCase):
+    """A life only a record not yet checked against its scan rules out is not hidden, but marked: a misread
+    burial or age would otherwise take the right person out of the list."""
+
+    def test_a_checked_burial_hides(self):
+        self.assertEqual([], _buried(draft=False).suggest("петр", "иван", "", village="Маниловка", at=_at(1895)))
+
+    def test_an_unchecked_burial_marks(self):
+        found = _buried(draft=True).suggest("петр", "иван", "", village="Маниловка", at=_at(1895))
+        self.assertEqual([("Ляпкинъ", True)], [(p.surname, p.unreviewed_life) for p in found])
+
+    def test_a_life_the_unchecked_record_does_not_end_is_not_marked(self):
+        found = _buried(draft=True).suggest("петр", "иван", "", village="Маниловка", at=_at(1885))
+        self.assertEqual([("Ляпкинъ", False)], [(p.surname, p.unreviewed_life) for p in found])
+
+    def test_what_the_checked_records_rule_out_stays_out(self):
+        # Unborn by the checked groom's own age: no unchecked record is needed to say so.
+        self.assertEqual([], _buried(draft=True).suggest("петр", "иван", "", village="Маниловка", at=_at(1840)))
+
+    def test_a_marked_person_follows_those_alive_by_every_record(self):
+        other = _seen("Петръ", "Ивановъ", "Ляпинъ", "", "Маниловка", "м", ("Петр", "Иванович", "Ляпин"))
+        index = PeopleIndex([*(Sighting("Маниловка", 1880 + k, GROOM, _clue(GROOM, 1880 + k, born=1860, age=20 + k))
+                               for k in range(5)),
+                             Sighting("Маниловка", 1890, None, _draft(_clue(GROOM, 1890, born=1860, age=30, died=1890))),
+                             Sighting("Маниловка", 1893, other, _clue(other, 1893))])
+        found = index.suggest("петр", "иван", "", village="Маниловка", at=_at(1895))
+        self.assertEqual([("Ляпинъ", False), ("Ляпкинъ", True)], [(p.surname, p.unreviewed_life) for p in found])
+
+    def test_the_record_left_out_and_an_unchecked_burial(self):
+        # The checked 1880 record is the one being edited: the unchecked burial alone remains, and marks.
+        index = PeopleIndex([Sighting("Маниловка", 1880, GROOM, _clue(GROOM, 1880, born=1860, age=20),
+                                      ("Маниловка/1880", 0)),
+                             Sighting("Маниловка", 1885, GROOM, _clue(GROOM, 1885), ("Маниловка/1885", 0)),
+                             Sighting("Маниловка", 1890, None, _draft(_clue(GROOM, 1890, born=1860, age=30, died=1890)),
+                                      ("Маниловка/1890", 0))])
+        found = index.suggest("петр", "иван", "", village="Маниловка", at=_at(1895),
+                              exclude=("Маниловка/1880", 0))
+        self.assertEqual([("Ляпкинъ", True)], [(p.surname, p.unreviewed_life) for p in found])
+
+    def test_sightings_say_which_records_are_not_checked(self):
+        checked = SimpleNamespace(father=_person("Іоаннъ", "Петровъ"), reviewed=True)
+        unchecked = SimpleNamespace(father=_person("Іоаннъ", "Петровъ"), reviewed=False)
+        unstated = SimpleNamespace(father=_person("Іоаннъ", "Петровъ"))
+        read = Clue(None, year_days(1880))
+        found = sightings([checked, unchecked, unstated], {id(unchecked.father): read}, year=1880)
+        self.assertEqual([False, True, False], [c.draft for _, c, _ in found])
+
+    def test_a_card_outside_the_records_says_it_from_its_record(self):
+        # An external source's card is read by the facts layer and held by no ratcheted record set.
+        card = _person("Іоаннъ", "Петровъ", "Милушкинъ")
+        read = Clue(None, year_days(1914))
+        found = sightings([], {id(card): read}, year=1914, drafted={id(card)})
+        self.assertEqual([(None, True)], [(s, c.draft) for s, c, _ in found])
 
 
 class Sightings(unittest.TestCase):

@@ -28,7 +28,9 @@ from verso.ru.persons.people import PeopleIndex, Sighting
 _BOOKS, _RECORDS = 130, 2700
 
 MATCHED_BY_DIGEST = "d7e48378ac47f68ba892ff951529e7341d112b30f6732177fcf891f64db01910"
-SUGGESTIONS_DIGEST = "7efcaf8d7b14d1eced6bd93087bb431a27839a5542b555583efe2e77901ae04d"
+# Taken again when a suggestion gained `unreviewed_life` (False throughout: the synthetic corpus is all checked);
+# without the field the answers' digest is the one before, 7efcaf8d….
+SUGGESTIONS_DIGEST = "9120108b7a74c239d2b48331fecd2eb050d7ebb846eda386393b01ea40d02dab"
 LIVES_DIGEST = "9a585cd169e8161c7261db5cd0c37c91cf4f2d89e1360c22bddd0c7329884384"
 
 

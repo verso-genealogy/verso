@@ -30,16 +30,22 @@ What the translator reads is what a person is, and that is what is offered.
   (`verso.ru.persons.lives`): born, old enough for the slot, not yet dead. The
   record being edited is no evidence: its own appearances neither count nor
   shape a life.
+* **A record not yet checked rules nobody out alone**: a person whose life
+  reaches the day once the ages and burials of records still `reviewed=False`
+  are set aside (`lives.checked_only`) is offered, marked `unreviewed_life`, after
+  those every record lets stand. A misread burial would otherwise take the
+  right person out of the list, where a wrong count only moves them in it.
 
 Pure: built records in, suggestions out — `sightings_of` reads one loaded DSL
 file's namespace; walking a corpus's files is `verso.ru.persons.corpus`'s job.
 """
 from __future__ import annotations
 
+import dataclasses
 import gc
 import threading
 from collections import Counter
-from collections.abc import Generator, Iterable, Iterator, Mapping
+from collections.abc import Collection, Generator, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -48,7 +54,7 @@ from typing import Any
 from verso.ru.domain.person import Person
 from verso.ru.gender import Gender
 from verso.ru.persons.lives import (
-    Clue, Days, Life, after_death, apart, clues_of, lives_of, min_age, record_days, undated)
+    Clue, Days, Life, LifeKey, after_death, apart, checked_only, clues_of, lives_of, min_age, record_days, undated)
 from verso.ru.naming.matching import match_key, name_sex
 
 # The record attribute holding a birth's newborn (a christening's too).
@@ -109,26 +115,39 @@ def seen(person: Person) -> Seen | None:
                 (_text(person.name_modern), _text(person.patr_modern), _text(person.last_name_modern)))
 
 
+def _draft(record: object) -> bool:
+    """Whether `record` is not yet checked against its scan: only an explicit `reviewed=False` (as
+    `verso.core.ratchet.unreviewed` reads it) — a record set fills in the unstated."""
+    return getattr(record, "reviewed", None) is False
+
+
 def sightings(records: list[Any], clues: Mapping[int, Clue], *,
-              year: int | None) -> list[tuple[Seen | None, Clue, int | None]]:
+              year: int | None, drafted: Collection[int] = ()) -> list[tuple[Seen | None, Clue, int | None]]:
     """Every appearance the index offers, with what it says of a life
     (`clues`, by `id(Person)`; one the facts layer did not read is dated by
-    its file's `year`) and the place of its record among `records` — and, with
-    no `Seen`, every other appearance the facts read: the newborn, whose
-    christening dates the man he becomes."""
+    its file's `year`; one of a record not yet checked is a `draft`) and the
+    place of its record among `records` — and, with no `Seen`, every other
+    appearance the facts read: the newborn, whose christening dates the man
+    he becomes. One read of a record `records` does not hold — an external
+    source's card — is a draft when `drafted` holds `id` of its person."""
     out: list[tuple[Seen | None, Clue, int | None]] = []
     where: dict[int, int] = {}
     for ordinal, record in enumerate(records):
+        draft = _draft(record)
         for person in persons(record, newborn=True):
             if id(person) in where:
                 continue
             where[id(person)] = ordinal
             found = seen(person) if person is not getattr(record, NEWBORN, None) else None
+            clue = clues.get(id(person))
+            if clue is not None and draft and not clue.draft:
+                clue = dataclasses.replace(clue, draft=True)
             if found is not None:
-                out.append((found, clues.get(id(person)) or undated(person, year), ordinal))
-            elif id(person) in clues:
-                out.append((None, clues[id(person)], ordinal))
-    out.extend((None, clue, None) for pid, clue in clues.items() if pid not in where)
+                out.append((found, clue or undated(person, year, draft=draft), ordinal))
+            elif clue is not None:
+                out.append((None, clue, ordinal))
+    out.extend((None, dataclasses.replace(clue, draft=True) if pid in drafted and not clue.draft else clue, None)
+               for pid, clue in clues.items() if pid not in where)
     return out
 
 
@@ -156,9 +175,13 @@ def sightings_of(namespace: Mapping[str, Any], *, village: str, year: int, file:
     ids = RecordIds()
     ids.walk(namespace)
     facts = AssertionSet(assertions_of(books, village=village, slots=slots, drafts=True, ids=ids))
+    # Of every kind read, the people of records not yet checked: an external source's card is no ratcheted record.
+    drafted = {id(person) for kind in KINDS if kind.translated for _, book in books if isinstance(book, kind.set_type)
+               for record in getattr(book, kind.records) if _draft(record)
+               for person in persons(record, newborn=True)}
     return [Sighting(village, year, appearance, clue, None if ordinal is None else (file, ordinal))
             for appearance, clue, ordinal in sightings(runtime_records(namespace), clues_of(facts, slots, year=year),
-                                                       year=year)]
+                                                       year=year, drafted=drafted)]
 
 
 @dataclass(frozen=True)
@@ -186,6 +209,9 @@ class PersonSuggestion:
     count: int          # in this village
     total: int          # in the corpus
     years: str          # «1849–1863», «1872», or «» when the files say no year
+    #: Offered though its life does not reach the record's day — by the ages and burials of records not yet
+    #: checked alone (`lives.checked_only`).
+    unreviewed_life: bool = False
 
 
 @dataclass(slots=True)
@@ -209,6 +235,7 @@ class _Hit:
     total: int
     years: Mapping[int, int]
     ons: list[Days]
+    unreviewed_life: bool = False
 
 
 @dataclass(frozen=True)
@@ -233,6 +260,10 @@ class PeopleIndex:
         self._rows = list(found)
         self._lives: list[Life]
         self._lives, self._holding = lives_of([r.clue for r in self._rows])
+        # The names whose lives a record not yet checked shapes with an age or a burial: only theirs are asked
+        # again without them (`_alive`'s `checked`), and each name's answer is kept.
+        self._shaped: set[LifeKey | None] = {r.clue.key for r in self._rows if checked_only(r.clue) is not r.clue}
+        self._checked: dict[LifeKey, tuple[list[Life], Mapping[int, list[int]], dict[int, int]]] = {}
         self._groups: dict[object, list[int]] = {}
         self._records: dict[tuple[str, int], list[int]] = {}
         by: dict[tuple[str, str, str, str, str], _Person] = {}
@@ -279,25 +310,51 @@ class PeopleIndex:
         return residence in places if residence else e.villages.get(village, 0) > 0
 
     def _alive(self, mine: list[int], own: set[int], at: Days, min_age: float,
-               dead_days: float | None = 0.0) -> bool:
+               dead_days: float | None = 0.0, *, checked: bool = False) -> bool:
         """Whether a life holding one of the sightings `mine` can stand in a
         record of `at`. Where the record left out (`own`) shares a name with
         them, their lives are read again without it: a record is not evidence
-        for itself."""
+        for itself. `checked`: the lives as the checked records alone date them
+        (`lives.checked_only`) — asked only of the names a record not yet
+        checked shapes, after the lives of every record said no."""
         for key in dict.fromkeys(self._rows[i].clue.key for i in mine):
-            group = self._groups.get(key, []) if key is not None else []
+            if checked and key not in self._shaped:
+                continue                     # no record not yet checked dates this name: the answer was no
             ours = [i for i in mine if self._rows[i].clue.key == key]
-            if own.isdisjoint(group):
-                if any(self._lives[n].possible(at, min_age, dead_days)
-                       for i in ours for n in self._holding.get(i, ())):
+            if key is None:                  # no name to share: each appearance its own life
+                if checked:
+                    found, holding = lives_of([checked_only(self._rows[i].clue) for i in ours])
+                    if any(life.possible(at, min_age, dead_days) for life in found):
+                        return True
+                elif any(self._lives[n].possible(at, min_age, dead_days)
+                         for i in ours for n in self._holding.get(i, ())):
                     return True
                 continue
-            rest = [i for i in group if i not in own]
-            found, holding = lives_of([self._rows[i].clue for i in rest])
-            place = {i: j for j, i in enumerate(rest)}
+            group = self._groups.get(key, [])
+            if own.isdisjoint(group):
+                if not checked:
+                    if any(self._lives[n].possible(at, min_age, dead_days)
+                           for i in ours for n in self._holding.get(i, ())):
+                        return True
+                    continue
+                cached = self._checked.get(key)
+                if cached is None:
+                    cached = self._checked[key] = self._lives_without(group, set(), checked=True)
+                found, holding, place = cached
+            else:
+                found, holding, place = self._lives_without(group, own, checked=checked)
             if any(found[n].possible(at, min_age, dead_days) for i in ours for n in holding.get(place[i], ())):
                 return True
         return False
+
+    def _lives_without(self, group: list[int], own: set[int], *, checked: bool
+                       ) -> tuple[list[Life], Mapping[int, list[int]], dict[int, int]]:
+        """The lives of a name's sightings `group` but those of the record left out (`own`) — as the checked
+        records date them, if `checked` — and where each sighting stands among those read."""
+        rest = [i for i in group if i not in own]
+        clues = [self._rows[i].clue for i in rest]
+        found, holding = lives_of([checked_only(c) for c in clues] if checked else clues)
+        return found, holding, {i: j for j, i in enumerate(rest)}
 
     def suggest(self, name: str, patr: str, surname: str, *, village: str, gender: str = "",
                 limit: int = 8, exclude: tuple[str, int] | None = None,
@@ -309,8 +366,10 @@ class PeopleIndex:
         dead at most `dead_days`, `lives.after_death`) and `min_age` years old.
         Best first: those written exactly as typed — the
         record's own spelling, which a choice would otherwise overwrite — then
-        the most written in the village, then in the corpus, then the nearest
-        to `at` (without it, the latest).
+        those every record lets stand before those only a record not yet
+        checked rules out (`unreviewed_life`), then the most written in the
+        village, then in the corpus, then the nearest to `at` (without it, the
+        latest).
 
         `exclude` — the record being edited, as (file, its place among the
         file's records): it does not offer its own people. One written
@@ -332,15 +391,18 @@ class PeopleIndex:
             mine = [i for i in e.seen if i not in own] if own else e.seen
             if not mine:
                 continue
+            unsure = False
             if at is not None and not self._alive(mine, own, at, min_age, dead_days):
-                continue
+                if not self._alive(mine, own, at, min_age, dead_days, checked=True):
+                    continue
+                unsure = True
             ons = [on for i in mine if (on := self._rows[i].clue.on) is not None]
             if len(mine) == len(e.seen):
-                hits.append(_Hit(e, e.villages.get(village, 0), e.total, e.years, ons))
+                hits.append(_Hit(e, e.villages.get(village, 0), e.total, e.years, ons, unsure))
                 continue
             villages = Counter(self._rows[i].village for i in mine)
             years = Counter(y for i in mine if (y := self._rows[i].year) is not None)
-            hits.append(_Hit(e, villages[village], len(mine), years, ons))
+            hits.append(_Hit(e, villages[village], len(mine), years, ons, unsure))
 
         def differs(h: _Hit) -> int:
             return sum(1 for t, w in zip(typed, h.person.written, strict=False) if t and t != w)
@@ -349,8 +411,9 @@ class PeopleIndex:
             if at is not None:   # an appearance with no day at all comes last
                 return min((apart(on, at) for on in h.ons), default=10**9)
             return -max(h.years, default=0)
-        hits.sort(key=lambda h: (differs(h), -h.count, -h.total, when(h), h.person.written))
-        return [PersonSuggestion(*h.person.written, h.count, h.total, _years(h.years)) for h in hits[:limit]]
+        hits.sort(key=lambda h: (differs(h), h.unreviewed_life, -h.count, -h.total, when(h), h.person.written))
+        return [PersonSuggestion(*h.person.written, h.count, h.total, _years(h.years), h.unreviewed_life)
+                for h in hits[:limit]]
 
 
     def suggest_for(self, name: str, patr: str, surname: str, context: RecordContext, *,
