@@ -3,7 +3,9 @@
   // R6: the block the owner pastes back. `data` is the page's JSON block, `state` maps a target to {key, own}.
   function ownJson(own) {
     // JSON string; every `"` inside it is written ", so only the two delimiters are literal quotes.
-    var s = JSON.stringify(own).slice(1, -1).replace(/\\(.)/g, function (m, c) {
+    var s = JSON.stringify(own).slice(1, -1).replace(/[\u0085\u00a0\u2028\u2029]/g, function (c) {
+      return "\\u" + ("0000" + c.charCodeAt(0).toString(16)).slice(-4);
+    }).replace(/\\(.)/g, function (m, c) {
       return c === '"' ? "\\u0022" : m;
     });
     return '"' + s + '"';
@@ -13,7 +15,7 @@
     data.targets.forEach(function (target) {
       var st = state[target] || {};
       var key = st.key || null;
-      var own = st.own ? st.own : null;
+      var own = st.own && st.own.trim() ? st.own : null;
       var parts = [];
       if (key) parts.push(key);
       if (own !== null) parts.push("own=" + ownJson(own));
@@ -56,7 +58,7 @@
       if (ev.target.type === "radio") { state[target].key = ev.target.value; save(target); }
     });
     var ta = b.querySelector("textarea");
-    if (ta) ta.addEventListener("input", function () { state[target].own = ta.value || null; save(target); });
+    if (ta) ta.addEventListener("input", function () { state[target].own = ta.value.trim() ? ta.value : null; save(target); });
     var clr = b.querySelector(".clear");
     if (clr) clr.addEventListener("click", function () { state[target] = {}; save(target); show(target); });
   });
@@ -70,10 +72,14 @@
   }
   document.getElementById("copy").addEventListener("click", function () {
     var text = formatBlock(data, state, isoLocal(new Date()));
-    var answered = data.targets.filter(function (x) { return state[x].key || state[x].own; }).length;
+    var answered = data.targets.filter(function (x) { return state[x].key || (state[x].own && state[x].own.trim()); }).length;
     var status = document.getElementById("status");
     function ok() { status.textContent = data.ui.copied.replace("{n}", answered); }
-    function fallback() { status.textContent = data.ui.failed; window.prompt(data.ui.prompt, text); }
+    function fallback() {
+      status.textContent = data.ui.failed;
+      var box = document.getElementById("fallback");
+      box.value = text; box.hidden = false; box.focus(); box.select();
+    }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(ok, fallback);
     } else { fallback(); }

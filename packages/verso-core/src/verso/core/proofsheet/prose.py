@@ -20,6 +20,11 @@ def _marks(text: str) -> str:
     return "".join(out)
 
 
+def inline(text: str) -> str:
+    """`text` on one line: escaped, with the two marks and no paragraph."""
+    return _marks(text.strip())
+
+
 def prose(text: str) -> str:
     """HTML of `text`: a blank line makes a paragraph; nothing but the two marks is markup."""
     paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text.replace("\r\n", "\n")) if p.strip()]

@@ -33,3 +33,4 @@ code{background:#eee;padding:0 3px}
 footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #ccc;padding:10px 16px;text-align:center}
 footer button{font:inherit;padding:6px 16px;cursor:pointer}
 #status{margin-left:12px;color:#555}
+textarea#fallback{display:block;margin-top:8px}textarea#fallback[hidden]{display:none}

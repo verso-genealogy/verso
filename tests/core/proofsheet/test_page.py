@@ -13,7 +13,7 @@ import pytest
 from tests.core.proofsheet.test_spec import EXAMPLE, KINDS
 from verso.core import i18n, proofsheet
 from verso.core.messages import t
-from verso.core.proofsheet.page import Image, Quote, render_page
+from verso.core.proofsheet.page import Image, Quote, _json_for_script, render_page
 from verso.core.proofsheet.spec import Spec, parse_spec
 
 M5 = "r1:Хлестаковка/755-473-169/1900/birth/m5"
@@ -193,3 +193,31 @@ def test_format_block_by_node():
     assert lines[5] == 'q3: own="слово"'
     own = lines[4].split(" own=", 1)[1]
     assert own.count('"') == 2 and json.loads(own) == 'только "если"\nв 1911 \\ г.'
+
+
+def test_own_word_with_line_separators_round_trips():
+    word = "a\u2028b\u2029c\u0085d\u00a0e \"q\" \\ \n"
+    block = format_block({"id": "t", "rev": 1, "hash": "0" * 12, "targets": ["q1"]}, {"q1": {"key": None, "own": word}})
+    assert len(block.splitlines()) == 3 and "\u2028" not in block and "\u00a0" not in block
+    own = block.splitlines()[2].split("own=", 1)[1]
+    assert json.loads(own) == word
+
+
+def test_whitespace_only_word_is_unanswered():
+    block = format_block({"id": "t", "rev": 1, "hash": "0" * 12, "targets": ["q1"]}, {"q1": {"key": None, "own": " \n "}})
+    assert block.splitlines()[2] == "q1: \u2014"
+
+
+def test_option_caption_summary_take_the_marks():
+    spec = spec_of(EXAMPLE.replace('text = "как предлагается"', 'text = "**да** и `код`"')
+                   .replace('summary = "Для сравнения — кадр 9 целиком"', 'summary = "**Для** сравнения"'))
+    html = render(spec, images(q1=[Image("crops/a.jpg", "**cap** <x>", "page", None, True, None)]))
+    assert "<b>да</b> и <code>код</code>" in html and "<summary><b>Для</b> сравнения</summary>" in html
+    assert "<figcaption><b>cap</b> &lt;x&gt;</figcaption>" in html and 'alt="**cap** &lt;x&gt;"' in html
+
+
+def test_json_for_script_has_no_raw_markup():
+    value = {"t": "</script><!--  &>"}
+    out = _json_for_script(value)
+    assert not any(c in out for c in "<>&\u2028\u2029")
+    assert json.loads(out) == value

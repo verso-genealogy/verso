@@ -14,8 +14,8 @@ from importlib import resources
 
 from verso.core.i18n import language
 from verso.core.messages import t
-from verso.core.proofsheet.prose import prose
-from verso.core.proofsheet.spec import Crop, Fact, Option, Question, Spec
+from verso.core.proofsheet.prose import inline, prose
+from verso.core.proofsheet.spec import Fact, Option, Question, Spec
 
 CSP = ("default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'")
 
@@ -53,7 +53,7 @@ def _json_for_script(data: object) -> str:
 
 
 def _figure(img: Image) -> str:
-    caption = _e(img.caption)
+    caption = inline(img.caption)
     if img.source == "row-guess":
         caption += f" — <i>{_e(str(t('proofsheet.page.guessed')))}</i>"
     cls = f' class="{_e(img.role)}"' if img.role else ""
@@ -73,7 +73,7 @@ def _images(images: Sequence[Image]) -> str:
             members = [i for i in images if i.group == img.group]
             out.append('<div class="row">' + "".join(_figure(i) for i in members) + "</div>")
         elif img.collapsed:
-            out.append(f"<details><summary>{_e(img.caption)}</summary>{_figure(img)}</details>")
+            out.append(f"<details><summary>{inline(img.caption)}</summary>{_figure(img)}</details>")
         else:
             out.append(_figure(img))
     return "\n".join(out)
@@ -104,7 +104,7 @@ def _control(target: str, label: str | None, options: Sequence[Option], own: boo
         out.append(f'<div class="plabel">{prose(label)}</div>')
     for o in options:
         mark = f' <span class="rec">({_e(rec)})</span>' if o.recommended else ""
-        out.append(f'<label><input type="radio" name="{name}" value="{_e(o.key)}"> {_e(o.text)}{mark}</label>')
+        out.append(f'<label><input type="radio" name="{name}" value="{_e(o.key)}"> {inline(o.text)}{mark}</label>')
     if own:
         out.append(f'<textarea data-own="{name}" rows="2" placeholder="{_e(str(t("proofsheet.page.own_placeholder")))}"></textarea>')
     out.append(f'<button type="button" class="clear" data-clear="{name}">{_e(str(t("proofsheet.page.clear")))}</button>')
@@ -121,7 +121,7 @@ def _question(pos: int, q: Question, images: Mapping[str, Sequence[Image]],
         out.append(prose(q.text))
     out.append(_images(images.get(q.id, ())))
     for k, m in enumerate(q.more, 1):
-        out.append(f'<details class="more"><summary>{_e(m.summary)}</summary>'
+        out.append(f'<details class="more"><summary>{inline(m.summary)}</summary>'
                    + (prose(m.text) if m.text else "") + _images(images.get(f"{q.id}.more{k}", ()))
                    + "</details>")
     if q.pro:
@@ -141,8 +141,7 @@ def _question(pos: int, q: Question, images: Mapping[str, Sequence[Image]],
 
 
 def render_page(spec: Spec, images: Mapping[str, Sequence[Image]], quotes: Mapping[str, Quote]) -> str:
-    ui = {"copied": str(t("proofsheet.page.copied", n="{n}")), "failed": str(t("proofsheet.page.failed")),
-          "prompt": str(t("proofsheet.page.prompt"))}
+    ui = {"copied": str(t("proofsheet.page.copied", n="{n}")), "failed": str(t("proofsheet.page.failed"))}
     data = {"id": spec.id, "rev": spec.rev, "hash": spec.hash, "targets": list(spec.targets()), "ui": ui}
     head = [f"<h1>{_e(spec.title)}</h1>",
             f'<p class="meta">{_e(spec.date)} · {_e(spec.id)} · {_e(str(t("proofsheet.page.rev")))} {spec.rev} · '
@@ -170,7 +169,8 @@ def render_page(spec: Spec, images: Mapping[str, Sequence[Image]], quotes: Mappi
 </head>
 <body>
 {chr(10).join(body)}
-<footer><button type="button" id="copy">{_e(str(t("proofsheet.page.copy")))}</button> <span id="status"></span></footer>
+<footer><button type="button" id="copy">{_e(str(t("proofsheet.page.copy")))}</button> <span id="status"></span>
+<textarea id="fallback" readonly rows="8" hidden></textarea></footer>
 <script type="application/json" id="proofsheet-data">{_json_for_script(data)}</script>
 <script>
 {_asset("page.js")}
@@ -180,4 +180,4 @@ def render_page(spec: Spec, images: Mapping[str, Sequence[Image]], quotes: Mappi
 """
 
 
-__all__ = ["CSP", "Crop", "Image", "Quote", "render_page"]
+__all__ = ["CSP", "Image", "Quote", "render_page"]

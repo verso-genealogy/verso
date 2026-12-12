@@ -386,7 +386,6 @@ pro_con = "the question needs «pro» and either «con» or none_found = true (t
 copy = "Copy answers"
 copied = "Copied: {n} answered. Paste it into the chat."
 failed = "Could not copy; the block is in the window — copy it from there."
-prompt = "Copy the answers from here:"
 recommended = "recommended"
 guessed = "guessed"
 none_found = "Nothing against was found."
