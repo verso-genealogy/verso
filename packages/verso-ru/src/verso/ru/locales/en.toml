@@ -2395,10 +2395,14 @@ taken = "{res_name}: two personas share this res_name, and an entry of the confi
 raw_place_twice = "{where}: two events of «{event}» with a place not of the corpus, or one beside another of that kind"
 
 [proofsheet.records]
+unknown = "{id}: no such record in the export"
+no_id = "{file}: a record without an id"
 missing = "{village}: no records export — export the records first: verso export-records"
 
 [proofsheet.quote]
-header = "{kind} {year} № {number}, p. {page}"
+header = "{kind} {year}"
+number = "№ {number}"
+page = "p. {page}"
 comment = "comment"
 
 [proofsheet.quote.kind]

@@ -2510,10 +2510,14 @@ taken = "{res_name}: этот res_name у двух персон, и у запи�
 raw_place_twice = "{where}: два события «{event}» с местом не из корпуса, или одно рядом с другим того же вида"
 
 [proofsheet.records]
+unknown = "{id}: такой записи в выгрузке нет"
+no_id = "{file}: запись без id"
 missing = "{village}: выгрузки записей нет — сначала выгрузите записи: verso export-records"
 
 [proofsheet.quote]
-header = "{kind} {year} № {number}, л. {page}"
+header = "{kind} {year}"
+number = "№ {number}"
+page = "л. {page}"
 comment = "комментарий"
 
 [proofsheet.quote.kind]

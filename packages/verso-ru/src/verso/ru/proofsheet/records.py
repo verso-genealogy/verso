@@ -87,14 +87,16 @@ def _ref(parsed: ParsedId, record_id: str, page: str | None, person: str | None)
 class RecordIndex:
     """Every record of a village's export by its id."""
 
-    def __init__(self, entries: Mapping[str, _Entry]) -> None:
+    def __init__(self, entries: Mapping[str, _Entry], skipped: Mapping[str, str] | None = None) -> None:
         self._entries = entries
+        self.skipped: Mapping[str, str] = dict(skipped or {})   # DSL file -> why the export left it out
 
     @classmethod
     def load(cls, root: Path, village: str) -> RecordIndex:
         base = Path(root) / village
         if not (base / "index.json").is_file():
             raise RecordsMissing(str(t("proofsheet.records.missing", village=village)))
+        index = json.loads((base / "index.json").read_text(encoding="utf-8"))
         entries: dict[str, _Entry] = {}
         for path in sorted(base.glob("*/*.json")):
             if path.name == PERSONS_FILE or not path.parent.name.isdigit():
@@ -103,10 +105,12 @@ class RecordIndex:
             for doc in document.get("documents", ()):
                 for run in doc.get("pages", ()):
                     for record in run.get("records", ()):
+                        if "id" not in record:
+                            raise ValueError(str(t("proofsheet.records.no_id", file=str(path))))
                         page = (record.get("written") or {}).get("page") or run.get("page")
                         entries[record["id"]] = _Entry(
                             _ref(parse(record["id"]), record["id"], page, None), record)
-        return cls(entries)
+        return cls(entries, index.get("skipped"))
 
     def get(self, id: str) -> RecordRef | None:
         found = self._lookup(id)
@@ -130,7 +134,7 @@ class RecordIndex:
         for id_ in ids:
             found = self._lookup(id_)
             if found is None:
-                continue
+                raise LookupError(str(t("proofsheet.records.unknown", id=id_)))
             ref, node, persona = found
             headers.append(_header(ref))
             lines.extend(_lines(node, persona, roles))
@@ -150,8 +154,12 @@ def _number_text(ref: RecordRef) -> str:
 
 def _header(ref: RecordRef) -> str:
     kind = str(_KINDS[ref.kind]) if ref.kind in _KINDS else ref.kind
-    return str(t("proofsheet.quote.header", kind=kind, year=ref.year if ref.year is not None else "",
-                 number=_number_text(ref), page=ref.page or ""))
+    head = str(t("proofsheet.quote.header", kind=kind, year=ref.year if ref.year is not None else "")).strip()
+    if ref.number is not None:
+        head += " " + str(t("proofsheet.quote.number", number=_number_text(ref)))
+    if ref.page:
+        head += ", " + str(t("proofsheet.quote.page", page=ref.page))
+    return head
 
 
 def _date(value: Any) -> str:
@@ -169,7 +177,7 @@ def _date(value: Any) -> str:
 
 
 def _person_text(person: Mapping[str, Any]) -> str:
-    status = ((person.get("written") or {}).get("status") or (person.get("derived") or {}).get("status") or {})
+    status = (person.get("written") or {}).get("status") or {}  # what the book wrote, never the library's default
     text = status.get("text") if isinstance(status, Mapping) else None
     label = str(person.get("label", ""))
     return f"{label}, {text}" if text else label
@@ -180,6 +188,7 @@ def _role_label(role: str) -> str:
 
 
 def _lines(node: Mapping[str, Any], persona: str | None, roles: Sequence[str]) -> list[tuple[str, str]]:
+    """The persona lines; with `roles` given (or a persona id) only those, with no dates and no comment."""
     lines: list[tuple[str, str]] = []
     for person in node.get("persons", ()):
         if persona is not None and person.get("id") != persona:
@@ -188,7 +197,7 @@ def _lines(node: Mapping[str, Any], persona: str | None, roles: Sequence[str]) -
         if roles and persona is None and role not in roles:
             continue
         lines.append((_role_label(role), _person_text(person)))
-    if persona is None:
+    if persona is None and not roles:
         written = node.get("written") or {}
         for event, label in _EVENTS.items():
             date = _date(written.get(event))

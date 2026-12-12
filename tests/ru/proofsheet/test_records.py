@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -36,15 +37,81 @@ def test_marriage_has_no_sex(index: RecordIndex):
 
 def test_quote_of_a_record_and_of_a_persona(index: RecordIndex):
     quote = index.quote([f"{BIRTHS}/m2"])
-    assert "№ м2" in quote.header and "1900" in quote.header
+    assert quote.header == "Рождение 1900 № м2"
     assert any("Тимоѳей" in text for _, text in quote.lines)
     assert len(quote.lines) > 1
-    only = index.quote([f"{BIRTHS}/m2"], roles=("child",))
-    assert [("Тимоѳей" in text) for _, text in only.lines[:1]] == [True]
-    assert not any("Семенов" in text for _, text in only.lines[:1])
-    assert index.quote([f"{BIRTHS}/m2/child"]).lines[0] == only.lines[0]
     two = index.quote([f"{BIRTHS}/m2", f"{BIRTHS}/m8"])
     assert "№ м2" in two.header and "№ м8" in two.header
+
+
+def test_roles_keep_only_those_persona_lines(index: RecordIndex):
+    child = index.quote([f"{BIRTHS}/m2"], roles=("child",))
+    assert [label for label, _ in child.lines] == ["младенец"]
+    assert "Тимоѳей" in child.lines[0][1]
+    assert child.header == "Рождение 1900 № м2"
+    godparents = index.quote([f"{BIRTHS}/m2"], roles=("godparent",))
+    assert [label for label, _ in godparents.lines] == ["восприемник", "восприемник"]
+
+
+def test_status_is_what_the_book_wrote_not_the_default(index: RecordIndex):
+    father = index.quote([f"{BIRTHS}/m2/father"])
+    assert father.lines == (("отец", "Іоаннъ Семеновъ Примеровъ"),)
+
+
+def test_a_godparent_persona_id(index: RecordIndex):
+    ref = index.get(f"{BIRTHS}/m2/godparent2")
+    assert ref is not None and (ref.person, ref.number, ref.gender) == ("godparent2", 2, "м")
+    lines = index.quote([f"{BIRTHS}/m2/godparent2"]).lines
+    assert len(lines) == 1 and lines[0][0] == "восприемник"
+
+
+def test_quote_of_an_unknown_id_names_it(index: RecordIndex):
+    with pytest.raises(LookupError, match="m999"):
+        index.quote([f"{BIRTHS}/m999"])
+
+
+def _hand_export(tmp_path: Path, ids: list[str], skipped: dict[str, str] | None = None) -> Path:
+    base = tmp_path / "ex" / "Село"
+    (base / "1900").mkdir(parents=True)
+    records = [{"id": i, "label": "x", "kind": "birth", "written": {}, "persons": []} for i in ids]
+    doc = {"schema": "records-v1", "documents": [{"id": "d", "pages": [{"page": "5об", "records": records}]}]}
+    (base / "1900" / "f.json").write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    (base / "index.json").write_text(json.dumps({"schema": "records-v1", "files": {}, "skipped": skipped or {}}),
+                                     encoding="utf-8")
+    return tmp_path / "ex"
+
+
+def test_odd_ids_read(tmp_path: Path):
+    ids = ["r1:Б/1-2-3/1900/birth/m2", "r1:Б/1-2-3/1900/birth/m2~2", "r1:Б/1-2-3/1900/birth/_1",
+           "r1:Б/1-2-3/1900/birth/m_2", "r1:Б/1-2-3;ч2/1900/marriage/4", "r1:А%2FБ/1-2-3/1900/death/7",
+           "r1:Б/1-2-3/birth/5"]
+    index = RecordIndex.load(_hand_export(tmp_path, ids), "Село")
+    plain, repeat = index.get(ids[0]), index.get(ids[1])
+    assert plain is not None and repeat is not None and plain is not repeat and plain.number == repeat.number == 2
+    assert [index.get(i).number for i in ids[2:4]] == [None, None]  # type: ignore[union-attr]
+    part = index.get(ids[4])
+    assert part is not None and (part.shelfmark, part.part, part.kind) == ("1-2-3", 2, "marriage")
+    slash = index.get(ids[5])
+    assert slash is not None and slash.village == "А/Б" and slash.part == 3
+    undated = index.get(ids[6])
+    assert undated is not None and undated.year is None and undated.number == 5
+    assert plain.page == "5об"
+    assert index.quote([ids[0]]).header == "Рождение 1900 № м2, л. 5об"
+    assert index.quote([ids[2]]).header == "Рождение 1900, л. 5об"
+    assert index.quote([ids[6]]).header == "Рождение № 5, л. 5об"
+
+
+def test_skipped_files_are_surfaced(tmp_path: Path):
+    index = RecordIndex.load(_hand_export(tmp_path, [], {"1900/bad.py": "ValueError: x"}), "Село")
+    assert index.skipped == {"1900/bad.py": "ValueError: x"}
+
+
+def test_a_record_without_id_names_its_file(tmp_path: Path):
+    base = _hand_export(tmp_path, [])
+    doc = {"documents": [{"pages": [{"page": None, "records": [{"label": "x"}]}]}]}
+    (base / "Село" / "1900" / "f.json").write_text(json.dumps(doc), encoding="utf-8")
+    with pytest.raises(ValueError, match="f.json"):
+        RecordIndex.load(base, "Село")
 
 
 def test_unknown_id_is_none(index: RecordIndex):
