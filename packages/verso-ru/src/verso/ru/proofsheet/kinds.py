@@ -8,7 +8,9 @@ from collections.abc import Mapping
 CROP_KINDS: Mapping[str, frozenset[str]] = {
     "record": frozenset({"record", "album", "folio", "number", "gender", "year", "record_kind", "household",
                          "piece", "row", "guess_ok"}),
-    "box": frozenset({"album", "folio", "box", "angle"}),
+    # A box may name the record it shows (`record`, or `number` with `record_kind` and `gender`): the manifest then
+    # says how to remember it as the record's window.
+    "box": frozenset({"album", "folio", "box", "angle", "record", "number", "gender", "record_kind"}),
     "spread": frozenset({"record", "album", "folio", "band", "layout"}),
     "column": frozenset({"album", "folio", "part", "col"}),
     "page": frozenset({"album", "folio", "marks"}),

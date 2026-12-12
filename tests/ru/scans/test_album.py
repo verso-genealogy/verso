@@ -147,7 +147,7 @@ def _imports(path: Path) -> set[str]:
 
 def test_no_dsl_imports():
     """The scan tools read images and filenames: nothing of the DSL, the domain or the records — and nothing of
-    those reads them."""
+    those reads them. The proofsheet, which cuts its crops from the frames, does (its tier stands above them)."""
     import verso.ru
     root = Path(verso.ru.__file__).parent
     scans = sorted((root / "scans").rglob("*.py"))
@@ -156,7 +156,8 @@ def test_no_dsl_imports():
         assert {m for m in _imports(path) if m.startswith("verso.ru.") and not m.startswith(
             ("verso.ru.scans", "verso.ru.messages"))} == set(), path
     for path in sorted(root.rglob("*.py")):
-        if "scans" in path.relative_to(root).parts or path.name == "plugin.py":
+        parts = path.relative_to(root).parts
+        if "scans" in parts or parts[0] == "proofsheet" or path.name == "plugin.py":
             continue
         assert not {m for m in _imports(path) if m.startswith("verso.ru.scans")}, path
 

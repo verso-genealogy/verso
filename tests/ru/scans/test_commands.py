@@ -16,7 +16,7 @@ from verso.ru.plugin import PLUGIN, SCANS
 
 def test_the_plugin_brings_its_subcommands():
     assert PLUGIN.scans is SCANS
-    assert sorted(SCANS) == ["cards", "check", "crops", "headers", "rows", "spread", "zoom"]
+    assert sorted(SCANS) == ["cards", "check", "crops", "headers", "proofsheet", "rows", "spread", "zoom"]
     assert subcommands() == {**CORE, **SCANS}
 
 

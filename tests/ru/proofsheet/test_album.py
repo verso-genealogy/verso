@@ -126,3 +126,16 @@ def test_durable_album_by_same_album_not_substring() -> None:
     assert durable_album(stz, "Собакевичи 1901 (АРХ 1-2-3)") is a
     assert durable_album(stz, "Собакевичи 1901") is a
     assert durable_album(stz, "Собакевичи 1902") is None
+
+
+def test_shelfmark_digits_are_not_a_year() -> None:
+    """A шифр whose digits read like a year does not make the title a year's album."""
+    assert album_candidates(["Собакевичи 1902 (АРХ 1901-2-3)"], year=1901, shelfmark=None, roll=False) == []
+    assert album_candidates(["Собакевичи 1902 (АРХ 1901-2-3)"], year=1901, shelfmark="1901-2-3", roll=False) == []
+
+
+def test_same_album_collapse_keeps_the_first_given() -> None:
+    """The village's scans.toml titles come first, so the durable title is the one that survives."""
+    durable, cached = "Собакевичи 1901", "Собакевичи 1901 (АРХ 1-2-3)"
+    assert album_candidates([durable, cached], year=1901, shelfmark=None, roll=False) == [durable]
+    assert album_candidates([cached, durable], year=1901, shelfmark=None, roll=False) == [cached]
