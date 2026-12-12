@@ -30,10 +30,10 @@ consolidation back-end the rest of the pipeline uses. It:
      `suggested_actions`) **plus** the config-wiring stub (append the absorbed
      record's res_name to the survivor's canonical `profile_names`).
   4. With **`--write`**, appends the unambiguous (AUTO) profile folds into the
-     config using the same writer `tf-consolidate-write` uses
-     (`generate_moved_block: True`). It does **not** run the Geni merge (discovery
-     is read-only, the merge stays manual) and does **not** author union blocks (delegated to
-     `verso detector --write`, which needs a refreshed plan).
+     config with the writer `verso detector --write` uses (`write_new_entries_to_file`,
+     `generate_moved_block: True`; on a village that writes its folds, `write_folds`). It does **not** run the Geni merge (discovery
+     is read-only, the merge stays manual) and does **not** author the union blocks the merge
+     needs: `verso detector`, on a refreshed plan, prints them to paste by hand (`next_steps`).
 
 ⚠️ Run `--write` **after** the Geni merge, never before: folding two profiles
 that still carry distinct live guids would plan a destroy. This is now ENFORCED,
@@ -48,7 +48,7 @@ A corollary worth knowing: once a merge fully clears a conflict, the pair drops
 out of `reports` entirely, so `--write` cannot wire it either — that fold belongs
 to `verso detector --write`, which groups shared-guid merges from the plan.
 Canonical→canonical folds and profiles owned by another manager are flagged
-REVIEW / UNMAPPED and left for `tf-consolidate-write` / manual handling.
+REVIEW / UNMAPPED and left for `verso detector --write` (on a refreshed plan) / manual handling.
 
 Pure helpers (`parse_subtree`, `is_stale`, `parse_show`, `plan_folds`,
 `build_new_entries`, `format_report`) are unit-tested in
@@ -59,6 +59,7 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import shlex
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
@@ -73,11 +74,11 @@ from verso.ru.consolidation.detector import (
     _load_consolidate_config, write_new_entries_to_file)
 from verso.ru.consolidation.fold_writer import folds_village, write_folds
 from verso.ru.consolidation.fold_writer import report as fold_report
-from verso.ru.consolidation.plan import plan_paths
+from verso.ru.consolidation.plan import export_command, plan_command, plan_paths
 
 # Fold tiers.
 AUTO = "AUTO"        # absorbed is a plain stub → safe to append to survivor's canonical
-REVIEW = "REVIEW"    # absorbed is itself a canonical / folded elsewhere → tf-consolidate-write
+REVIEW = "REVIEW"    # absorbed is itself a canonical / folded elsewhere → verso detector --write
 UNMAPPED = "UNMAPPED"  # one side not in our Terraform (e.g. another manager's profile)
 DONE = "DONE"        # already wired (absorbed already in survivor's canonical)
 
@@ -431,7 +432,7 @@ def unmerged_absorbed(reports: list[ConflictReport],
 def build_new_entries(reports: list[ConflictReport],
                       exclude_absorbed: set[str] | None = None) -> dict[str, dict[str, Any]]:
     """AUTO folds → ``{survivor_canonical: {profile_names, generate_moved_block}}``
-    for `write_new_entries_to_file` (the same shape `tf-consolidate-write` uses)."""
+    for `write_new_entries_to_file` (the shape `verso detector --write` writes)."""
     entries: dict[str, dict[str, Any]] = {}
     for report in reports:
         for fold in report.folds:
@@ -525,7 +526,7 @@ def format_report(reports: list[ConflictReport], stale: int,
                              f"(run with --write, AFTER the merge)")
             elif fold.tier == REVIEW:
                 lines.append("      3. wire: canonical↔canonical or folded elsewhere — "
-                             "run `verso detector --write` after the merge")
+                             "after the merge, `verso detector --write` on a refreshed plan")
             elif fold.tier == DONE:
                 lines.append("      3. wire: already folded onto the survivor's "
                              "canonical — nothing to do")
@@ -538,6 +539,27 @@ def format_report(reports: list[ConflictReport], stale: int,
         lines.append("Fold tiers: " + ", ".join(
             f"{k}={v}" for k, v in sorted(tier_counts.items())))
     return "\n".join(lines)
+
+
+def next_steps(village: Path, config: Path, *, folds: bool) -> str:
+    """What to run after `--write` wired its folds, as shell lines for the paths the run was given. No writer
+    authors the union blocks a merge needs: `verso detector`, read-only on a refreshed plan, prints the `moved` /
+    `removed` blocks to paste by hand (its `--write` writes profile folds, not union blocks), and the pasted blocks
+    need a plan of their own before the gate. On a fold village the fold report has just named the first step
+    (`folds-check --translate`, `generate-tf`), so this goes on from there. `village` is a path that ends in the
+    village's name, never `.`: `generate-tf` reads the name off it."""
+    v, cfg = shlex.quote(str(village)), shlex.quote(str(config))
+    plan = f"`{plan_command(village)}` + `{export_command(village)}`"
+    steps = [
+        f"{plan} (a refreshed plan)",
+        f"`verso detector --plan {shlex.quote(str(village / '_plan.json'))} --config {cfg}` — prints the "
+        "`moved`/`removed` blocks the merged unions need; paste them by hand",
+        f"plan and export again, then `verso verify-plan --village {v}` (expect 0-destroy)",
+    ]
+    if not folds:
+        steps.insert(0, f"`verso lint-config {cfg}` + `verso generate-tf --village {v}`")
+    head = "Then, after `folds-check --translate` and `generate-tf`:" if folds else "Now:"
+    return "\n".join([head, *(f"  {n}. {step}" for n, step in enumerate(steps, 1))])
 
 
 # --------------------------------------------------------------------------- #
@@ -763,6 +785,10 @@ def main() -> int:
 
     village_dir = Path(args.village).resolve() if args.village else Path.cwd()
     config_path = village_dir / args.config
+    # The paths the closing steps name, runnable from where the operator stands; the village by a path that
+    # ends in its name (`.` would not: the tools read the village's name off it).
+    shown_village = village_dir if village_dir == Path.cwd() else Path(os.path.relpath(village_dir))
+    shown_config = Path(os.path.relpath(config_path))
     tf_dir = plan_paths(village_dir).tf_dir
 
     guid_to_res = guid_to_resource(tf_dir)
@@ -807,7 +833,8 @@ def main() -> int:
         new_entries = build_new_entries(reports, exclude_absorbed=set(blocked))
         if not new_entries:
             print("\n--write: no AUTO folds to append "
-                  "(REVIEW/UNMAPPED folds are left for manual / tf-consolidate-write).")
+                  "(REVIEW folds: `verso detector --write` on a refreshed plan, after the merge; "
+                  "UNMAPPED: by hand).")
         elif (fold_dir := folds_village(config_path)) is not None:
             print(f"\n--write: writing {len(new_entries)} canonical fold(s) into "
                   f"{fold_dir.name}'s persons/ and geni.py …")
@@ -815,16 +842,13 @@ def main() -> int:
             print(fold_report(written))
             if written.errors:
                 return 1
-            print("Now: `verso detector --write` (union blocks) → "
-                  "a fresh plan exported to the village's `_plan.json` → "
-                  "`verso verify-plan` (expect 0-destroy).")
+            if written.files:
+                print(next_steps(shown_village, shown_config, folds=True))
         else:
             print(f"\n--write: appending {len(new_entries)} canonical fold(s) into "
                   f"{config_path.name} …")
             write_new_entries_to_file(new_entries, str(config_path))
-            print("Now: `verso detector --write` (union blocks) → "
-                  "a fresh plan exported to the village's `_plan.json` → "
-                  "`verso verify-plan` (expect 0-destroy).")
+            print(next_steps(shown_village, shown_config, folds=False))
 
     return 0
 

@@ -6,16 +6,27 @@ drops stale entries, maps each duplicate relative's guid back to its Terraform
 res_name / canonical key, and emits the vetted merge + config-wiring per fold.
 These tests cover the pure core (no `geni`/terraform I/O).
 """
+import io
+import shlex
+import sys
 import unittest
 from collections.abc import Callable
+from contextlib import redirect_stdout
+from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
+
+import pytest
+
+from verso.ru.consolidation import tree_conflicts as tc
+from verso.ru.consolidation.fold_writer import Written
 
 from verso.ru.gender import Gender
 from verso.ru.naming import names_registry
 from verso.ru.naming.layer_files import base
 from verso.ru.naming.lexicon import FormsEntry, Layer, Lexicon, NameEntry
 from verso.ru.consolidation.tree_conflicts import (
-    TreeConflictsUnavailable, fetch_list, gather, AUTO, DONE, PLACEHOLDER, REVIEW, UNMAPPED, Candidate, ConflictReport, build_new_entries, build_reports, filter_adjudicated, filter_mapped, format_report, is_placeholder, is_stale, name_mismatch, parse_adjudicated, parse_show, parse_subtree, plan_folds)
+    TreeConflictsUnavailable, fetch_list, gather, AUTO, DONE, PLACEHOLDER, REVIEW, UNMAPPED, Candidate, ConflictReport, build_new_entries, build_reports, filter_adjudicated, filter_mapped, format_report, is_placeholder, is_stale, name_mismatch, next_steps, parse_adjudicated, parse_show, parse_subtree, plan_folds)
 
 
 # A `duplicate_parents` show payload: father A (bigger subtree) vs father B,
@@ -587,3 +598,106 @@ class TestEndpointFailure(unittest.TestCase):
 
     def test_report_surfaces_failed_shows(self):
         self.assertIn("could not be read", format_report([], stale=0, failed=3))
+
+
+class TestNextSteps(unittest.TestCase):
+    """After `--write`: no writer authors union blocks; `verso detector`, read-only on a refreshed plan, prints them,
+    and the pasted blocks need a plan of their own before the gate."""
+
+    VILLAGE, CONFIG = Path("Old Village"), Path("Old Village/generate_config_names.py")
+    PLAN_AND_GATE = (
+        "  1. `terraform -chdir='Old Village/terraform/geni' plan -out=.plan` + "
+        "`terraform -chdir='Old Village/terraform/geni' show -json .plan > 'Old Village/_plan.json'` "
+        "(a refreshed plan)",
+        "  2. `verso detector --plan 'Old Village/_plan.json' --config 'Old Village/generate_config_names.py'` — "
+        "prints the `moved`/`removed` blocks the merged unions need; paste them by hand",
+        "  3. plan and export again, then `verso verify-plan --village 'Old Village'` (expect 0-destroy)",
+    )
+
+    def test_a_fold_village_goes_on_from_the_fold_report(self):
+        self.assertEqual(["Then, after `folds-check --translate` and `generate-tf`:", *self.PLAN_AND_GATE],
+                         next_steps(self.VILLAGE, self.CONFIG, folds=True).splitlines())
+
+    def test_a_config_village_lints_and_regenerates_first(self):
+        renumbered = [f"  {n + 2}.{line[4:]}" for n, line in enumerate(self.PLAN_AND_GATE)]
+        self.assertEqual(["Now:",
+                          "  1. `verso lint-config 'Old Village/generate_config_names.py'` + "
+                          "`verso generate-tf --village 'Old Village'`",
+                          *renumbered],
+                         next_steps(self.VILLAGE, self.CONFIG, folds=False).splitlines())
+
+    def test_no_hint_sends_detector_write_for_union_blocks(self):
+        for folds in (True, False):
+            self.assertNotIn("detector --write", next_steps(self.VILLAGE, self.CONFIG, folds=folds))
+            self.assertNotIn("union blocks", next_steps(self.VILLAGE, self.CONFIG, folds=folds))
+
+
+# --- `--write` prints the steps after what it wrote -----------------------------------------------------------
+
+def _write_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, folds: Written | None,
+               village_arg: str = "Old Village") -> str:
+    """`tree-conflicts --village <village> --write` with Geni, the state and the writers stubbed out; its stdout."""
+    village_dir = tmp_path / "Old Village"
+    village_dir.mkdir(exist_ok=True)
+    monkeypatch.chdir(tmp_path if village_arg != "." else village_dir)
+    monkeypatch.setattr(sys, "argv", ["tree-conflicts", "--village", village_arg, "--write"])
+    entries = {"ivan_petrovich": {"profile_names": ["_1850_a_mk_births_1_child", "_1870_a_mk_births_2_father"]}}
+
+    def guid_to_resource(_tf_dir: Path) -> dict[str, str]:
+        return {"600A": "_1850_a_mk_births_1_child"}
+
+    def load_config(_path: str) -> SimpleNamespace:
+        return SimpleNamespace(profiles_to_consolidate={})
+
+    def gather(_collection: str, _limit: int) -> tuple[list[dict[str, Any]], int, int]:
+        return [], 0, 0
+
+    def unmerged_absorbed(_reports: list[ConflictReport]) -> dict[str, str]:
+        return {}
+
+    def build_new_entries(_reports: list[ConflictReport], exclude_absorbed: set[str]) -> dict[str, dict[str, Any]]:
+        return entries
+
+    def folds_village(_config: Path) -> Path | None:
+        return village_dir if folds is not None else None
+
+    def write_folds(_village: Path, _folds: dict[str, list[str]]) -> Written | None:
+        return folds
+
+    def write_new_entries_to_file(_entries: dict[str, dict[str, Any]], _path: str) -> None:
+        return None
+
+    for stub in (guid_to_resource, gather, unmerged_absorbed, build_new_entries, folds_village, write_folds,
+                 write_new_entries_to_file):
+        monkeypatch.setattr(tc, stub.__name__, stub)
+    monkeypatch.setattr(tc, "_load_consolidate_config", load_config)
+    out = io.StringIO()
+    with redirect_stdout(out):
+        assert tc.main() == 0
+    return out.getvalue()
+
+
+def test_write_into_the_config_ends_on_its_steps(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    out = _write_run(tmp_path, monkeypatch, folds=None)
+    assert out.endswith(next_steps(Path("Old Village"), Path("Old Village/generate_config_names.py"),
+                                   folds=False) + "\n")
+
+
+def test_write_of_the_folds_goes_on_after_the_fold_report(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    out = _write_run(tmp_path, monkeypatch, folds=Written(files=["geni.py"], status={"ivan_petrovich": "extended"}))
+    report = out.index("Now: `verso folds-check")
+    assert out.index("Then, after `folds-check --translate`", report) > report
+    assert out.endswith(next_steps(Path("Old Village"), Path("Old Village/generate_config_names.py"),
+                                   folds=True) + "\n")
+
+
+def test_write_of_no_fold_names_no_steps(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    out = _write_run(tmp_path, monkeypatch, folds=Written(notes=["ivan_petrovich: held by another person"]))
+    assert "Then, after" not in out
+
+
+def test_a_village_run_from_inside_is_named_by_its_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    out = _write_run(tmp_path, monkeypatch, folds=None, village_arg=".")
+    village = shlex.quote(str((tmp_path / "Old Village").resolve()))
+    assert f"`verso generate-tf --village {village}`" in out
+    assert "`verso lint-config generate_config_names.py`" in out

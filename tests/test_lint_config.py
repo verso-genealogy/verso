@@ -9,13 +9,16 @@ regression, etc.).
 
 from __future__ import annotations
 
+import json
+import sys
 import textwrap
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import pytest
 
-from verso.ru.consolidation.lint_config import Finding, lint_file
+from verso.ru.consolidation.lint_config import Finding, lint_file, main
 
 
 def _write_and_lint(src: str) -> list[Finding]:
@@ -409,9 +412,6 @@ class CCN009ProfileNamesNotSorted(unittest.TestCase):
         """
         self.assertEqual(_codes(_write_and_lint(src)), [])
 
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 class TestCcn010NicknameDuplicatesSurname(unittest.TestCase):
@@ -849,3 +849,59 @@ class UpdateBlocks(unittest.TestCase):
                '["_1890_b_mk_births_3_father", "_1880_c_mk_births_4_father"]},\n'
                "}\n")
         self.assertEqual({"CCN008", "CCN009"}, set(_codes(_write_and_lint(src))))
+
+
+# --- the command line: `verso lint-config [--json] [PATH]` ---------------------------------------------------
+
+DUPLICATED = ("profiles_to_consolidate = {\n"
+              '    "ivan_petrovich": {"profile_names": ["_1850_a_mk_births_1_child"]},\n'
+              '    "ivan_petrovich": {"profile_names": ["_1870_a_mk_births_2_father"]},\n'
+              "}\n")
+
+
+def test_help_is_usage_not_a_path(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    from verso.core.cli import main as verso
+    monkeypatch.setattr(sys, "argv", list(sys.argv))   # `verso` sets the command's argv and leaves it
+    monkeypatch.setenv("NO_COLOR", "1")                 # argparse colours its help where the terminal asks
+    monkeypatch.delenv("FORCE_COLOR", raising=False)
+    monkeypatch.delenv("PYTHON_COLORS", raising=False)
+    monkeypatch.delitem(sys.modules, "verso.ru.consolidation.lint_config")   # runpy runs it afresh, as `verso` does
+    assert verso(["lint-config", "--help"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("usage: verso lint-config [-h] [--json] [PATH]\n")
+    assert "Exit status: 1 on an error-severity finding, 2 on a village that writes its folds" in " ".join(out.split())
+
+
+def test_path_and_json_are_read_in_either_order(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    config = tmp_path / "generate_config_names.py"
+    config.write_text(DUPLICATED, encoding="utf-8")
+    for argv in (["lint-config", "--json", str(config)], ["lint-config", str(config), "--json"]):
+        assert main(argv) == 1
+        assert "CCN001" in {f["code"] for f in json.loads(capsys.readouterr().out)["findings"]}
+    assert main(["lint-config", str(config)]) == 1
+    assert "CCN001" in capsys.readouterr().out
+
+
+def test_no_path_reads_the_config_in_the_working_directory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                           capsys: pytest.CaptureFixture[str]) -> None:
+    (tmp_path / "generate_config_names.py").write_text(DUPLICATED, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert main(["lint-config"]) == 1
+    assert "CCN001" in capsys.readouterr().out
+
+
+def test_a_second_path_an_unknown_flag_or_no_file_is_exit_2(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                             capsys: pytest.CaptureFixture[str]) -> None:
+    monkeypatch.chdir(tmp_path)
+    for argv in (["lint-config", "a.py", "b.py"], ["lint-config", "--strict"], ["lint-config", "missing.py"],
+                 ["lint-config"]):
+        with pytest.raises(SystemExit) as done:
+            main(argv)
+        assert done.value.code == 2
+    err = capsys.readouterr().err
+    assert err.count("usage: ") == 4
+    assert "missing.py: no such file" in err
+
+
+if __name__ == "__main__":
+    unittest.main()
