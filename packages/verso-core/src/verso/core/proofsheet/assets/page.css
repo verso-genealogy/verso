@@ -1,0 +1,35 @@
+body{font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;max-width:1150px;margin:0 auto;padding:16px 16px 90px;color:#222}
+h1{font-size:24px;margin:.2em 0}
+h2{font-size:19px;margin:1.2em 0 .4em}
+.meta{color:#777;font-size:13px;margin:0 0 .8em}
+section.question{border-top:2px solid #ddd;margin-top:1.4em;padding-top:.2em}
+table.facts{border-collapse:collapse;margin:.5em 0}
+table.facts th,table.facts td{border:1px solid #ccc;padding:4px 10px;text-align:left;vertical-align:top}
+table.facts th{background:#eee;font-weight:600}
+tr.current td{background:#fdeeee}
+tr.proposed td{background:#eef8ee}
+figure{margin:.6em 0;display:inline-block;vertical-align:top;max-width:100%}
+figure img{max-width:100%;border:1px solid #bbb;display:block}
+figure.current img{border:2px solid #c0392b}
+figure.proposed img{border:2px solid #2a9d4b}
+figcaption{font-size:13px;color:#555;margin-top:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+.row figure{flex:1 1 0;min-width:0}
+details{margin:.5em 0}
+summary{cursor:pointer;color:#456}
+.box{margin:.5em 0;padding:6px 12px;border-left:5px solid}
+.box p{margin:.2em 0;display:inline}
+.pro{background:#eef8ee;border-color:#2a9d4b}
+.con{background:#fdeeee;border-color:#c0392b}
+.ask{background:#fff7d6;border-color:#e0b000}
+.answer{margin:.6em 0 1em;padding:6px 10px;background:#f6f6f6;border-radius:4px}
+.answer label{display:block;margin:2px 0}
+.answer .plabel p{margin:.2em 0;font-weight:600}
+.rec{color:#2a9d4b;font-size:13px}
+textarea{width:100%;box-sizing:border-box;margin-top:4px;font:inherit}
+.clear{margin-top:4px;font-size:12px;background:none;border:0;color:#789;cursor:pointer;text-decoration:underline}
+code{background:#eee;padding:0 3px}
+.outro{margin-top:1.6em;color:#555}
+footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #ccc;padding:10px 16px;text-align:center}
+footer button{font:inherit;padding:6px 16px;cursor:pointer}
+#status{margin-left:12px;color:#555}
