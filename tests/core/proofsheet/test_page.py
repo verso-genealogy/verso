@@ -174,6 +174,7 @@ def format_block(data: dict[str, Any], state: dict[str, Any], iso: str = "2026-1
     node = shutil.which("node")
     if node is None:
         pytest.skip("node is not on PATH")
+    assert node
     js = Path(proofsheet.__file__ or "").parent / "assets" / "page.js"
     out = subprocess.run([node, "-e", NODE, str(js), json.dumps([data, state, iso])],
                          capture_output=True, text=True, check=True)
