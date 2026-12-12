@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -82,3 +83,25 @@ def sob_world(tmp: Path, windows: str = "", *, records: dict[str, str] | None = 
     (base / "index.json").write_text(json.dumps({"schema": "records-v1", "files": {}, "skipped": {}}),
                                      encoding="utf-8")
     return World(village, out, frames)
+
+
+def _own_json(own: str) -> str:
+    """The R6 `own=` value, as page.js writes it: a JSON string whose every `"` inside is `\\u0022`, and U+0085,
+    U+00A0, U+2028, U+2029 are `\\uXXXX` too."""
+    text = json.dumps(own, ensure_ascii=False)[1:-1].replace('\\"', "\\u0022")
+    for ch in "\u0085   ":
+        text = text.replace(ch, f"\\u{ord(ch):04x}")
+    return f'"{text}"'
+
+
+def block_for(data: dict[str, object], choices: Mapping[str, tuple[str | None, str | None]],
+              copied: str = "2026-12-08T14:03:00+03:00") -> str:
+    """The answers block of R6 for the page's data block and `choices` (target → (key, own)), as page.js writes it."""
+    lines = [f"proofsheet-v1 {data['id']} {data['rev']} {data['hash']}", f"copied {copied}"]
+    targets: list[str] = data["targets"]  # type: ignore[assignment]
+    for target in targets:
+        key, own = choices.get(target, (None, None))
+        own = own if own is not None and own.strip() else None
+        parts = ([key] if key else []) + ([f"own={_own_json(own)}"] if own is not None else [])
+        lines.append(f"{target}: {' '.join(parts) if parts else '—'}")
+    return "\n".join(lines)

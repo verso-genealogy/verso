@@ -17,8 +17,10 @@ from __future__ import annotations
 import argparse
 import sys
 from collections.abc import Callable, Sequence
+from datetime import date
 from pathlib import Path
 
+from verso.core.proofsheet import answers as ans
 from verso.core.proofsheet.spec import Finding, Spec, SpecError, load_spec
 from verso.core.scans import stanza
 from verso.ru.messages import t
@@ -53,17 +55,17 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
     build_.add_argument("--export-hint", metavar="T", help=str(t("proofsheet.cli.export_hint_help")))
     build_.add_argument("--remember-hint", metavar="T", help=str(t("proofsheet.cli.remember_hint_help")))
     build_.add_argument("--out", metavar="DIR", help=str(t("proofsheet.cli.out_help")))
-    later = sub.add_parser("answers", help=str(t("proofsheet.cli.not_yet", action="answers")))  # V9
-    later.add_argument("rest", nargs=argparse.REMAINDER)
+    ans = sub.add_parser("answers", help=str(t("proofsheet.cli.answers_help")),
+                         description=str(t("proofsheet.cli.answers_help")))
+    ans.add_argument("spec", metavar="SPEC")
+    ans.add_argument("--from", dest="source", metavar="FILE", default="-", help=str(t("proofsheet.cli.from_help")))
+    ans.add_argument("--close", metavar="NOTE", help=str(t("proofsheet.cli.close_help")))
+    ans.add_argument("--show", action="store_true", help=str(t("proofsheet.cli.show_help")))
 
 
 def run(args: argparse.Namespace) -> int:
-    actions: dict[str, Callable[[argparse.Namespace], int]] = {"check": check, "build": build}
-    action = actions.get(args.action)
-    if action is None:
-        print(f"{_PROG}: {t('proofsheet.cli.not_yet', action=args.action)}", file=sys.stderr)
-        return 2
-    return action(args)
+    actions: dict[str, Callable[[argparse.Namespace], int]] = {"check": check, "build": build, "answers": answers}
+    return actions[args.action](args)
 
 
 def default_village(spec: Path) -> Path | None:
@@ -151,6 +153,75 @@ def build(args: argparse.Namespace) -> int:
     for sheet, (width, height) in zip(result.contacts, result.sizes, strict=True):
         print(f"{sheet}: {width}×{height}")
     return 0
+
+
+def answers(args: argparse.Namespace) -> int:
+    """`answers SPEC`: a block (`--from`, default stdin) checked against the spec and merged into `answers.toml`
+    beside it; `--close NOTE` marks them applied; `--show` lists them. Nothing here applies an answer."""
+    path = Path(args.spec)
+    loaded = _spec(path)
+    if isinstance(loaded, int):
+        return loaded
+    spec, findings = loaded
+    if spec is None or findings:
+        report(spec, findings, [], images=_declared(spec))
+        return 1
+    file = path.parent / "answers.toml"
+    try:
+        current = ans.load_answers(file)
+    except ans.BlockError as error:
+        print(f"{_PROG}: {error}", file=sys.stderr)
+        return 2
+    if args.show or args.close is not None:
+        if args.close is not None:
+            if current is None or current.hash != spec.hash:
+                print(f"{_PROG}: {t('proofsheet.cli.nothing_to_close')}", file=sys.stderr)
+                return 1
+            current = ans.close(current, args.close, date.today())
+            file.write_text(ans.dump_answers(current, order=spec.targets()), encoding="utf-8")
+            print(t("proofsheet.cli.closed", note=args.close))
+        if args.show:
+            _show(spec, current)
+        return 0
+    try:
+        text = sys.stdin.read() if args.source == "-" else Path(args.source).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as error:
+        print(f"{_PROG}: {error}", file=sys.stderr)
+        return 2
+    try:
+        block = ans.parse_block(text)
+    except ans.BlockError as error:
+        print(f"{_PROG}: {error}", file=sys.stderr)
+        return 1
+    messages = ans.check_block(block, spec)
+    if messages:
+        for message in messages:
+            print(f"{_PROG}: {message}", file=sys.stderr)
+        return 1
+    merged, changes = ans.merge(current, block)
+    file.write_text(ans.dump_answers(merged, order=spec.targets()), encoding="utf-8")
+    for change in changes:
+        print(change)
+    print(t("proofsheet.cli.taken", answered=len(merged.answers), total=len(spec.targets()), path=str(file)))
+    return 0
+
+
+def _show(spec: Spec, current: ans.Answers | None) -> None:
+    """One line a target, in spec order: `q2.b  no («нет»)  own: «…»`, `—` for an unanswered one."""
+    taken = current.answers if current is not None and current.hash == spec.hash else {}
+    for target in spec.targets():
+        answer = taken.get(target)
+        if answer is None:
+            print(f"{target}  —")
+            continue
+        line = target
+        if answer.key is not None:
+            text = next((o.text for o in spec.options_for(target) if o.key == answer.key), "")
+            line += f"  {answer.key} («{text}»)"
+        if answer.own is not None:
+            one_line = answer.own.replace("\\", "\\\\").replace("\n", "\\n").replace("\r", "\\r")  # a line a target
+            line += f"  own: «{one_line}»"
+        print(line)
 
 
 def _declared(spec: Spec | None) -> int:
