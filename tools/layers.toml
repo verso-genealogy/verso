@@ -88,6 +88,11 @@ packages = ["verso.ru.dsl"]
 name = "ru.readers"
 packages = ["verso.ru.exporters", "verso.ru.linters", "verso.ru.targets", "verso.ru.records", "verso.ru.site"]
 [[tier]]
+# The proofsheet's side that knows the books: records by r1 id from the records JSON export, the crop kinds, later the
+# albums, windows and cuts — over the scan tools, the messages and the records' readers, under the entry.
+name = "ru.proofsheet"
+packages = ["verso.ru.proofsheet"]
+[[tier]]
 name = "ru.analysis"
 packages = ["verso.ru.facts", "verso.ru.importers", "verso.ru.timeline"]
 [[tier]]

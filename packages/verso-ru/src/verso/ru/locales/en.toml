@@ -2393,3 +2393,45 @@ dead_in_state = "{where}: «{legacy}» folds nothing, and the entry writes state
 reject_place = "{where}: an ignored {kind} with a place: reject= holds dates only"
 taken = "{res_name}: two personas share this res_name, and an entry of the config has the same key"
 raw_place_twice = "{where}: two events of «{event}» with a place not of the corpus, or one beside another of that kind"
+
+[proofsheet.records]
+missing = "{village}: no records export — export the records first: verso export-records"
+
+[proofsheet.quote]
+header = "{kind} {year} № {number}, p. {page}"
+comment = "comment"
+
+[proofsheet.quote.kind]
+birth = "Birth"
+marriage = "Marriage"
+death = "Death"
+household = "Household"
+listed = "Listed"
+divorce = "Divorce"
+card = "Card"
+
+[proofsheet.event]
+birth = "born"
+baptism = "baptised"
+marriage = "married"
+death = "died"
+burial = "buried"
+
+[proofsheet.role]
+child = "child"
+father = "father"
+mother = "mother"
+godparent = "godparent"
+priest = "priest"
+deacon = "deacon"
+dyachok = "deacon's assistant"
+sexton = "sexton"
+groom = "groom"
+bride = "bride"
+deceased = "deceased"
+husband = "husband"
+wife = "wife"
+witness = "surety"
+member = "member"
+relative = "relative"
+person = "person"

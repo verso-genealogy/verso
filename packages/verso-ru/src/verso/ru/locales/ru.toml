@@ -2508,3 +2508,45 @@ dead_in_state = "{where}: «{legacy}» ничего не сводит, а зап
 reject_place = "{where}: отброшенное событие {kind} с местом: reject= держит только даты"
 taken = "{res_name}: этот res_name у двух персон, и у записи конфига тот же ключ"
 raw_place_twice = "{where}: два события «{event}» с местом не из корпуса, или одно рядом с другим того же вида"
+
+[proofsheet.records]
+missing = "{village}: выгрузки записей нет — сначала выгрузите записи: verso export-records"
+
+[proofsheet.quote]
+header = "{kind} {year} № {number}, л. {page}"
+comment = "комментарий"
+
+[proofsheet.quote.kind]
+birth = "Рождение"
+marriage = "Брак"
+death = "Смерть"
+household = "Двор"
+listed = "Список"
+divorce = "Развод"
+card = "Карточка"
+
+[proofsheet.event]
+birth = "родился"
+baptism = "крещён"
+marriage = "венчание"
+death = "умер"
+burial = "погребён"
+
+[proofsheet.role]
+child = "младенец"
+father = "отец"
+mother = "мать"
+godparent = "восприемник"
+priest = "священник"
+deacon = "диакон"
+dyachok = "дьячок"
+sexton = "пономарь"
+groom = "жених"
+bride = "невеста"
+deceased = "умерший"
+husband = "муж"
+wife = "жена"
+witness = "поручитель"
+member = "член двора"
+relative = "родственник"
+person = "лицо"
