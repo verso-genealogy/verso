@@ -23,10 +23,11 @@ from typing import TYPE_CHECKING, Any, cast
 from verso.core import ratchet
 from verso.core.records.order import book_order
 from verso.core.records.ids import walk
-from verso.core.records.notes import NOTE, record_nodes
+from verso.core.records.notes import AI_NOTE, NOTE, record_nodes
 from verso.core.records.replay import replay_file
 from verso.ru.facts.extract.common import SlotIndex
 from verso.ru.facts.model import Persona
+from verso.ru.gedcom import vocabulary
 
 if TYPE_CHECKING:
     from verso.ru.domain import Person
@@ -121,11 +122,12 @@ class Index:
         return cast("Person | None", self.slots.object_of(persona))
 
     def notes_of(self, record_id: str) -> tuple[str, ...]:
-        """The author's `#` notes on a record's node, in the file's order."""
+        """The `#` notes on a record's node: the researcher's (`note`), then an AI's (`ai_note`) marked «ИИ: »,
+        each in the file's order."""
         return _texts(self._records[record_id].node)
 
     def file_notes_of(self, path: str) -> tuple[str, ...]:
-        """The author's `#` notes on a file's node (its own and those bound to nothing), in the file's order."""
+        """The `#` notes on a file's node (its own and those bound to nothing), as `notes_of` gives a record's."""
         return next((_texts(doc) for rel, doc in self.files if rel == path), ())
 
     def unreviewed(self, record_id: str) -> bool:
@@ -134,4 +136,6 @@ class Index:
 
 
 def _texts(node: Mapping[str, Any]) -> tuple[str, ...]:
-    return tuple(str(n["text"]) for n in node.get(NOTE, ()))
+    """The researcher's notes as written, then an AI's, each once opened by the vocabulary's mark («ИИ: …»)."""
+    return (*(str(n["text"]) for n in node.get(NOTE, ())),
+            *(vocabulary.word("ai_note", text=str(n["text"])) for n in node.get(AI_NOTE, ())))

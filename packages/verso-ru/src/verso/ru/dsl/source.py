@@ -50,6 +50,7 @@ from verso.core.i18n import Message
 from verso.core.ratchet import record_prints
 from verso.ru.dsl import signatures as sig
 from verso.ru.messages import t
+from verso.ru.notes.marks import NoteKind, unmark
 from verso.ru.numbering import next_number
 
 
@@ -148,7 +149,10 @@ class Record:
     gender: str                   # «м» / «ж» / ""
     case_ref: str | None          # «436-13-458»: фонд-опись-дело, as album titles carry it
     call: CallView
+    # The `#` lines above the call and inside it, the researcher's (unmarked) and an AI's (`# ai:`), each with its mark
+    # taken off (`verso.ru.notes.marks`).
     comments: list[str] = field(default_factory=list)
+    ai_comments: list[str] = field(default_factory=list)
     # The month of the `birth_month(…)` section around it, whatever the record
     # writes of its own: what a month field reverts to when cleared.
     section_month: int | None = None
@@ -383,27 +387,29 @@ def sha(code: str) -> str:
     return hashlib.sha1(code.encode("utf-8")).hexdigest()[:12]
 
 
-def _comment_lines(source: str) -> dict[int, str]:
-    out: dict[int, str] = {}
+def _comment_lines(source: str) -> dict[int, tuple[NoteKind, str]]:
+    out: dict[int, tuple[NoteKind, str]] = {}
     try:
         for tok in tokenize.generate_tokens(io.StringIO(source).readline):
             if tok.type == tokenize.COMMENT:
-                out[tok.start[0]] = tok.string.removeprefix("#").strip()
+                kind, text = unmark(tok.string)
+                out[tok.start[0]] = (kind, text.strip())
     except (tokenize.TokenError, SyntaxError):
         pass
     return out
 
 
-def _comments_for(lines: Sequence[str], comments: Mapping[int, str],
-                  start: int, end: int) -> list[str]:
-    """The comment block directly above the call, then those inside it."""
-    above: list[str] = []
+def _comments_for(lines: Sequence[str], comments: Mapping[int, tuple[NoteKind, str]],
+                  start: int, end: int, kind: NoteKind) -> list[str]:
+    """The comment block directly above the call, then those inside it: the lines of one kind."""
+    above: list[tuple[NoteKind, str]] = []
     n = start - 1
     while n >= 1 and lines[n - 1].lstrip().startswith("#"):
-        above.append(comments.get(n, lines[n - 1].strip().lstrip("#").strip()))
+        k, text = comments.get(n) or unmark(lines[n - 1].strip())
+        above.append((k, text.strip()))
         n -= 1
     inside = [comments[n] for n in range(start, end + 1) if n in comments]
-    return list(reversed(above)) + inside
+    return [text for k, text in [*reversed(above), *inside] if k == kind]
 
 
 def find_records(source: str, on_geni: Iterable[str] = ()) -> list[Record]:
@@ -436,7 +442,8 @@ def find_records(source: str, on_geni: Iterable[str] = ()) -> list[Record]:
             start_line=where.start.line, end_line=where.end.line,
             pending=pending, flag=flag, effective=held,
             call=_call_view(found.node, module),
-            comments=_comments_for(lines, comments, where.start.line, where.end.line),
+            comments=_comments_for(lines, comments, where.start.line, where.end.line, "plain"),
+            ai_comments=_comments_for(lines, comments, where.start.line, where.end.line, "ai"),
             fingerprint=p.fingerprint,
             container=_where(positions, found.ancestors[0]) if found.ancestors else "",
             **_context(found, module)))
@@ -472,9 +479,10 @@ def file_constants(source: str) -> dict[str, str]:
     return out
 
 
-def file_notes(source: str) -> list[str]:
+def file_notes(source: str, kind: NoteKind = "plain") -> list[str]:
     """The comment lines above the file's records container: the file's own
-    account of how it was read («reviewed=False: имена сверены кропом при 5–8×…»)."""
+    account of how it was read («reviewed=False: имена сверены кропом при 5–8×…») —
+    the researcher's (unmarked) lines, or an AI's (`kind="ai"`, `# ai:`), each with its mark taken off."""
     module = cst.parse_module(source)
     wrapper = MetadataWrapper(module, unsafe_skip_copy=True)
     positions = wrapper.resolve(PositionProvider)
@@ -483,8 +491,8 @@ def file_notes(source: str) -> list[str]:
     for node, where in positions.items():
         if isinstance(node, cst.Call) and _func_name(node) in sig.CONTAINER_FUNCS:
             stop = min(stop, where.start.line)
-    return [line.strip().lstrip("#").strip() for line in lines[:stop - 1]
-            if line.strip().startswith("#")]
+    return [text.strip() for line in lines[:stop - 1] if line.strip().startswith("#")
+            for k, text in (unmark(line.strip()),) if k == kind]
 
 
 # ---------------------------------------------------------------- writing

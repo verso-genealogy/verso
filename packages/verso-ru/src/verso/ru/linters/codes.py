@@ -54,6 +54,8 @@ LINTER_CODES: dict[str, tuple[str, ...]] = {
     "dsl_imports": ("IMP001",),
     "folds": ("PRS001",),
     "divorces": ("DVC001",),
+    "notes": ("NTE001",),
+    "notes_advisory": ("NTE002",),
     # Not a DSL check: the names layers' own (`checks/lexicon.py`), run over a layer's files.
     "lexicon": ("LEX001", "LEX002", "LEX003", "LEX004", "LEX005", "LEX006", "LEX007", "LEX008", "LEX009", "LEX010"),
 }

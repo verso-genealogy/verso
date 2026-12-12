@@ -4,6 +4,8 @@
 
 draft = "не вычитано"
 reconstructed = "реконструирован, в книге не записан"
+# An AI's `#` note of the DSL (`ai_note`), told from the researcher's, which is written as it stands.
+ai_note = "ИИ: {text}"
 
 [name]
 written = "как в записи"

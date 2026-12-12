@@ -14,6 +14,7 @@ import verso.ru.linters.checks.names as check_names
 import verso.ru.linters.checks.relationship_ref as check_relationship_ref
 import verso.ru.linters.checks.ages as check_ages
 import verso.ru.linters.checks.hidden_flag as check_hidden_flag
+import verso.ru.linters.checks.notes as check_notes
 import verso.ru.linters.checks.parent_member as check_parent_member
 import verso.ru.linters.checks.birth_redundancy as check_birth_redundancy
 import verso.ru.linters.checks.census_redundancy as check_census_redundancy
@@ -197,6 +198,9 @@ class Linter:
 # day_without_month (DWM001) is advisory: a day with no month is a contradiction — the book wrote the month, at
 # the head of the column or on an earlier leaf — but each finding is set right against its scan, not by a fix, and
 # the corpus it was written for held such records when it came. It becomes hard once that corpus reaches zero.
+# notes (NTE001) is hard, and on only where verso.toml says `[notes] ai_marked = true`: there an AI's `#` note is
+# marked `# ai:`, and an unmarked one must be in the researcher's list (`verso notes accept`). Hard, so no baseline
+# holds it; the corpus starts at zero (`verso notes mark-ai`). notes_advisory (NTE002, a mark misspelled) is advisory.
 # divorces (DVC001) is advisory: DSL v1 still takes a divorce's marriage as text (deprecated, refused from
 # 0.2), and a corpus that wrote it moves to `EventDate` on a commit of its own; the quick fix offers the date.
 LINTERS: tuple[Linter, ...] = (
@@ -239,6 +243,8 @@ LINTERS: tuple[Linter, ...] = (
     Linter("civil_register_advisory", check_civil_register.check_file_advisory_structured, check_civil_register.check_file_advisory, advisory=True),
     Linter("dsl_imports", check_dsl_imports.check_file_structured, check_dsl_imports.check_file),
     Linter("divorces", check_divorces.check_file_structured, check_divorces.check_file, advisory=True),
+    Linter("notes", check_notes.check_file_structured, check_notes.check_file),
+    Linter("notes_advisory", check_notes.check_file_advisory_structured, check_notes.check_file_advisory, advisory=True),
 )
 
 # A person fold (`<village>/persons/*.py`) and its Geni layer (`<village>/geni.py`) are no record files: the records' checks would read its `person(…)` as

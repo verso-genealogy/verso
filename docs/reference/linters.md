@@ -41,6 +41,7 @@ The baseline ratchet (`dsllint --baseline FILE`) keeps a row per advisory findin
 | `name_orthography` | NOR001 | AST-based advisory linter (NOR001): one person's name written in two orthographies. |
 | `names` | NAM001, NAM002, NAM003, NAM004, NAM005 | Lint script to check first names and patronymics in person() calls. |
 | `newborn_status` | — | Which written parent status a newborn's сословие rests on. |
+| `notes` | NTE001, NTE002 | Whose a `#` note is: NTE001 (an unmarked note where the corpus marks an AI's) and NTE002 (a mark misspelled). |
 | `parent_member` | PM001, PM002 | AST-based linter for `parent_member` misuse on census `member()` / `CensusMember(...)` calls. |
 | `parent_status` | PSA001, PSA002, PSA003, PSA004 | AST-based linter (PSA001–PSA003) checking that a parent and their child share one сословие across birth, marriage and death records. |
 | `patronymic_form` | PAF001 | AST-based advisory linter (PAF001) for the *form* of a patronymic against the person's social status. |

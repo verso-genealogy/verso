@@ -39,6 +39,8 @@ dir = "corpus"           # собственные данные корпуса, �
 
 [notes]
 globs = ["**/*.md"]      # заметки, которые читает `verso stale-notes`
+ai_marked = true         # заметки ИИ в `#` помечены `# ai:`; непомеченная — заметка исследователя (dsllint NTE001)
+researcher = "corpus/researcher_notes.tsv"   # свои заметки исследователя, по хешу текста (`verso notes accept`)
 
 [tools]
 path = ["/opt/terraform/bin"]   # где ещё искать terraform и geni после PATH

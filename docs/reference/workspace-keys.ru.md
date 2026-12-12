@@ -15,7 +15,7 @@
 | `corpus` | `dir` |
 | `i18n` | `locale`, `packs` |
 | `names` | `base`, `dir`, `layers`, `writable` |
-| `notes` | `globs` |
+| `notes` | `ai_marked`, `globs`, `researcher` |
 | `tools` | `path` |
 | `translit` | `address`, `display` |
 

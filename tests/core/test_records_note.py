@@ -246,6 +246,39 @@ def test_the_schema_allows_notes_optionally_and_decode_refuses_a_malformed_one()
             assert not Draft202012Validator(schema).is_valid(broken)
 
 
+@pytest.mark.usefixtures("ledger_workspace")
+def test_an_ai_s_note_goes_under_ai_note_beside_the_researcher_s() -> None:
+    from jsonschema import Draft202012Validator
+    data = _encode({"book": ledger("V", "1", "2", "3", 1850, entry(1, tag("Анна")))})
+    placed = place_notes(data, SourceNotes(notes=[
+        {"text": "f", "anchor": {"to": "file"}, "kind": "ai"},
+        {"text": "g", "anchor": {"to": "file"}},
+        {"text": "r", "anchor": {"to": "record", "record": 0}, "kind": "ai"},
+        {"text": "s", "anchor": {"to": "record", "record": 0}, "kind": "plain"},
+    ], numbers=[1]), ["1"])
+    assert (placed.bound, placed.manual) == (4, 0)
+    assert (data["note"], data["ai_note"]) == ([{"text": "g", "anchor": {"to": "file"}}],
+                                              [{"text": "f", "anchor": {"to": "file"}}])
+    record = record_nodes(data)[0]
+    assert [n["text"] for n in record["note"]] == ["s"] and [n["text"] for n in record["ai_note"]] == ["r"]
+    Draft202012Validator(build_schema()).validate(data)
+    assert first_difference(decode_file(data), decode_file(_without_notes(data))) is None
+    for where in (data, record):
+        broken = copy.deepcopy(data)
+        target = broken if where is data else record_nodes(broken)[0]
+        target["ai_note"] = []
+        with pytest.raises(FormatError):
+            decode_file(broken)
+
+
+def _without_notes(data: dict[str, Any]) -> dict[str, Any]:
+    out = copy.deepcopy(data)
+    for node in (out, *record_nodes(out)):
+        node.pop("note", None)
+        node.pop("ai_note", None)
+    return out
+
+
 @pytest.mark.usefixtures("toy_workspace")
 def test_the_review_pages_schema_shows_no_note() -> None:
     assert ui.main(["--check"]) == 0                    # ui-v1.json as committed: notes are no field

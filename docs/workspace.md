@@ -39,6 +39,8 @@ dir = "corpus"           # the corpus's own data, below
 
 [notes]
 globs = ["**/*.md"]      # the notes `verso stale-notes` reads
+ai_marked = true         # an AI's `#` notes are marked `# ai:`; an unmarked one is the researcher's (dsllint NTE001)
+researcher = "corpus/researcher_notes.tsv"   # the researcher's own notes, by their text's hash (`verso notes accept`)
 
 [tools]
 path = ["/opt/terraform/bin"]   # where else to look for terraform and geni after PATH

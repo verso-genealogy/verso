@@ -110,6 +110,14 @@ reader reads old files.
   of a record at some place, is not the export's, no note goes on a record — each goes on the file as
   `manual` and `Exported.unbound` names the file and why. Notes are invisible to replay and to the
   graph; the encoder never writes them, and editing a comment makes the export stale like any DSL change.
+- **`ai_note` beside `note`, on the same nodes.** An AI's notes: the DSL writes each of their lines `# ai: …` (the
+  mark, then one space and the text; `# ai:` alone for an empty line), and the export puts them under `ai_note`, the
+  researcher's (unmarked) under `note` — the same shape and anchors, each list in the file's order. A run of `#` lines
+  is cut where the mark changes before it is bound (an empty line takes the kind above it), and every piece binds as
+  the run would: an AI's note and the researcher's right above one record are both that record's. The mark is exact:
+  `#ai:`, `# AI:`, `# ai :` are the researcher's text (dsllint NTE002 says so). `verso notes mark-ai` marks a corpus's
+  notes, and where `verso.toml` says `[notes] ai_marked = true` an unmarked note must be in the researcher's list
+  (`[notes] researcher`, `verso notes accept`) — dsllint NTE001.
 - **`reviewed` on a divorce.** `divorce(…, reviewed=)` and `divorce_records(…, reviewed=)` resolve the
   flag as the other kinds do. The records JSON writes it as it writes a name list's entry's, not a birth's: the
   vocabulary's default is `True` and is written nowhere, so a divorce book that never names the flag exports byte for
@@ -121,7 +129,7 @@ reader reads old files.
 ## Compatibility and reading an old export
 
 A consumer that validates against the **previous** closed `records-v1.json` rejects a file carrying
-`note`, `key`, `vocabulary`, `lang`, `written.context` or `written.wrapper` (the schema is closed on those
+`note`, `ai_note`, `key`, `vocabulary`, `lang`, `written.context` or `written.wrapper` (the schema is closed on those
 nodes), and
 every external-source card node, since it carries `verb` (the 0.1.15 schema says «'verb' was
 unexpected»), a divorce or a divorce book that writes `reviewed` (a divorce book that never names the flag writes

@@ -70,6 +70,7 @@
 | [`verso name-variants`](../consolidating.ru.md#кого-соединить) | `verso.ru.consolidation.name_variants` | Отмечает несведённую запись, чью ФАМИЛИЮ уже носит сведённый человек с этим именем. |
 | [`verso names`](../workspace.ru.md#словарь-имён) | `verso.ru.cli.names` | Добавляет, удаляет, проверяет и объясняет имя в слоях имён; `layer-diff` пишет слой из старых таблиц. |
 | [`verso names-csv`](../workspace.ru.md#от-старой-таблицы-к-слою) | `verso.ru.linters.names_csv` | Проверка целостности самого `names.csv` — таблицы, а не DSL, который её читает; устарела, уйдёт в 0.2. |
+| `verso notes` | `verso.ru.cli.notes` | Помечает заметки ИИ `#` в DSL и ведёт список своих заметок исследователя (`verso.ru.dsl.ai_notes`). |
 | [`verso reconcile`](../consolidating.ru.md#кого-соединить) | `verso.ru.consolidation.reconcile` | Находит сведённого человека, дублем которого является строка именного списка или внешняя карточка. |
 | [`verso remove-duplicates`](../workspace.ru.md#от-старой-таблицы-к-слою) | `verso.ru.cli.remove_duplicates` | Удаляет повторяющиеся строки из names.csv умным удалением дублей; устарела, уйдёт в 0.2. |
 | [`verso review-ratchet`](../review-ratchet.ru.md) | `verso.ru.cli.review_ratchet` | Храповик вычитки: `<village>/unreviewed_on_geni.tsv` (`verso.core.ratchet`). |
