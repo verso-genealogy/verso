@@ -30,6 +30,11 @@ What the translator reads is what a person is, and that is what is offered.
   (`verso.ru.persons.lives`): born, old enough for the slot, not yet dead. The
   record being edited is no evidence: its own appearances neither count nor
   shape a life.
+* **A husband's wife on the record's day** (`wives_for`): the women the facts
+  layer pairs him with (`SpouseOf`: a wedding, a birth's parents, a burial's
+  widower, a двор) — the last he married by the day, if she is not dead by it;
+  with no marriage before the day, the first after it. Namesakes, or two wives
+  seen with him across each other, give every one a row: offered, never filled.
 * **A record not yet checked rules nobody out alone**: a person whose life
   reaches the day once the ages and burials of records still `reviewed=False`
   are set aside (`lives.checked_only`) is offered, marked `unreviewed_life`, after
@@ -55,6 +60,7 @@ from verso.ru.domain.person import Person
 from verso.ru.gender import Gender
 from verso.ru.persons.lives import (
     Clue, Days, Life, LifeKey, after_death, apart, checked_only, clues_of, lives_of, min_age, record_days, undated)
+from verso.ru.facts.model import AssertionSet, SpouseOf
 from verso.ru.naming.matching import match_key, name_sex
 
 # The record attribute holding a birth's newborn (a christening's too).
@@ -123,14 +129,22 @@ def _draft(record: object) -> bool:
 
 def sightings(records: list[Any], clues: Mapping[int, Clue], *,
               year: int | None, drafted: Collection[int] = ()) -> list[tuple[Seen | None, Clue, int | None]]:
+    """`_sightings` without the persons."""
+    return [(found, clue, ordinal) for found, clue, ordinal, _ in _sightings(records, clues, year=year,
+                                                                              drafted=drafted)]
+
+
+def _sightings(records: list[Any], clues: Mapping[int, Clue], *,
+               year: int | None, drafted: Collection[int] = ()) -> list[tuple[Seen | None, Clue, int | None, int]]:
     """Every appearance the index offers, with what it says of a life
     (`clues`, by `id(Person)`; one the facts layer did not read is dated by
     its file's `year`; one of a record not yet checked is a `draft`) and the
     place of its record among `records` — and, with no `Seen`, every other
     appearance the facts read: the newborn, whose christening dates the man
     he becomes. One read of a record `records` does not hold — an external
-    source's card — is a draft when `drafted` holds `id` of its person."""
-    out: list[tuple[Seen | None, Clue, int | None]] = []
+    source's card — is a draft when `drafted` holds `id` of its person. Each
+    with `id` of its `Person`."""
+    out: list[tuple[Seen | None, Clue, int | None, int]] = []
     where: dict[int, int] = {}
     for ordinal, record in enumerate(records):
         draft = _draft(record)
@@ -143,10 +157,10 @@ def sightings(records: list[Any], clues: Mapping[int, Clue], *,
             if clue is not None and draft and not clue.draft:
                 clue = dataclasses.replace(clue, draft=True)
             if found is not None:
-                out.append((found, clue or undated(person, year, draft=draft), ordinal))
+                out.append((found, clue or undated(person, year, draft=draft), ordinal, id(person)))
             elif clue is not None:
-                out.append((None, clue, ordinal))
-    out.extend((None, dataclasses.replace(clue, draft=True) if pid in drafted and not clue.draft else clue, None)
+                out.append((None, clue, ordinal, id(person)))
+    out.extend((None, dataclasses.replace(clue, draft=True) if pid in drafted and not clue.draft else clue, None, pid)
                for pid, clue in clues.items() if pid not in where)
     return out
 
@@ -179,9 +193,36 @@ def sightings_of(namespace: Mapping[str, Any], *, village: str, year: int, file:
     drafted = {id(person) for kind in KINDS if kind.translated for _, book in books if isinstance(book, kind.set_type)
                for record in getattr(book, kind.records) if _draft(record)
                for person in persons(record, newborn=True)}
-    return [Sighting(village, year, appearance, clue, None if ordinal is None else (file, ordinal))
-            for appearance, clue, ordinal in sightings(runtime_records(namespace), clues_of(facts, slots, year=year),
-                                                       year=year, drafted=drafted)]
+    rows = _sightings(runtime_records(namespace), clues_of(facts, slots, year=year), year=year, drafted=drafted)
+    place = {pid: k for k, (_, _, _, pid) in enumerate(rows)}
+    spouses = spouses_of(facts, slots)
+    return [Sighting(village, year, appearance, clue, None if ordinal is None else (file, ordinal),
+                     place[spouse] - k if (spouse := spouses.get(pid)) in place else None)
+            for k, (appearance, clue, ordinal, pid) in enumerate(rows)]
+
+
+def spouses_of(facts: AssertionSet, slots: Any) -> dict[int, int]:
+    """`id(Person)` → `id(Person)` of the spouse its record pairs it with (`SpouseOf`, as the facts layer
+    believes it): a wedding's couple, a birth's parents, a burial's deceased and widower, a двор's."""
+    out: dict[int, int] = {}
+    for a in facts.believed():
+        if isinstance(a, SpouseOf):
+            one, other = slots.object_of(a.subject), slots.object_of(a.other)
+            if one is not None and other is not None and one is not other:
+                out.setdefault(id(one), id(other))
+    return out
+
+
+def spouse_pairs(namespace: Mapping[str, Any], *, village: str) -> dict[int, int]:
+    """`spouses_of` one loaded DSL file's records."""
+    from verso.ru.dsl.kinds import KINDS
+    from verso.ru.facts.extract.common import SlotIndex
+    from verso.ru.pipeline.facts import assertions_of
+
+    offered = tuple(kind.set_type for kind in KINDS if kind.translated)
+    books = [("", v) for v in namespace.values() if isinstance(v, offered)]
+    slots = SlotIndex()
+    return spouses_of(AssertionSet(assertions_of(books, village=village, slots=slots, drafts=True)), slots)
 
 
 @dataclass(frozen=True)
@@ -246,6 +287,9 @@ class Sighting:
     seen: Seen | None            # what it offers; None for one read for the lives alone
     clue: Clue                   # what it says of a life
     record: tuple[str, int] | None = None   # (its file, the record's place in it)
+    #: Where the spouse its record pairs it with stands, from this sighting: one file's sightings are built
+    #: together, so the distance holds wherever they are put.
+    spouse: int | None = None
 
 
 class PeopleIndex:
@@ -266,6 +310,8 @@ class PeopleIndex:
         self._checked: dict[LifeKey, tuple[list[Life], Mapping[int, list[int]], dict[int, int]]] = {}
         self._groups: dict[object, list[int]] = {}
         self._records: dict[tuple[str, int], list[int]] = {}
+        self._spouse: dict[int, int] = {i: i + r.spouse for i, r in enumerate(self._rows) if r.spouse is not None}
+        self._entry_of: dict[int, _Person] = {}           # a sighting paired with a spouse → its way of writing
         by: dict[tuple[str, str, str, str, str], _Person] = {}
         keys = _Keys()
         for i, r in enumerate(self._rows):
@@ -287,6 +333,8 @@ class PeopleIndex:
             if r.year is not None:
                 entry.years[r.year] = entry.years.get(r.year, 0) + 1
             entry.seen.append(i)
+            if r.spouse is not None:
+                self._entry_of[i] = entry
         self._places: dict[str, set[str]] = {}
         for entry in by.values():
             # The sex most written, the first written of two as many (as `Counter.most_common` picks).
@@ -425,6 +473,82 @@ class PeopleIndex:
                             gender=context.gender or name_sex(name), limit=max(1, min(limit, 50)),
                             exclude=context.exclude, at=record_days(context.year, context.month, context.day),
                             min_age=min_age(context.slot), dead_days=after_death(context.slot))
+
+
+    def wives_for(self, husband: tuple[str, str, str], context: RecordContext, *,
+                  limit: int = 8) -> list[PersonSuggestion]:
+        """The wife of the man written `husband` (name, patronymic, surname, each matched as a whole, orthography
+        aside; an empty part matches any) on the day of `context`'s record: of the women his records pair him
+        with, the last he married by the day, if she is not dead by it — or, none married by then, the first
+        after it. Every namesake of his alive on the day, and every wife seen with him after the last's wedding,
+        gives a row of its own. Without a day, every wife, the latest seen first. Counted, dated and written as
+        the pairs write her; the record edited is no evidence."""
+        query = tuple(match_key(part.strip()) for part in husband)
+        if not any(query):
+            return []
+        at = record_days(context.year, context.month, context.day)
+        own = set(self._records.get(context.exclude, ())) if context.exclude is not None else set()
+        places = self.places(context.village)
+        wives: dict[tuple[str, str], list[int]] = {}
+        for e in self._people:
+            if e.sex == "ж" or not all(not q or q in keys for q, keys in zip(query, e.keys, strict=True)):  # i18n: content — the sex as the index keys it
+                continue
+            if not self._here(e, context.village, places):
+                continue
+            for i in e.seen:
+                j = self._spouse.get(i)
+                wife = self._entry_of.get(j) if j is not None else None
+                if wife is None or i in own or j in own or wife.sex == "м":  # i18n: content — the sex as the index keys it
+                    continue
+                if at is not None and not self._alive([i], own, at, min_age("father"), after_death("father")):
+                    continue
+                key = (match_key(wife.written[0]), match_key(wife.written[1]))
+                wives.setdefault(key, []).append(j)   # type: ignore[arg-type]
+        found = [_Wife.of(self, rows) for rows in wives.values()]
+        if at is not None:
+            found = _on_the_day(found, at)
+        else:
+            found.sort(key=lambda w: (-w.last, w.written))
+        return [w.suggestion(context.village, self) for w in found[:max(1, min(limit, 50))]]
+
+
+@dataclass
+class _Wife:
+    """One woman a husband's records pair him with: the sightings that do."""
+    rows: list[int]
+    written: tuple[str, str, str, str, str]
+    start: int                       # the first day she is seen his wife
+    last: int                        # the last
+    died: int | None                 # the latest day her life can have ended, if it did
+
+    @classmethod
+    def of(cls, index: PeopleIndex, rows: list[int]) -> _Wife:
+        ons = [on for j in rows if (on := index._rows[j].clue.on) is not None]
+        ways = Counter(index._entry_of[j].written for j in rows)
+        latest = {index._entry_of[j].written: index._rows[j].clue.on or (0, 0) for j in rows}
+        written = max(ways, key=lambda w: (ways[w], latest[w]))
+        deaths = [d for j in rows for n in index._holding.get(j, ()) if (d := index._lives[n].died) is not None]
+        deaths += [c.died[1] for j in rows if (c := index._rows[j].clue).died is not None]
+        return cls(rows, written, min((on[0] for on in ons), default=0), max((on[1] for on in ons), default=0),
+                   min(deaths, default=None))
+
+    def suggestion(self, village: str, index: PeopleIndex) -> PersonSuggestion:
+        years = Counter(y for j in self.rows if (y := index._rows[j].year) is not None)
+        here = sum(1 for j in self.rows if index._rows[j].village == village)
+        return PersonSuggestion(*self.written, here, len(self.rows), _years(years))
+
+
+def _on_the_day(wives: list[_Wife], at: Days) -> list[_Wife]:
+    """The wives of a day: the last married by it, alive on it, and those seen his wife after that wedding;
+    with no marriage by the day, the first after it."""
+    before = [w for w in wives if w.start <= at[1]]
+    alive = [w for w in wives if w.died is None or w.died >= at[0]]
+    if not before:
+        return sorted(alive, key=lambda w: (w.start, w.written))[:1]
+    newest = max(w.start for w in before)
+    living = {id(w) for w in alive}
+    return sorted((w for w in before if id(w) in living and (w.start == newest or w.last >= newest)),
+                  key=lambda w: (-w.start, w.written))
 
 
 _pause_lock = threading.Lock()
