@@ -45,7 +45,7 @@ import dataclasses
 import gc
 import threading
 from collections import Counter
-from collections.abc import Generator, Iterable, Iterator, Mapping
+from collections.abc import Collection, Generator, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -122,13 +122,14 @@ def _draft(record: object) -> bool:
 
 
 def sightings(records: list[Any], clues: Mapping[int, Clue], *,
-              year: int | None) -> list[tuple[Seen | None, Clue, int | None]]:
+              year: int | None, drafted: Collection[int] = ()) -> list[tuple[Seen | None, Clue, int | None]]:
     """Every appearance the index offers, with what it says of a life
     (`clues`, by `id(Person)`; one the facts layer did not read is dated by
     its file's `year`; one of a record not yet checked is a `draft`) and the
     place of its record among `records` — and, with no `Seen`, every other
     appearance the facts read: the newborn, whose christening dates the man
-    he becomes."""
+    he becomes. One read of a record `records` does not hold — an external
+    source's card — is a draft when `drafted` holds `id` of its person."""
     out: list[tuple[Seen | None, Clue, int | None]] = []
     where: dict[int, int] = {}
     for ordinal, record in enumerate(records):
@@ -145,7 +146,8 @@ def sightings(records: list[Any], clues: Mapping[int, Clue], *,
                 out.append((found, clue or undated(person, year, draft=draft), ordinal))
             elif clue is not None:
                 out.append((None, clue, ordinal))
-    out.extend((None, clue, None) for pid, clue in clues.items() if pid not in where)
+    out.extend((None, dataclasses.replace(clue, draft=True) if pid in drafted and not clue.draft else clue, None)
+               for pid, clue in clues.items() if pid not in where)
     return out
 
 
@@ -173,9 +175,13 @@ def sightings_of(namespace: Mapping[str, Any], *, village: str, year: int, file:
     ids = RecordIds()
     ids.walk(namespace)
     facts = AssertionSet(assertions_of(books, village=village, slots=slots, drafts=True, ids=ids))
+    # Of every kind read, the people of records not yet checked: an external source's card is no ratcheted record.
+    drafted = {id(person) for kind in KINDS if kind.translated for _, book in books if isinstance(book, kind.set_type)
+               for record in getattr(book, kind.records) if _draft(record)
+               for person in persons(record, newborn=True)}
     return [Sighting(village, year, appearance, clue, None if ordinal is None else (file, ordinal))
             for appearance, clue, ordinal in sightings(runtime_records(namespace), clues_of(facts, slots, year=year),
-                                                       year=year)]
+                                                       year=year, drafted=drafted)]
 
 
 @dataclass(frozen=True)

@@ -297,6 +297,13 @@ class Unreviewed(unittest.TestCase):
         found = sightings([checked, unchecked, unstated], {id(unchecked.father): read}, year=1880)
         self.assertEqual([False, True, False], [c.draft for _, c, _ in found])
 
+    def test_a_card_outside_the_records_says_it_from_its_record(self):
+        # An external source's card is read by the facts layer and held by no ratcheted record set.
+        card = _person("Іоаннъ", "Петровъ", "Милушкинъ")
+        read = Clue(None, year_days(1914))
+        found = sightings([], {id(card): read}, year=1914, drafted={id(card)})
+        self.assertEqual([(None, True)], [(s, c.draft) for s, c, _ in found])
+
 
 class Sightings(unittest.TestCase):
     def test_the_newborn_is_read_for_the_life_alone(self):
