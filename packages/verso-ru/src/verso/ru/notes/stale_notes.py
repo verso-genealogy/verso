@@ -88,7 +88,7 @@ from verso.ru.naming.names_registry import matching_base
 from verso.ru.naming.orthography import modernize_orthography
 from verso.ru.naming.matching import match_key
 from verso.ru.messages import t
-from verso.ru.notes.marks import unmark
+from verso.ru.notes.marks import line_text
 
 # person()'s name fields, positional and keyword alike (`verso.ru.domain.factories.person`).
 _POSITIONAL = {0: "name_orig", 1: "patr_orig", 2: "last_name_orig", 4: "patr_old"}
@@ -468,11 +468,11 @@ def _block(path: str, rows: list[tuple[int, str]]) -> Note:
 def comments(source: str) -> list[tuple[int, str]]:
     """(line, text) of every `#` comment, the «#» and an AI's mark (`# ai:`) taken off."""
     try:
-        return [(tok.start[0], unmark(tok.string)[1].strip())
+        return [(tok.start[0], line_text(tok.string)[1])
                 for tok in tokenize.generate_tokens(io.StringIO(source).readline)
                 if tok.type == tokenize.COMMENT]
     except (tokenize.TokenError, SyntaxError, IndentationError):
-        return [(n, unmark(line.strip())[1].strip())
+        return [(n, line_text(line.strip())[1])
                 for n, line in enumerate(source.splitlines(), 1) if line.lstrip().startswith("#")]
 
 

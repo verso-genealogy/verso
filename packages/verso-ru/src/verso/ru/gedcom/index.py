@@ -136,6 +136,7 @@ class Index:
 
 
 def _texts(node: Mapping[str, Any]) -> tuple[str, ...]:
-    """The researcher's notes as written, then an AI's, each once opened by the vocabulary's mark («ИИ: …»)."""
+    """The researcher's notes as written, then an AI's, each once opened by the vocabulary's mark («ИИ: …»); an empty
+    AI's note (a bare `# ai:`) is none, as an empty note of the researcher's is dropped where the notes are written."""
     return (*(str(n["text"]) for n in node.get(NOTE, ())),
-            *(vocabulary.word("ai_note", text=str(n["text"])) for n in node.get(AI_NOTE, ())))
+            *(vocabulary.word("ai_note", text=str(n["text"])) for n in node.get(AI_NOTE, ()) if str(n["text"]).strip()))

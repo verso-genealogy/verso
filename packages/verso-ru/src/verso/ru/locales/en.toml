@@ -1324,6 +1324,7 @@ village = "{village}: {files} files, {notes} notes, {lines} lines"
 total = "marked: {files} files, {notes} notes, {lines} lines"
 total_dry = "would mark: {files} files, {notes} notes, {lines} lines — --write writes them"
 refused = "{file}: not marked — marked, it would read otherwise ({why}); left as it is"
+refused_listed = "{file}: not marked — a note holds one of the researcher's list and lines beside it; which are his is his to say (an empty line between them, or verso notes accept)"
 no_list = "{config} has no [notes] researcher — nowhere to keep the researcher's list"
 accepted = "added to the researcher's list: {count} notes → {path}"
 

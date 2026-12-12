@@ -15,7 +15,6 @@ for commented-out code) is caught too.
 from __future__ import annotations
 
 import io
-import re
 import tokenize
 from pathlib import Path
 from typing import Any
@@ -23,10 +22,7 @@ from typing import Any
 from verso.ru.dsl.ai_notes import read_list, unlisted
 from verso.ru.dsl.notes import read_notes
 from verso.ru.linters.issue import Issue, as_dict, issue, line_text
-from verso.ru.notes.marks import unmark
-
-# `#`, blanks, «ai» or «ИИ» in any case, blanks, `:` — the mark, written right or not.
-_LIKE_MARK = re.compile(r"#\s*(?:ai|ии)\s*:", re.IGNORECASE)  # i18n: content
+from verso.ru.notes.marks import LIKE_MARK, misspelled
 
 
 def _corpus_marks() -> tuple[bool, Path | None]:
@@ -56,8 +52,8 @@ def _misspelled(path: Path) -> list[Issue]:
     for tok in tokens:
         if tok.type != tokenize.COMMENT:
             continue
-        found = _LIKE_MARK.match(tok.string)
-        if found is not None and unmark(tok.string)[0] != "ai":
+        found = LIKE_MARK.match(tok.string)
+        if found is not None and misspelled(tok.string) is not None:
             written = found.group(0)
             out.append(issue("NTE002", "misspelled", tok.start[0], token=written, col=tok.start[1],
                              end_col=tok.start[1] + len(written), written=written))

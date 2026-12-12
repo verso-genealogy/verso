@@ -262,6 +262,8 @@ def test_an_ai_s_note_goes_under_ai_note_beside_the_researcher_s() -> None:
     record = record_nodes(data)[0]
     assert [n["text"] for n in record["note"]] == ["s"] and [n["text"] for n in record["ai_note"]] == ["r"]
     Draft202012Validator(build_schema()).validate(data)
+    assert [k for k in data if k.endswith("note")] == ["note", "ai_note"]      # one order, whichever came first
+    assert [k for k in record if k.endswith("note")] == ["note", "ai_note"]
     assert first_difference(decode_file(data), decode_file(_without_notes(data))) is None
     for where in (data, record):
         broken = copy.deepcopy(data)

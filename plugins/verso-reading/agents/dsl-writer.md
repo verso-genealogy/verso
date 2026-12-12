@@ -46,6 +46,7 @@ The library's rules of a record, for a project with none of its own:
 
 - names as written, pre-reform orthography, nominative; the patronymic in the book's form («Петровъ»), `None` where
   the entry writes none — never recovered from another record;
+- a `#` note of yours — above a record, inside its call, in a file's head — is written `# ai: …` on every line (a bare `# ai:` for an empty one); an unmarked `#` line is the researcher's own: never write one, never run `verso notes accept`, and where the project marks its notes (`[notes] ai_marked`) dsllint NTE001 refuses an unmarked one;
 - kinship only as the entry states it: what another record tells you (a father's patronymic, a maiden name) goes into
   that person's `comment=`, not into `father=`/`mother=` or a name field;
 - an age is an integer of years or a string of units (`"2 мес"`, `"1 г 6 мес"`, `"3 нед"`, `"4 дн"`); a fraction

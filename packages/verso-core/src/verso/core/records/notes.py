@@ -168,6 +168,9 @@ def place_notes(doc: dict[str, Any], found: SourceNotes, numbers: Sequence[str])
             placed.bound += 1
         key = AI_NOTE if note.get("kind") == "ai" else NOTE
         target.setdefault(key, []).append({"text": str(note.get("text", "")), "anchor": out})
+    for node in (doc, *records):     # one order of the keys, whichever the file writes first: `note`, then `ai_note`
+        if NOTE in node and AI_NOTE in node:
+            node[AI_NOTE] = node.pop(AI_NOTE)
     return placed
 
 

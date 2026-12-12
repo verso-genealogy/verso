@@ -120,14 +120,18 @@ def test_an_empty_line_takes_the_kind_above_it_and_at_the_top_the_one_below() ->
     assert found == [("ai", "\nпервая\n", at("record", 0)), ("plain", "своя", at("record", 0))]
 
 
-def test_a_piece_of_empty_lines_alone_is_no_note() -> None:
-    assert notes('''\
+def test_a_run_of_empty_lines_alone_is_one_note_as_it_was() -> None:
+    # An unmarked file reads as before the mark: a bare `#` run is a note of "" lines (the export kept it so).
+    found = seen('''\
         # ai:
         #
         b = birth_records("ГАХО", "1", "2", "3", "Заречье", "Маниловская", 1871,
+            #
+            #
             birth(1, Gender.MALE, 1, 2, child=person("Лука")),
         )
-        ''') == []
+        ''')
+    assert [(kind, text) for kind, text, _ in found] == [("plain", "\n"), ("plain", "\n")]
 
 
 def test_an_ai_s_range_heading_does_not_take_the_researcher_s_note_under_it() -> None:
@@ -209,11 +213,57 @@ def test_mark_source_keeps_the_notes_the_researcher_s_list_holds() -> None:
     assert done.source == HEAD + "# Моя\n\n# ai: Чужая\nb = 1\n"
 
 
-def test_a_file_marked_otherwise_than_it_reads_is_left_as_it_is() -> None:
-    # A plain piece between two AI pieces of one run would join them into one note: not the same notes.
-    source = HEAD + "# ai: один\n# своя\n# ai: два\nb = 1\n"
+@pytest.mark.parametrize("run", [
+    "# ai: один\n# своя\n# ai: два\n",          # between two of an AI's
+    "# ai: один\n# своя\n",                     # under one
+    "# своя\n#\n# ai: два\n",                   # over one, an empty line between
+])
+def test_an_unmarked_note_beside_an_ai_s_joins_it_marked(run: str) -> None:
+    # Marked, the run is one note of an AI's: a partly marked file is marked to the end, line by line as it was.
+    source = HEAD + run + "b = 1\n"
     done = mark_source(source)
-    assert done.refused == "notes" and done.source == source and not done.changed
+    assert done.refused is None and done.changed
+    assert [(n["kind"], n["text"]) for n in extract_notes(done.source)] == [
+        ("ai", "\n".join(unmark(line)[1] for line in run.splitlines()))]
+    assert not mark_source(done.source).changed      # a second pass has nothing to do
+
+
+def test_a_note_of_the_list_with_a_line_added_beside_it_refuses_the_file() -> None:
+    mine = "Проверено мной по подлиннику."
+    source = HEAD + f"# {mine}\n# Фамилия смазана.\nb = birth_records('Г', '1', '2', '3', 'З', 'Т', 1871)\n"
+    done = mark_source(source, {note_hash(mine)})
+    assert done.refused == "listed" and done.source == source
+    # With an empty line between them they are two notes: his stays, the other is marked.
+    apart = source.replace("\n# Фамилия", "\n\n# Фамилия")
+    done = mark_source(apart, {note_hash(mine)})
+    assert done.changed and f"# {mine}\n\n# ai: Фамилия смазана." in done.source
+
+
+@pytest.mark.parametrize(("written", "marked"), [
+    ("# ai:x", "# ai: x"), ("#ai: слитно", "# ai: слитно"), ("# AI: заглавными", "# ai: заглавными"),
+    ("# ИИ: по-русски", "# ai: по-русски"), ("#ai:", "# ai:"),
+])
+def test_a_misspelled_mark_is_put_right_not_doubled(written: str, marked: str, tmp_path: Path) -> None:
+    done = mark_source(HEAD + written + "\nb = 1\n")
+    assert done.changed and marked + "\nb = 1\n" in done.source and "ai: ai:" not in done.source
+    path = tmp_path / "f.py"
+    path.write_text(done.source, encoding="utf-8")
+    assert check.check_file_advisory_structured(path) == []
+
+
+def test_an_empty_note_tools_and_a_bom_are_left_as_they_are() -> None:
+    source = ("\ufeff" + HEAD + "b = 1  #\n# pylint: disable=invalid-name\n# isort: skip\n# pragma: no cover\n"
+              "# Своя\nc = 2\n")
+    done = mark_source(source)
+    assert done.refused is None and done.lines == 1 and done.source.startswith("\ufeff")
+    assert done.source == source.replace("# Своя", "# ai: Своя")
+
+
+def test_lines_are_counted_as_tokenize_counts_them() -> None:
+    # A form feed or a NEL inside a line is no line break to tokenize: the mark lands on the comment's own line.
+    source = HEAD + "a = '\x0c'  # раз\n# два\nb = '\x85'\n"
+    done = mark_source(source)
+    assert done.refused is None and "# ai: раз" in done.source and "# ai: два" in done.source
 
 
 # ----------------------------------------------------------------- the command and the list
@@ -297,6 +347,26 @@ def test_nte002_names_a_misspelled_mark_over_prose_and_over_code(tmp_path: Path)
 
 
 # ----------------------------------------------------------------- the other readers of comments
+
+
+def test_the_line_readers_cut_a_run_as_the_notes_reader_and_keep_their_hashes() -> None:
+    # An empty line in a run of an AI's is an AI's (not the researcher's ""), and `##` is read as it always was.
+    source = HEAD + '''\
+## Метрическая книга
+# ai: Первая
+#
+# ai: вторая
+b = birth_records("ГАХО", "1", "2", "3", "Заречье", "Маниловская", 1871,
+    # ai: Первая
+    #
+    # ai: вторая
+    birth(1, Gender.MALE, 1, 2, child=person("Лука")),
+)
+'''
+    (record,) = find_records(source)
+    assert record.comments == [] and record.ai_comments == ["Первая", "", "вторая"]
+    assert file_notes(source) == ["Метрическая книга"] and file_notes(source, "ai") == ["Первая", "", "вторая"]
+    assert comments("## Книга\n#### ----\n")[0] == (1, "Книга")
 
 
 def test_the_record_s_comments_and_the_file_s_head_are_read_without_the_mark() -> None:

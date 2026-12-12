@@ -50,7 +50,7 @@ from verso.core.i18n import Message
 from verso.core.ratchet import record_prints
 from verso.ru.dsl import signatures as sig
 from verso.ru.messages import t
-from verso.ru.notes.marks import NoteKind, unmark
+from verso.ru.notes.marks import NoteKind, line_text, run_kinds, unmark
 from verso.ru.numbering import next_number
 
 
@@ -388,14 +388,34 @@ def sha(code: str) -> str:
 
 
 def _comment_lines(source: str) -> dict[int, tuple[NoteKind, str]]:
+    """Each comment's line, kind and text, the `#` (and the mark) taken off and the text stripped. A whole-line
+    comment's kind is its run's rule (`run_kinds`: an empty line goes with its neighbour), as the notes reader cuts it;
+    a trailing one is its own."""
     out: dict[int, tuple[NoteKind, str]] = {}
+    lines = io.StringIO(source).readlines()
     try:
-        for tok in tokenize.generate_tokens(io.StringIO(source).readline):
-            if tok.type == tokenize.COMMENT:
-                kind, text = unmark(tok.string)
-                out[tok.start[0]] = (kind, text.strip())
+        tokens = [t for t in tokenize.generate_tokens(io.StringIO(source).readline) if t.type == tokenize.COMMENT]
     except (tokenize.TokenError, SyntaxError):
-        pass
+        tokens = []
+    run: list[tuple[int, str]] = []
+
+    def close() -> None:
+        for (n, text), kind in zip(run, run_kinds([comment for _, comment in run]), strict=True):
+            out[n] = (kind, unmark(text)[1].strip())
+        run.clear()
+
+    for tok in tokens:
+        n = tok.start[0]
+        whole = n <= len(lines) and lines[n - 1].lstrip().startswith("#")
+        if not whole:
+            close()
+            kind, text = unmark(tok.string)
+            out[n] = (kind, text.strip())
+            continue
+        if run and run[-1][0] != n - 1:
+            close()
+        run.append((n, tok.string.rstrip()))
+    close()
     return out
 
 
@@ -405,8 +425,7 @@ def _comments_for(lines: Sequence[str], comments: Mapping[int, tuple[NoteKind, s
     above: list[tuple[NoteKind, str]] = []
     n = start - 1
     while n >= 1 and lines[n - 1].lstrip().startswith("#"):
-        k, text = comments.get(n) or unmark(lines[n - 1].strip())
-        above.append((k, text.strip()))
+        above.append(comments.get(n) or line_text(lines[n - 1].strip()))
         n -= 1
     inside = [comments[n] for n in range(start, end + 1) if n in comments]
     return [text for k, text in [*reversed(above), *inside] if k == kind]
@@ -491,8 +510,14 @@ def file_notes(source: str, kind: NoteKind = "plain") -> list[str]:
     for node, where in positions.items():
         if isinstance(node, cst.Call) and _func_name(node) in sig.CONTAINER_FUNCS:
             stop = min(stop, where.start.line)
-    return [text.strip() for line in lines[:stop - 1] if line.strip().startswith("#")
-            for k, text in (unmark(line.strip()),) if k == kind]
+    comments = _comment_lines(source)       # the kind of each line, by its run
+    out: list[str] = []
+    for n, line in enumerate(lines[:stop - 1], 1):
+        if line.strip().startswith("#"):
+            own, text = line_text(line.strip())     # every `#` of an unmarked line off, as the head was always read
+            if (comments[n][0] if n in comments else own) == kind:
+                out.append(text)
+    return out
 
 
 # ---------------------------------------------------------------- writing

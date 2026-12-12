@@ -343,7 +343,8 @@ def test_an_ai_s_notes_follow_the_researcher_s_marked() -> None:
     files = _files()
     second = files[1][1]
     second["ai_note"] = [{"text": "Шапка: прочитано целиком.", "anchor": {"to": "file"}}]
-    record_nodes(second)[0]["ai_note"] = [{"text": "Отчество смазано,\nчитается по № 2.", "anchor": {"to": "record", "record": 0}}]
+    record_nodes(second)[0]["ai_note"] = [{"text": "Отчество смазано,\nчитается по № 2.", "anchor": {"to": "record", "record": 0}},
+                                          {"text": "", "anchor": {"to": "record", "record": 0}}]     # a bare `# ai:`: none
     index = Index.of(files)
     assert vocabulary.word("ai_note", text="x") == "ИИ: x"
     assert index.notes_of(CHRISTENING) == (RECORD_NOTE, "ИИ: Отчество смазано,\nчитается по № 2.")

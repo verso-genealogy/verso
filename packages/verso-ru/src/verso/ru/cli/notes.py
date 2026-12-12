@@ -52,7 +52,9 @@ def _mark(ws: workspace.Workspace, villages: Sequence[str], *, write: bool) -> i
             shown = path.relative_to(ws.root) if path.is_relative_to(ws.root) else path
             if done.refused is not None:
                 refused += 1
-                print(t("cli.notes.refused", file=str(shown), why=done.refused), file=sys.stderr)
+                said = (t("cli.notes.refused_listed", file=str(shown)) if done.refused == "listed"
+                        else t("cli.notes.refused", file=str(shown), why=done.refused))
+                print(said, file=sys.stderr)
                 continue
             if not done.changed:
                 continue

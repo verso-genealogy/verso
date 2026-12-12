@@ -124,7 +124,9 @@ verso scans zoom $FR --folio 47об --box 0.18 0.44 0.60 0.97 --scale 9 --angle 
    recovered from another record; what another record tells (a father's patronymic, a maiden name) goes into that
    person's `comment=`, not into `father=`/`mother=`; a doubt into `comment=` with «?» in the name; all of it `reviewed=False`.
    Count the record's people against the scan before writing (both godparents, every surety); a name settled from
-   context rather than plainly from the scan is written with «?» after it.
+   context rather than plainly from the scan is written with «?» after it. A `#` note of the session's is written
+   `# ai: …` on every line; an unmarked `#` line is the researcher's own, never the session's (dsllint NTE001), and a
+   session never runs `verso notes accept`.
 2. `verso dsllint <village>/YYYY/*.py` — no error. It imports nothing: a file it passes may still not load.
 3. `verso export-csv --village <village> --year YYYY` exits 0. A file that does not import fails here; every check
    after would skip it and say «OK — 0 findings».
