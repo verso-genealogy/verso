@@ -79,6 +79,148 @@ pip install 'verso-core[heic]'     # и HEIC
 как она лежит, на повёрнутую страницу и вырезает его ровно; строка, которую он пишет, называет поворот. Без
 `--angle` ничего не поворачивается.
 
+## Листы вычитки
+
+`verso scans proofsheet` задаёт владельцу вопросы о прочтениях: спецификация (`proofsheet-v1`, TOML) перечисляет вопросы
+и записи, о которых они; `build` вырезает кропы по запомненным окнам альбомов и пишет одну статическую страницу; ответы
+владельца, скопированные со страницы, читаются обратно в `answers.toml`. Инструмент ничего не применяет: ответы — тому,
+кто правит записи дальше ([навык](../plugins/verso-reading/README.md) `verso-reading:proofsheet`).
+
+```bash
+verso scans proofsheet check SPEC --frames ROOT [--village DIR] [--records DIR] [--export-hint T] [--remember-hint T] [--structure]
+verso scans proofsheet build SPEC --frames ROOT [--village DIR] [--records DIR] [--export-hint T] [--remember-hint T] [--out DIR]
+verso scans proofsheet answers SPEC [--from FILE] [--close NOTE] [--show]
+```
+
+| Команда | Делает | Выход |
+|---|---|---|
+| `check` | спецификацию против записей и кадров: C1–C9 отказывают, W1–W4 предупреждают; `--structure` проверяет только вид спецификации | 0 чисто, 1 отказы, 2 негодный ввод |
+| `build` | `index.html`, кропы в `crops/`, листы `contact-N.jpg` для сессии, `manifest.txt`, метку `.proofsheet-build` | так же |
+| `answers` | блок владельца (файл или стандартный ввод) в `answers.toml` рядом со спецификацией; `--show` перечисляет ответы, `--close` отмечает их применёнными | так же |
+
+### Спецификация
+
+Спецификация — файл TOML: `schema`, `id`, `rev`, `title`, `date` (строка), `intro`, `outro`, `[source]`, `[[note]]` и хотя бы
+один `[[question]]` вида `reading`, `fold`, `value` или `free`, с фактами, вариантами (или частями), кропами и блоками
+`more`. Кроп — `record` (запомненные окна записи), `box`, `spread`, `column` или `page` с `marks`. Полный пример:
+
+```toml
+schema = "proofsheet-v1"
+id = "toy-1900-godparents"
+rev = 1
+title = "Хлестаковка 1900: восприемники № м5 и свод"
+date = "2026-12-08"                  # a string: a bare TOML date is C1
+intro = """Ничего не менялось: ни DSL, ни свод. Кропы — по окнам из `scans.toml`."""
+outro = "Ответы можно и просто написать в чат."
+
+[source]
+album = "Хлестаковка 1900"           # default for crops naming no album and no record
+case = "755-473-169"                 # the дело, shown in the header
+
+[[note]]
+title = "Где запись"
+text = "№ м5 начат на кадре 7 и **продолжен** на кадре 8."
+[[note.crop]]
+kind = "page"
+folio = "кадр7"
+caption = "кадр 7 целиком"
+marks = [{ record = "r1:Хлестаковка/755-473-169/1900/birth/m5", role = "current" }]
+
+[[question]]
+id = "q1"
+kind = "reading"
+title = "№ м5: имя младенца"
+pro = "Вторая буква — «и», как строкой выше."
+con = "Перо смазано."
+ask = "Какое чтение записать?"
+[[question.fact]]
+label = "Сейчас в DSL"
+role = "current"
+quote = ["r1:Хлестаковка/755-473-169/1900/birth/m5"]
+roles = ["child"]
+[[question.fact]]
+label = "Предлагается"
+role = "proposed"
+text = "**другое** чтение"
+[[question.crop]]
+kind = "record"
+record = "r1:Хлестаковка/755-473-169/1900/birth/m5"   # two windows → two images
+scale = "reading"
+role = "proposed"
+caption = "№ м5"
+[[question.option]]
+key = "a"
+text = "как предлагается"
+recommended = true
+[[question.option]]
+key = "b"
+text = "как сейчас"
+
+[[question]]
+id = "q2"
+kind = "fold"
+title = "Отцы № м2 и № м8 — один человек?"
+none_found = true                    # nothing against was found: said on the page, not left out
+pro = "Имя, отчество, звание и село совпадают."
+ask = "Сводить?"
+[[question.fact]]
+label = "Записи"
+quote = ["r1:Хлестаковка/755-473-169/1900/birth/m2", "r1:Хлестаковка/755-473-169/1900/birth/m8"]
+roles = ["father"]
+[[question.part]]
+key = "a"
+text = "№ м2 и № м8"                 # a fold's options default to yes/no
+[[question.crop]]
+kind = "record"
+record = "r1:Хлестаковка/755-473-169/1900/birth/m2"
+caption = "№ м2"
+group = "pair"
+[[question.crop]]
+kind = "record"
+record = "r1:Хлестаковка/755-473-169/1900/birth/m8"
+caption = "№ м8"
+group = "pair"
+[[question.more]]
+summary = "Для сравнения — кадр 9 целиком"
+text = "Соседние записи того же месяца."
+[[question.more.crop]]
+kind = "page"
+folio = "кадр9"
+caption = "кадр 9"
+```
+
+Текстовые поля принимают `**bold**` и `` `code` `` и ничего больше. Любая правка спецификации меняет её хэш; поднимайте `rev`,
+когда меняется вопрос, на который владелец мог уже ответить.
+
+### Блок ответов
+
+Кнопка «Скопировать ответы» кладёт в буфер блок: строку заголовка, строку `copied` и по строке `цель: значение` на вопрос
+(`q1`) или часть (`q2.a`); значение — ключ варианта, `—` (без ответа), `clear` (снят) или собственное слово владельца как
+`own="…"` (ключ может стоять перед ним).
+
+```text
+proofsheet-v1 toy-1900-godparents 1 3f9a2c41b0d7
+copied 2026-12-08T14:03:00+03:00
+q1: a
+q2.a: no own="только если в 1911 г."
+q3: —
+```
+
+`answers` находит заголовок в вставленном тексте (ограда Markdown и «завитые» кавычки чата допускаются), отказывает блоку
+другого `id`, `rev` или хэша, неизвестной цели или ключу и хранит слова владельца как записаны. Блок — всё состояние
+страницы: он заменяет ответы того же хэша. Если спецификация с тех пор изменилась, старые ответы уходят в
+`[previous."r<rev>-<hash>"]` и никогда не показываются как ответы на новые вопросы.
+
+### Файлы
+
+| Файл | Где | Содержит |
+|---|---|---|
+| `spec.toml` | `<village>/proofsheets/<id>/` | вопросы |
+| `answers.toml` | рядом | ответы, хэш, на который они отвечают, `[closed]` после применения |
+| `index.html`, `crops/`, `contact-N.jpg`, `manifest.txt` | `--out` | сборка; кропы пересобираются из спецификации, в git не хранятся |
+
+`--out` при пересборке очищается, только если он пуст или несёт метку прежней сборки.
+
 ## В Python
 
 `__all__` модулей публичен ([совместимость](compatibility.ru.md)):

@@ -25,7 +25,7 @@ MARKETPLACE = ROOT / ".claude-plugin" / "marketplace.json"
 MANIFEST = PLUGIN / ".claude-plugin" / "plugin.json"
 SKILL_FILE = "SKILL" + ".md"  # spelled apart: the repository's text check reads a bare one as a pointer into a corpus
 
-SKILLS = {"metric-books", "census", "transcription", "agri-census-1917", "names"}
+SKILLS = {"metric-books", "census", "transcription", "agri-census-1917", "names", "proofsheet"}
 AGENTS = {"scan-reader", "dsl-writer"}
 
 #: A pointer at a file outside the plugin: a corpus's rules and notes, its tools, a home directory, a
@@ -242,6 +242,9 @@ def test_the_commands_it_names_are_the_librarys():
                 wrong.append(f"verso {' '.join(key)}: no such subcommand")
                 continue
             said = help_of(*key)
+            # a subcommand of subcommands (`verso scans proofsheet {check,build,answers}`): their flags too
+            for group in re.findall(r"\{([a-z,-]+)\}", said) + re.findall(r"\b([a-z-]+(?:\|[a-z-]+)+)\b", said):
+                said += "".join(help_of(*key, sub) for sub in re.split(r"[,|]", group))
         else:
             for group in re.findall(r"\{([a-z,-]+)\}", said):  # a command of subcommands: their flags too
                 said += "".join(help_of(command, sub) for sub in group.split(","))

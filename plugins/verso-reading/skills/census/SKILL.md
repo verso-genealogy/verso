@@ -67,7 +67,7 @@ verso scans zoom $FR --folio 27 --part 1 --box 0.12 0.61 0.94 0.84 --scale 1 --o
 ```
 
 ⚠ **A reading is not a finding until the person who knows the hand agrees.** A misread letter propagates into the
-DSL, the fold and the tree. Cut the window, show it, ask.
+DSL, the fold and the tree. Cut the window, show it, ask — a disputed one on a proofsheet (`verso-reading:proofsheet`).
 
 ## Sweeping a whole дело cheaply
 

@@ -1,0 +1,82 @@
+schema = "proofsheet-v1"
+id = "toy-1900-godparents"
+rev = 1
+title = "Хлестаковка 1900: восприемники № м5 и свод"
+date = "2026-12-08"                  # a string: a bare TOML date is C1
+intro = """Ничего не менялось: ни DSL, ни свод. Кропы — по окнам из `scans.toml`."""
+outro = "Ответы можно и просто написать в чат."
+
+[source]
+album = "Хлестаковка 1900"           # default for crops naming no album and no record
+case = "755-473-169"                 # the дело, shown in the header
+
+[[note]]
+title = "Где запись"
+text = "№ м5 начат на кадре 7 и **продолжен** на кадре 8."
+[[note.crop]]
+kind = "page"
+folio = "кадр7"
+caption = "кадр 7 целиком"
+marks = [{ record = "r1:Хлестаковка/755-473-169/1900/birth/m5", role = "current" }]
+
+[[question]]
+id = "q1"
+kind = "reading"
+title = "№ м5: имя младенца"
+pro = "Вторая буква — «и», как строкой выше."
+con = "Перо смазано."
+ask = "Какое чтение записать?"
+[[question.fact]]
+label = "Сейчас в DSL"
+role = "current"
+quote = ["r1:Хлестаковка/755-473-169/1900/birth/m5"]
+roles = ["child"]
+[[question.fact]]
+label = "Предлагается"
+role = "proposed"
+text = "**другое** чтение"
+[[question.crop]]
+kind = "record"
+record = "r1:Хлестаковка/755-473-169/1900/birth/m5"   # two windows → two images
+scale = "reading"
+role = "proposed"
+caption = "№ м5"
+[[question.option]]
+key = "a"
+text = "как предлагается"
+recommended = true
+[[question.option]]
+key = "b"
+text = "как сейчас"
+
+[[question]]
+id = "q2"
+kind = "fold"
+title = "Отцы № м2 и № м8 — один человек?"
+none_found = true                    # nothing against was found: said on the page, not left out
+pro = "Имя, отчество, звание и село совпадают."
+ask = "Сводить?"
+[[question.fact]]
+label = "Записи"
+quote = ["r1:Хлестаковка/755-473-169/1900/birth/m2", "r1:Хлестаковка/755-473-169/1900/birth/m8"]
+roles = ["father"]
+[[question.part]]
+key = "a"
+text = "№ м2 и № м8"                 # a fold's options default to yes/no
+[[question.crop]]
+kind = "record"
+record = "r1:Хлестаковка/755-473-169/1900/birth/m2"
+caption = "№ м2"
+group = "pair"
+[[question.crop]]
+kind = "record"
+record = "r1:Хлестаковка/755-473-169/1900/birth/m8"
+caption = "№ м8"
+group = "pair"
+[[question.more]]
+summary = "Для сравнения — кадр 9 целиком"
+text = "Соседние записи того же месяца."
+[[question.more.crop]]
+kind = "page"
+folio = "кадр9"
+caption = "кадр 9"

@@ -91,7 +91,8 @@ verso scans spread $FR --folio 64об --band 0.41 0.63 --out $SC/spread_64об.j
   names kept around that Julian day, likest first. It narrows the reading; the re-crop decides, and a name the
   святцы do not support is a reason to look again, not to change what the ink says.
 - ⚠ **A reading of yours is not a finding.** A hand like this is misread at 9–12× as another surname of the same
-  shape. Cut the window, show it, let the person who knows the hand read it.
+  shape. Cut the window, show it, let the person who knows the hand read it. A disputed reading, above all a correction of one already published, goes
+  to the owner on a proofsheet (`verso-reading:proofsheet`).
 - **A part boundary tears a spread**: sureties of the last marriages of ч. 2 would stand on the first leaf of ч. 3,
   where the title is — they do not exist; say so in the DSL.
 - **An age in ч. 3 is a per-дело convention and can change between years** (a bare number meaning years in one year,
