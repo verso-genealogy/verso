@@ -326,6 +326,13 @@ with (`draft`); a person's fields; each enumeration's members with their labels;
 defaults and its flags. A label is a key of the plugin's catalogs (`ui.*` of `verso.ru`), never a text:
 the page renders it in its language.
 
+A new record of a metric book starts with a number from `verso.ru.numbering.next_number`, the one rule
+the DSL's skeleton (`verso.ru.dsl.source.insert`) and the App's records share. A book — a `book(…)` of a
+record set that holds several, else the record set — is numbered by sex
+once both sexes have a № 1 among its records: the new record takes the previous number of its sex + 1
+(1 where its sex has none yet). Any other book, and a record of no sex, takes the neighbour's + 1 (− 1
+put before it). A sex given to the new record renumbers it, unless a number is given with it.
+
 It is built, not written — from the vocabulary and the plugin's hints, `verso/ru/records/ui-hints.toml`
 (`Plugin.ui`), which give the order, the labels and what the vocabulary does not say — and checked
 against them: `python -m verso.core.records.ui --check` (`--write` after a change). A field the
