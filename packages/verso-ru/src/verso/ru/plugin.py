@@ -165,6 +165,7 @@ SCANS: dict[str, str] = {
     "check":   "verso.ru.scans.cli.check",
     "crops":   "verso.ru.scans.cli.crops",
     "headers": "verso.ru.scans.cli.headers",
+    "proofsheet": "verso.ru.proofsheet.cli",
     "rows":    "verso.ru.scans.cli.rows",
     "spread":  "verso.ru.scans.cli.spread",
     "zoom":    "verso.ru.scans.cli.zoom",

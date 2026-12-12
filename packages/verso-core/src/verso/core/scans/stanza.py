@@ -4,9 +4,9 @@
 (`top`, `bottom`), whether a frame is a spread (`frames`) and which frames of an album of spreads hold one page
 (`single`), the turn the frames need on top of their own tag
 (`rotate`, per frame `rotate_frames`), the push a faded hand needs (`enhance`), and — in an album's own copy of
-the file — the `village` directory whose `scans.toml` is the durable one. Its windows (`[[album."…".box]]`) and the
-other keys are the review page's (Verso writes the file); this module reads only what the scan tools cut by, and
-passes over the rest.
+the file — the `village` directory whose `scans.toml` is the durable one. The windows (`[[album."…".box]]`: where
+a record was found once) are read here and written only by the review page (Verso writes the file); the other keys
+are the review page's too, and this module passes over them.
 
 Which file and which album, as the tools have always chosen: the album directory's own `scans.toml` first, else the
 village's (`--village`), else the one `--layout` names; the title given (exact, else the one album whose title
@@ -22,14 +22,20 @@ import tomllib
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from verso.core.messages import t
 from verso.core.scans.look import INKS, MAX_ENHANCE
+from verso.core.scans.window import Box
 
-__all__ = ["Stanza", "StanzaError", "enhance_for", "for_album", "rotation"]
+__all__ = ["MAX_ANGLE", "RecordWindow", "Stanza", "StanzaError", "Stanzas", "enhance_for", "for_album", "normalize_record",
+           "rotation", "same_album"]
 
 # The file an album directory and a village directory each keep.
 FILE = "scans.toml"
+
+# Beyond this a slant is a frame lying crooked: `rotate_frames` turns it whole.
+MAX_ANGLE = 45.0
 
 
 @dataclass(frozen=True)
@@ -57,9 +63,60 @@ class Stanza:
 
 
 @dataclass(frozen=True)
+class RecordWindow:
+    """A window that was found once and is worth not finding again: where a record lies on a leaf."""
+    album: str
+    folio: str
+    part: int
+    # A plain number on a metric book, a letter-suffixed двор («1в») on a roll; see `normalize_record`.
+    record: int | str
+    box: Box
+    # «м» / «ж», or "" when it does not matter: an entry that carries none matches either series.
+    gender: str = ""
+    note: str = ""
+    # The record's year, for an album that holds several; none matches any year.
+    year: int | None = None
+    # Which of the record's windows on this leaf (a record split across columns); the first is 1.
+    piece: int = 1
+    # The fine turn of the frame the window was drawn on, in degrees counter-clockwise; `box` is in fractions of the
+    # frame turned this way.
+    angle: float = 0.0
+
+
+def normalize_record(value: int | str) -> int | str:
+    """The canonical form of a record number: a digits-only string is the int (`"56"` is `56`), a letter-suffixed
+    двор stays a string."""
+    if isinstance(value, str) and value.isdigit():
+        return int(value)
+    return value
+
+
+def same_album(stored: str, album: str) -> bool:
+    """Whether a title `scans.toml` keeps names `album`: the same title, or the title before the шифр was appended
+    to it. Stricter than `Stanzas.album`'s substring match on purpose: a shorter title is a substring of a roll's
+    «… РС-7 (…)», and a roll's двор 5 would pick up the window of the metric book's birth № 5."""
+    if stored == album:
+        return True
+    short, long = sorted((stored, album), key=len)
+    return long.startswith(short) and long[len(short):].startswith(" (")
+
+
+@dataclass(frozen=True)
 class Stanzas:
-    """The albums of one `scans.toml`, by title."""
+    """The albums of one `scans.toml`, by title, and the record windows its albums remember, in file order."""
     albums: Mapping[str, Stanza]
+    windows: tuple[RecordWindow, ...] = ()
+
+    def remembered(self, *, album: str, part: int, record: int | str, gender: str = "",
+                   year: int | None = None) -> tuple[RecordWindow, ...]:
+        """The windows of (album, part, record), in file order. An unspecified gender or year on either side
+        matches, so an entry written before the field existed keeps answering."""
+        key = str(normalize_record(record))
+        return tuple(w for w in self.windows
+                     if same_album(w.album, album) and w.part == part
+                     and str(normalize_record(w.record)) == key
+                     and (not gender or not w.gender or w.gender == gender)
+                     and (year is None or w.year is None or w.year == year))
 
     def album(self, title: str) -> Stanza | None:
         """Exact title, else the one album whose title contains it."""
@@ -105,6 +162,7 @@ def parse(text: str) -> Stanzas:
     """The albums of the TOML `text`. An empty or album-less file is no album."""
     data = tomllib.loads(text)
     albums: dict[str, Stanza] = {}
+    windows: list[RecordWindow] = []
     for title, body in (data.get("album") or {}).items():
         if not isinstance(body, dict):
             continue
@@ -121,7 +179,43 @@ def parse(text: str) -> Stanzas:
             village=body.get("village", ""),
             single=_single(body.get("single")),
         )
-    return Stanzas(albums=albums)
+        windows.extend(_windows(title, body.get("box")))
+    return Stanzas(albums=albums, windows=tuple(windows))
+
+
+def _windows(title: str, raw_boxes: object) -> list[RecordWindow]:
+    """The album's remembered windows. One that is not a list of four, or whose `angle` is no real number or lies
+    beyond `MAX_ANGLE`, is dropped. A window with no `folio`, `part` or `record`
+    raises StanzaError (the App's reader raises too)."""
+    found: list[RecordWindow] = []
+    for raw in raw_boxes if isinstance(raw_boxes, list) else ():
+        if not isinstance(raw, dict):
+            raise StanzaError(str(t("scans.stanza.bad_window", album=title, error=repr(raw))))
+        window = raw.get("box")
+        if not (isinstance(window, list) and len(window) == 4):
+            continue
+        angle = raw.get("angle", 0)
+        if not isinstance(angle, (int, float)) or isinstance(angle, bool) or abs(angle) > MAX_ANGLE:
+            continue
+        try:
+            found.append(_window(title, raw, window, angle))
+        except (KeyError, TypeError, ValueError, AttributeError) as error:
+            raise StanzaError(str(t("scans.stanza.bad_window", album=title, error=repr(error)))) from None
+    return found
+
+
+def _window(title: str, raw: dict[str, Any], window: list[Any], angle: float) -> RecordWindow:
+    raw_record = raw["record"]
+    return RecordWindow(
+        album=title, folio=str(raw["folio"]), part=int(raw["part"]),
+        record=normalize_record(raw_record) if isinstance(raw_record, str) else int(raw_record),
+        box=Box(float(window[0]), float(window[1]), float(window[2]), float(window[3])),
+        gender=str(raw.get("gender", "") or ""),
+        note=raw.get("note", ""),
+        year=raw["year"] if isinstance(raw.get("year"), int) else None,
+        piece=raw["piece"] if isinstance(raw.get("piece"), int) else 1,
+        angle=float(angle),
+    )
 
 
 def load(path: Path) -> Stanzas:

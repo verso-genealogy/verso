@@ -76,6 +76,154 @@ the lines). `rows` turns the page level before it reads the rows: the leaf, `--x
 drawn on it, so its marks and cuts are the turned page's fractions. `zoom` carries its window, named on the page as
 it lies, to the turned page and cuts it level; the line it writes says the turn. Without `--angle` nothing turns.
 
+## Proofsheets
+
+`verso scans proofsheet` puts questions about readings to the owner: a spec (`proofsheet-v1`, TOML) lists the questions
+and the records they are about; `build` cuts the crops from the albums' remembered windows and writes one static page;
+the owner's answers, copied from the page, are read back into `answers.toml`. Nothing is applied by the tool: the
+answers are for whoever edits the records next ([the skill](../plugins/verso-reading/README.md) `verso-reading:proofsheet`).
+
+```bash
+verso scans proofsheet check SPEC [--frames ROOT] [--village DIR] [--records DIR] [--export-hint T] [--remember-hint T] [--structure]
+verso scans proofsheet build SPEC --frames ROOT [--village DIR] [--records DIR] [--export-hint T] [--remember-hint T] [--out DIR]
+verso scans proofsheet answers SPEC [--from FILE] [--close NOTE] [--show]
+```
+
+| Command | Does | Exit |
+|---|---|---|
+| `check` | the spec against the records and the frames: C1–C9 refuse, W1–W4 warn; `--structure` checks the spec's shape alone | 0 clean, 1 refusals, 2 unusable input |
+| `build` | `index.html`, the crops under `crops/`, `contact-N.jpg` sheets for the session to look at, `manifest.txt`, a `.proofsheet-build` marker | the same |
+| `answers` | the owner's block (a file, or standard input) into `answers.toml` beside the spec; `--show` lists the answers, `--close` marks them applied | the same |
+
+### The spec
+
+A spec is a TOML file: `schema`, `id`, `rev`, `title`, `date` (a string), `intro`, `outro`, `[source]`, `[[note]]` and at
+least one `[[question]]` of kind `reading`, `fold`, `value` or `free`, with its facts, options (or parts), crops and
+`more` blocks. A crop is a `record` (the record's remembered windows), a `box`, a `spread`, a `column` or a `page` with
+`marks`. A complete example:
+
+```toml
+schema = "proofsheet-v1"
+id = "toy-1900-godparents"
+rev = 1
+title = "Хлестаковка 1900: восприемники № м5 и свод"
+date = "2026-12-08"                  # a string: a bare TOML date is C1
+intro = """Ничего не менялось: ни DSL, ни свод. Кропы — по окнам из `scans.toml`."""
+outro = "Ответы можно и просто написать в чат."
+
+[source]
+album = "Хлестаковка 1900"           # default for crops naming no album and no record
+case = "755-473-169"                 # the дело, shown in the header
+
+[[note]]
+title = "Где запись"
+text = "№ м5 начат на кадре 7 и **продолжен** на кадре 8."
+[[note.crop]]
+kind = "page"
+folio = "кадр7"
+caption = "кадр 7 целиком"
+collapsed = true                     # a whole leaf is folded behind its caption
+marks = [{ record = "r1:Хлестаковка/755-473-169/1900/birth/m5", role = "current" }]
+
+[[question]]
+id = "q1"
+kind = "reading"
+title = "№ м5: имя младенца"
+pro = "Вторая буква — «и», как строкой выше."
+con = "Перо смазано."
+ask = "Какое чтение записать?"
+[[question.fact]]
+label = "Сейчас в DSL"
+role = "current"
+quote = ["r1:Хлестаковка/755-473-169/1900/birth/m5"]
+roles = ["child"]
+[[question.fact]]
+label = "Предлагается"
+role = "proposed"
+text = "**другое** чтение"
+[[question.crop]]
+kind = "record"
+record = "r1:Хлестаковка/755-473-169/1900/birth/m5"   # two windows → two images
+scale = "reading"
+role = "proposed"
+caption = "№ м5"
+[[question.option]]
+key = "a"
+text = "как предлагается"
+recommended = true
+[[question.option]]
+key = "b"
+text = "как сейчас"
+
+[[question]]
+id = "q2"
+kind = "fold"
+title = "Отцы № м2 и № м8 — один человек?"
+none_found = true                    # nothing against was found: said on the page, not left out
+pro = "Имя, отчество, звание и село совпадают."
+ask = "Сводить?"
+[[question.fact]]
+label = "Записи"
+quote = ["r1:Хлестаковка/755-473-169/1900/birth/m2", "r1:Хлестаковка/755-473-169/1900/birth/m8"]
+roles = ["father"]
+[[question.part]]
+key = "a"
+text = "№ м2 и № м8"                 # a fold's options default to yes/no
+[[question.crop]]
+kind = "record"
+record = "r1:Хлестаковка/755-473-169/1900/birth/m2"
+caption = "№ м2"
+group = "pair"
+[[question.crop]]
+kind = "record"
+record = "r1:Хлестаковка/755-473-169/1900/birth/m8"
+caption = "№ м8"
+group = "pair"
+[[question.more]]
+summary = "Для сравнения — кадр 9 целиком"
+text = "Соседние записи того же месяца."
+[[question.more.crop]]
+kind = "page"
+folio = "кадр9"
+caption = "кадр 9"
+```
+
+A crop with no remembered window and no `row` or `box` is refused; a `row = [N, M]` is a guess the page marks as such.
+A crop with `collapsed = true` is folded behind its caption, alone or within its `group`; a whole leaf (`page`) is
+collapsed, and crops to compare share a `group`.
+
+Prose fields take `**bold**` and `` `code` `` and nothing else. Any edit of a spec changes its hash; raise `rev` when a
+question the owner may have answered changes.
+
+### The answers block
+
+The page's «Copy answers» button puts a block on the clipboard: a header line, a `copied` line, and a line
+`target: value` per question (`q1`) or part (`q2.a`), where the value is an option key, `—` (unanswered), `clear` (withdrawn),
+or the owner's own word as `own="…"` (a key may precede it).
+
+```text
+proofsheet-v1 toy-1900-godparents 1 3f9a2c41b0d7
+copied 2026-12-08T14:03:00+03:00
+q1: a
+q2.a: no own="только если в 1911 г."
+```
+
+`answers` finds the header in the pasted text (a Markdown fence and the chat's curled quotes are tolerated), refuses a block of
+another `id`, `rev` or hash, an unknown target or key, and keeps the owner's words as they were written. A block is the page's
+whole state: it replaces the answers of the same hash. When the spec has changed since, the old answers move to
+`[previous."r<rev>-<hash>"]` and are never shown as answers to the new questions.
+
+### Files
+
+| File | Where | Holds |
+|---|---|---|
+| `spec.toml` | `<village>/proofsheets/<id>/` | the questions |
+| `answers.toml` | beside it | the answers, the hash they answer, `[closed]` once applied |
+| `index.html`, `crops/`, `contact-N.jpg`, `manifest.txt` | `--out` | a build; crops are rebuilt from the spec, never kept in git |
+
+`--out` defaults to `~/.cache/verso/proofsheets/<village>/<id>-r<rev>/`. It is cleared on a rebuild only when it is
+empty or holds an earlier build's marker.
+
 ## In Python
 
 The modules' `__all__` is public ([compatibility](compatibility.md)):
@@ -86,15 +234,16 @@ The modules' `__all__` is public ([compatibility](compatibility.md)):
 | `verso.core.scans.window` | `Box`, a window in fractions; `FULL_WIDTH` |
 | `verso.core.scans.level` | `turn`, `turned_size`, `level_crop`, `line_angle`, `slant`, `carry`; `STRAIGHT`, `MAX_ANGLE` |
 | `verso.core.scans.look` | `Look`, `legible`, `coloured_ink`; `PLAIN`, `INKS`, `MAX_ENHANCE` |
-| `verso.core.scans.stanza` | `Stanza`, `StanzaError`, `for_album`, `rotation`, `enhance_for` |
-| `verso.core.scans.sheets` | `contact_sheet`, `strips_sheet`, `fit_width` |
+| `verso.core.scans.stanza` | `Stanza`, `Stanzas`, `StanzaError`, `for_album`, `rotation`, `enhance_for`, `RecordWindow`, `normalize_record`, `same_album`, `MAX_ANGLE` |
+| `verso.core.scans.sheets` | `contact_sheet`, `strips_sheet`, `fit_width`, `grid_sheets` |
 | `verso.ru.scans.folio` | `Page`, `parse_album`, `parse_frame`, `frame_pages`, `check_album`, `format_report`, `expand_spreads`, `renumber_scans`; `FRAME_PREFIX`, `VERSO_SUFFIX` |
 | `verso.ru.scans.zoom` | `COLUMNS`, `DEFAULT_TOP`, `column_window`, `row_band`, `resolve` |
 | `verso.ru.scans.rows` | `detect`, `count_window`, `ruler`, `sheet`, `parse_keys`, `pair`, `cuts_from` |
 | `verso.ru.scans.album` | `load_pages`, `open_page`, `page_size`, `find`, `page_named`, `where`, `titled`, `note_frame_mode`, `album_of`, `spread_frames` |
+| `verso.ru.scans.cutting` | `window_image`, `band_image` — the pixels of a zoom window and of a spread band, which a proofsheet's crops cut too |
 | a subcommand's module, `verso.core.scans.cli.<sub>`, `verso.ru.scans.cli.<sub>` | `HELP`, `add_arguments`, `run` (`Plugin.scans`); `verso.ru.scans.cli.rows` also `leaf`, `report`; `verso.ru.scans.cli.zoom` also `locate`, `cut`, `Target` — the page found, then a window cut from it, which a caller may hand its own window and turn |
 | `verso.ru.scans.cli` | `add_frames_flag`, `add_enhance_flag`, `add_angle_flag` |
 | `verso.core.scans.cli` | `main`, `verso scans` itself |
 
-Nothing else of these modules is public — a value of a type they do not list (`Stanzas`, `Rows`) is read by its
+Nothing else of these modules is public — a value of a type they do not list (`Rows`) is read by its
 attributes, not imported.
