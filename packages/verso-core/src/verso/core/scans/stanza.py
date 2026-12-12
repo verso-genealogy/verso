@@ -4,9 +4,9 @@
 (`top`, `bottom`), whether a frame is a spread (`frames`) and which frames of an album of spreads hold one page
 (`single`), the turn the frames need on top of their own tag
 (`rotate`, per frame `rotate_frames`), the push a faded hand needs (`enhance`), and — in an album's own copy of
-the file — the `village` directory whose `scans.toml` is the durable one. Its windows (`[[album."…".box]]`) and the
-other keys are the review page's (Verso writes the file); this module reads only what the scan tools cut by, and
-passes over the rest.
+the file — the `village` directory whose `scans.toml` is the durable one. The windows (`[[album."…".box]]`: where
+a record was found once) are read here and written only by the review page (Verso writes the file); the other keys
+are the review page's too, and this module passes over them.
 
 Which file and which album, as the tools have always chosen: the album directory's own `scans.toml` first, else the
 village's (`--village`), else the one `--layout` names; the title given (exact, else the one album whose title
@@ -184,7 +184,7 @@ def parse(text: str) -> Stanzas:
 
 def _windows(title: str, raw_boxes: object) -> list[RecordWindow]:
     """The album's remembered windows. One that is not a list of four, or whose `angle` is no real number or lies
-    beyond `MAX_ANGLE`, is dropped: a typo must not stop the file from answering."""
+    beyond `MAX_ANGLE`, is dropped. A window with no `folio`, `part` or `record` still raises, as in the App."""
     found: list[RecordWindow] = []
     for raw in raw_boxes if isinstance(raw_boxes, list) else ():
         window = raw.get("box")

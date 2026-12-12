@@ -29,6 +29,9 @@ def test_malformed_windows_are_skipped():
     assert stanzas.windows == ()
     assert ALBUM in stanzas.albums
     assert MAX_ANGLE == 45.0
+    assert parse(_file(_box(extra="angle = -46\n"))).windows == ()
+    assert parse(_file(_box(extra='angle = "3"\n'))).windows == ()
+    assert len(parse(_file(_box(extra="angle = 45\n"))).windows) == 1
 
 
 def test_record_numbers_fold():
