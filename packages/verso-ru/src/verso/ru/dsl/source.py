@@ -50,6 +50,7 @@ from verso.core.i18n import Message
 from verso.core.ratchet import record_prints
 from verso.ru.dsl import signatures as sig
 from verso.ru.messages import t
+from verso.ru.numbering import next_number
 
 
 class _Keyed:
@@ -1190,9 +1191,11 @@ def insert(source: str, anchor: int, anchor_sha: str, where: str,
     `after` it or right `before` it, in the same container — and the new
     record's ordinal. Every later record's ordinal moves up by one.
 
-    The record starts as its neighbour suggests: the next number (the previous
-    one before it), the neighbour's sex and its own лист; `ops` are the page's
-    edits of that start, applied as on any record. It is laid out as its
+    The record starts as its neighbour suggests: the neighbour's sex, its own
+    лист, and the number `verso.ru.numbering.next_number` gives it in its book —
+    in a book numbered by sex the previous of its sex + 1, else the neighbour's
+    + 1 (− 1 before it); `ops` are the page's edits of that start, applied as on
+    any record. A sex the ops give it renumbers it, unless they give a number. It is laid out as its
     neighbour is. «Сохранить» holds it — by the flag of a held leaf around it,
     else by its own `reviewed=False` —, «Вычитано» (`mark_reviewed`) writes it
     read. A `draft` (what the page shows before anything is written) may have
@@ -1224,12 +1227,17 @@ def insert(source: str, anchor: int, anchor_sha: str, where: str,
     order = {p.name: p.order for p in s.params}
     # In the order of the signature, whatever order the page sent them in: the
     # days take their places after the number and sex, the people follow.
-    start = _skeleton(near, func, where, module) if base is None else cst.parse_expression(base)
+    book, at_book = _book_of(found, near, module)
+    start = (_skeleton(near, func, where, module, book, at_book) if base is None
+             else cst.parse_expression(base))
     if not isinstance(start, cst.Call) or _func_name(start) != func:
         raise EditError(t("source.new_not_a_call", func=func))
     record = apply_ops(start,
                        sorted(ops, key=lambda op: order.get(str(op.get("path", [""])[0]), len(order))),
                        imports)
+    if base is None and not any(str(op.get("path", [""])[0]) == "record_num" for op in ops):
+        # A sex the page gave it: the number of that sex in a book numbered by sex.
+        record = _renumbered(record, module, book, at_book, where)
     _, number = find_arg(record, "record_num")
     if not draft and (number is None or _is_none(number.value)):
         raise EditError(t("source.new_no_number"))
@@ -1512,25 +1520,61 @@ def _with_leading[T: (cst.Arg, cst.Element)](args: list[T], at: int, lead: Seque
     return args
 
 
-def _skeleton(near: _Found, func: str, where: str, module: cst.Module) -> cst.Call:
-    """The record a new entry starts as: the number after the neighbour's (or
-    before it), the neighbour's sex, and the лист it writes of its own."""
-    _, num = find_arg(near.node, "record_num")
-    number = None
-    if num is not None and isinstance(num.value, cst.Integer):
-        n = int(num.value.value) + (1 if where == "after" else -1)
-        number = n if n >= 1 else None
-    args = [str(number)]
+def _book_of(found: Sequence[_Found], near: _Found,
+             module: cst.Module) -> tuple[list[tuple[object, str]], int]:
+    """The records of `near`'s book — its `book(…)` where the record set holds
+    several, else its record set —, each as (number, sex: «м», «ж» or ""), in
+    their order, and where `near` stands among them."""
+    def record_set(f: _Found) -> cst.Call | None:
+        return next((c for c in f.ancestors
+                     if _func_name(c) == "book" or _func_name(c) in sig.CONTAINER_FUNCS), None)
+
+    home = record_set(near)
+    mates = [f for f in found if f.node is near.node or (home is not None and record_set(f) is home)]
+    book = [(_literal(f.node, _NUMBER_PARAM.get(f.func, "record_num"), module),
+             _GENDER.get(str(_literal(f.node, "gender", module)), "")) for f in mates]
+    return book, next(i for i, f in enumerate(mates) if f.node is near.node)
+
+
+def _skeleton(near: _Found, func: str, where: str, module: cst.Module,
+              book: Sequence[tuple[object, str]], at: int) -> cst.Call:
+    """The record a new entry starts as: the neighbour's sex, the лист it
+    writes of its own, and the number `next_number` gives a record of that sex
+    beside it in its `book` (`_book_of`)."""
+    args: list[str] = []
+    sex = ""
     s = sig.signature(func)
     if s is not None and s.param("gender") is not None:
         _, gender = find_arg(near.node, "gender")
-        args.append(module.code_for_node(gender.value) if gender is not None else "Gender.MALE")
+        code = module.code_for_node(gender.value) if gender is not None else "Gender.MALE"
+        args.append(code)
+        sex = _GENDER.get(code, "")
+    args.insert(0, str(next_number(book, at, where, sex)))
     _, page = find_arg(near.node, "page")
     if page is not None:
         args.append(f"page={module.code_for_node(page.value)}")
     call = cst.parse_expression(f"{func}({', '.join(args)})")
     assert isinstance(call, cst.Call)
     return call
+
+
+def _sex_of(call: cst.Call, module: cst.Module) -> str:
+    """A record's sex as `Record.gender` reads it: «м», «ж», "" for none."""
+    _, gender = find_arg(call, "gender")
+    return _GENDER.get(module.code_for_node(gender.value), "") if gender is not None else ""
+
+
+def _renumbered(record: cst.Call, module: cst.Module, book: Sequence[tuple[object, str]],
+                at: int, where: str) -> cst.Call:
+    """`record` numbered as `next_number` numbers a record of its sex beside
+    the one at `at` of its `book`."""
+    i, num = find_arg(record, "record_num")
+    if i is None or num is None:
+        return record
+    number = cst.parse_expression(str(next_number(book, at, where, _sex_of(record, module))))
+    args = list(record.args)
+    args[i] = num.with_changes(value=number)
+    return record.with_changes(args=args)
 
 
 def _lay_out_new(source: str, ordinal: int, like: int) -> str:
