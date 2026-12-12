@@ -34,17 +34,18 @@ album and the commands that remember a window are named by the hints the project
 - **What to cut.** The record's windows (`kind = "record"`: every remembered window, one image each); its neighbours when the
   question is about a row's place; the spread for godparents on the facing leaf (`kind = "spread"`); the column for a date
   down a leaf (`kind = "column"`); a household of a roll by its box; the whole leaf (`kind = "page"`, with `marks` for the
-  current window in red and the proposed in green) only `collapsed = true`. Two crops to compare share a `group`.
-- A crop with no window and no `row` is refused; a `row = [N, M]` is a guess the page marks as such.
+  current window in red and the proposed in green) is always `collapsed = true`: it opens on a click. Two crops to compare
+  share a `group`; a collapsed crop stays folded within its group, so two whole leaves to compare are collapsed and grouped.
+- A crop with no window and no `row` or `box` is refused; a `row = [N, M]` is a guess the page marks as such.
 
 ## The sequence
 
 1. Write `<village>/proofsheets/<id>/spec.toml` (the project says where specs live; `date` is a string, `rev` starts at 1).
-2. `verso scans proofsheet check SPEC --frames ROOT` — the whole check. `--structure` alone checks the spec's shape with
+2. `verso scans proofsheet check SPEC [--frames ROOT]` — the whole check (without `--frames` the leaves are not looked for: W3). `--structure` alone checks the spec's shape with
    no records and no frames. Exit 1: refusals, each coded and said in a line (C1–C9; W1–W4 are warnings): fix them and run again.
    Missing frames print the project's `--export-hint` filled in; a record with no window prints `--remember-hint`.
 3. `verso scans proofsheet build SPEC --frames ROOT --out DIR` — the crops, `index.html`, the contact sheets and
-   `manifest.txt`. `--out` is cleared only if empty or an earlier build's.
+   `manifest.txt`. `--out` (default: `.cache/verso/proofsheets/<village>/<id>-r<rev>/` in the home directory) is cleared only if empty or an earlier build's.
 4. **Open only the contact sheets** (`contact-1.jpg` …), not every crop: each cell carries its file name. Look for a crop that
    cuts the wrong row, a wrong leaf, an unreadable one. A row-guess that is right: remember it with the printed hint, so the
    next sheet has a window; a wrong one: name `row` or `box`, or remember the right window. Rebuild.

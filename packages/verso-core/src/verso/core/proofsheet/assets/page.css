@@ -14,7 +14,7 @@ figure.current img{border:2px solid #c0392b}
 figure.proposed img{border:2px solid #2a9d4b}
 figcaption{font-size:13px;color:#555;margin-top:2px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
-.row figure{flex:1 1 0;min-width:0}
+.row figure,.row details{flex:1 1 0;min-width:0}
 details{margin:.5em 0}
 summary{cursor:pointer;color:#456}
 .box{margin:.5em 0;padding:6px 12px;border-left:5px solid}

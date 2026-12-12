@@ -21,8 +21,8 @@ packages = ["verso.core.messages"]
 name = "core.scans"
 packages = ["verso.core.scans"]
 [[tier]]
-# The proofsheet's spec: questions for the owner about readings of scans — a format that knows no book. It reads
-# scan geometry later (the page and the cuts): above the scan tools it will use, under what reads a workspace.
+# The proofsheet's spec, page and answers: questions for the owner about readings of scans — a format that knows no
+# book and imports none of the scan tools (the cuts are the ru tier's). Under what reads a workspace.
 name = "core.proofsheet"
 packages = ["verso.core.proofsheet"]
 [[tier]]
@@ -88,7 +88,7 @@ packages = ["verso.ru.dsl"]
 name = "ru.readers"
 packages = ["verso.ru.exporters", "verso.ru.linters", "verso.ru.targets", "verso.ru.records", "verso.ru.site"]
 [[tier]]
-# The proofsheet's side that knows the books: records by r1 id from the records JSON export, the crop kinds, later the
+# The proofsheet's side that knows the books: records by r1 id from the records JSON export, the crop kinds, the
 # albums, windows and cuts — over the scan tools, the messages and the records' readers, under the entry.
 name = "ru.proofsheet"
 packages = ["verso.ru.proofsheet"]

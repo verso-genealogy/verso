@@ -23,8 +23,8 @@ SCHEMA = "proofsheet-answers-v1"
 # The two delimiters of an `own=` value: the page writes `"`; a chat may curl them.
 _DELIMS = "“”«»„\""
 _DASHES = frozenset({"—", "–", "-"})
-_HEADER = re.compile(r"proofsheet-v1[ \t]+([a-z0-9][a-z0-9-]{0,63})[ \t]+([0-9]+)[ \t]+([0-9a-f]+)")
-_COPIED = re.compile(r"copied[ \t]+(\S+)")
+_HEADER = re.compile(r"proofsheet-v1[ \t\u00a0]+([a-z0-9][a-z0-9-]{0,63})[ \t\u00a0]+([0-9]+)[ \t\u00a0]+([0-9a-f]+)")
+_COPIED = re.compile(r"copied[ \t\u00a0]+(\S+)")
 _ISO = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})")
 _LINE = re.compile(r"(q[0-9]{1,3}(?:\.[a-z0-9][a-z0-9_-]{0,15})?):\s*(.*)", re.DOTALL)
 _KEY = re.compile(r"[a-z0-9][a-z0-9_-]{0,15}")
@@ -158,6 +158,9 @@ def check_block(block: Block, spec: Spec) -> list[Message]:
     missing = [x for x in spec.targets() if x not in block.listed]
     if missing:
         out.append(t("proofsheet.answers.missing_targets", targets=", ".join(missing)))
+    for target in block.listed:   # a `—` line names a target too, and the spec must have it
+        if target not in targets and target not in block.answers:
+            out.append(t("proofsheet.answers.unknown_target", target=target))
     for target, answer in block.answers.items():
         if target not in targets:
             if "." in target and target.partition(".")[0] in plain:

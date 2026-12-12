@@ -22,12 +22,13 @@ import tomllib
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from verso.core.messages import t
 from verso.core.scans.look import INKS, MAX_ENHANCE
 from verso.core.scans.window import Box
 
-__all__ = ["MAX_ANGLE", "RecordWindow", "Stanza", "StanzaError", "enhance_for", "for_album", "normalize_record",
+__all__ = ["MAX_ANGLE", "RecordWindow", "Stanza", "StanzaError", "Stanzas", "enhance_for", "for_album", "normalize_record",
            "rotation", "same_album"]
 
 # The file an album directory and a village directory each keep.
@@ -203,7 +204,7 @@ def _windows(title: str, raw_boxes: object) -> list[RecordWindow]:
     return found
 
 
-def _window(title: str, raw: dict, window: list, angle: float) -> RecordWindow:
+def _window(title: str, raw: dict[str, Any], window: list[Any], angle: float) -> RecordWindow:
     raw_record = raw["record"]
     return RecordWindow(
         album=title, folio=str(raw["folio"]), part=int(raw["part"]),

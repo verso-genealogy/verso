@@ -84,7 +84,7 @@ the owner's answers, copied from the page, are read back into `answers.toml`. No
 answers are for whoever edits the records next ([the skill](../plugins/verso-reading/README.md) `verso-reading:proofsheet`).
 
 ```bash
-verso scans proofsheet check SPEC --frames ROOT [--village DIR] [--records DIR] [--export-hint T] [--remember-hint T] [--structure]
+verso scans proofsheet check SPEC [--frames ROOT] [--village DIR] [--records DIR] [--export-hint T] [--remember-hint T] [--structure]
 verso scans proofsheet build SPEC --frames ROOT [--village DIR] [--records DIR] [--export-hint T] [--remember-hint T] [--out DIR]
 verso scans proofsheet answers SPEC [--from FILE] [--close NOTE] [--show]
 ```
@@ -122,6 +122,7 @@ text = "№ м5 начат на кадре 7 и **продолжен** на ка
 kind = "page"
 folio = "кадр7"
 caption = "кадр 7 целиком"
+collapsed = true                     # a whole leaf is folded behind its caption
 marks = [{ record = "r1:Хлестаковка/755-473-169/1900/birth/m5", role = "current" }]
 
 [[question]]
@@ -187,6 +188,10 @@ folio = "кадр9"
 caption = "кадр 9"
 ```
 
+A crop with no remembered window and no `row` or `box` is refused; a `row = [N, M]` is a guess the page marks as such.
+A crop with `collapsed = true` is folded behind its caption, alone or within its `group`; a whole leaf (`page`) is
+collapsed, and crops to compare share a `group`.
+
 Prose fields take `**bold**` and `` `code` `` and nothing else. Any edit of a spec changes its hash; raise `rev` when a
 question the owner may have answered changes.
 
@@ -201,7 +206,6 @@ proofsheet-v1 toy-1900-godparents 1 3f9a2c41b0d7
 copied 2026-12-08T14:03:00+03:00
 q1: a
 q2.a: no own="только если в 1911 г."
-q3: —
 ```
 
 `answers` finds the header in the pasted text (a Markdown fence and the chat's curled quotes are tolerated), refuses a block of
@@ -217,7 +221,8 @@ whole state: it replaces the answers of the same hash. When the spec has changed
 | `answers.toml` | beside it | the answers, the hash they answer, `[closed]` once applied |
 | `index.html`, `crops/`, `contact-N.jpg`, `manifest.txt` | `--out` | a build; crops are rebuilt from the spec, never kept in git |
 
-`--out` is cleared on a rebuild only when it is empty or holds an earlier build's marker.
+`--out` defaults to `~/.cache/verso/proofsheets/<village>/<id>-r<rev>/`. It is cleared on a rebuild only when it is
+empty or holds an earlier build's marker.
 
 ## In Python
 
@@ -229,7 +234,7 @@ The modules' `__all__` is public ([compatibility](compatibility.md)):
 | `verso.core.scans.window` | `Box`, a window in fractions; `FULL_WIDTH` |
 | `verso.core.scans.level` | `turn`, `turned_size`, `level_crop`, `line_angle`, `slant`, `carry`; `STRAIGHT`, `MAX_ANGLE` |
 | `verso.core.scans.look` | `Look`, `legible`, `coloured_ink`; `PLAIN`, `INKS`, `MAX_ENHANCE` |
-| `verso.core.scans.stanza` | `Stanza`, `StanzaError`, `for_album`, `rotation`, `enhance_for`, `RecordWindow`, `normalize_record`, `same_album`, `MAX_ANGLE` |
+| `verso.core.scans.stanza` | `Stanza`, `Stanzas`, `StanzaError`, `for_album`, `rotation`, `enhance_for`, `RecordWindow`, `normalize_record`, `same_album`, `MAX_ANGLE` |
 | `verso.core.scans.sheets` | `contact_sheet`, `strips_sheet`, `fit_width`, `grid_sheets` |
 | `verso.ru.scans.folio` | `Page`, `parse_album`, `parse_frame`, `frame_pages`, `check_album`, `format_report`, `expand_spreads`, `renumber_scans`; `FRAME_PREFIX`, `VERSO_SUFFIX` |
 | `verso.ru.scans.zoom` | `COLUMNS`, `DEFAULT_TOP`, `column_window`, `row_band`, `resolve` |
@@ -240,5 +245,5 @@ The modules' `__all__` is public ([compatibility](compatibility.md)):
 | `verso.ru.scans.cli` | `add_frames_flag`, `add_enhance_flag`, `add_angle_flag` |
 | `verso.core.scans.cli` | `main`, `verso scans` itself |
 
-Nothing else of these modules is public — a value of a type they do not list (`Stanzas`, `Rows`) is read by its
+Nothing else of these modules is public — a value of a type they do not list (`Rows`) is read by its
 attributes, not imported.

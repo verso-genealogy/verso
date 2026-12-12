@@ -71,8 +71,16 @@ def _figure(img: Image) -> str:
             f"<figcaption>{caption}</figcaption></figure>")
 
 
+def _shown(img: Image) -> str:
+    """One image: a figure, or the figure behind its caption when `collapsed` (in a group too)."""
+    if img.collapsed:
+        return f"<details><summary>{inline(img.caption)}</summary>{_figure(img)}</details>"
+    return _figure(img)
+
+
 def _images(images: Sequence[Image]) -> str:
-    """The figures in order; the images of one `group` share one flex row, put where the group first appears."""
+    """The figures in order; the images of one `group` share one flex row, put where the group first appears.
+    A collapsed image is folded behind its caption alone or within its group."""
     out: list[str] = []
     done: set[str] = set()
     for img in images:
@@ -81,11 +89,9 @@ def _images(images: Sequence[Image]) -> str:
                 continue
             done.add(img.group)
             members = [i for i in images if i.group == img.group]
-            out.append('<div class="row">' + "".join(_figure(i) for i in members) + "</div>")
-        elif img.collapsed:
-            out.append(f"<details><summary>{inline(img.caption)}</summary>{_figure(img)}</details>")
+            out.append('<div class="row">' + "".join(_shown(i) for i in members) + "</div>")
         else:
-            out.append(_figure(img))
+            out.append(_shown(img))
     return "\n".join(out)
 
 

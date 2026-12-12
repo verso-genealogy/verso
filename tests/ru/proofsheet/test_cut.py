@@ -173,7 +173,7 @@ marks = [{{ box = [0.1, 0.2, 0.9, 0.3], role = "current" }}, {{ record = "{SOB_B
     assert near(page.getpixel((w // 2, int(h * 0.4) + 1)), (0x14, 0x8C, 0x28))
     build(spec, ctx_of(world), tmp_path / "out", source=source_of(tmp_path, spec))
     with Image.open(tmp_path / "out" / "crops" / "q01-01-2ob.jpg") as saved:
-        assert near(saved.convert("RGB").getpixel((w // 2, int(h * 0.2) + 1)), (0xC0, 0x1E, 0x1E))
+        assert near(saved.convert("RGB").getpixel((w // 2, int(h * 0.2) + 1)), (0xC0, 0x1E, 0x1E))  # type: ignore[arg-type]
 
 
 EVERYTHING = f'''

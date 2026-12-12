@@ -346,10 +346,13 @@ class _Reader:
         options = self.options(tbl, where)
         parts: list[Part] = []
         seen_parts: set[str] = set()
+        optionless: list[str] = []   # where of the parts that carry no options
         for w, p in self.tables(tbl, "part", where, _PART_KEYS):
             key = self.key(p, w)
             ptext = self.string(p, "text", w, required=True)
             popts = self.options(p, w)
+            if not popts:
+                optionless.append(w)
             if key is not None and key in seen_parts:
                 self.bad(w, t("proofsheet.check.dup_key", key=key))
             elif key is not None:
@@ -363,8 +366,12 @@ class _Reader:
                 self.bad(where, t("proofsheet.check.free_own"))
             if options or any(p.options for p in parts):
                 self.bad(where, t("proofsheet.check.free_options"))
-        elif kind in ("reading", "value") and not own and not options and not any(p.options for p in parts):
-            self.bad(where, t("proofsheet.check.no_control"))
+        elif kind in ("reading", "value") and not own:
+            if "part" in tbl:   # every part needs a control of its own: its target is answered nowhere else
+                for w in optionless:
+                    self.bad(w, t("proofsheet.check.no_control"))
+            elif not options:
+                self.bad(where, t("proofsheet.check.no_control"))
         if none_found and con is not None:
             self.bad(where, t("proofsheet.check.none_found_and_con"))
         if len(self.findings) > n or not isinstance(kind, str) or title is None or ask is None:

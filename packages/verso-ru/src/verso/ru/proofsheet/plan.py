@@ -85,7 +85,6 @@ class CropPlan:
     source: str
     scale: float
     marks: tuple[tuple[Box, str, float], ...] = ()
-    file: Path | None = None
     window: RecordWindow | None = None
     ref: RecordRef | None = None
     frames_dir: Path | None = None

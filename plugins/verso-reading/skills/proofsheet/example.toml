@@ -17,6 +17,7 @@ text = "№ м5 начат на кадре 7 и **продолжен** на ка
 kind = "page"
 folio = "кадр7"
 caption = "кадр 7 целиком"
+collapsed = true                     # a whole leaf is folded behind its caption
 marks = [{ record = "r1:Хлестаковка/755-473-169/1900/birth/m5", role = "current" }]
 
 [[question]]

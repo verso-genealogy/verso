@@ -225,3 +225,33 @@ def test_load_spec(tmp_path: Path):
         load_spec(path, KINDS)
     with pytest.raises(SpecError):
         load_spec(tmp_path / "none.toml", KINDS)
+
+
+def test_a_part_without_options_under_own_false_is_refused():
+    text = '''
+schema = "proofsheet-v1"
+id = "toy"
+rev = 1
+title = "t"
+date = "2026-12-08"
+[[question]]
+id = "q1"
+kind = "value"
+title = "t"
+ask = "a"
+pro = "p"
+own = false
+none_found = true
+[[question.part]]
+key = "a"
+text = "x"
+[[question.part.option]]
+key = "y"
+text = "yes"
+[[question.part]]
+key = "b"
+text = "z"
+'''
+    assert codes(text) == [("C1", "q1.part[2]")]
+    assert codes(text.replace('key = "b"\ntext = "z"\n', 'key = "b"\ntext = "z"\n[[question.part.option]]\n'
+                                                      'key = "n"\ntext = "no"\n')) == []

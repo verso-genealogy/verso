@@ -273,3 +273,15 @@ def test_closed_keys_are_quoted_and_round_trip(tmp_path: Path):
     p = tmp_path / "answers.toml"
     p.write_text(dump_answers(closed), encoding="utf-8")
     assert load_answers(p) == closed
+
+
+def test_a_dash_line_for_a_target_the_spec_lacks_is_refused():
+    msgs = [str(m) for m in check_block(parse_block(block("q1: —", "q2.a: —", "q9: —")), SPEC)]
+    assert len(msgs) == 1 and "q9" in msgs[0]
+
+
+def test_nbsp_is_taken_in_the_header_and_copied_lines():
+    text = block("q1: —", "q2.a: —").replace("proofsheet-v1 ", "proofsheet-v1 ").replace(
+        "copied ", "copied ")
+    assert " " in text
+    assert check_block(parse_block(text), SPEC) == []

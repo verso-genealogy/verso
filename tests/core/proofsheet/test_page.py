@@ -107,6 +107,16 @@ def test_images_grouped_collapsed_and_guessed():
     assert re.search(r"<details><summary>old crop</summary>\s*<figure.*?q01-01-x.*?</details>", html, re.S)
 
 
+def test_a_collapsed_image_inside_a_group_is_folded_within_the_row():
+    grouped = images(q1=[Image("crops/q01-01-x.jpg", "kept open", "remembered", None, False, "pair"),
+                         Image("crops/q01-02-x.jpg", "folded", "remembered", None, True, "pair")])
+    html = render(imgs=grouped)
+    row = re.search(r'<div class="row">(.*?)</div>\s*(?=<)', html, re.S)
+    assert row and row.group(1).count("<figure") == 2
+    assert re.search(r"<details><summary>folded</summary>\s*<figure[^>]*><img src=\"crops/q01-02-x.jpg\"", row.group(1))
+    assert "<details><summary>kept open" not in row.group(1)
+
+
 def test_more_is_one_details_with_text_and_images():
     html = render()
     m = re.search(r"<details class=\"more\"><summary>Для сравнения[^<]*</summary>(.*?)</details>", html, re.S)

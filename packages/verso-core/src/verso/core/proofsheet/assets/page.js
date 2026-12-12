@@ -2,7 +2,7 @@
 (function () {
   // R6: the block the owner pastes back. `data` is the page's JSON block, `state` maps a target to {key, own}.
   function ownJson(own) {
-    // JSON string; every `"` inside it is written ", so only the two delimiters are literal quotes.
+    // JSON string; every `"` inside it is written as the escape \u0022, so only the two delimiters are literal quotes.
     var s = JSON.stringify(own).slice(1, -1).replace(/[\u0085\u00a0\u2028\u2029]/g, function (c) {
       return "\\u" + ("0000" + c.charCodeAt(0).toString(16)).slice(-4);
     }).replace(/\\(.)/g, function (m, c) {

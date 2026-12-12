@@ -87,7 +87,7 @@ pip install 'verso-core[heic]'     # и HEIC
 кто правит записи дальше ([навык](../plugins/verso-reading/README.md) `verso-reading:proofsheet`).
 
 ```bash
-verso scans proofsheet check SPEC --frames ROOT [--village DIR] [--records DIR] [--export-hint T] [--remember-hint T] [--structure]
+verso scans proofsheet check SPEC [--frames ROOT] [--village DIR] [--records DIR] [--export-hint T] [--remember-hint T] [--structure]
 verso scans proofsheet build SPEC --frames ROOT [--village DIR] [--records DIR] [--export-hint T] [--remember-hint T] [--out DIR]
 verso scans proofsheet answers SPEC [--from FILE] [--close NOTE] [--show]
 ```
@@ -109,13 +109,13 @@ schema = "proofsheet-v1"
 id = "toy-1900-godparents"
 rev = 1
 title = "Хлестаковка 1900: восприемники № м5 и свод"
-date = "2026-12-08"                  # a string: a bare TOML date is C1
+date = "2026-12-08"                  # строка: голая дата TOML — C1
 intro = """Ничего не менялось: ни DSL, ни свод. Кропы — по окнам из `scans.toml`."""
 outro = "Ответы можно и просто написать в чат."
 
 [source]
-album = "Хлестаковка 1900"           # default for crops naming no album and no record
-case = "755-473-169"                 # the дело, shown in the header
+album = "Хлестаковка 1900"           # по умолчанию для кропов без альбома и без записи
+case = "755-473-169"                 # дело, показывается в шапке
 
 [[note]]
 title = "Где запись"
@@ -124,6 +124,7 @@ text = "№ м5 начат на кадре 7 и **продолжен** на ка
 kind = "page"
 folio = "кадр7"
 caption = "кадр 7 целиком"
+collapsed = true                     # целый лист свёрнут под подписью
 marks = [{ record = "r1:Хлестаковка/755-473-169/1900/birth/m5", role = "current" }]
 
 [[question]]
@@ -144,7 +145,7 @@ role = "proposed"
 text = "**другое** чтение"
 [[question.crop]]
 kind = "record"
-record = "r1:Хлестаковка/755-473-169/1900/birth/m5"   # two windows → two images
+record = "r1:Хлестаковка/755-473-169/1900/birth/m5"   # два окна — два изображения
 scale = "reading"
 role = "proposed"
 caption = "№ м5"
@@ -160,7 +161,7 @@ text = "как сейчас"
 id = "q2"
 kind = "fold"
 title = "Отцы № м2 и № м8 — один человек?"
-none_found = true                    # nothing against was found: said on the page, not left out
+none_found = true                    # против ничего не нашлось: так и сказано на странице, а не опущено
 pro = "Имя, отчество, звание и село совпадают."
 ask = "Сводить?"
 [[question.fact]]
@@ -169,7 +170,7 @@ quote = ["r1:Хлестаковка/755-473-169/1900/birth/m2", "r1:Хлеста
 roles = ["father"]
 [[question.part]]
 key = "a"
-text = "№ м2 и № м8"                 # a fold's options default to yes/no
+text = "№ м2 и № м8"                 # варианты свода по умолчанию — да/нет
 [[question.crop]]
 kind = "record"
 record = "r1:Хлестаковка/755-473-169/1900/birth/m2"
@@ -189,6 +190,10 @@ folio = "кадр9"
 caption = "кадр 9"
 ```
 
+Кроп без запомненного окна и без `row` или `box` отклоняется; `row = [N, M]` — догадка, которую страница помечает как
+такую. Кроп с `collapsed = true` свёрнут под подписью, отдельно или внутри своей `group`; целый лист (`page`)
+сворачивают, а кропы для сравнения собирают в одну `group`.
+
 Текстовые поля принимают `**bold**` и `` `code` `` и ничего больше. Любая правка спецификации меняет её хэш; поднимайте `rev`,
 когда меняется вопрос, на который владелец мог уже ответить.
 
@@ -203,7 +208,6 @@ proofsheet-v1 toy-1900-godparents 1 3f9a2c41b0d7
 copied 2026-12-08T14:03:00+03:00
 q1: a
 q2.a: no own="только если в 1911 г."
-q3: —
 ```
 
 `answers` находит заголовок в вставленном тексте (ограда Markdown и «завитые» кавычки чата допускаются), отказывает блоку
@@ -219,7 +223,8 @@ q3: —
 | `answers.toml` | рядом | ответы, хэш, на который они отвечают, `[closed]` после применения |
 | `index.html`, `crops/`, `contact-N.jpg`, `manifest.txt` | `--out` | сборка; кропы пересобираются из спецификации, в git не хранятся |
 
-`--out` при пересборке очищается, только если он пуст или несёт метку прежней сборки.
+`--out` по умолчанию — `~/.cache/verso/proofsheets/<village>/<id>-r<rev>/`. При пересборке он очищается, только если
+он пуст или несёт метку прежней сборки.
 
 ## В Python
 
@@ -231,7 +236,7 @@ q3: —
 | `verso.core.scans.window` | `Box`, окно в долях; `FULL_WIDTH` |
 | `verso.core.scans.level` | `turn`, `turned_size`, `level_crop`, `line_angle`, `slant`, `carry`; `STRAIGHT`, `MAX_ANGLE` |
 | `verso.core.scans.look` | `Look`, `legible`, `coloured_ink`; `PLAIN`, `INKS`, `MAX_ENHANCE` |
-| `verso.core.scans.stanza` | `Stanza`, `StanzaError`, `for_album`, `rotation`, `enhance_for`, `RecordWindow`, `normalize_record`, `same_album`, `MAX_ANGLE` |
+| `verso.core.scans.stanza` | `Stanza`, `Stanzas`, `StanzaError`, `for_album`, `rotation`, `enhance_for`, `RecordWindow`, `normalize_record`, `same_album`, `MAX_ANGLE` |
 | `verso.core.scans.sheets` | `contact_sheet`, `strips_sheet`, `fit_width`, `grid_sheets` |
 | `verso.ru.scans.folio` | `Page`, `parse_album`, `parse_frame`, `frame_pages`, `check_album`, `format_report`, `expand_spreads`, `renumber_scans`; `FRAME_PREFIX`, `VERSO_SUFFIX` |
 | `verso.ru.scans.zoom` | `COLUMNS`, `DEFAULT_TOP`, `column_window`, `row_band`, `resolve` |
@@ -242,5 +247,5 @@ q3: —
 | `verso.ru.scans.cli` | `add_frames_flag`, `add_enhance_flag`, `add_angle_flag` |
 | `verso.core.scans.cli` | `main` — сам `verso scans` |
 
-Больше ничего в этих модулях не публично: значение типа, которого здесь нет (`Stanzas`, `Rows`), читают по его
+Больше ничего в этих модулях не публично: значение типа, которого здесь нет (`Rows`), читают по его
 атрибутам, а не импортируют.
