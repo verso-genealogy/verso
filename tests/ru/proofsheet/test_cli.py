@@ -99,3 +99,10 @@ def test_hints_are_filled_in_the_output(mini: World, capsys: pytest.CaptureFixtu
 def test_build_and_answers_not_yet(tmp_path: Path):
     assert main(["proofsheet", "build", str(tmp_path / "spec.toml")]) == 2
     assert main(["proofsheet", "answers", str(tmp_path / "spec.toml")]) == 2
+
+
+def test_village_scans_toml_not_toml_exits_2(mini: World, capsys: pytest.CaptureFixture[str]):
+    spec = write_spec(mini, f"{BIRTHS}/m5")
+    (mini.village / "scans.toml").write_text("[album.", encoding="utf-8")
+    assert main(["proofsheet", "check", str(spec), "--village", str(mini.village), "--frames", str(mini.frames)]) == 2
+    assert "scans.toml" in capsys.readouterr().err

@@ -47,15 +47,15 @@ class World:
     frames: Path    # the frames root: one directory per album
 
 
-def mini_world(tmp: Path, album_dir: str = ALBUM) -> World:
+def mini_world(tmp: Path, album_dir: str = ALBUM, frames: int = 10) -> World:
     """The mini village with its records exported beside it (`root/records`, the CLI's default) and the frames of
-    its album «Хлестаковка 1900» drawn under `tmp/frames/<album_dir>`."""
+    its album «Хлестаковка 1900» drawn under `tmp/frames/<album_dir>` (`frames` of them, кадр1…)."""
     root = village_fixture.root(tmp)
     records = root / "records"
     export_village(root / VILLAGE, records)
-    frames = tmp / "frames"
-    draw_frames(frames / album_dir)
-    return World(root / VILLAGE, records, frames)
+    frames_root = tmp / "frames"
+    draw_frames(frames_root / album_dir, frames)
+    return World(root / VILLAGE, records, frames_root)
 
 
 def sob_world(tmp: Path, windows: str = "", *, records: dict[str, str] | None = None) -> World:

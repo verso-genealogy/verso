@@ -78,8 +78,12 @@ def check(args: argparse.Namespace) -> int:
     except RecordsMissing as error:
         print(f"{_PROG}: {error}", file=sys.stderr)
         return 2
-    ctx = Context.load(village, frames=Path(args.frames) if args.frames else None, records=records,
-                       export_hint=args.export_hint, remember_hint=args.remember_hint)
+    try:
+        ctx = Context.load(village, frames=Path(args.frames) if args.frames else None, records=records,
+                           export_hint=args.export_hint, remember_hint=args.remember_hint)
+    except stanza.StanzaError as error:
+        print(f"{_PROG}: {error}", file=sys.stderr)
+        return 2
     plans, refusals, warnings = plan(spec, ctx)
     refusals = findings + refusals
     report(spec, refusals, warnings, images=len(plans))

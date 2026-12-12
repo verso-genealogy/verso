@@ -2550,6 +2550,8 @@ guess_overview = "строка угадана делением листа пор
 remember = "; верное окно запомните: {hint}"
 album_ambiguous = "запись {year} года может быть в нескольких альбомах: {albums}; назовите album ="
 album_none = "нет альбома {year} года для записи; альбомы: {albums}; назовите album ="
+album_none_undated = "у записи нет года, по которому искать альбом; альбомы: {albums}; назовите album ="
+hint_unfilled = "{flag} «{template}» не заполняется ({problem}); печатается как написан"
 no_album = "нет альбома: назовите album = у кропа или в [source]"
 album_unknown = "альбома «{album}» нет ни в {file}, ни среди кадров; альбомы: {albums}"
 by_year = "альбом «{album}»: ни название, ни каталог кадров не несут шифра {shelfmark}; альбом взят по одному году"

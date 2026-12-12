@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import tomllib
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 
 from tests.ru.proofsheet.fixture import (
-    ALBUM, BIRTHS, BOOK, SOB_ALBUM, SOB_BIRTHS, World, mini_world, sob_world,
+    ALBUM, BIRTHS, BOOK, SOB, SOB_ALBUM, SOB_BIRTHS, World, mini_world, sob_world,
 )
 from verso.core.proofsheet.spec import Spec, parse_spec
 from verso.core.scans import stanza
@@ -314,3 +315,100 @@ def test_bad_values_are_structure(mini: World):
     _, refusals, _ = plan(spec, ctx_of(mini))
     assert codes(refusals) == [("C1", "q1.crop[1].row"), ("C1", "q1.crop[2].col")]
 
+
+
+# ------------------------------------------------------------------------------------------------ review round 1
+
+WINDOW_F7_RECTO = f'''[[album."{SOB_ALBUM}".box]]
+folio = "3"
+part = 1
+record = 7
+gender = "ж"
+box = [0.05, 0.6, 0.95, 0.7]
+'''
+
+
+@pytest.mark.parametrize("frames", [True, False])
+def test_spread_of_a_record_on_the_recto(tmp_path: Path, frames: bool):
+    world = sob_world(tmp_path, WINDOW_F7_RECTO, records={f"{SOB_BIRTHS}/f7": "3"})
+    spec = spec_of(f'[[question.crop]]\nkind = "spread"\nrecord = "{SOB_BIRTHS}/f7"\ncaption = "c"\n')
+    [one], refusals, _ = plan(spec, ctx_of(world, no_frames=not frames))
+    assert refusals == []
+    assert (one.folios, one.box) == (("2об", "3"), Box(0.0, 0.6, 1.0, 0.7))
+
+
+def test_spread_whose_facing_leaf_is_missing(tmp_path: Path):
+    world = sob_world(tmp_path)
+    (world.frames / SOB_ALBUM / "0004_2.jpg").unlink()
+    spec = spec_of(f'[[question.crop]]\nkind = "spread"\nalbum = "{SOB_ALBUM}"\nfolio = "1об"\nband = [0.2, 0.4]\n'
+                   'caption = "c"\n')
+    _, refusals, _ = plan(spec, ctx_of(world))
+    assert codes(refusals) == [("C4", "q1.crop[1]")]
+    text = str(refusals[0].message)
+    assert "1об" in text and f"--out '{world.frames / SOB_ALBUM}'" in text
+
+
+def test_export_hint_names_the_existing_directory(tmp_path: Path):
+    """A leaf missing from an album whose frames sit under the cache's name: the export completes that directory."""
+    dirname = f"{ALBUM} (АРХ 9-9-9)"
+    world = mini_world(tmp_path, album_dir=dirname)
+    spec = spec_of(f'[[question.crop]]\nkind = "page"\nalbum = "{ALBUM}"\nfolio = "кадр40"\ncaption = "c"\n')
+    _, refusals, _ = plan(spec, ctx_of(world))
+    assert codes(refusals) == [("C4", "q1.crop[1]")]
+    assert f"--out '{world.frames / dirname}'" in str(refusals[0].message)
+
+
+@pytest.mark.parametrize(("extra", "expected", "w1"), [
+    ("zoom = 6\n", [("C6", "q1.crop[1]")], False),
+    ("zoom = 6\nguess_ok = true\n", [], False),
+    ("zoom = 3\n", [], True),
+])
+def test_guess_refused_by_the_effective_scale(mini: World, extra: str, expected: list[tuple[str, str]], w1: bool):
+    spec = spec_of(f'[[question.crop]]\nkind = "record"\nrecord = "{BIRTHS}/f5"\nfolio = "кадр3"\nrow = [2, 5]\n'
+                   f'{extra}caption = "c"\n')
+    _, refusals, warnings = plan(spec, ctx_of(mini))
+    assert codes(refusals) == expected
+    assert ("W1" in [w.code for w in warnings]) is w1
+
+
+def test_lost_leaf_only_of_the_chosen_piece(tmp_path: Path):
+    """м5's windows are on кадр7 and кадр8; an album of seven frames has the first."""
+    world = mini_world(tmp_path, frames=7)
+    first = spec_of(f'[[question.crop]]\nkind = "record"\nrecord = "{BIRTHS}/m5"\npiece = 1\ncaption = "c"\n')
+    plans, refusals, _ = plan(first, ctx_of(world))
+    assert refusals == [] and [p.folios for p in plans] == [("кадр7",)]
+    both = spec_of(f'[[question.crop]]\nkind = "record"\nrecord = "{BIRTHS}/m5"\ncaption = "c"\n')
+    _, refusals, _ = plan(both, ctx_of(world))
+    assert codes(refusals) == [("C4", "q1.crop[1]")] and "кадр8" in str(refusals[0].message)
+
+
+@pytest.mark.parametrize("frames", [True, False])
+def test_a_page_run_is_its_first_leaf(tmp_path: Path, frames: bool):
+    world = sob_world(tmp_path, records={f"{SOB_BIRTHS}/m3": "2об-3"})
+    spec = spec_of(f'[[question.crop]]\nkind = "box"\nrecord = "{SOB_BIRTHS}/m3"\nbox = [0.1, 0.2, 0.9, 0.3]\n'
+                   'caption = "c"\n')
+    [one], refusals, _ = plan(spec, ctx_of(world, no_frames=not frames))
+    assert refusals == [] and one.folios == ("2об",)
+
+
+def test_album_of_a_record_without_year(tmp_path: Path):
+    world = sob_world(tmp_path, records={f"r1:{SOB}/1-2-3/birth/7": "2об"})
+    spec = spec_of(f'[[question.crop]]\nkind = "record"\nrecord = "r1:{SOB}/1-2-3/birth/7"\ncaption = "c"\n')
+    _, refusals, _ = plan(spec, ctx_of(world))
+    assert codes(refusals) == [("C3", "q1.crop[1]")]
+    assert "None" not in str(refusals[0].message)
+
+
+@pytest.mark.parametrize(("template", "problem"), [("zoom '{album}' {nope}", "{nope}"), ("zoom {", "")])
+def test_a_hint_that_does_not_fill_is_said(mini: World, template: str, problem: str):
+    spec = spec_of(f'[[question.crop]]\nkind = "record"\nrecord = "{BIRTHS}/f5"\nfolio = "кадр3"\nrow = [2, 5]\n'
+                   f'caption = "c"\n[[question.crop]]\nkind = "record"\nrecord = "{BIRTHS}/f5"\nfolio = "кадр4"\n'
+                   'row = [1, 5]\ncaption = "c"\n')
+    ctx = replace(ctx_of(mini), remember_hint=template)
+    plans, refusals, warnings = plan(spec, ctx)
+    assert refusals == []
+    w4 = [w for w in warnings if w.code == "W4"]
+    assert codes(w4) == [("W4", "remember_hint")]
+    assert "--remember-hint" in str(w4[0].message) and problem in str(w4[0].message)
+    if problem:
+        assert plans[0].hint == f"zoom '{ALBUM}' {{nope}}"

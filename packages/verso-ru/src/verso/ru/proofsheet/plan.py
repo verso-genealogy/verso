@@ -11,7 +11,7 @@ The refusals: C2 an `r1` id not in the export, C3 the album unknown or ambiguous
 (with the export hint filled in), C5 no window and no row or box, C6 a row-guess at `reading` without `guess_ok`, C7 a
 crop with a `role` in a `reading` question at `overview`; a crop key of the wrong value is C1. The warnings: W1 a
 row-guess at overview, W2 an album taken by the year alone (no title or directory carries the record's шифр), W3 no
-frames root to check the leaves against. Every record-bound crop that is not a remembered window carries the filled
+frames root to check the leaves against, W4 a hint template that does not fill. Every record-bound crop that is not a remembered window carries the filled
 remember hint, for the manifest.
 """
 from __future__ import annotations
@@ -122,17 +122,33 @@ class _Refused(Exception):
 
 
 class _Keep(dict[str, str]):
-    """A template's values; a placeholder the caller does not fill stays as written."""
+    """A template's values; a placeholder the caller does not fill stays as written, and is noted."""
+
+    def __init__(self, values: Mapping[str, str]) -> None:
+        super().__init__(values)
+        self.unknown: list[str] = []
 
     def __missing__(self, key: str) -> str:
+        self.unknown.append(key)
         return "{" + key + "}"
 
 
-def _fill(template: str, values: Mapping[str, object]) -> str:
+def _fill(template: str, values: Mapping[str, object]) -> tuple[str, str | None]:
+    """(the template filled, what could not be filled — None when all was). A template that does not read as one
+    (a lone brace, `{0}`, `{a.b}`) is given back as written."""
+    keep = _Keep({k: str(v) for k, v in values.items()})
     try:
-        return template.format_map(_Keep({k: str(v) for k, v in values.items()}))
-    except (ValueError, IndexError, AttributeError):  # a brace the template means literally
-        return template
+        text = template.format_map(keep)
+    except (ValueError, IndexError, AttributeError, KeyError) as error:
+        return template, str(error) or type(error).__name__
+    if keep.unknown:
+        return text, ", ".join("{" + k + "}" for k in dict.fromkeys(keep.unknown))
+    return text, None
+
+
+def _own_leaf(page: str, labels: Sequence[str]) -> str:
+    """The leaf of a record's page: a run «2об-3» is its first leaf, unless the album names the run itself."""
+    return page if page in labels else page.split("-")[0].strip()
 
 
 def _nospace(text: str) -> str:
@@ -170,6 +186,7 @@ class _Planner:
         self.refusals: list[Finding] = []
         self.warnings: list[Finding] = []
         self._warned: set[tuple[str, str]] = set()
+        self._hint_noted: set[str] = set()
 
     # ------------------------------------------------------------------------------------------------ findings
 
@@ -275,10 +292,19 @@ class _Planner:
     def hint(self, album: _Album, folio: str, ref: RecordRef, box: Box) -> str | None:
         if not self.ctx.remember_hint:
             return None
-        return _fill(self.ctx.remember_hint, {
+        return self.filled("remember_hint", self.ctx.remember_hint, {
             "album": album.title, "folio": folio, "part": ref.part,
             "record": "" if ref.number is None else ref.number, "gender": ref.gender, "box": _box_text(box),
             "village": self.ctx.village, "frames": album.directory or ""})
+
+    def filled(self, flag: str, template: str, values: Mapping[str, object]) -> str:
+        """`template` filled; W4, once a flag, when something in it could not be."""
+        text, problem = _fill(template, values)
+        if problem is not None and flag not in self._hint_noted:
+            self._hint_noted.add(flag)
+            self.warn("W4", flag, t("proofsheet.plan.hint_unfilled", flag="--" + flag.replace("_", "-"),
+                                    template=template, problem=problem))
+        return text
 
     # ------------------------------------------------------------------------------------------------ the album
 
@@ -306,6 +332,9 @@ class _Planner:
             if found:
                 raise self.refuse("C3", where, t("proofsheet.plan.album_ambiguous", year=ref.year,
                                                  albums=", ".join(found)))
+            if ref.year is None:
+                raise self.refuse("C3", where, t("proofsheet.plan.album_none_undated",
+                                                 albums=", ".join(titles) or "—"))
             raise self.refuse("C3", where, t("proofsheet.plan.album_none", year=ref.year,
                                              albums=", ".join(titles) or "—"))
         if self.spec.album:
@@ -348,11 +377,14 @@ class _Planner:
                                      single=geometry.single if geometry else ())
         return _Album(shown, dirs[0], tuple(pages), by_frame, geometry, tuple(p.label for p in pages), remembered)
 
-    def export_hint(self, title: str) -> str:
+    def export_hint(self, title: str, directory: Path | None = None) -> str:
+        """The filled export hint: `{dir}` is the album's frames directory when there is one (an export into it
+        completes it), else the frames root's directory of the title."""
         if not self.ctx.export_hint or self.ctx.frames is None:
             return ""
-        filled = _fill(self.ctx.export_hint, {"album": title, "village": self.ctx.village,
-                                              "dir": self.ctx.frames / title.replace("/", _SLASH)})
+        filled = self.filled("export_hint", self.ctx.export_hint, {
+            "album": title, "village": self.ctx.village,
+            "dir": directory if directory is not None else self.ctx.frames / title.replace("/", _SLASH)})
         return str(t("proofsheet.plan.export", hint=filled))
 
     def folio(self, album: _Album, label: str, where: str) -> str:
@@ -361,7 +393,7 @@ class _Planner:
             label = f"{FRAME_PREFIX}{int(label)}"
         if album.directory is not None and album.page(label) is None:
             raise self.refuse("C4", where, t("proofsheet.plan.no_leaf", album=album.title, folio=label,
-                                             dir=str(album.directory), hint=self.export_hint(album.title)))
+                                             dir=str(album.directory), hint=self.export_hint(album.title, album.directory)))
         return label
 
     def leaf_of(self, crop: Crop, ref: RecordRef | None, album: _Album, where: str) -> str:
@@ -369,8 +401,7 @@ class _Planner:
         if "folio" in crop.params:
             return self.folio(album, str(crop.params["folio"]), where)
         if ref is not None and ref.page:
-            page = ref.page if ref.page in album.labels or album.directory is None else ref.page.split("-")[0].strip()
-            return self.folio(album, page, where)
+            return self.folio(album, _own_leaf(ref.page, album.labels), where)
         raise self.refuse("C1", f"{where}.folio", t("proofsheet.plan.missing", key="folio"))
 
     # ------------------------------------------------------------------------------------------------ the kinds
@@ -393,12 +424,13 @@ class _Planner:
         album = self.album(self.title(crop, ref, where), where)
         if "folio" in p:
             ref = replace(ref, page=self.folio(album, str(p["folio"]), where))
-        self.missing_leaf(album, ref, where)
-        windows = windows_for(self.ctx.stanzas, album=album.title, labels=album.labels, ref=ref)
+        windows = windows_for(self.ctx.stanzas, album=album.title, ref=ref,
+                              labels=album.labels + tuple(f for f in album.remembered if f not in album.labels))
         if windows and piece is not None:
             if piece > len(windows):
                 raise self.refuse("C5", where, t("proofsheet.plan.no_piece", piece=piece, count=len(windows)))
             windows = [windows[piece - 1]]
+        self.missing_leaf(album, windows, where)
         if windows:
             return [self.made(crop, where, album, (w.folio,), box=w.box, angle=w.angle, source="remembered",
                               window=w, ref=ref) for w in windows]
@@ -411,22 +443,21 @@ class _Planner:
         box = Box(0.0, y0, 1.0, y1)
         hint = self.hint(album, folio, ref, box)
         remember = str(t("proofsheet.plan.remember", hint=hint)) if hint else ""
-        if crop.scale == "reading" and not p.get("guess_ok"):
-            raise self.refuse("C6", where, t("proofsheet.plan.guess_reading", hint=remember))
-        if crop.scale == "overview":
+        if self.scale(crop) >= SCALES["reading"]:
+            if not p.get("guess_ok"):
+                raise self.refuse("C6", where, t("proofsheet.plan.guess_reading", hint=remember))
+        else:
             self.warn("W1", where, t("proofsheet.plan.guess_overview", hint=remember))
         return [self.made(crop, where, album, (folio,), box=box, source="row-guess", ref=ref, hint=hint)]
 
-    def missing_leaf(self, album: _Album, ref: RecordRef, where: str) -> None:
-        """C4 when a window that shows the record is remembered on a leaf the frames lack."""
+    def missing_leaf(self, album: _Album, windows: Sequence[RecordWindow], where: str) -> None:
+        """C4 when a window chosen to show the record is remembered on a leaf the frames lack."""
         if album.directory is None:
             return
-        every = windows_for(self.ctx.stanzas, album=album.title, ref=ref,
-                            labels=album.labels + tuple(f for f in album.remembered if f not in album.labels))
-        lost = [w.folio for w in every if w.folio not in album.labels]
+        lost = [w.folio for w in windows if w.folio not in album.labels]
         if lost:
             raise self.refuse("C4", where, t("proofsheet.plan.no_leaf", album=album.title, folio=lost[0],
-                                             dir=str(album.directory), hint=self.export_hint(album.title)))
+                                             dir=str(album.directory), hint=self.export_hint(album.title, album.directory)))
 
     def box(self, crop: Crop, where: str) -> list[CropPlan]:
         p = crop.params
@@ -455,19 +486,12 @@ class _Planner:
             raise self.bad_value(where, "layout", p["layout"])
         ref = self.ref(crop, where)
         album = self.album(self.title(crop, ref, where), where)
-        named = str(p["folio"]) if "folio" in p else (ref.page.split("-")[0].strip() if ref and ref.page else None)
-        if named is None:
-            raise self.refuse("C1", f"{where}.folio", t("proofsheet.plan.missing", key="folio"))
-        verso = self.folio(album, named if named.endswith(VERSO_SUFFIX) else named + VERSO_SUFFIX, where)
-        recto = facing_label(verso, album.labels) if album.directory is not None else (
-            str(int(verso[:-len(VERSO_SUFFIX)]) + 1) if verso[:-len(VERSO_SUFFIX)].isdigit() else None)
-        if recto is None:
-            raise self.refuse("C4", where, t("proofsheet.plan.no_recto", album=album.title, folio=verso,
-                                             hint=self.export_hint(album.title)))
+        verso, recto = self.sides(crop, ref, album, where)
         window: RecordWindow | None = None
         if band is None:
             if ref is not None:
-                shown = windows_for(self.ctx.stanzas, album=album.title, labels=album.labels or (verso, recto),
+                shown = windows_for(self.ctx.stanzas, album=album.title,
+                                    labels=tuple(dict.fromkeys((*album.labels, verso, recto))),
                                     ref=replace(ref, page=verso))
                 window = next((w for w in shown if w.folio == verso), None) or next(
                     (w for w in shown if w.folio == recto), None)
@@ -475,9 +499,37 @@ class _Planner:
                 raise self.refuse("C5", where, t("proofsheet.plan.no_window"))
             band = (window.box.y0, window.box.y1)
         box = Box(0.0, band[0], 1.0, band[1])
-        hint = self.hint(album, verso, ref, box) if ref is not None and window is None else None
+        on_recto = ref is not None and ref.page is not None and _own_leaf(ref.page, album.labels) == recto
+        hint = self.hint(album, recto if on_recto else verso, ref, box) if ref is not None and window is None else None
         return [self.made(crop, where, album, (verso, recto), box=box, source="spread", window=window, ref=ref,
                           hint=hint)]
+
+    def sides(self, crop: Crop, ref: RecordRef | None, album: _Album, where: str) -> tuple[str, str]:
+        """(the об leaf, the recto facing it) of a spread: an outright `folio` names the об leaf (`verso scans
+        spread --folio`: «2» is 2об); a record's page is its own leaf, and a bare recto is the right half of the
+        spread its facing об leaf opens."""
+        if "folio" in crop.params:
+            named = str(crop.params["folio"])
+            named = named if named.endswith(VERSO_SUFFIX) else named + VERSO_SUFFIX
+        elif ref is not None and ref.page:
+            named = _own_leaf(ref.page, album.labels)
+        else:
+            raise self.refuse("C1", f"{where}.folio", t("proofsheet.plan.missing", key="folio"))
+        own = self.folio(album, named, where)
+        other = self.facing(own, album)
+        if other is None:
+            raise self.refuse("C4", where, t("proofsheet.plan.no_recto", album=album.title, folio=own,
+                                             hint=self.export_hint(album.title, album.directory)))
+        return (own, other) if own.endswith(VERSO_SUFFIX) else (other, own)
+
+    def facing(self, label: str, album: _Album) -> str | None:
+        """The other side of the spread `label` lies in; without frames, by the numbering alone."""
+        if album.directory is not None:
+            return facing_label(label, album.labels)
+        stem = label[:-len(VERSO_SUFFIX)] if label.endswith(VERSO_SUFFIX) else label
+        if not stem.isdigit():
+            return None
+        return str(int(stem) + 1) if label.endswith(VERSO_SUFFIX) else f"{int(stem) - 1}{VERSO_SUFFIX}"
 
     def column(self, crop: Crop, where: str) -> list[CropPlan]:
         p = crop.params
@@ -524,7 +576,7 @@ class _Planner:
             ref = self.ctx.records.get(str(rid)) if self.ctx.records is not None else None  # pyright: ignore[reportUnknownArgumentType]
             if ref is None:
                 raise self.refuse("C2", at, t("proofsheet.records.unknown", id=str(rid)))  # pyright: ignore[reportUnknownArgumentType]
-            on_page = [w for w in windows_for(self.ctx.stanzas, album=album.title, labels=album.labels or (folio,),
+            on_page = [w for w in windows_for(self.ctx.stanzas, album=album.title, labels=tuple(dict.fromkeys((*album.labels, folio))),
                                               ref=ref) if w.folio == folio]
             if not on_page:
                 raise self.refuse("C5", at, t("proofsheet.plan.mark_no_window", id=str(rid), folio=folio))  # pyright: ignore[reportUnknownArgumentType]

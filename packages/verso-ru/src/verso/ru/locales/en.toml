@@ -2435,6 +2435,8 @@ guess_overview = "the row is guessed by an even division of the leaf — check i
 remember = "; remember the right window: {hint}"
 album_ambiguous = "the record of {year} may lie in several albums: {albums}; name album ="
 album_none = "no album of {year} for the record; the albums: {albums}; name album ="
+album_none_undated = "the record has no year to find its album by; the albums: {albums}; name album ="
+hint_unfilled = "{flag} «{template}» does not fill ({problem}); it is printed as written"
 no_album = "no album: name album = at the crop or in [source]"
 album_unknown = "album «{album}» is neither in {file} nor among the frames; the albums: {albums}"
 by_year = "album «{album}»: no title or frames directory carries the case {shelfmark}; the album was taken by the year alone"
