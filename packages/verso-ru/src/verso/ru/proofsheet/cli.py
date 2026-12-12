@@ -9,7 +9,8 @@ levels under, when it holds a `scans.toml` (the data's `<village>/proofsheets/<i
 
 `build SPEC --frames ROOT [--out DIR]` plans as `check` does and refuses (1) on any refusal, writing nothing; else
 cuts the crops into `--out` (`verso.ru.proofsheet.cut`), prints the warnings, the manifest, the page's path and each
-contact sheet with its size. A non-empty `--out` that no build made is refused (1), untouched.
+contact sheet with its size. A non-empty `--out` that no build made is refused (1), untouched; a frame that does
+not read is unusable input (2), and `--out` is left as it was.
 """
 from __future__ import annotations
 
@@ -140,6 +141,9 @@ def build(args: argparse.Namespace) -> int:
     except cut.OutRefused as error:
         print(f"{_PROG}: {error}", file=sys.stderr)
         return 1
+    except cut.CutError as error:
+        print(f"{_PROG}: {error}", file=sys.stderr)
+        return 2
     for finding in result.warnings:
         print(f"{finding.code} {finding.where}: {finding.message}")
     print(result.manifest, end="")

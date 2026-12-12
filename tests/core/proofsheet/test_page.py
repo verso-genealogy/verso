@@ -13,7 +13,7 @@ import pytest
 from tests.core.proofsheet.test_spec import EXAMPLE, KINDS
 from verso.core import i18n, proofsheet
 from verso.core.messages import t
-from verso.core.proofsheet.page import Image, Quote, _json_for_script, render_page
+from verso.core.proofsheet.page import Image, Quote, QuoteKey, _json_for_script, quote_key, render_page
 from verso.core.proofsheet.spec import Spec, parse_spec
 
 M5 = "r1:Хлестаковка/755-473-169/1900/birth/m5"
@@ -27,7 +27,10 @@ def spec_of(text: str = EXAMPLE) -> Spec:
     return spec
 
 
-QUOTES = {i: Quote(f"№ {i[-2:]}, 1900", (("child", "Ivan"),)) for i in (M5, M2, M8)}
+def quotes_of(spec: Spec) -> dict[QuoteKey, tuple[Quote, ...]]:
+    """Each quoting fact's quotes, one a record, as `verso scans proofsheet build` hands them."""
+    return {quote_key(f): tuple(Quote(f"№ {i[-2:]}, 1900", (("child", "Ivan"),)) for i in f.quote)
+            for q in spec.questions for f in q.facts if f.quote}
 
 
 def images(**extra: list[Image]) -> dict[str, list[Image]]:
@@ -44,7 +47,8 @@ def images(**extra: list[Image]) -> dict[str, list[Image]]:
 
 
 def render(spec: Spec | None = None, imgs: dict[str, list[Image]] | None = None) -> str:
-    return render_page(spec or spec_of(), imgs if imgs is not None else images(), QUOTES)
+    spec = spec or spec_of()
+    return render_page(spec, imgs if imgs is not None else images(), quotes_of(spec))
 
 
 def data_block(html: str) -> tuple[str, dict[str, Any]]:
@@ -115,6 +119,24 @@ def test_role_tints_and_quotes():
     assert "№ m5, 1900" in html and "child: Ivan" in html
     assert "№ m2, 1900; " not in html  # no stray join of different records' lines
     assert "figure class=\"proposed\"" in html
+
+
+def test_two_facts_quoting_one_record_for_other_roles_keep_their_own_lines():
+    spec = spec_of(EXAMPLE.replace('label = "Записи"', f'''label = "Младенец"
+quote = ["{M5}"]
+roles = ["child"]
+[[question.fact]]
+label = "Отец"
+quote = ["{M5}"]
+roles = ["father"]
+[[question.fact]]
+label = "Записи"'''))
+    child, father = (f for q in spec.questions for f in q.facts if f.label in ("Младенец", "Отец"))
+    quotes = {quote_key(child): (Quote("№ m5, 1900", (("child", "Ivan"),)),),
+              quote_key(father): (Quote("№ m5, 1900", (("father", "Petr"),)),)}
+    html = render_page(spec, images(), quotes)
+    assert re.search(r"<th>Младенец</th><td><div>№ m5, 1900 — child: Ivan</div>", html)
+    assert re.search(r"<th>Отец</th><td><div>№ m5, 1900 — father: Petr</div>", html)
 
 
 def test_header_notes_outro_case():

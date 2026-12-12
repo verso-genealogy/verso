@@ -1,8 +1,9 @@
 """The proofsheet page: one HTML file, its style and script inlined, nothing fetched.
 
 `render_page(spec, images, quotes)` — `images` is keyed `q1`, `n1` (a note) and `q1.more1` (the first `more` of
-q1); `quotes` by the `r1` id a fact names. The page keeps the owner's answers in `localStorage` and copies the
-R6 block (`page.js`'s `formatBlock`).
+q1); `quotes` by the fact (`quote_key`: its ids and its roles — two facts quoting one record for other roles
+quote it otherwise), each a `Quote` per id in the fact's order. The page keeps the owner's answers in
+`localStorage` and copies the R6 block (`page.js`'s `formatBlock`).
 """
 from __future__ import annotations
 
@@ -34,6 +35,15 @@ class Image:
 class Quote:
     header: str
     lines: tuple[tuple[str, str], ...]  # (label, text), shown «label: text»
+
+
+# A fact's quotes are looked up by what the fact asks: the ids it quotes and the roles it keeps.
+QuoteKey = tuple[tuple[str, ...], tuple[str, ...]]
+
+
+def quote_key(fact: Fact) -> QuoteKey:
+    """The key of `fact`'s quotes in `render_page`'s `quotes`."""
+    return (tuple(fact.quote), tuple(fact.roles))
 
 
 def _asset(name: str) -> str:
@@ -79,13 +89,14 @@ def _images(images: Sequence[Image]) -> str:
     return "\n".join(out)
 
 
-def _fact(fact: Fact, quotes: Mapping[str, Quote]) -> str:
+def _fact(fact: Fact, quotes: Mapping[QuoteKey, Sequence[Quote]]) -> str:
     if fact.text is not None:
         value = prose(fact.text)
     else:
         cells: list[str] = []
-        for rid in fact.quote:
-            q = quotes.get(rid)
+        found = quotes.get(quote_key(fact))
+        for k, rid in enumerate(fact.quote):
+            q = found[k] if found is not None and k < len(found) else None
             if q is None:
                 cells.append(f"<div>{_e(rid)}</div>")
             else:
@@ -113,7 +124,7 @@ def _control(target: str, label: str | None, options: Sequence[Option], own: boo
 
 
 def _question(pos: int, q: Question, images: Mapping[str, Sequence[Image]],
-              quotes: Mapping[str, Quote]) -> str:
+              quotes: Mapping[QuoteKey, Sequence[Quote]]) -> str:
     out = [f'<section class="question" id="{_e(q.id)}">', f"<h2>{pos}. {_e(q.title)}</h2>"]
     if q.facts:
         out.append("<table class=\"facts\">" + "".join(_fact(f, quotes) for f in q.facts) + "</table>")
@@ -140,7 +151,8 @@ def _question(pos: int, q: Question, images: Mapping[str, Sequence[Image]],
     return "\n".join(out)
 
 
-def render_page(spec: Spec, images: Mapping[str, Sequence[Image]], quotes: Mapping[str, Quote]) -> str:
+def render_page(spec: Spec, images: Mapping[str, Sequence[Image]],
+                quotes: Mapping[QuoteKey, Sequence[Quote]]) -> str:
     ui = {"copied": str(t("proofsheet.page.copied", n="{n}")), "failed": str(t("proofsheet.page.failed"))}
     data = {"id": spec.id, "rev": spec.rev, "hash": spec.hash, "targets": list(spec.targets()), "ui": ui}
     head = [f"<h1>{_e(spec.title)}</h1>",
@@ -180,4 +192,4 @@ def render_page(spec: Spec, images: Mapping[str, Sequence[Image]], quotes: Mappi
 """
 
 
-__all__ = ["CSP", "Image", "Quote", "render_page"]
+__all__ = ["CSP", "Image", "Quote", "QuoteKey", "quote_key", "render_page"]

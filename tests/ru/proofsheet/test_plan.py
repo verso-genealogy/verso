@@ -231,7 +231,7 @@ marks = [{{ record = "{SOB_BIRTHS}/m3", role = "current" }}, {{ box = [0.1, 0.6,
     assert (spread.source, spread.folios, spread.box) == ("spread", ("2об", "3"), Box(0.0, 0.4, 1.0, 0.55))
     assert spread.album == SOB_ALBUM and spread.hint is None
     assert (page.source, page.folios, page.box) == ("page", ("2об",), None)
-    assert page.marks == ((Box(0.05, 0.4, 0.95, 0.55), "current"), (Box(0.1, 0.6, 0.9, 0.7), "proposed"))
+    assert page.marks == ((Box(0.05, 0.4, 0.95, 0.55), "current", 0.0), (Box(0.1, 0.6, 0.9, 0.7), "proposed", 0.0))
     assert [p.index for p in plans] == [1, 2, 3]
 
 
@@ -296,7 +296,7 @@ def test_example_of_the_design_plans_clean(mini: World):
         ("q2", "remembered", ("кадр9",)), ("q2", "remembered", ("кадр10",)),
         ("q2.more1", "page", ("кадр9",)),
     ]
-    assert plans[0].marks == ((Box(0.2, 0.74, 0.98, 0.9), "current"),)
+    assert plans[0].marks == ((Box(0.2, 0.74, 0.98, 0.9), "current", 0.0),)
 
 
 def test_without_frames_the_leaves_are_not_checked(mini: World):

@@ -2582,6 +2582,8 @@ out_help = "каталог сборки (по умолчанию ~/.cache/verso/
 page = "страница: {path}"
 
 [proofsheet.cut]
+no_frames = "{where}: нет кадров, из которых резать — соберите с --frames"
+unreadable = "{where}: альбом «{album}», лист {folio}: кадр не читается: {error}"
 capped = "шире {cap} px: уменьшено с {width}"
 remember = "запомните окно: {hint}"
 out_foreign = "{out}: каталог не пуст и собран не proofsheet build (нет {marker}) — дайте пустой каталог или прежний --out"

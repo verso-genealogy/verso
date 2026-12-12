@@ -2,8 +2,9 @@
 
 `contact_sheet` stacks strips of equal width top to bottom — the running headers of a run of leaves, to find where
 each part begins. `grid_sheets` lays images of any shape in a grid of equal cells, each under its name, paged so no
-sheet grows past what one look takes in whole — a proofsheet's crops, seen at once before the page is sent. `strips_sheet` lays the same region of every frame side by side (a column, left to right) or one
-above another (a line, top to bottom), each labelled with the name it is given — «which frame holds двор 45».
+sheet grows past what one look takes in whole — a proofsheet's crops, seen at once before the page is sent.
+`strips_sheet` lays the same region of every frame side by side (a column, left to right) or one above another (a
+line, top to bottom), each labelled with the name it is given — «which frame holds двор 45».
 A sheet is for FINDING, not reading: the frame it names is read at full size.
 
 Pillow is imported where it is used.
@@ -82,10 +83,12 @@ def strips_sheet(strips: list[tuple[str, Any]], column: bool, size: int) -> Any:
 
 
 def grid_sheets(images: Sequence[tuple[str, Any]], cell: int = 380, columns: int = 4, limit: int = 1568) -> list[Any]:
-    """`images` — (name, image) — each fit into a `cell` × `cell` px cell with its name in red above it, `columns` to
-    a row, `GAP` px apart, on as many sheets as it takes for none to exceed `limit` px on a side (a wider or taller
+    """`images` — (name, image) — each fit into a `cell` × `cell` px cell with its name in red above it, `columns`
+    to a row, `GAP` px apart, on as many sheets as it takes for none to exceed `limit` px on a side (a wider or taller
     sheet is downsampled past reading by the eye it is for). A sheet is as wide as the row it holds."""
     from PIL import Image, ImageDraw
+    if cell < 1 or columns < 1 or cell + LABEL > limit:
+        raise ValueError(f"a {cell} px cell under a {LABEL} px label does not fit a {limit} px sheet")
     if not images:
         return []
     f = label_font()
@@ -102,7 +105,8 @@ def grid_sheets(images: Sequence[tuple[str, Any]], cell: int = 380, columns: int
         for k, (label, im) in enumerate(chunk):
             x, y = (k % across) * (cell + GAP), (k // across) * (LABEL + cell + GAP)
             fit = min(cell / im.width, cell / im.height)
-            thumb = im.resize((max(1, round(im.width * fit)), max(1, round(im.height * fit))), Image.Resampling.LANCZOS)
+            size = (max(1, round(im.width * fit)), max(1, round(im.height * fit)))
+            thumb = im.resize(size, Image.Resampling.LANCZOS)
             draw.text((x + 2, y + 2), label, fill="red", font=f)
             sheet.paste(thumb, (x, y + LABEL))
         sheets.append(sheet)

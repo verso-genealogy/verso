@@ -60,3 +60,10 @@ def test_grid_sheets_of_a_few_is_as_wide_as_they_are():
     assert len(sheets) == 1
     assert sheets[0].size == (2 * 380 + GAP, LABEL + 380)
     assert grid_sheets([]) == []
+
+
+def test_grid_sheets_refuses_a_cell_the_sheet_cannot_hold():
+    from verso.core.scans.sheets import grid_sheets
+
+    with pytest.raises(ValueError):
+        grid_sheets([("a", Image.new("RGB", (10, 10)))], cell=1560, limit=1568)

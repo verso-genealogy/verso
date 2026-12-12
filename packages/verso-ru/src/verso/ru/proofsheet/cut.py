@@ -4,12 +4,14 @@
 so a crop is the pixels `verso scans zoom` (its `--box`) or `verso scans spread` would cut from the same leaf: the leaf
 opened with the album's quarter turn, the window turned by its angle, enlarged, greyscale and autocontrasted with the
 enhance the village's durable stanza declares (`colour = true` keeps colour). A `page` is the whole leaf fit to
-1100 px wide with each mark outlined in its role's colour. Anything wider than 2400 px is scaled down to 2400 (R9).
+1100 px wide with each mark outlined in its role's colour. A crop that would be wider than 2400 px is cut at the
+scale that makes it 2400 (R9), and the manifest says so.
 
-`build(spec, ctx, out)` plans the spec (refusing on any refusal, nothing written), checks `out` — empty, absent, or
-a former build (its marker `.proofsheet-build`) — and writes `index.html`, `crops/<q|n><NN>-<MM>-<leaf>.jpg`, the
-contact sheets `contact-<K>.jpg`, `manifest.txt` and, given the spec's file, `spec.toml`. A rebuild clears `crops/`
-and the contact sheets first, so a crop no longer planned does not linger. Pillow is imported where it cuts.
+`build(spec, ctx, out, source=…)` plans the spec (refusing on any refusal, nothing written), checks `out` — empty,
+absent, or a former build (its marker `.proofsheet-build`) —, cuts every image in memory, and only then writes
+`index.html`, `crops/<q|n><NN>-<MM>-<leaf>.jpg`, the contact sheets `contact-<K>.jpg`, `manifest.txt` and the spec's
+file as `spec.toml`. A rebuild clears `crops/` and the contact sheets first, so a crop no longer planned does not
+linger. Pillow is imported where it cuts.
 """
 from __future__ import annotations
 
@@ -20,8 +22,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from verso.core.proofsheet.page import Image, Quote, render_page
+from verso.core.proofsheet.page import Image, Quote, QuoteKey, quote_key, render_page
 from verso.core.proofsheet.spec import Finding, Spec
+from verso.core.scans.level import carry, turned_size
 from verso.core.scans.sheets import fit_width, grid_sheets
 from verso.core.scans.window import Box
 from verso.ru.messages import t
@@ -32,7 +35,7 @@ from verso.ru.scans.album import open_page
 from verso.ru.scans.folio import FRAME_PREFIX
 
 __all__ = ["MARKER", "MARK_COLOURS", "MAX_WIDTH", "PAGE_WIDTH", "QUALITY", "BuildRefused", "BuildResult",
-           "OutRefused", "build", "cut", "file_name"]
+           "CutError", "OutRefused", "build", "cut", "file_name"]
 
 # R9: what any crop may be at most wide, what a whole leaf is fit to, and the JPEG quality of every file written.
 MAX_WIDTH = 2400
@@ -59,6 +62,10 @@ class BuildRefused(Exception):
 
 class OutRefused(Exception):
     """`--out` is a directory this command did not build: nothing in it was touched."""
+
+
+class CutError(Exception):
+    """An image could not be cut — its frames are not there, or Pillow cannot read one: nothing was written."""
 
 
 @dataclass(frozen=True)
@@ -92,7 +99,8 @@ def file_name(plan: CropPlan, *, place: int | None = None, before: int = 0) -> s
 
 
 def _capped(image: Any) -> tuple[Any, int | None]:
-    """`image`, scaled down to `MAX_WIDTH` when wider; and the width it had then (None when it was not)."""
+    """`image`, scaled down to `MAX_WIDTH` when wider — a guard: the scale is capped before the cut —; and the
+    width it had then (None when it was not)."""
     if image.width <= MAX_WIDTH:
         return image, None
     from PIL import Image as PILImage
@@ -100,42 +108,87 @@ def _capped(image: Any) -> tuple[Any, int | None]:
     return image.resize((MAX_WIDTH, height), PILImage.Resampling.LANCZOS), image.width
 
 
-def _page(leaf: Any, marks: Sequence[tuple[Box, str]], *, grey: bool, enhance: float) -> Any:
-    """The whole leaf fit to `PAGE_WIDTH`, made legible, each mark outlined in its role's colour."""
+def _window_scale(leaf: Any, box: Box, angle: float, scale: float) -> tuple[float, int | None]:
+    """(the scale to cut `box` at so the crop is at most `MAX_WIDTH` wide, the width `scale` would have given when
+    that is wider — None when it is not), measured on the leaf turned by `angle` as `window_image` turns it."""
+    tw, th = turned_size(leaf.width, leaf.height, angle)
+    x0, _, x1, _ = box.pixels(tw, th)
+    width = max(1, x1 - x0)
+    would = int(width * scale)
+    if would <= MAX_WIDTH:
+        return scale, None
+    # Half a pixel over: int() of the product lands on MAX_WIDTH itself, not one short of it.
+    return min(scale, (MAX_WIDTH + 0.5) / width), would
+
+
+def _band_scale(leaves: Sequence[Any], scale: float, side: bool) -> tuple[float, int | None]:
+    """The same for `band_image`: its widest leaf stacked, or the leaves side by side with their gaps."""
+    gaps = cutting.GAP * (len(leaves) - 1) if side else 0
+    widths = [leaf.width for leaf in leaves]
+    would = (sum(int(w * scale) for w in widths) if side else max(int(w * scale) for w in widths)) + gaps
+    if would <= MAX_WIDTH:
+        return scale, None
+    if side:
+        return min(scale, (MAX_WIDTH - gaps) / sum(widths)), would
+    return min(scale, (MAX_WIDTH + 0.5) / max(widths)), would
+
+
+def _page(leaf: Any, marks: Sequence[tuple[Box, str, float]], *, grey: bool, enhance: float) -> Any:
+    """The whole leaf fit to `PAGE_WIDTH`, made legible, each mark outlined in its role's colour — a box drawn on
+    the leaf turned by its angle (a remembered window's) carried onto the leaf as it lies."""
     from PIL import ImageDraw
 
     from verso.core.scans.look import legible
     image = legible(fit_width(leaf, PAGE_WIDTH), grey=grey, enhance=enhance).convert("RGB")
     width = max(3, image.width // 300)
     draw = ImageDraw.Draw(image)
-    for box, role in marks:
-        draw.rectangle(box.pixels(image.width, image.height), outline=MARK_COLOURS[role], width=width)
+    for box, role, angle in marks:
+        drawn = box
+        if angle:
+            drawn = Box(*carry((box.x0, box.y0, box.x1, box.y1), leaf.width, leaf.height, angle, 0.0))
+        draw.rectangle(drawn.pixels(image.width, image.height), outline=MARK_COLOURS[role], width=width)
     return image
 
 
+_WINDOWS = frozenset({"remembered", "row-guess", "box", "column"})
+
+
 def _cut(plan: CropPlan, ctx: Context) -> tuple[Any, int | None]:
+    """The image of `plan` and the width it was capped from (None when it was not). CutError when its frames are
+    not there or do not read; ValueError for a source no kind plans."""
+    if plan.source not in _WINDOWS | {"spread", "page"}:
+        raise ValueError(f"{plan.where}: unknown source {plan.source!r}")
     if plan.frames_dir is None or not plan.pages or len(plan.pages) != len(plan.folios):
-        raise ValueError(f"{plan.where}: no frames to cut from")
+        raise CutError(str(t("proofsheet.cut.no_frames", where=plan.where)))
     geometry = plan.geometry or (durable_album(ctx.stanzas, plan.album) if plan.album else None)
     # The durable stanza's push, as `zoom` takes it when no --enhance is given (`stanza.enhance_for`).
     enhance = geometry.enhance if geometry is not None and geometry.enhance > 1 else 1.0
     grey = not plan.crop.colour
-    leaves = [open_page(plan.frames_dir, page, geometry.rotation_for(page.label) if geometry else 0)
-              for page in plan.pages]
-    if plan.source == "page" or plan.box is None:
+    try:
+        leaves = [open_page(plan.frames_dir, page, geometry.rotation_for(page.label) if geometry else 0)
+                  for page in plan.pages]
+    except OSError as error:
+        raise CutError(str(t("proofsheet.cut.unreadable", where=plan.where, album=plan.album or "",
+                             folio="|".join(plan.folios), error=str(error)))) from None
+    if plan.source == "page":
         return _page(leaves[0], plan.marks, grey=grey, enhance=enhance), None
-    if plan.crop.kind == "spread":
-        image = cutting.band_image(leaves, plan.box.y0, plan.box.y1, scale=plan.scale, enhance=enhance,
-                                   side=plan.crop.params.get("layout") == "side", grey=grey)
+    if plan.box is None:
+        raise ValueError(f"{plan.where}: no window to cut")
+    if plan.source == "spread":
+        side = plan.crop.params.get("layout") == "side"
+        scale, would = _band_scale(leaves, plan.scale, side)
+        image = cutting.band_image(leaves, plan.box.y0, plan.box.y1, scale=scale, enhance=enhance, side=side,
+                                   grey=grey)
     else:
-        image = cutting.window_image(leaves[0], plan.box, angle=plan.angle, scale=plan.scale, grey=grey,
-                                     enhance=enhance)
-    return _capped(image)
+        scale, would = _window_scale(leaves[0], plan.box, plan.angle, plan.scale)
+        image = cutting.window_image(leaves[0], plan.box, angle=plan.angle, scale=scale, grey=grey, enhance=enhance)
+    image, was = _capped(image)
+    return image, would if would is not None else was
 
 
 def cut(plan: CropPlan, ctx: Context) -> Any:
-    """The image of `plan`, cut from its album's frames, at most `MAX_WIDTH` wide. ValueError for a plan with no
-    frames (planned without `--frames`)."""
+    """The image of `plan`, cut from its album's frames, at most `MAX_WIDTH` wide. CutError when the frames are not
+    there (a plan made without `--frames`) or Pillow cannot read one."""
     return _cut(plan, ctx)[0]
 
 
@@ -152,35 +205,27 @@ def _check_out(out: Path) -> None:
         raise OutRefused(str(t("proofsheet.cut.out_foreign", out=str(out), marker=MARKER)))
 
 
-def _quotes(spec: Spec, ctx: Context) -> dict[str, Quote]:
-    """Each quoted id's quote, kept to the roles of the first fact quoting it."""
-    quotes: dict[str, Quote] = {}
+def _quotes(spec: Spec, ctx: Context) -> dict[QuoteKey, tuple[Quote, ...]]:
+    """Each quoting fact's quotes, one a record in the fact's order, kept to the fact's roles."""
+    quotes: dict[QuoteKey, tuple[Quote, ...]] = {}
     if ctx.records is None:
         return quotes
     for q in spec.questions:
         for fact in q.facts:
-            for rid in fact.quote:
-                if rid not in quotes:
-                    quotes[rid] = ctx.records.quote([rid], fact.roles)
+            if fact.quote and quote_key(fact) not in quotes:
+                quotes[quote_key(fact)] = tuple(ctx.records.quote([rid], fact.roles) for rid in fact.quote)
     return quotes
 
 
-def build(spec: Spec, ctx: Context, out: Path, *, source: Path | None = None) -> BuildResult:
-    """Cut every image of `spec`, write the page, the contact sheets and the manifest into `out` (and `source`, the
-    spec's file, as `spec.toml`). BuildRefused when the plan has refusals, OutRefused when `out` is a directory no
-    build made — in both cases before anything is written."""
+def build(spec: Spec, ctx: Context, out: Path, *, source: Path) -> BuildResult:
+    """Cut every image of `spec`, then write the page, the crops, the contact sheets, the manifest and `source`
+    (the spec's file) as `spec.toml` into `out`. Before anything is written: BuildRefused when the plan has
+    refusals, OutRefused when `out` is a directory no build made, CutError when an image cannot be cut — every
+    image is cut in memory first, so a failed build leaves `out` as it was."""
     plans, refusals, warnings = plan(spec, ctx)
     if refusals:
         raise BuildRefused(refusals, warnings)
     _check_out(out)
-    out.mkdir(parents=True, exist_ok=True)
-    (out / MARKER).write_text(f"{spec.id} r{spec.rev} {spec.hash}\n", encoding="utf-8")
-    crops = out / "crops"
-    if crops.exists():
-        shutil.rmtree(crops)
-    for old in out.glob("contact-*.jpg"):
-        old.unlink()
-    crops.mkdir()
 
     places = {q.id: i for i, q in enumerate(spec.questions, 1)}
     counted: dict[str, int] = {}   # images numbered so far, by question or note
@@ -200,7 +245,6 @@ def build(spec: Spec, ctx: Context, out: Path, *, source: Path | None = None) ->
         pieces[p.where] = pieces.get(p.where, 0) + 1
         name = file_name(p, place=places.get(base), before=starts[p.owner])
         image, was = _cut(p, ctx)
-        image.save(crops / name, quality=QUALITY)
         cut_images.append((name, image))
         caption = p.crop.caption
         if per_crop[p.where] > 1:
@@ -212,25 +256,34 @@ def build(spec: Spec, ctx: Context, out: Path, *, source: Path | None = None) ->
             piece = p.crop.params.get("piece")
             source_text = f"remembered piece {piece if isinstance(piece, int) else pieces[p.where]}"
         record = p.ref.id if p.ref is not None and p.ref.id else "—"
-        lines.append("  ".join((p.owner, f"#{p.index}", p.crop.kind, record, f"«{p.album}»", _leaves(p), source_text,
-                                f"{image.width}×{image.height}", name)))
+        lines.append("  ".join((p.owner, f"#{starts[p.owner] + p.index}", p.crop.kind, record, f"«{p.album}»",
+                                _leaves(p), source_text, f"{image.width}×{image.height}", name)))
         if was is not None:
             lines.append(_INDENT + str(t("proofsheet.cut.capped", width=was, cap=MAX_WIDTH)))
         if p.hint:
             lines.append(_INDENT + str(t("proofsheet.cut.remember", hint=p.hint)))
+    sheets = grid_sheets(cut_images)
+    html = render_page(spec, images, _quotes(spec, ctx))
+    manifest = "\n".join(lines) + "\n"
 
+    out.mkdir(parents=True, exist_ok=True)
+    (out / MARKER).write_text(f"{spec.id} r{spec.rev} {spec.hash}\n", encoding="utf-8")
+    crops = out / "crops"
+    if crops.exists():
+        shutil.rmtree(crops)
+    for old in out.glob("contact-*.jpg"):
+        old.unlink()
+    crops.mkdir()
+    for name, image in cut_images:
+        image.save(crops / name, quality=QUALITY)
     contacts: list[Path] = []
-    sizes: list[tuple[int, int]] = []
-    for k, sheet in enumerate(grid_sheets(cut_images), 1):
+    for k, sheet in enumerate(sheets, 1):
         path = out / f"contact-{k}.jpg"
         sheet.save(path, quality=QUALITY)
         contacts.append(path)
-        sizes.append((sheet.width, sheet.height))
     page = out / "index.html"
-    page.write_text(render_page(spec, images, _quotes(spec, ctx)), encoding="utf-8")
-    if source is not None:
-        shutil.copyfile(source, out / "spec.toml")
-    manifest = "\n".join(lines) + "\n"
+    page.write_text(html, encoding="utf-8")
+    shutil.copyfile(source, out / "spec.toml")
     (out / "manifest.txt").write_text(manifest, encoding="utf-8")
-    return BuildResult(images=images, manifest=manifest, contacts=contacts, page=page, sizes=tuple(sizes),
-                       warnings=tuple(warnings))
+    return BuildResult(images=images, manifest=manifest, contacts=contacts, page=page,
+                       sizes=tuple((sheet.width, sheet.height) for sheet in sheets), warnings=tuple(warnings))

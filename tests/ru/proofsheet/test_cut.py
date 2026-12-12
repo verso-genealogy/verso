@@ -66,6 +66,14 @@ def spec_of(crops: str, **kwargs: Any) -> Spec:
     return spec
 
 
+def source_of(tmp: Path, spec: Spec) -> Path:
+    """The spec's file, as `build` copies it: the TOML it was parsed from, rewritten by its raw values."""
+    import json
+    path = tmp / "spec-source.toml"
+    path.write_text(json.dumps(spec.raw, ensure_ascii=False), encoding="utf-8")   # any bytes do: they are copied
+    return path
+
+
 def ctx_of(world: World) -> Context:
     return Context(village=world.village, stanzas=stanza.load(world.village / "scans.toml"), frames=world.frames,
                    records=RecordIndex.load(world.records, world.village.name), remember_hint=REMEMBER_HINT)
@@ -120,13 +128,24 @@ def test_file_names_are_ascii():
     assert file_name(_plan("q1.more1", 1, ("41об",)), place=1, before=2) == "q01-03-41ob.jpg"
 
 
-def test_width_cap(tmp_path: Path):
+def test_width_cap(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     world = sob_world(tmp_path, records=RECORDS)
     spec = spec_of(f'[[question.crop]]\nkind = "box"\nalbum = "{SOB_ALBUM}"\nfolio = "2"\nbox = [0, 0, 1, 1]\n'
                    'zoom = 9\ncaption = "c"\n')
     plan_ = one_plan(spec, ctx_of(world))
     assert cut(plan_, ctx_of(world)).width == 2400
-    result = build(spec, ctx_of(world), tmp_path / "out")
+    seen: list[float] = []
+    real: Callable[..., Any] = cutting.window_image
+
+    def spy(*args: Any, **kwargs: Any) -> Any:
+        seen.append(kwargs["scale"])
+        image = real(*args, **kwargs)
+        assert image.width <= 2400                                          # no giant cut scaled down after
+        return image
+
+    monkeypatch.setattr(cutting, "window_image", spy)
+    result = build(spec, ctx_of(world), tmp_path / "out", source=source_of(tmp_path, spec))
+    assert seen and all(scale < 9 for scale in seen)
     [crop] = (tmp_path / "out" / "crops").iterdir()
     with Image.open(crop) as im:
         assert im.width == 2400
@@ -152,7 +171,7 @@ marks = [{{ box = [0.1, 0.2, 0.9, 0.3], role = "current" }}, {{ record = "{SOB_B
     w, h = page.size
     assert near(page.getpixel((w // 2, int(h * 0.2) + 1)), (0xC0, 0x1E, 0x1E))
     assert near(page.getpixel((w // 2, int(h * 0.4) + 1)), (0x14, 0x8C, 0x28))
-    build(spec, ctx_of(world), tmp_path / "out")
+    build(spec, ctx_of(world), tmp_path / "out", source=source_of(tmp_path, spec))
     with Image.open(tmp_path / "out" / "crops" / "q01-01-2ob.jpg") as saved:
         assert near(saved.convert("RGB").getpixel((w // 2, int(h * 0.2) + 1)), (0xC0, 0x1E, 0x1E))
 
@@ -237,6 +256,7 @@ def test_build_writes_everything(tmp_path: Path, capsys: pytest.CaptureFixture[s
                      r"\d+×\d+  q01-01-2ob\.jpg$", manifest, re.MULTILINE), manifest
     assert re.search(r"^q1  #2  record  .*/m5  .*  row-guess  \d+×\d+  q01-02-2ob\.jpg\n    .*"
                      + re.escape(f"remember '{SOB_ALBUM}' 2об ч1 №5м"), manifest, re.MULTILINE), manifest
+    assert re.search(r"^q1\.more1  #5  box  —  .*  q01-05-1\.jpg$", manifest, re.MULTILINE), manifest
     assert manifest in printed
     assert f"{out / 'index.html'}" in printed
 
@@ -263,6 +283,7 @@ def test_rebuild_clears_only_its_own_directory(tmp_path: Path, capsys: pytest.Ca
     assert not (out / "crops" / "n01-01-2.jpg").exists()
     assert not (out / "contact-9.jpg").exists()
     assert (out / "crops" / "q01-01-2ob.jpg").exists()
+    assert (out / "spec.toml").read_bytes() == spec.read_bytes()
 
     foreign = tmp_path / "foreign"
     foreign.mkdir()
@@ -273,7 +294,7 @@ def test_rebuild_clears_only_its_own_directory(tmp_path: Path, capsys: pytest.Ca
     assert sorted(p.name for p in foreign.iterdir()) == ["keep.txt"]
     assert (foreign / "keep.txt").read_text(encoding="utf-8") == "mine"
     with pytest.raises(OutRefused):
-        build(spec_of(EVERYTHING), ctx_of(world), foreign)
+        build(spec_of(EVERYTHING), ctx_of(world), foreign, source=spec)
 
     empty = tmp_path / "empty"
     empty.mkdir()
@@ -293,7 +314,65 @@ def test_manifest_names_the_piece_of_each_window(tmp_path: Path):
     second = WINDOW_M3.replace('folio = "2об"', 'folio = "3"').replace("0.4, 0.95, 0.55", "0.1, 0.95, 0.2")
     world = sob_world(tmp_path, WINDOW_M3 + "\n" + second, records=RECORDS)
     spec = spec_of(f'[[question.crop]]\nkind = "record"\nrecord = "{SOB_BIRTHS}/m3"\ncaption = "c"\n')
-    result = build(spec, ctx_of(world), tmp_path / "out")
+    result = build(spec, ctx_of(world), tmp_path / "out", source=source_of(tmp_path, spec))
     assert "remembered piece 1" in result.manifest and "remembered piece 2" in result.manifest
     assert [i.file for i in result.images["q1"]] == ["crops/q01-01-2ob.jpg", "crops/q01-02-3.jpg"]
     assert cutmod.QUALITY == 88
+
+
+ANGLED = f'''[[album."{SOB_ALBUM}".box]]
+folio = "2об"
+part = 1
+record = 3
+gender = "м"
+angle = 6.0
+box = [0.1, 0.3, 0.9, 0.45]
+'''
+
+
+def test_an_angled_window_s_mark_is_carried_onto_the_leaf(tmp_path: Path):
+    """A window remembered at a turn is fractions of the turned leaf: its mark is drawn where `carry` takes it on
+    the leaf as it lies, not at the same fractions."""
+    from verso.core.scans.level import carry
+
+    world = sob_world(tmp_path, ANGLED, records=RECORDS)
+    spec = spec_of(f'[[question.crop]]\nkind = "page"\nalbum = "{SOB_ALBUM}"\nfolio = "2об"\ncaption = "c"\n'
+                   f'marks = [{{ record = "{SOB_BIRTHS}/m3", role = "current" }}]\n')
+    plan_ = one_plan(spec, ctx_of(world))
+    assert plan_.marks == ((Box(0.1, 0.3, 0.9, 0.45), "current", 6.0),)
+    leaf = plan_.pages[0]
+    from verso.ru.scans.album import open_page
+    w0, h0 = open_page(world.frames / SOB_ALBUM, leaf).size
+    x0, y0, x1, _ = carry((0.1, 0.3, 0.9, 0.45), w0, h0, 6.0, 0.0)
+    assert abs(y0 - 0.3) > 0.005                                            # the turn moves it
+    page = cut(plan_, ctx_of(world))
+    w, h = page.size
+    red = (0xC0, 0x1E, 0x1E)
+    mid = int(w * (x0 + x1) / 2)
+    assert all(abs(a - b) <= 40 for a, b in zip(page.getpixel((mid, int(h * y0) + 1)), red, strict=True))
+    assert not all(abs(a - b) <= 40 for a, b in zip(page.getpixel((mid, int(h * 0.3) + 1)), red, strict=True))
+
+
+def test_a_frame_that_does_not_read_leaves_the_build_as_it_was(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    world = sob_world(tmp_path, WINDOW_M3, records=RECORDS)
+    spec = write_spec(world, EVERYTHING, notes=NOTE)
+    out = tmp_path / "out"
+    assert run_build(world, spec, out) == 0
+    before = {p.relative_to(out): p.read_bytes() for p in out.rglob("*") if p.is_file()}
+    (world.frames / SOB_ALBUM / "0002_1.jpg").write_bytes(b"not a jpeg")    # leaf 1: the `more` box
+    spec.write_text(spec_text(EVERYTHING, rev=2), encoding="utf-8")
+    capsys.readouterr()
+    assert run_build(world, spec, out) == 2
+    assert "q1.more[1].crop[1]" in capsys.readouterr().err
+    assert {p.relative_to(out): p.read_bytes() for p in out.rglob("*") if p.is_file()} == before
+
+
+def test_an_unknown_source_is_refused(tmp_path: Path):
+    from dataclasses import replace
+
+    world = sob_world(tmp_path, records=RECORDS)
+    spec = spec_of(f'[[question.crop]]\nkind = "box"\nalbum = "{SOB_ALBUM}"\nfolio = "2"\nbox = [0, 0, 1, 1]\n'
+                   'caption = "c"\n')
+    plan_ = one_plan(spec, ctx_of(world))
+    with pytest.raises(ValueError, match="unknown source"):
+        cut(replace(plan_, source="file"), ctx_of(world))

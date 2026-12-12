@@ -2467,6 +2467,8 @@ out_help = "the build's directory (default ~/.cache/verso/proofsheets/<village>/
 page = "page: {path}"
 
 [proofsheet.cut]
+no_frames = "{where}: no frames to cut from — build with --frames"
+unreadable = "{where}: album «{album}», leaf {folio}: the frame does not read: {error}"
 capped = "wider than {cap} px: scaled down from {width}"
 remember = "remember the window: {hint}"
 out_foreign = "{out}: the directory is not empty and no proofsheet build made it (no {marker}) — give an empty directory or the former --out"
