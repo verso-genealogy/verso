@@ -116,6 +116,10 @@ def test_the_slots_are_the_vocabulary_s():
     sides = [(code, s["role"], s["party"]) for code, kind in schema["kinds"].items() for s in kind["slots"]
              if s.get("party")]
     assert sides == [("marriage", "witness", "side")]
+    # …and the slot whose person a page offers as another slot's wife on the record's day: a birth's mother, the father's.
+    wives = [(code, s["role"], s["wife_of"]) for code, kind in schema["kinds"].items() for s in kind["slots"]
+             if s.get("wife_of")]
+    assert wives == [("birth", "mother", "father"), ("christening", "mother", "father")]
     # …the person's field that says the side, an enum of the persona.
     side = next(f for f in schema["persona"]["fields"] if f["path"] == "side")
     assert side["type"] == "enum"
@@ -352,3 +356,11 @@ def test_a_preset_needs_a_name():
     with pytest.raises(UiError) as caught:
         build_ui(V, hints)
     assert caught.value.key == "records.ui.repeated"
+
+
+def test_a_wife_is_of_a_slot_of_her_own_kind():
+    hints = copy.deepcopy(plugins.ui())
+    mother = next(s for s in hints["kinds"]["birth"]["slots"] if s["role"] == "mother")
+    mother["wife_of"] = "groom"
+    with pytest.raises(UiError):
+        build_ui(V, hints)

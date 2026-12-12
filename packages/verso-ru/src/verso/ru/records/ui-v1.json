@@ -143,6 +143,7 @@
      "role": "mother",
      "label": "ui.slot.mother",
      "gender": "female",
+     "wife_of": "father",
      "row": [
       "mother_age"
      ]
@@ -399,7 +400,8 @@
     {
      "role": "mother",
      "label": "ui.slot.mother",
-     "gender": "female"
+     "gender": "female",
+     "wife_of": "father"
     },
     {
      "role": "godparent",
