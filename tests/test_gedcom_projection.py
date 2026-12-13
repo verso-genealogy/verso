@@ -337,6 +337,24 @@ def test_index_reads_the_nodes() -> None:
     assert not index.unreviewed(CHRISTENING)
 
 
+def test_an_ai_s_notes_follow_the_researcher_s_marked() -> None:
+    """`ai_note` (the DSL's `# ai:` notes) after `note`, each once opened by the vocabulary's mark; a file's too, so
+    a GEDCOM file of a corpus whose notes are all an AI's differs from before by the mark alone."""
+    files = _files()
+    second = files[1][1]
+    second["ai_note"] = [{"text": "Шапка: прочитано целиком.", "anchor": {"to": "file"}}]
+    record_nodes(second)[0]["ai_note"] = [{"text": "Отчество смазано,\nчитается по № 2.", "anchor": {"to": "record", "record": 0}},
+                                          {"text": "", "anchor": {"to": "record", "record": 0}}]     # a bare `# ai:`: none
+    index = Index.of(files)
+    assert vocabulary.word("ai_note", text="x") == "ИИ: x"
+    assert index.notes_of(CHRISTENING) == (RECORD_NOTE, "ИИ: Отчество смазано,\nчитается по № 2.")
+    assert index.file_notes_of("1900/g.json") == (FILE_NOTE, "ИИ: Шапка: прочитано целиком.")
+    p = _project(files)
+    assert [n.text for n in p.gedcom.notes] == [FILE_NOTE, "ИИ: Шапка: прочитано целиком."]
+    (christening,) = [s for s in p.gedcom.sources if s.key == CHRISTENING]
+    assert [n.text for n in christening.notes] == [RECORD_NOTE, "ИИ: Отчество смазано,\nчитается по № 2."]
+
+
 def test_index_refuses_two_villages() -> None:
     first, second = _files()
     other = (second[0], {**second[1], "village": "Заманиловка"})

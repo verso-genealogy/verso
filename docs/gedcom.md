@@ -68,6 +68,7 @@ The file is built from the [facts layer](checks.md)'s assertions: a claim an aut
 | a record | one `SOUR`: title, `TEXT`, the record's id, its notes; its archive a `REPO` with the shelfmark (a card's shelf after it) as `CALN` under it; a card's bibliography and link to the original a note |
 | a card (a war's, a conviction's) | its date an `EVEN` typed by the kind of card («Карточка участника Первой мировой войны») |
 | the file's `#` note | one shared note, cited by every source of that file |
+| an AI's `#` note (`ai_note`) | as the researcher's, after them, its text opened once by «ИИ: » |
 | a record's id (`r1`) | `EXID` in 7; `REFN` with `TYPE`, and `_UID`, in 5.5.1 |
 | a place | `PLAC` as the record writes it; where the workspace's places know it, its full name and, in 7, `MAP` |
 

@@ -97,6 +97,8 @@ names_writable_not_string = "{path}: «names.writable» — ожидалась �
 names_writable_not_a_layer = "{path}: «names.writable» — {writable} нет среди «names.layers»"
 names_file_schema_6 = "{config}: в схеме 6 нет таблиц имён — имена в слоях ([names] layers)"
 corpus_dir_not_string = "{path}: «corpus.dir» — ожидалась строка"
+notes_ai_marked_not_bool = "{path}: «notes.ai_marked» — ожидается true или false"
+notes_researcher_not_string = "{path}: «notes.researcher» — ожидается строка"
 locale_not_string = "{path}: «i18n.locale» — ожидалась строка"
 i18n_refused = "{path}: [i18n]: {why}"
 not_found_git = "рабочая область не найдена: в {here} нет {config}, а выше — граница git; данные устарели или перемещены: обновите рабочую копию или задайте {env}"
@@ -145,7 +147,7 @@ review_mismatch = "{path}: review {review} не сходится с полями
 bad_key = "{path}: ключ записи {key} должен быть непустой строкой без «/»"
 bad_vocabulary = "словарь в заголовке файла должен назвать плагин и целую версию, а не {found}"
 newer_vocabulary = "файл записан в версии {version} словаря «{plugin}», а здесь читается не выше {known}"
-bad_note = "{path}: заметка должна быть списком {{text, anchor}}, где «to» якоря — file, record, argument, field, range или manual"
+bad_note = "{path}: заметка (note, ai_note) должна быть списком {{text, anchor}}, где «to» якоря — file, record, argument, field, range или manual"
 unknown_set = "{path}: неизвестный вид набора {node}"
 other_schema = "{wanted} ожидается, в файле {found}"
 

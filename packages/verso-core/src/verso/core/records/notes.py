@@ -14,6 +14,11 @@ export puts each on the node it is about, under `note`, a list in the file's ord
   note whose argument has no such name is the record's;
 - `manual` — on the file node too, its anchor `{"to": "manual"}` alone: what nobody bound.
 
+**An AI's note goes under `ai_note`** (records v1.x, additive): the same shape and anchors, beside
+`note` on the same node. The plugin says whose a note is (`kind` `"ai"`, the DSL's `# ai:` mark,
+`verso.ru.dsl.notes`); a note of any other kind, or none, is the researcher's, under `note`. Each
+list keeps the file's order.
+
 `record` and `end` are a record's place among the file's records, from nought, in the export's
 order. The plugin counted them in the file's text, and the export does not take its word: a
 file whose records the plugin could not count, whose count is not the export's, or whose record
@@ -40,6 +45,9 @@ if TYPE_CHECKING:
     from verso.core.plugins import SourceNotes
 
 NOTE = "note"
+#: An AI's notes, beside the researcher's `note`.
+AI_NOTE = "ai_note"
+NOTE_KEYS = (NOTE, AI_NOTE)
 #: What a note may be about. `manual`: bound to nothing — exported on the file, marked.
 ANCHORS = ("file", "record", "argument", "field", "range", "manual")
 _ON_A_RECORD = frozenset({"record", "argument", "field", "range"})
@@ -158,17 +166,22 @@ def place_notes(doc: dict[str, Any], found: SourceNotes, numbers: Sequence[str])
             placed.manual += 1
         else:
             placed.bound += 1
-        target.setdefault(NOTE, []).append({"text": str(note.get("text", "")), "anchor": out})
+        key = AI_NOTE if note.get("kind") == "ai" else NOTE
+        target.setdefault(key, []).append({"text": str(note.get("text", "")), "anchor": out})
+    for node in (doc, *records):     # one order of the keys, whichever the file writes first: `note`, then `ai_note`
+        if NOTE in node and AI_NOTE in node:
+            node[AI_NOTE] = node.pop(AI_NOTE)
     return placed
 
 
 def check_notes(node: Mapping[str, Any], path: str) -> None:
-    """Refuse a node's `note` that is not a non-empty list of `{"text": str, "anchor": {"to": …}}`."""
-    if NOTE not in node:
-        return
-    notes = node[NOTE]
-    ok = isinstance(notes, list) and bool(notes) and all(
-        isinstance(n, Mapping) and isinstance(n.get("text"), str) and isinstance(n.get("anchor"), Mapping)
-        and n["anchor"].get("to") in ANCHORS for n in notes)  # type: ignore[union-attr]
-    if not ok:
-        raise FormatError(t("records.decode.bad_note", path=path))
+    """Refuse a node's `note` or `ai_note` that is not a non-empty list of `{"text": str, "anchor": {"to": …}}`."""
+    for key in NOTE_KEYS:
+        if key not in node:
+            continue
+        notes = node[key]
+        ok = isinstance(notes, list) and bool(notes) and all(
+            isinstance(n, Mapping) and isinstance(n.get("text"), str) and isinstance(n.get("anchor"), Mapping)
+            and n["anchor"].get("to") in ANCHORS for n in notes)  # type: ignore[union-attr]
+        if not ok:
+            raise FormatError(t("records.decode.bad_note", path=path))

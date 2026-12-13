@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from verso.core.records import PERSONS_FILE, SCHEMA_ID
-from verso.core.records.notes import ANCHORS, NOTE
+from verso.core.records.notes import AI_NOTE, ANCHORS, NOTE
 from verso.core.records.fields import (
     CONTEXT_KEY, PERSON, WRAPPER_KEY, ClassSpec, ListOf, OneOf, TypeSpec, Vocabulary, code, enum_code, factory_params,
     param_spec, vocabulary, written_key)
@@ -191,7 +191,7 @@ def _defs() -> Iterator[tuple[str, dict[str, Any]]]:
             "review": {"enum": REVIEW}, "written": {"$ref": f"#/$defs/written_{c}"},
             "derived": {"$ref": f"#/$defs/derived_{c}"},
             "persons": {"type": "array", "items": {"$ref": "#/$defs/persona"}},
-            NOTE: {"$ref": "#/$defs/source_notes"},
+            NOTE: {"$ref": "#/$defs/source_notes"}, AI_NOTE: {"$ref": "#/$defs/source_notes"},
         }, ["id", "kind", "review", "derived", "persons"])
     for spec in voc.specs.values():
         if spec.records_attr is None:
@@ -215,7 +215,7 @@ def _defs() -> Iterator[tuple[str, dict[str, Any]]]:
                               ["plugin", "version"]),
         "lang": {"type": "string"},
         "documents": {"type": "array", "items": {"anyOf": [*documents, {"$ref": "#/$defs/alias"}]}},
-        NOTE: {"$ref": "#/$defs/source_notes"},
+        NOTE: {"$ref": "#/$defs/source_notes"}, AI_NOTE: {"$ref": "#/$defs/source_notes"},
     }, ["schema", "village", "file", "sha256", "documents"])
     yield "index", _closed({
         "schema": {"const": SCHEMA_ID}, "village": {"type": "string"},

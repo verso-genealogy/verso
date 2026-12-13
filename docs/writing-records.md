@@ -35,6 +35,10 @@ its AGENTS.md; an agent that finds none there writes by these. The calls and the
   reaches the tree, and nobody reads a comment about them.
 - A lint finding on a name you have just read is first a question about the reading: crop the word again
   at 4–5×. Do not add a row to the names layer to clear it unless the scan plainly shows that form.
+- A note an AI writes in the file — above a record, inside its call, at the end of a line, at the file's head — has
+  each of its lines marked `# ai:` (`# ai:` alone for an empty one). An unmarked `#` note is the researcher's: Verso
+  shows the two apart, and a corpus that marks (`[notes] ai_marked`) refuses an unmarked note its researcher did not
+  accept (dsllint NTE001). Only the researcher runs `verso notes accept`.
 
 ## Ages and dates
 

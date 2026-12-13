@@ -56,6 +56,7 @@
 "moved-blocks" = { en = "Turn a plan's rename-induced destroy+create pairs into `moved {}` blocks.", ru = "Превращает пары удаление+создание, вызванные переименованием, в блоки `moved {}`." }
 "name-variants" = { en = "Flag a loose record whose SURNAME the canonical of that name already carries.", ru = "Отмечает несведённую запись, чью ФАМИЛИЮ уже носит сведённый человек с этим именем." }
 "names" = { en = "Add, remove, check and explain a name in the names layers; `layer-diff` writes a layer from the old tables.", ru = "Добавляет, удаляет, проверяет и объясняет имя в слоях имён; `layer-diff` пишет слой из старых таблиц." }
+"notes" = { en = "Mark an AI's `#` notes of the DSL, and keep the researcher's own (`verso.ru.dsl.ai_notes`).", ru = "Помечает заметки ИИ `#` в DSL и ведёт список своих заметок исследователя (`verso.ru.dsl.ai_notes`)." }
 "names-csv" = { en = "Integrity check for `names.csv` itself — the table, not the DSL that reads it; deprecated, removed in 0.2.", ru = "Проверка целостности самого `names.csv` — таблицы, а не DSL, который её читает; устарела, уйдёт в 0.2." }
 "reconcile" = { en = "Find the canonical a name-list entry or an external card is a duplicate of.", ru = "Находит сведённого человека, дублем которого является строка именного списка или внешняя карточка." }
 "remove-duplicates" = { en = "Remove duplicate records from names.csv using smart deduplication; deprecated, removed in 0.2.", ru = "Удаляет повторяющиеся строки из names.csv умным удалением дублей; устарела, уйдёт в 0.2." }
@@ -110,6 +111,7 @@
 "name_orthography" = { en = "AST-based advisory linter (NOR001): one person's name written in two orthographies.", ru = "Рекомендательный линтер на AST (NOR001): имя одного человека, написанное в двух орфографиях." }
 "names" = { en = "Lint script to check first names and patronymics in person() calls.", ru = "Скрипт-линтер, проверяющий имена и отчества в вызовах person()." }
 "newborn_status" = { en = "Which written parent status a newborn's сословие rests on.", ru = "На каком записанном статусе родителя держится сословие новорождённого." }
+"notes" = { en = "Whose a `#` note is: NTE001 (an unmarked note where the corpus marks an AI's) and NTE002 (a mark misspelled).", ru = "Чья заметка `#`: NTE001 (непомеченная заметка там, где корпус помечает заметки ИИ) и NTE002 (пометка написана с ошибкой)." }
 "parent_member" = { en = "AST-based linter for `parent_member` misuse on census `member()` / `CensusMember(...)` calls.", ru = "Линтер на AST для неверного использования `parent_member` в вызовах `member()` / `CensusMember(...)` переписи." }
 "parent_status" = { en = "AST-based linter (PSA001–PSA003) checking that a parent and their child share one сословие across birth, marriage and death records.", ru = "Линтер на AST (PSA001–PSA003), проверяющий, что у родителя и ребёнка одно сословие в записях о рождении, браке и смерти." }
 "patronymic_form" = { en = "AST-based advisory linter (PAF001) for the *form* of a patronymic against the person's social status.", ru = "Рекомендательный линтер на AST (PAF001) для *формы* отчества в сравнении с сословием человека." }

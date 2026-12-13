@@ -1122,6 +1122,12 @@ precedes = "registration {registration} precedes the birth {birth} in a civil re
 text = "divorce: marriage_date={text!r} is a date as text; write {date} (EventDate and Month come from verso.ru.dsl): no check reads the text, and from 0.2 it is refused"
 unread = "divorce: marriage_date={text!r} is a date as text, in no form the library reads as a date; write EventDate(year, Month.MONTH, day) from the act"
 
+[NTE001]
+unmarked = "a note without the «# ai:» mark where the corpus marks an AI's notes: if an AI wrote it, mark each of its lines «# ai:»; if you did, add it to your list: verso notes accept <file>"
+
+[NTE002]
+misspelled = "«{written}» looks like an AI note's mark but reads as the researcher's note: the mark is written exactly «# ai:», then a space and the text"
+
 [ZGS003]
 unflagged = "a book of {year} with no church — a civil registry book? Then civil=True: otherwise its registrations read as christenings and burials"
 
@@ -1305,6 +1311,22 @@ consents_unread = "Familio's consents: the template's CONSENT_OK formula cannot 
 [cli.fetch_record]
 layout = "fetch_record reads familio-extended sheets only, and «{site}» is {layout}"
 other_layout = "another layout"
+
+[cli.notes]
+description = "Mark an AI's notes of the DSL («# ai:») and keep the list of the researcher's own."
+mark_help = "mark «# ai:» every unmarked note of the DSL, but those the researcher's list holds"
+accept_help = "add the files' unmarked notes to the researcher's list ([notes] researcher)"
+help_village = "a village (default: every village of the workspace)"
+help_write = "write the files (without it, only say what would be marked)"
+help_file = "a DSL file"
+file = "{file}: {notes} notes, {lines} lines"
+village = "{village}: {files} files, {notes} notes, {lines} lines"
+total = "marked: {files} files, {notes} notes, {lines} lines"
+total_dry = "would mark: {files} files, {notes} notes, {lines} lines — --write writes them"
+refused = "{file}: not marked — marked, it would read otherwise ({why}); left as it is"
+refused_listed = "{file}: not marked — a note holds one of the researcher's list and lines beside it; which are his is his to say (an empty line between them, or verso notes accept)"
+no_list = "{config} has no [notes] researcher — nowhere to keep the researcher's list"
+accepted = "added to the researcher's list: {count} notes → {path}"
 
 [cli.translit]
 description = "Show, add, remove and check the transliteration's rules (rows of the names layers, translit.tsv); move the corpus's transliteration.toml into a layer."

@@ -58,11 +58,13 @@ ENV = "VERSO_WORKSPACE"
 # spells by: `[translit] address` (the res_names', a Terraform address) and `display` (the names a person reads); a key
 # not written is the plugin's default. What a profile's name means is the plugins' (`TranslitRoles`); a file of schema
 # 6 or older has no roles (`Workspace.translit` is None) and spells as it always did.
+# `[notes]` beside its `globs`: `ai_marked` (the corpus writes an AI's `#` notes `# ai:`, so an unmarked one is the
+# researcher's) and `researcher` (the list of his notes, a file under the root; `verso notes accept`). Any schema.
 _KEYS: dict[str, frozenset[str]] = {
     "": frozenset({"schema", "villages", "names", "notes", "corpus", "tools", "app", "plugins", "i18n", "translit"}),
     "i18n": frozenset({"locale", "packs"}),
     "names": frozenset({"dir", "base", "layers", "writable"}),
-    "notes": frozenset({"globs"}),
+    "notes": frozenset({"globs", "ai_marked", "researcher"}),
     "corpus": frozenset({"dir"}),
     "tools": frozenset({"path"}),
     "translit": frozenset({"address", "display"}),
@@ -112,6 +114,10 @@ class Workspace:
     packs: tuple[str, ...] = ()              # [i18n] packs: the language packs enabled
     names_layers: NamesLayers | None = None  # [names] of schema 6; None: schema ≤ 5 (`names_dir`)
     translit: TranslitRoles | None = None    # [translit] of schema 7; None: schema ≤ 6 (no roles)
+    # [notes] ai_marked: the corpus marks an AI's `#` notes (`# ai:`), so an unmarked one is the researcher's
+    # and must be in his list (dsllint NTE001); [notes] researcher: that list, a file under the root.
+    notes_ai_marked: bool = False
+    researcher_notes: Path | None = None
 
     def village_dir(self, name: str) -> Path:
         if name not in self.villages:
@@ -200,6 +206,12 @@ def load(root: Path) -> Workspace:
         i18n.check_settings(locale, packs)   # rendering forgives them in silence
     except i18n.CatalogError as error:
         raise WorkspaceError(t("workspace.i18n_refused", path=path, why=str(error))) from None
+    ai_marked = (notes or {}).get("ai_marked", False)
+    if not isinstance(ai_marked, bool):
+        raise WorkspaceError(t("workspace.notes_ai_marked_not_bool", path=path))
+    researcher = (notes or {}).get("researcher")
+    if researcher is not None and not isinstance(researcher, str):
+        raise WorkspaceError(t("workspace.notes_researcher_not_string", path=path))
     return Workspace(root=root, villages=_strings(path, "villages", data.get("villages", [])),
                      names_dir=names_dir,
                      notes=_strings(path, "notes.globs", (notes or {}).get("globs", [])),
@@ -207,7 +219,9 @@ def load(root: Path) -> Workspace:
                      plugins=_strings(path, "plugins", data["plugins"]) if "plugins" in data
                      else ("ru",) if schema < 4 else (),
                      locale=locale, packs=packs, names_layers=names_layers,
-                     translit=_translit(path, translit_table or {}) if schema >= 7 else None)
+                     translit=_translit(path, translit_table or {}) if schema >= 7 else None,
+                     notes_ai_marked=ai_marked,
+                     researcher_notes=None if researcher is None else (root / researcher).resolve())
 
 
 def _translit(path: Path, table: dict[str, Any]) -> TranslitRoles:

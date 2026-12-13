@@ -57,6 +57,16 @@ vocabulary, cannot.
 
 The note's text is the block with `# ` (or a bare `#`) taken off each line and nothing
 else: a Markdown list keeps its indents.
+
+**Whose a note is.** A line written `# ai: …` — the mark, then one space and the text, or the mark
+alone for an empty line — is an AI's (`kind` `"ai"`); any other `#` line is the researcher's
+(`"plain"`). The mark comes off with the `#` (`verso.ru.notes.marks.unmark`), and the text is what is left, as above.
+A run of `#` lines is cut where the kind changes, before any rule reads it: an empty line takes the
+kind of the non-empty line above it in the run (of the one below, at the run's top), and a run of
+empty lines alone is the researcher's, one piece as it always was. Each piece is then read by the rules on its own text (rule 0, rule 4),
+while rules 4–7 still look at the line after the whole run — so two pieces right above a record
+are both that record's. The records export puts an `"ai"` note under `ai_note`, a `"plain"` one under
+`note` (`verso.core.records.notes`).
 """
 from __future__ import annotations
 
@@ -75,6 +85,10 @@ from verso.ru.dsl.describe import CONTAINER_FUNCS, FUNCS
 from verso.ru.dsl.records.divorces import divorce, divorce_month, divorce_records
 from verso.ru.dsl.records.external_sources import (
     criminal_record, external_source_records, wwi_record, wwii_record)
+from verso.ru.notes.marks import AI_MARK, NoteKind, mark, run_kinds, unmark
+
+__all__ = ["AI_MARK", "Anchor", "AnchorKind", "Note", "NoteKind", "countable", "extract_notes", "is_code",
+           "mark", "read_notes", "unmark"]
 
 AnchorKind = Literal["file", "record", "argument", "field", "range", "manual"]
 
@@ -90,6 +104,7 @@ class Note(TypedDict):
     text: str
     anchor: Anchor
     lines: tuple[int, int]  # first and last line, from one
+    kind: NoteKind          # an AI's (`# ai:`) or the researcher's
 
 
 # The factories whose calls are records, beyond Verso's rows (`RECORD_FUNCS`): a divorce
@@ -106,7 +121,8 @@ _ITEM_ROLES = {"relatives": "relative"}
 _MEMBER = "member"
 
 # A tool's directive, not a note: `type: ignore[…]`, `noqa`, `pyright: …`, `fmt: off` after the `#`.
-_PRAGMA = re.compile(r"#\s*(type:|noqa\b|pyright:|fmt:)")
+#: A tool's directive: no note, and neither read nor marked (`verso.ru.dsl.ai_notes`).
+PRAGMA = re.compile(r"#\s*(type:|noqa\b|pyright:|fmt:|pylint:|mypy:|isort:|ruff:|pragma:)")
 # The first two lines' `#!…` and coding cookie (PEP 263) are the interpreter's, not notes.
 _SHEBANG = re.compile(r"#!|#.*?coding[:=]")
 # «№ 970–971», «970-971», «970 — 971».
@@ -255,8 +271,22 @@ def _comments(source: str) -> tuple[list[_Comment], list[tuple[int, int]]]:
 
 
 def _strip(comment: str) -> str:
-    text = comment.removeprefix("#")
-    return text.removeprefix(" ")
+    return unmark(comment)[1]
+
+
+def _pieces(run: list[_Comment]) -> list[list[_Comment]]:
+    """A run of whole-line comments cut where the kind changes (`verso.ru.notes.marks.run_kinds`: an empty line takes
+    the kind of the non-empty line above it in the run, of the one below at the run's top). A run of one kind is one
+    piece, as it was — a run of empty lines alone too."""
+    pieces: list[list[_Comment]] = []
+    previous: NoteKind | None = None
+    for c, k in zip(run, run_kinds([c.text for c in run]), strict=True):
+        if pieces and k == previous:
+            pieces[-1].append(c)
+        else:
+            pieces.append([c])
+        previous = k
+    return pieces
 
 
 def _blocks(comments: Sequence[_Comment]) -> Iterator[list[_Comment]]:
@@ -268,7 +298,7 @@ def _blocks(comments: Sequence[_Comment]) -> Iterator[list[_Comment]]:
     for c in comments:
         if c.line <= 2 and not c.trailing and _SHEBANG.match(c.text):
             continue
-        if _PRAGMA.match(c.text):
+        if PRAGMA.match(c.text):
             if run and not c.trailing and c.line == tail + 1:
                 tail = c.line
             continue
@@ -399,14 +429,31 @@ class _Binder:
 
     # --------------------------------------------------------------- binding
 
-    def bind(self, block: list[_Comment]) -> Note | None:
-        first, last = block[0].line, block[-1].line
-        text = "\n".join(_strip(c.text) for c in block)
-        if not block[0].trailing and is_code(text):
-            return None
-        anchor = (self._anchor(block[0], first, last, text) if self.countable
-                  else _anchor("manual"))
-        return {"text": text, "anchor": anchor, "lines": (first, last)}
+    def bind(self, block: list[_Comment]) -> list[Note]:
+        """The notes of a run of `#` lines (or of a trailing comment): one a piece of one kind."""
+        pieces = [block] if block[0].trailing else _pieces(block)
+        below = block[-1].line              # the run's last line: rules 4–7 look past the whole run
+        out: list[Note] = []
+        for piece in pieces:
+            first, last = piece[0].line, piece[-1].line
+            kind = self._kind(piece)
+            text = "\n".join(_strip(c.text) for c in piece)
+            if not piece[0].trailing and is_code(text):
+                continue
+            anchor = (self._anchor(piece[0], first, last, text, below) if self.countable
+                      else _anchor("manual"))
+            out.append({"text": text, "anchor": anchor, "lines": (first, last), "kind": kind})
+        return out
+
+    @staticmethod
+    def _kind(piece: list[_Comment]) -> NoteKind:
+        """A piece's kind: its first non-empty line's (a piece is of one kind); a piece with nothing in it is the
+        researcher's, as `run_kinds` says (an empty `# ai:` says nothing an AI wrote)."""
+        for c in piece:
+            kind, text = unmark(c.text)
+            if text.strip():
+                return kind
+        return "plain"
 
     def _container(self, first: int, last: int) -> _Call | None:
         """The innermost set or wrapper whose lines hold the block."""
@@ -427,18 +474,18 @@ class _Binder:
                 found = c
         return found
 
-    def _anchor(self, head: _Comment, first: int, last: int, text: str) -> Anchor:
+    def _anchor(self, head: _Comment, first: int, last: int, text: str, run_last: int) -> Anchor:
         records = self.reader.records
         if head.trailing:
             return self._trailing(first)
         record = self._innermost(records, first, last)
         if isinstance(record, _Record):
-            return self._argument(record, first, last)
+            return self._argument(record, first, run_last)
         set_ = self._innermost(self.reader.sets, first, last)
         if set_ is None:
             return _anchor("file")
-        below = self._next_code(last)
-        if below is None or below[0] != last + 1:
+        below = self._next_code(run_last)
+        if below is None or below[0] != run_last + 1:
             return _anchor("file")
         for r in records:
             if r.start == below:
@@ -560,9 +607,7 @@ def read_notes(source: str) -> tuple[list[Note], list[int | None] | None]:
         return [], None
     notes: list[Note] = []
     for block in _blocks(binder.comments):
-        note = binder.bind(block)
-        if note is not None:
-            notes.append(note)
+        notes.extend(binder.bind(block))
     numbers = [_number(r) for r in binder.reader.records] if binder.countable else None
     return notes, numbers
 

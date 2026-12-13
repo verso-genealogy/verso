@@ -118,6 +118,9 @@ the project's confession-list rules — same roles and `ref_member`, always the 
   from the other revision's column, which turns a transcription into an assertion.
 - **Count the people of each двор against the page** before writing, and write a name settled from context rather
   than plainly from the scan with «?» after it.
+- **A `#` note of the session's is written `# ai: …`** on every line; an unmarked `#` line is the researcher's own,
+  never the session's (dsllint NTE001 refuses it where the project marks its notes), and a session never runs
+  `verso notes accept`.
 - **Record contested readings in `comment=`** rather than picking silently («имя при повторном чтении разобрано как
   Матвей», «цифра возраста в скане не читается»).
 

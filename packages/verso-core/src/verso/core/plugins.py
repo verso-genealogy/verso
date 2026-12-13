@@ -86,8 +86,9 @@ class ContentProfile:
 class SourceNotes:
     """The `#` notes of one DSL file, as a plugin reads them from its text (records v1.x).
 
-    Each note is `{"text": str, "anchor": {"to", "record", "end", "arg"}}` (other keys are not
-    read): `to` is `file`, `record`, `argument`, `field`, `range` or `manual`; `record` and `end`
+    Each note is `{"text": str, "anchor": {"to", "record", "end", "arg"}, "kind"?: "ai"}` (other keys
+    are not read): `kind` `"ai"` is an AI's note, exported under `ai_note`, any other a researcher's,
+    under `note`; `to` is `file`, `record`, `argument`, `field`, `range` or `manual`; `record` and `end`
     a record's place among the file's records, from nought, in the export's order; `arg` the
     DSL's name of an argument (a factory parameter) or a person's slot (`member3`) — the export puts
     on the node what the JSON names it (`verso.core.records.notes`). `numbers` is what the ordinals were counted from — each

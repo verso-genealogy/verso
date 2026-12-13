@@ -781,3 +781,15 @@ severity = "refuse"
 scope = "layer"
 needs = ["names"]
 note = "a transliteration rule whose Latin holds a character outside the Latin letters, the apostrophe, the space and the hyphen (advice for ru-v1)"
+
+[NTE001]
+class = "source"
+severity = "refuse"
+scope = "source"
+note = "a `#` note not marked `# ai:` that the researcher's list does not hold, where the workspace marks an AI's notes (`[notes] ai_marked`): the export says whose a note is by `note` and `ai_note`, so the records JSON has no mark to check"
+
+[NTE002]
+class = "source"
+severity = "warn"
+scope = "source"
+note = "a comment that reads as the mark `# ai:` written wrong (`#ai:`, `# AI:`, `# ИИ:`): the mark is the source's text"

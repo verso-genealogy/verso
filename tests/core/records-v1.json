@@ -317,6 +317,9 @@
     },
     "note": {
      "$ref": "#/$defs/source_notes"
+    },
+    "ai_note": {
+     "$ref": "#/$defs/source_notes"
     }
    },
    "additionalProperties": false,
@@ -450,6 +453,9 @@
      }
     },
     "note": {
+     "$ref": "#/$defs/source_notes"
+    },
+    "ai_note": {
      "$ref": "#/$defs/source_notes"
     }
    },
