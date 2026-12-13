@@ -13,7 +13,7 @@ The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a fi
   `ai_note`, beside `note` on the same node (records v1, additive), and a GEDCOM file writes it after the researcher's,
   opened once by «ИИ: ». A run of `#` lines is cut where the mark changes, and each piece binds as the run would.
 - `verso notes mark-ai [VILLAGE …] [--write]` marks every unmarked note of a corpus (no line added or removed, the
-  tree and the notes read back the same), and `verso notes accept FILE…` keeps the researcher's own notes in his list.
+  tree and the notes read back the same), and `verso notes accept FILE…` keeps the researcher's own notes in their list.
 - `verso.toml` `[notes] ai_marked` and `researcher`; dsllint NTE001 (hard, where `ai_marked`: an unmarked note the
   researcher's list does not hold) and NTE002 (advisory: a mark misspelled, `#ai:`, `# AI:`, `# ИИ:`).
 - `verso.ru.numbering.numbered_by_sex(book)`: whether a book is numbered by sex (both sexes have a № 1), the kind
