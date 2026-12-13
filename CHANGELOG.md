@@ -5,6 +5,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.77 — 2026-12-13
+
+### Added
+
+- An AI's `#` notes apart from the researcher's: a DSL note whose every line is marked `# ai:` is exported under
+  `ai_note`, beside `note` on the same node (records v1, additive), and a GEDCOM file writes it after the researcher's,
+  opened once by «ИИ: ». A run of `#` lines is cut where the mark changes, and each piece binds as the run would.
+- `verso notes mark-ai [VILLAGE …] [--write]` marks every unmarked note of a corpus (no line added or removed, the
+  tree and the notes read back the same), and `verso notes accept FILE…` keeps the researcher's own notes in their list.
+- `verso.toml` `[notes] ai_marked` and `researcher`; dsllint NTE001 (hard, where `ai_marked`: an unmarked note the
+  researcher's list does not hold) and NTE002 (advisory: a mark misspelled, `#ai:`, `# AI:`, `# ИИ:`).
+- `verso.ru.numbering.numbered_by_sex(book)`: whether a book is numbered by sex (both sexes have a № 1), the kind
+  `next_number` numbers by — for a caller that asks whether a number is taken (by a record of its sex, or by any).
+
+### Notes
+
+- A consumer that validates records JSON against an older closed schema refuses `ai_note`, as it refuses `note`; an
+  older library reads `# ai: …` as the researcher's note «ai: …». A workspace that writes `[notes] ai_marked` or
+  `researcher` is refused by an older library.
+
 ## 0.1.76 — 2026-12-12
 
 ### Added
