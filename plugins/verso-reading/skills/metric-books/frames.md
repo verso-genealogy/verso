@@ -78,6 +78,13 @@ enhance = 1.7
   changed declaration moves every window on its frames.
 - **`enhance`** — `zoom` takes it when no `--enhance` is given.
 - **`village`**, in the frames' own copy, names the directory whose `scans.toml` is the durable one.
+- **`scan_folio = [3001, "200"]`** relabels an album named by SCAN number (`3001.jpg`) by лист: one side a scan, scan
+  3001 is л. 200, 3002 is 200об.
+- **`marking = [ … ]`**, written by the review App once a person marked the album, gives each frame its pages outright,
+  a line a frame keyed by its file (`pages = ["7об", "8"]`, `kind = "repeat"`, `turn = 180`): where it is, the
+  album's pages and turns are its, and `frames`, `single`, `rotate_frames` and `scan_folio` are passed over. A frame
+  it does not mark is «кадрN» by its place; `check` names those and fails on a marked frame gone or replaced. Edit it
+  in the App, not by hand.
 
 `verso scans` never writes `scans.toml`. A record's window, once found, is worth keeping: if the project has a tool
 that remembers windows, the AGENTS.md проекта names it; otherwise write the `--box` into the project's notes on the дело.

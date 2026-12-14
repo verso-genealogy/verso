@@ -19,14 +19,14 @@ from __future__ import annotations
 
 import re
 from itertools import pairwise
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 
 from verso.core.scans.image import IMAGE_SUFFIXES
 from verso.ru.messages import t
 
-__all__ = ["FRAME_PREFIX", "VERSO_SUFFIX", "Page", "check_album", "expand_spreads", "format_report", "frame_pages",
-           "parse_album", "parse_frame", "renumber_scans"]
+__all__ = ["FRAME_PREFIX", "VERSO_SUFFIX", "Page", "check_album", "check_pages", "expand_spreads", "format_report",
+           "frame_pages", "parse_album", "parse_frame", "renumber_scans"]
 
 # Every suffix the scan tools open (`IMAGE_SUFFIXES`) names a frame by folio as well: a phone's HEIC frames renamed
 # `0118_57.heic` are read by лист, as their JPEG would be.
@@ -53,6 +53,10 @@ _FOLIO = re.compile(r"^0*(?P<number>\d{1,4})\s*(?P<letter>[а-яё])?\s*(?P<vers
 # needed reading: without this the album falls back to `frame_pages`, where
 # nothing about continuity can be checked and `spread` does not apply.
 _PAREN = re.compile(rf"^(?P<frame>\d+)_?\((?P<folios>[^)]+)\)\.(?:{_SUFFIX})$", re.IGNORECASE)
+# The archives' own names, the leaf last after «л.» (or «лл.»): `Ф.Р-1 оп.2 д.3 л.069об-070.jpg` from an archive's
+# reading room, `л.123об.-124.jpg` and `л.112а.jpg` named by hand — the «об» abbreviated with its dot. Whatever
+# comes before «л.» is the шифр and says nothing of the frame.
+_ARCHIVE = re.compile(rf"^(?:.*[\s_])?лл?\.\s*(?P<folios>\d[^/]*?)\.(?:{_SUFFIX})$", re.IGNORECASE)  # i18n: content — the book's own words: лист, об, кадр
 
 VERSO_SUFFIX = "об"  # i18n: content — the book's own words: лист, об, кадр
 # How a page with no лист of its own is named — a cover, an inventory frame, or
@@ -92,11 +96,15 @@ class Page:
         return f"{self.number}{self.letter}{VERSO_SUFFIX if self.verso else ''}"
 
 
-def parse_frame(name: str) -> list[Page]:
+def parse_frame(name: str, *, archive: bool = False) -> list[Page]:
     """Every page a frame holds — one, or the two leaves of a spread.
 
     `0119_57об.jpg` → one page. `0241(131об-132).jpg` → two, marked 'L' and 'R'
     so a crop knows which half of the frame to cut before it cuts anything else.
+
+    `archive`: read the archives' own names too — `Ф.Р-1 оп.2 д.3 л.069об-070.jpg`, `л.123об.-124.jpg`. Off by
+    default: an album named so has been read by position until now, and what hangs on its «кадрN» stays where it is
+    until the album is marked (`pages.album_pages`).
     """
     m = _PAREN.match(name)
     if m:
@@ -113,6 +121,20 @@ def parse_frame(name: str) -> list[Page]:
                               verso=bool(fm.group("verso")),
                               frame=frame, name=name, half=half))
         return pages
+    m = _ARCHIVE.match(name) if archive else None
+    if m:
+        # `л.069об-070`: one leaf, or the two of a spread; a dot closing an abbreviation (`123об.`, `112а.`) is
+        # the archive's spelling, not the leaf's.
+        parts = [f.strip().rstrip(".").strip().lower() for f in m.group("folios").split("-")]
+        matches = [hit for f in parts if (hit := _FOLIO.match(f))]
+        if 1 <= len(parts) <= 2 and len(matches) == len(parts):
+            halves = ("L", "R") if len(parts) == 2 else ("",)
+            return [Page(number=int(fm.group("number")),
+                         letter=fm.group("letter") or "",
+                         verso=bool(fm.group("verso")),
+                         frame=0, name=name, half=half)
+                    for fm, half in zip(matches, halves, strict=True)]
+        return []
     m = _NAME.match(name)
     if m and "-" in m.group("folio"):
         # `612_388об-389.jpg`: the same spread, written without parentheses.
@@ -168,11 +190,11 @@ def _parse_single(name: str) -> Page | None:
                 verso=bool(fm.group("verso")), frame=frame, name=name)
 
 
-def parse_album(names: Iterable[str]) -> tuple[list[Page], list[str]]:
-    """(pages in reading order, unparseable filenames)."""
+def parse_album(names: Iterable[str], *, archive: bool = False) -> tuple[list[Page], list[str]]:
+    """(pages in reading order, unparseable filenames). `archive`: as `parse_frame`'s."""
     pages, bad = [], []
     for name in names:
-        found = parse_frame(name)
+        found = parse_frame(name, archive=archive)
         if not found:
             bad.append(name)
         else:
@@ -237,6 +259,16 @@ def renumber_scans(pages: Iterable[Page], first_scan: int, first_folio: str) -> 
         side = start + offset
         out.append(Page(side // 2, "", bool(side % 2), page.frame, page.name, ""))
     return sorted(out)
+
+
+def leaf_page(label: str, *, frame: int, name: str, half: str = "") -> Page | None:
+    """The page a leaf's label names — `57`, `57об`, `12аоб` — on frame `frame` of the file `name`; None for a label
+    that names no leaf (`обложка`, `кадр3`, `0`)."""
+    fm = _FOLIO.match(label.strip().lower())
+    if not fm or int(fm.group("number")) == 0:
+        return None
+    return Page(number=int(fm.group("number")), letter=fm.group("letter") or "", verso=bool(fm.group("verso")),
+                frame=frame, name=name, half=half)
 
 
 def next_side(page: Page) -> tuple[int, bool]:
@@ -330,6 +362,17 @@ def check_album(names: Iterable[str], *,
     pages, bad = parse_album(names)
     if spreads is not None:
         pages = expand_spreads(pages, spreads)
+    return check_pages(pages, bad, expect_first=expect_first, expect_last=expect_last, spreads=spreads is not None)
+
+
+def check_pages(pages: Sequence[Page], unparseable: Iterable[str] = (), *,
+                expect_first: int | None = None,
+                expect_last: int | None = None,
+                spreads: bool = False) -> AlbumReport:
+    """`check_album` of an album's pages as they were read (`pages.album_pages`): `unparseable` the frames that gave
+    none, `spreads` whether its frames hold spreads."""
+    pages = list(pages)
+    bad = list(unparseable)
     folios = [p for p in pages if p.is_folio]
 
     seen: dict[tuple[int, str, bool], list[Page]] = {}
@@ -349,7 +392,7 @@ def check_album(names: Iterable[str], *,
     last = max(plain, default=None)
 
     sides = [(p.number, p.verso) for p in folios if not p.letter]
-    opens, closes = (min(sides), max(sides)) if spreads is not None and sides else ((0, False), (10 ** 9, True))
+    opens, closes = (min(sides), max(sides)) if spreads and sides else ((0, False), (10 ** 9, True))
     missing: list[str] = []
     if first is not None and last is not None:
         for side in _expected_sides(first, last):
@@ -360,7 +403,7 @@ def check_album(names: Iterable[str], *,
     outside: list[str] = []
     if expect_first is not None and expect_last is not None:
         lo, hi = min(expect_first, expect_last), max(expect_first, expect_last)
-        inside = {p.name for p in folios if lo <= p.number <= hi} if spreads is not None else set()
+        inside = {p.name for p in folios if lo <= p.number <= hi} if spreads else set()
         outside = [p.label for p in folios if not lo <= p.number <= hi and p.name not in inside]
 
     frames = sorted(p.frame for p in pages)
@@ -372,7 +415,7 @@ def check_album(names: Iterable[str], *,
         last_label=folios[-1].label if folios else None,
         first_folio=first, last_folio=last,
         missing_pages=tuple(missing), duplicate_pages=duplicates,
-        frame_gaps=gaps, outside_range=tuple(sorted(set(outside))), spreads=spreads is not None)
+        frame_gaps=gaps, outside_range=tuple(sorted(set(outside))), spreads=spreads)
 
 
 def format_report(report: AlbumReport, *, album: str = "") -> str:

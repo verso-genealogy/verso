@@ -11,12 +11,11 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from verso.core.scans.image import image_names
 from verso.ru.messages import t
-from verso.ru.scans.album import album_of, find, open_page, spread_frames
+from verso.ru.scans.album import album_of, find, open_page, read_album
 from verso.ru.scans.cutting import band_image
 from verso.ru.scans.cli import add_enhance_flag
-from verso.ru.scans.folio import VERSO_SUFFIX, expand_spreads, parse_album
+from verso.ru.scans.folio import VERSO_SUFFIX
 
 __all__ = ["HELP", "add_arguments", "run"]
 
@@ -36,12 +35,11 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
 def run(args: argparse.Namespace) -> int:
     directory = Path(args.directory)
     album = album_of(directory)
-    pages, bad = parse_album(image_names(directory))
-    if not pages:
+    found = read_album(directory, album)
+    pages, bad = found.pages, found.unmarked
+    if found.by_position:
         raise SystemExit(
             t("scans.spread.no_folios", directory=directory, len=len(bad), join=', '.join(sorted(bad)[:2])))
-    if (spreads := spread_frames(directory, album)) is not None:
-        pages = expand_spreads(pages, spreads)
 
     verso_label = args.folio if args.folio.endswith(VERSO_SUFFIX) else args.folio + VERSO_SUFFIX
     verso = find(pages, verso_label)
@@ -52,7 +50,7 @@ def run(args: argparse.Namespace) -> int:
         raise SystemExit(t("scans.spread.no_recto", p1=verso.number + 1, directory=directory))
 
     y0, y1 = args.band
-    leaves = [open_page(directory, page, album.rotation_for(page.label) if album else 0) for page in (verso, recto)]
+    leaves = [open_page(directory, page, album.turn_of(page.label, page.name) if album else 0) for page in (verso, recto)]
     sheet = band_image(leaves, y0, y1, scale=args.scale, enhance=args.enhance or 1.0, side=False)
     out = Path(args.out) if args.out else directory / f"spread_{verso.label}_{y0:g}-{y1:g}.jpg"
     sheet.save(out, quality=93)

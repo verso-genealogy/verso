@@ -3,7 +3,9 @@
 `scans.toml` describes the photography of each дело: `[album."<title>"]` with where the writing begins and ends
 (`top`, `bottom`), whether a frame is a spread (`frames`) and which frames of an album of spreads hold one page
 (`single`), the turn the frames need on top of their own tag
-(`rotate`, per frame `rotate_frames`), the push a faded hand needs (`enhance`), and — in an album's own copy of
+(`rotate`, per frame `rotate_frames`), the push a faded hand needs (`enhance`), the first scan of an album named by
+scan number and its leaf (`scan_folio`), which pages each frame holds once a person marked the album (`marking`,
+`checked`, `selective`: `verso.core.scans.marking`), and — in an album's own copy of
 the file — the `village` directory whose `scans.toml` is the durable one. The windows (`[[album."…".box]]`: where
 a record was found once) are read here and written only by the review page (Verso writes the file); the other keys
 are the review page's too, and this module passes over them.
@@ -25,7 +27,9 @@ from pathlib import Path
 from typing import Any
 
 from verso.core.messages import t
+from verso.core.scans import marking as marks
 from verso.core.scans.look import INKS, MAX_ENHANCE
+from verso.core.scans.marking import Marking
 from verso.core.scans.window import Box
 
 __all__ = ["MAX_ANGLE", "RecordWindow", "Stanza", "StanzaError", "Stanzas", "enhance_for", "for_album", "normalize_record",
@@ -56,10 +60,24 @@ class Stanza:
     # `rotate_frames` names a page. The image tells it where the frames are at hand (`standing_frames`); where only
     # their names are — the review server's listing of a Disk — this is the only word.
     single: frozenset[str] = frozenset()
+    # (first scan, its leaf) for an album whose files are named by SCAN number, one side a scan in reading order: the
+    # plugin relabels its pages by leaf (`renumber_scans` of verso-ru). None: the names are what they say.
+    scan_folio: tuple[int, str] | None = None
+    # Which pages each frame holds, once a person marked the album (`verso.core.scans.marking`): where there is one,
+    # the album's pages and turns are its, and `frames`, `single`, `rotate_frames` and `scan_folio` are passed over.
+    marking: Marking | None = None
 
     def rotation_for(self, label: str) -> int:
         """The turn for the page `label`: its own entry, else the album's."""
         return dict(self.rotate_frames).get(label, self.rotate)
+
+    def turn_of(self, label: str, file: str) -> int:
+        """The turn for the page `label` of the frame `file`: a marked album's frame's own `turn`, else the album's;
+        an album not marked turns by the page's label (`rotation_for`)."""
+        if self.marking is None:
+            return self.rotation_for(label)
+        frame = self.marking.frame(file)
+        return frame.turn if frame is not None and frame.turn is not None else self.rotate
 
 
 @dataclass(frozen=True)
@@ -158,6 +176,16 @@ def _single(raw: object) -> frozenset[str]:
     return frozenset(label for label in labels if label)
 
 
+def _scan_folio(raw: object) -> tuple[int, str] | None:
+    """`scan_folio = [1597, "845"]` — the first scan and its leaf — or None for anything else."""
+    if isinstance(raw, list) and len(raw) == 2:
+        scan, folio = raw
+        if (isinstance(scan, int) and not isinstance(scan, bool) and isinstance(folio, (str, int))
+                and not isinstance(folio, bool)):
+            return (scan, str(folio))
+    return None
+
+
 def parse(text: str) -> Stanzas:
     """The albums of the TOML `text`. An empty or album-less file is no album."""
     data = tomllib.loads(text)
@@ -178,6 +206,8 @@ def parse(text: str) -> Stanzas:
             enhance=_enhance(body),
             village=body.get("village", ""),
             single=_single(body.get("single")),
+            scan_folio=_scan_folio(body.get("scan_folio")),
+            marking=marks.read(body),
         )
         windows.extend(_windows(title, body.get("box")))
     return Stanzas(albums=albums, windows=tuple(windows))
