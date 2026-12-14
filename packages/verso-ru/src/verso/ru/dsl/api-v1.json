@@ -2374,6 +2374,10 @@
     "kind": "constant",
     "value": "от воды скоропостижной смертью"
    },
+   "DYSENTERY": {
+    "kind": "constant",
+    "value": "дизентерия"
+   },
    "FEVER": {
     "kind": "constant",
     "value": "горячка"

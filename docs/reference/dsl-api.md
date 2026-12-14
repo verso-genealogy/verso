@@ -75,6 +75,7 @@ What a DSL file may import (IMP001 refuses anything else). `DSL_API` rises only 
 - `DOG_BITE` = `укус бешеной собаки`
 - `DROPSY` = `водянка`
 - `DROWNED` = `от воды скоропостижной смертью`
+- `DYSENTERY` = `дизентерия`
 - `FEVER` = `горячка`
 - `FROZE` = `замерз`
 - `HEADACHE` = `головная боль`
