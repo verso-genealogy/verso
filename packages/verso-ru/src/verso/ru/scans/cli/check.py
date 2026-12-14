@@ -41,11 +41,23 @@ def run(args: argparse.Namespace) -> int:
 def _marking(album: AlbumPages) -> bool:
     """Say what the album's marking holds and what it lacks; whether a frame of it is wrong — gone, replaced, or a page
     two frames hold. A frame not marked yet, or added since, is the marking's to finish, not a defect."""
-    print(t("scans.marking.checked" if album.checked else "scans.marking.unchecked", frames=len(album.frames)))
-    new = set(album.new)
-    lines = (("unmarked", [name for name in album.unmarked if name not in new]), ("new", album.new),
-             ("missing", album.missing), ("replaced", album.replaced), ("twice", album.twice))
-    for key, names in lines:
-        if names:
-            print(t(f"scans.marking.{key}", len=len(names), join=", ".join(names[:8]) + (" …" if len(names) > 8 else "")))
+    if album.checked:
+        print(t("scans.marking.checked", frames=len(album.frames)))
+    else:
+        print(t("scans.marking.unchecked", frames=len(album.frames)))
+    unmarked = tuple(name for name in album.unmarked if name not in set(album.new))
+    if unmarked:
+        print(t("scans.marking.unmarked", len=len(unmarked), join=_listed(unmarked)))
+    if album.new:
+        print(t("scans.marking.new", len=len(album.new), join=_listed(album.new)))
+    if album.missing:
+        print(t("scans.marking.missing", len=len(album.missing), join=_listed(album.missing)))
+    if album.replaced:
+        print(t("scans.marking.replaced", len=len(album.replaced), join=_listed(album.replaced)))
+    if album.twice:
+        print(t("scans.marking.twice", join=_listed(album.twice)))
     return bool(album.missing or album.replaced or album.twice)
+
+
+def _listed(names: tuple[str, ...]) -> str:
+    return ", ".join(names[:8]) + (" …" if len(names) > 8 else "")

@@ -3,6 +3,7 @@ marking, else by the names, else by place; and the count that marks an album fro
 from __future__ import annotations
 
 import tomllib
+from collections.abc import Mapping
 from dataclasses import replace
 from pathlib import Path
 
@@ -169,7 +170,7 @@ def test_a_stored_label_that_names_no_leaf_leaves_the_frame_unmarked():
 
 # The count.
 
-def _count(text: str, files: dict[str, tuple[int, int] | None]) -> list[tuple[str, tuple[str, ...] | None]]:
+def _count(text: str, files: Mapping[str, tuple[int, int] | None]) -> list[tuple[str, tuple[str, ...] | None]]:
     return [(c.file, c.pages) for c in count(list(files), _album(text), shape=files.get)]
 
 
