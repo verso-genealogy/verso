@@ -27,7 +27,7 @@ from verso.core.scans import stanza
 from verso.core.scans.image import Shown
 from verso.core.scans.level import carry, slant
 from verso.core.scans.stanza import Stanza
-from verso.core.scans.window import Box
+from verso.core.scans.window import SPILL, Box
 from verso.ru.messages import t
 from verso.ru.scans import cutting
 from verso.ru.scans.album import find, read_album, show_page
@@ -175,10 +175,13 @@ def run(args: argparse.Namespace) -> int:
     window = _window(args, target)
     named = (window.x0, window.y0, window.x1, window.y1)
     upright = _upright(target).leaf()
-    angle = slant(upright, named) if args.angle == "auto" else args.angle
+    # The slant is measured on the leaf: of a window running past it, the part on the leaf.
+    on_leaf = (max(0.0, window.x0), window.y0, min(1.0, window.x1), window.y1)
+    angle = slant(upright, on_leaf) if args.angle == "auto" else args.angle
     if not angle:
         cut(args, target)
         return 0
     width, height = upright.size
-    cut(args, target, box=carry(named, width, height, 0.0, angle), angle=angle)
+    spill = SPILL if window.x0 < 0 or window.x1 > 1 else 0.0       # a window inside the leaf is held to it, as ever
+    cut(args, target, box=carry(named, width, height, 0.0, angle, spill=spill), angle=angle)
     return 0

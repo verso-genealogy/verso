@@ -99,7 +99,7 @@ def _to_turned(m: list[float], x: float, y: float) -> tuple[float, float]:
 
 
 def carry(box: tuple[float, float, float, float], w: int, h: int,
-          angle_from: float, angle_to: float) -> tuple[float, float, float, float]:
+          angle_from: float, angle_to: float, *, spill: float = 0.0) -> tuple[float, float, float, float]:
     """The window `box` — fractions of the w×h frame turned by `angle_from` —
     on the frame turned by `angle_to`: as many pixels wide and high, around the
     same point of the leaf.
@@ -107,7 +107,8 @@ def carry(box: tuple[float, float, float, float], w: int, h: int,
     What a window measured on the frame as it lies becomes once the frame is
     turned level: its middle goes where the turn takes it, and its sides, which
     framed a slanted leaf, now frame the same leaf lying straight. Held within
-    the frame, to a ten-thousandth.
+    the frame, to a ten-thousandth — across, `spill` past it either side (a
+    window running onto the strip by a spread's gutter, `window.SPILL`).
 
     >>> carry((0.1, 0.2, 0.5, 0.6), 1000, 800, 0.0, 0.0)
     (0.1, 0.2, 0.5, 0.6)
@@ -123,18 +124,20 @@ def carry(box: tuple[float, float, float, float], w: int, h: int,
     cx, cy = _to_turned(m_to, fx, fy)
     half_w, half_h = (x1 - x0) * fw / 2, (y1 - y0) * fh / 2
 
-    def held(value: float) -> float:
-        return round(min(1.0, max(0.0, value)), 4)
+    def held(value: float, past: float = 0.0) -> float:
+        return round(min(1.0 + past, max(-past, value)), 4)
 
-    return (held((cx - half_w) / tw), held((cy - half_h) / th),
-            held((cx + half_w) / tw), held((cy + half_h) / th))
+    return (held((cx - half_w) / tw, spill), held((cy - half_h) / th),
+            held((cx + half_w) / tw, spill), held((cy + half_h) / th))
 
 
 def level_crop(im: Any, box: tuple[float, float, float, float], angle: float, *,
                leaf: tuple[int, int] | None = None) -> Any:
     """The window `box` — fractions of the frame turned by `angle` — cut out. `leaf`, the columns of `im` a leaf
     lies on (`Shown.left`, `Shown.right`): `box` is in fractions of that leaf turned by `angle`, and what lies past
-    the leaf (x below 0 or above 1) is cut from `im` beside it — the strip by a spread's gutter.
+    the leaf (x below 0 or above 1) is cut from `im` beside it — the strip by a spread's gutter —, paper white past
+    `im`. A slanted window that reaches the leaf's edge takes the strip where the leaf turned alone has paper white in
+    its corners; level, or away from the edge, it is the leaf's own window.
 
     The same pixels as `turn(im, angle).crop(…)` up to rounding (±1 in a rare
     byte: the shifted offset rounds differently by platform), without turning
@@ -146,7 +149,16 @@ def level_crop(im: Any, box: tuple[float, float, float, float], angle: float, *,
     left, right = leaf if leaf is not None else (0, im.width)
     if not angle:
         x0, y0, x1, y1 = Box(*box).pixels(right - left, im.height)
-        return im.crop((left + x0, y0, left + x1, y1))
+        x0, x1 = left + x0, left + x1
+        if leaf is None or (0 <= x0 and x1 <= im.width):
+            return im.crop((x0, y0, x1, y1))
+        from PIL import Image
+        im, fill = _paper(im)
+        window = Image.new(im.mode, (x1 - x0, y1 - y0), fill)
+        inside = (max(0, x0), y0, min(im.width, x1), y1)
+        if inside[0] < inside[2]:
+            window.paste(im.crop(inside), (inside[0] - x0, 0))
+        return window
     from PIL import Image
     im, fill = _paper(im)
     w, h = right - left, im.height

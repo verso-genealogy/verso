@@ -149,7 +149,8 @@ def test_a_slant_is_found_inside_a_window_too():
 
 def test_a_window_on_a_leaf_inside_a_wider_image_is_the_leaf_s_and_runs_onto_the_strip_beside_it():
     """`leaf`: the columns of the image a leaf lies on (a page of a spread shown with the strip by its gutter). A
-    window inside the leaf is the window of the leaf alone, level or slanted; one past it takes the strip."""
+    window inside the leaf, away from its edge, is the window of the leaf alone, level or slanted; one past it takes
+    the strip, and past the image paper white."""
     from verso.core.scans.image import show_half
     frame = _lines(1600, 600)
     shown = show_half(frame, "R")
@@ -164,3 +165,18 @@ def test_a_window_on_a_leaf_inside_a_wider_image_is_the_leaf_s_and_runs_onto_the
     # Its first columns are the strip left of the leaf: the frame's own pixels there.
     x = shown.left + int(width * -0.08)
     assert past.crop((0, 0, 5, past.height)).tobytes() == shown.image.crop((x, int(600 * 0.3), x + 5, int(600 * 0.6))).tobytes()
+
+    # Past the image (the outer side, where a page has no strip): paper white, level as slanted.
+    outer = level_crop(shown.image, (0.5, 0.3, 1.08, 0.6), 0.0, leaf=span)
+    assert outer.getpixel((outer.width - 1, 0)) == (255, 255, 255)
+    assert outer.crop((0, 0, 5, outer.height)).tobytes() == level_crop(leaf, (0.5, 0.3, 0.6, 0.6), 0.0).crop(
+        (0, 0, 5, outer.height)).tobytes()
+
+
+def test_a_carried_window_may_run_past_the_leaf_only_when_asked():
+    box = (-0.08, 0.2, 0.5, 0.4)
+    held = carry(box, 1000, 800, 0.0, 2.0)
+    spilt = carry(box, 1000, 800, 0.0, 2.0, spill=0.1)
+    assert held[0] == 0.0 and spilt[0] < 0.0
+    assert spilt[1:] == pytest.approx(held[1:], abs=1e-3)
+    assert carry((0.1, 0.2, 0.5, 0.6), 1000, 800, 0.0, 2.0, spill=0.1) == carry((0.1, 0.2, 0.5, 0.6), 1000, 800, 0.0, 2.0)

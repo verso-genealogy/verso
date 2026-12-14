@@ -146,9 +146,10 @@ class Shown:
         return min(self.image.width, max(0, self.left + int(self.width * x)))
 
     def span(self, x0: float, x1: float) -> tuple[int, int]:
-        """The columns of `image` from `x0` to `x1`, fractions of the leaf — an edge at the leaf's own edge (0 or
-        below, 1 or above) taken to the image's edge, so a page shown whole shows the strip by its gutter."""
-        return (0 if x0 <= 0 else self.column(x0), self.image.width if x1 >= 1 else self.column(x1))
+        """The columns of `image` from `x0` to `x1`, fractions of the leaf — an edge AT the leaf's own edge (exactly 0
+        or 1: the page's edge, as a preset names it) taken to the image's edge, so a page shown to its edge shows the
+        strip by its gutter; any other edge, past the leaf too, where it is."""
+        return (0 if x0 == 0 else self.column(x0), self.image.width if x1 == 1 else self.column(x1))
 
     def fraction(self, x: float) -> float:
         """`x`, a fraction of the leaf's width, as a fraction of `image`'s width: where to draw it on the image."""

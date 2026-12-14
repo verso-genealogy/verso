@@ -105,9 +105,10 @@ else `--village`'s; the title is `--album-title` (exact, or the one album whose 
 only album. Under `frames = "spread"` a window's fractions are of the leaf — the half of the frame it lies on, cut
 0.75% of the frame's width past the middle — in every subcommand. A page of a spread is shown wider, 5.5% of the
 frame's width past the middle, because a gutter is seldom at the middle: `headers`, `spread`, a proofsheet's page and
-a `crops` window that reaches the leaf's edge show the strip of the facing leaf by the gutter. The fractions do not
-move with it: the strip lies below 0 or above 1, and a window may run up to 0.1 past the leaf across (`--box`
--0.08 0.2 0.5 0.4). `--frames` reads frames by position and leaves them whole. `check` expects such an album's sides
+spread band, and a `crops` window whose edge is the leaf's (exactly 0 or 1) show the strip of the facing leaf by the
+gutter. The fractions do not move with it: the strip lies below 0 on a right-hand page and above 1 on a left-hand
+one, and a window may run up to 0.1 past the leaf across — on a right-hand page `--box -0.08 0.2 0.5 0.4`; where
+there is no strip it takes paper white. `--frames` reads frames by position and leaves them whole. `check` expects such an album's sides
 from its first to its last: the recto before the first spread's left leaf and the verso after the last spread's
 right leaf are the neighbouring albums'. A `scans.toml` that does not read as TOML is refused in a line, exit 2.
 

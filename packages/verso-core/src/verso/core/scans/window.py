@@ -11,9 +11,10 @@ __all__ = ["FULL_WIDTH", "SPILL", "Box", "within"]
 
 FULL_WIDTH = (0.0, 1.0)
 
-# How far past its leaf a window may run across, in fractions of the leaf's width, either side: a page of a spread is
-# shown with a strip of the facing leaf by the gutter (`verso.core.scans.image.SPREAD_SHOWN`, about 0.094 of a leaf), and
-# a window drawn over that strip lies below 0 or above 1. Height has no such strip.
+# How far past its leaf a window may run across, in fractions of the leaf's width: a page of a spread is shown with a
+# strip of the facing leaf by the gutter (`verso.core.scans.image.SPREAD_SHOWN`, about 0.094 of a leaf), and a window
+# drawn over that strip lies below 0 (a right-hand page) or above 1 (a left-hand one). The range is checked either side
+# and on any page, which knows no gutter; what a window takes where there is no strip is paper white. Height has none.
 SPILL = 0.1
 
 

@@ -27,7 +27,7 @@ from verso.core.proofsheet.spec import Finding, Spec
 from verso.core.scans.image import Shown
 from verso.core.scans.level import carry, turned_size
 from verso.core.scans.sheets import fit_width, grid_sheets
-from verso.core.scans.window import Box
+from verso.core.scans.window import SPILL, Box
 from verso.ru.messages import t
 from verso.ru.proofsheet.album import durable_album
 from verso.ru.proofsheet.plan import Context, CropPlan, plan
@@ -151,7 +151,9 @@ def _page(page: Shown, marks: Sequence[tuple[Box, str, float]], *, grey: bool, e
     for box, role, angle in marks:
         drawn = box
         if angle:
-            drawn = Box(*carry((box.x0, box.y0, box.x1, box.y1), page.width, page.image.height, angle, 0.0))
+            spill = SPILL if box.x0 < 0 or box.x1 > 1 else 0.0         # a mark inside the leaf is held to it, as ever
+            drawn = Box(*carry((box.x0, box.y0, box.x1, box.y1), page.width, page.image.height, angle, 0.0,
+                               spill=spill))
         drawn = Box(page.fraction(drawn.x0), drawn.y0, page.fraction(drawn.x1), drawn.y1)
         draw.rectangle(drawn.pixels(image.width, image.height), outline=MARK_COLOURS[role], width=width)
     return image
