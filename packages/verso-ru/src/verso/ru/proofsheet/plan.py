@@ -29,7 +29,7 @@ from verso.core.scans.window import Box
 from verso.ru.messages import t
 from verso.ru.proofsheet.album import album_candidates, album_dirs, durable_album, facing_label, windows_for
 from verso.ru.proofsheet.records import PART, RecordIndex, RecordRef
-from verso.ru.scans.album import find, load_pages
+from verso.ru.scans.album import find, read_album
 from verso.ru.scans.folio import FRAME_PREFIX, VERSO_SUFFIX, Page
 from verso.ru.scans.zoom import COLUMNS, DEFAULT_TOP, row_band
 
@@ -372,9 +372,8 @@ class _Planner:
         if not dirs:
             raise self.refuse("C4", where, t("proofsheet.plan.no_frames_dir", album=shown, frames=str(frames),
                                              hint=self.export_hint(shown)))
-        pages, by_frame = load_pages(dirs[0], expand=bool(geometry and geometry.frames == "spread"),
-                                     turn=geometry.rotate if geometry else 0,
-                                     single=geometry.single if geometry else ())
+        found = read_album(dirs[0], geometry)
+        pages, by_frame = list(found.pages), found.by_position
         return _Album(shown, dirs[0], tuple(pages), by_frame, geometry, tuple(p.label for p in pages), remembered)
 
     def export_hint(self, title: str, directory: Path | None = None) -> str:

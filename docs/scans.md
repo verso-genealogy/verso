@@ -42,7 +42,13 @@ An argument argparse cannot read exits 2, as every command of `verso` does.
 
 A frame of verso-ru's albums is named `<frame>_<leaf>.jpg` — `0118_57.jpg`, `0119_57об.jpg`, a spread
 `0241(131об-132).jpg` — and its pages are read by leaf. An album that still carries a phone's names (`IMG_0001.jpg`)
-is read by position instead («кадр 12»), which verifies nothing; `--frames` asks for that numbering outright.
+is read by position instead («кадр 12»), which verifies nothing; `--frames` asks for that numbering outright. A bare
+number (`0001.jpg`) is read as a leaf. The archives' own names — `Ф.Р-1 оп.2 д.3 л.069об-070.jpg`,
+`л.123об.-124.jpg` — are read by leaf where the album has no stanza; an album that has one is read as it always was,
+by position, until it is marked, so the windows and turns on its «кадрN» stay where they are.
+
+Every subcommand, the proofsheet and the review App take an album's pages from one calculation,
+`verso.ru.scans.pages.album_pages`: the album's marking, else its frames' names, else their place.
 
 ## What is read from `scans.toml`
 
@@ -54,10 +60,45 @@ The album's stanza, `[album."<title>"]`, is read and never written:
 | `single` | under `frames = "spread"`, the frames shot as one page, by the label their name gives (`["90об", "31аоб"]`; leading zeros, spaces and case do not matter): each stays one page, whatever its image — the word for a frame that lies on its side, and for a reader that sees only the names. Ignored outside `frames = "spread"` and under `--frames` |
 | `top`, `bottom` | where the writing begins and ends, as fractions of the leaf (`zoom`, `rows`) |
 | `rotate`, `rotate_frames` | the turn on top of the frame's own EXIF tag, for the album and per page |
+| `scan_folio` | `[3001, "200"]`: the album's files are named by scan number, one side a scan in reading order, and scan 3001 is л. 200 — every page is relabelled by leaf (3002 is 200об) |
+| `marking`, `checked`, `selective` | the album's marking: which pages each frame holds (below). Where there is one, the album's pages and turns are its, and `frames`, `single`, `rotate_frames` and `scan_folio` are passed over |
 | `enhance` | the push a faded hand needs (`zoom`, when no `--enhance` is given) |
 | `village` | in an album's own copy, the directory whose `scans.toml` is the durable one: `enhance` is asked there too |
 
 Every other key — the windows (`[[album."…".box]]`), the columns, the look's other keys, the source — is passed over.
+
+### An album's marking
+
+The review App marks an album — which pages each frame holds — and writes the marking into its stanza, one line a
+frame, in the album's order, keyed by the frame's file name and size (`verso.core.scans.marking`):
+
+```toml
+[album."Маниловка 1900"]
+checked = true
+marking = [
+  { file = "IMG_0001.jpg", size = 2480133, kind = "none", pages = [] },
+  { file = "IMG_0002.jpg", size = 2511020, anchor = "8", pages = ["7об", "8"] },
+  { file = "IMG_0003.jpg", size = 2500111, pages = ["8об", "9"] },
+  { file = "IMG_0004.jpg", size = 2493310, kind = "repeat", pages = [] },
+  { file = "IMG_0005.jpg", size = 2490087, kind = "page", manual = ["88об"], turn = 180, pages = ["88об"] },
+  { file = "IMG_0006.jpg", size = 2470001 },
+]
+```
+
+| Key | What it is |
+|---|---|
+| `file`, `size` | the frame: its file's name, and its size in bytes — another size says the file was replaced since |
+| `kind` | `spread` (two pages), `page` (one), `none` (not a leaf: a cover, a blank, an inventory) or `repeat` (a second shot of the frame `of` names, else of the one before: not counted); absent, the frame's shape decides |
+| `anchor` | the leaf the count starts from: on a spread the number in the corner of its right page (`"8"` makes it 7об \| 8), on a page its leaf and side (`"8об"`) |
+| `manual` | the frame's pages typed outright, uncounted: a reverse binding |
+| `of` | a repeat's frame, by its file |
+| `turn` | degrees counter-clockwise on top of the file's tag; it replaces `rotate` for this frame |
+| `pages` | the pages the count gave the frame, left to right — what every reader takes. A frame with none is not marked yet and is read by its place, «кадрN» |
+| `checked`, `selective` | a person said the marking is right; frames were shot here and there, so a jump between anchors is expected |
+
+A frame on disk the marking does not list is read by its place, after the listed ones; `check` names it, and a
+listed frame that is gone, replaced, or holds a page another frame holds fails it. A value that does not read is
+dropped and named (`marking.problems`), never guessed.
 `check`, `headers`, `crops` and `spread` read the album directory's own `scans.toml`, and its only album: they take
 no flag that names another file or a title. `zoom` and `rows` read the one `--layout` names, else the album's own,
 else `--village`'s; the title is `--album-title` (exact, or the one album whose title contains it), else the file's
@@ -235,11 +276,13 @@ The modules' `__all__` is public ([compatibility](compatibility.md)):
 | `verso.core.scans.level` | `turn`, `turned_size`, `level_crop`, `line_angle`, `slant`, `carry`; `STRAIGHT`, `MAX_ANGLE` |
 | `verso.core.scans.look` | `Look`, `legible`, `coloured_ink`; `PLAIN`, `INKS`, `MAX_ENHANCE` |
 | `verso.core.scans.stanza` | `Stanza`, `Stanzas`, `StanzaError`, `for_album`, `rotation`, `enhance_for`, `RecordWindow`, `normalize_record`, `same_album`, `MAX_ANGLE` |
+| `verso.core.scans.marking` | `Marking`, `MarkedFrame`, `Problem`, `read`, `problems`, `render`, `render_frame`, `label`, `same_file`; `KINDS`, `KEYS`, `TURNS` |
 | `verso.core.scans.sheets` | `contact_sheet`, `strips_sheet`, `fit_width`, `grid_sheets` |
-| `verso.ru.scans.folio` | `Page`, `parse_album`, `parse_frame`, `frame_pages`, `check_album`, `format_report`, `expand_spreads`, `renumber_scans`; `FRAME_PREFIX`, `VERSO_SUFFIX` |
+| `verso.ru.scans.folio` | `Page`, `parse_album`, `parse_frame`, `frame_pages`, `check_album`, `check_pages`, `format_report`, `expand_spreads`, `renumber_scans`; `FRAME_PREFIX`, `VERSO_SUFFIX` |
+| `verso.ru.scans.pages` | `album_pages` — an album's pages, for every reader of it; `count` — each frame's pages from the marking's anchors; `marked` — the count written into the marking; `bare_numbers`; `AlbumPages`, `Frame`, `Counted`, `AlbumStanza` |
 | `verso.ru.scans.zoom` | `COLUMNS`, `DEFAULT_TOP`, `column_window`, `row_band`, `resolve` |
 | `verso.ru.scans.rows` | `detect`, `count_window`, `ruler`, `sheet`, `parse_keys`, `pair`, `cuts_from` |
-| `verso.ru.scans.album` | `load_pages`, `open_page`, `page_size`, `find`, `page_named`, `where`, `titled`, `note_frame_mode`, `album_of`, `spread_frames` |
+| `verso.ru.scans.album` | `read_album`, `load_pages`, `open_page`, `page_size`, `find`, `page_named`, `where`, `titled`, `note_frame_mode`, `album_of`, `spread_frames` |
 | `verso.ru.scans.cutting` | `window_image`, `band_image` — the pixels of a zoom window and of a spread band, which a proofsheet's crops cut too |
 | a subcommand's module, `verso.core.scans.cli.<sub>`, `verso.ru.scans.cli.<sub>` | `HELP`, `add_arguments`, `run` (`Plugin.scans`); `verso.ru.scans.cli.rows` also `leaf`, `report`; `verso.ru.scans.cli.zoom` also `locate`, `cut`, `Target` — the page found, then a window cut from it, which a caller may hand its own window and turn |
 | `verso.ru.scans.cli` | `add_frames_flag`, `add_enhance_flag`, `add_angle_flag` |

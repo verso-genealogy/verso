@@ -1,7 +1,8 @@
 """An album's pages by лист — or, for an album that was never renamed, by frame — and each page's image.
 
-An album renamed to `<кадр>_<лист>.jpg` is read by folio; one still carrying the phone's own `IMG_*.jpg` is read by
-frame index («кадр 12»), which verifies nothing, so the caller says so (`note_frame_mode`). A page's image is its
+An album on disk is read as every reader of an album reads it (`verso.ru.scans.pages`): by its marking, else by the
+names of its frames — `<кадр>_<лист>.jpg` — else by frame index («кадр 12»), which verifies nothing, so the caller
+says so (`note_frame_mode`). A page's image is its
 frame turned upright — its own EXIF tag, then the album's declared turn — and cut to the half of a spread it lies on
 (`verso.core.scans.image`).
 
@@ -10,6 +11,7 @@ Pillow is imported where it is used.
 from __future__ import annotations
 
 from collections.abc import Callable, Collection, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -17,9 +19,10 @@ from verso.core.scans import stanza
 from verso.core.scans.image import cut_half, image_names, open_upright, pil, turn_upright, turned_frame_size
 from verso.core.scans.stanza import Stanza
 from verso.ru.messages import t
-from verso.ru.scans.folio import FRAME_PREFIX, Page, expand_spreads, frame_pages, parse_album
+from verso.ru.scans.folio import FRAME_PREFIX, Page
+from verso.ru.scans.pages import AlbumPages, album_pages
 
-__all__ = ["album_of", "find", "load_pages", "note_frame_mode", "open_page", "page_named", "page_size",
+__all__ = ["album_of", "find", "load_pages", "note_frame_mode", "open_page", "page_named", "page_size", "read_album",
            "spread_frames", "titled", "where"]
 
 
@@ -99,9 +102,39 @@ def standing_frames(directory: Path, turn: int = 0) -> Callable[[Page], bool]:
     return standing
 
 
+def read_album(directory: Path, album: Stanza | None, *, force_frames: bool = False) -> AlbumPages:
+    """The pages of the album on disk in `directory` whose stanza is `album` (`pages.album_pages`): its frames' names
+    and sizes, and under `frames = "spread"` which of them stand up (`standing_frames`, turned by the album's
+    `rotate`)."""
+    names = image_names(directory)
+    files = {name: _size(directory / name) for name in names}
+    standing = standing_frames(directory, album.rotate) if album is not None and album.frames == "spread" \
+        and album.marking is None and not force_frames else None
+    return album_pages(files, album, standing=standing, force_frames=force_frames)
+
+
+def _size(path: Path) -> int | None:
+    try:
+        return path.stat().st_size
+    except OSError:
+        return None
+
+
+@dataclass(frozen=True)
+class _Declared:
+    """What `load_pages`' flags say of an album: the keys of a stanza it reads (`pages.AlbumStanza`)."""
+    frames: str
+    single: Collection[str]
+    rotate: int
+    rotate_frames: tuple[tuple[str, int], ...] = ()
+    scan_folio: tuple[int, str] | None = None
+    marking: None = None
+
+
 def load_pages(directory: Path, *, force_frames: bool = False, expand: bool = False,
                turn: int = 0, single: Collection[str] = ()) -> tuple[list[Page], bool]:
-    """(pages in reading order, whether the frame-index fallback was used).
+    """(pages in reading order, whether the frame-index fallback was used) — `read_album`'s pages of an album read by
+    its names, the stanza's keys given as flags.
 
     Falling back silently would be wrong — the fallback verifies nothing — so the caller prints a note
     (`note_frame_mode`); refusing outright would be worse, because it is what made the tools unusable on albums that
@@ -109,14 +142,9 @@ def load_pages(directory: Path, *, force_frames: bool = False, expand: bool = Fa
     (`frames = "spread"`), and a frame standing up among them is one page, whatever its name says — as is one whose
     label the stanza's `single` names.
     """
-    names = image_names(directory)
-    if not force_frames:
-        pages, _ = parse_album(names)
-        if expand:
-            pages = expand_spreads(pages, _one_page(standing_frames(directory, turn), single))
-        if pages:
-            return pages, False
-    return frame_pages(names), True
+    found = album_pages(image_names(directory), _Declared("spread" if expand else "side", single, turn),
+                        standing=standing_frames(directory, turn) if expand else None, force_frames=force_frames)
+    return list(found.pages), found.by_position
 
 
 def note_frame_mode(directory: Path, count: int) -> None:

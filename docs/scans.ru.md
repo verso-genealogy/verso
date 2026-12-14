@@ -43,7 +43,13 @@ pip install 'verso-core[heic]'     # и HEIC
 Кадр альбомов verso-ru называется `<кадр>_<лист>.jpg` — `0118_57.jpg`, `0119_57об.jpg`, разворот
 `0241(131об-132).jpg`, — и его страницы читаются по листам. Альбом, у которого остались имена телефона
 (`IMG_0001.jpg`), читается по порядку кадров («кадр 12»), и это ничего не проверяет; `--frames` просит такую
-нумерацию прямо.
+нумерацию прямо. Голое число (`0001.jpg`) читается как лист. Собственные имена архивов —
+`Ф.Р-1 оп.2 д.3 л.069об-070.jpg`, `л.123об.-124.jpg` — читаются по листам, если у альбома нет строфы; альбом со
+строфой читается как всегда, по порядку кадров, пока его не разметят, — рамки и повороты на его «кадрN» остаются
+на месте.
+
+Все подкоманды, листы вычитки и App вычитки берут страницы альбома из одного расчёта,
+`verso.ru.scans.pages.album_pages`: разметка альбома, иначе имена его кадров, иначе их порядок.
 
 ## Что читается из `scans.toml`
 
@@ -55,10 +61,45 @@ pip install 'verso-core[heic]'     # и HEIC
 | `single` | при `frames = "spread"` — кадры, снятые одной страницей, по метке листа из их имени (`["90об", "31аоб"]`; ведущие нули, пробелы и регистр не важны): каждый остаётся одной страницей, что бы ни показывала картинка, — для кадра, который лежит боком, и для читателя, который видит только имена. Вне `frames = "spread"` и при `--frames` не действует |
 | `top`, `bottom` | где начинается и кончается письмо, в долях листа (`zoom`, `rows`) |
 | `rotate`, `rotate_frames` | поворот поверх собственной метки EXIF кадра — для альбома и для страницы |
+| `scan_folio` | `[3001, "200"]`: файлы альбома названы номером скана, по стороне на скан в порядке чтения, и скан 3001 — это л. 200: каждая страница переименовывается по листу (3002 — 200об) |
+| `marking`, `checked`, `selective` | разметка альбома: какие страницы на каждом кадре (ниже). Где она есть, страницы и повороты альбома — её, а `frames`, `single`, `rotate_frames` и `scan_folio` пропускаются |
 | `enhance` | насколько усилить бледные чернила (`zoom`, когда `--enhance` не задан) |
 | `village` | в собственной копии альбома — каталог, чей `scans.toml` долговечный: `enhance` спрашивается и там |
 
 Все прочие ключи — окна (`[[album."…".box]]`), графы, остальные ключи вида, источник — пропускаются.
+
+### Разметка альбома
+
+App вычитки размечает альбом — какие страницы на каждом кадре — и пишет разметку в его строфу, по строке на кадр,
+в порядке альбома, с ключом по имени и размеру файла кадра (`verso.core.scans.marking`):
+
+```toml
+[album."Маниловка 1900"]
+checked = true
+marking = [
+  { file = "IMG_0001.jpg", size = 2480133, kind = "none", pages = [] },
+  { file = "IMG_0002.jpg", size = 2511020, anchor = "8", pages = ["7об", "8"] },
+  { file = "IMG_0003.jpg", size = 2500111, pages = ["8об", "9"] },
+  { file = "IMG_0004.jpg", size = 2493310, kind = "repeat", pages = [] },
+  { file = "IMG_0005.jpg", size = 2490087, kind = "page", manual = ["88об"], turn = 180, pages = ["88об"] },
+  { file = "IMG_0006.jpg", size = 2470001 },
+]
+```
+
+| Ключ | Что это |
+|---|---|
+| `file`, `size` | кадр: имя его файла и размер в байтах — другой размер значит, что файл с тех пор заменён |
+| `kind` | `spread` (две страницы), `page` (одна), `none` (не лист: обложка, пустой лист, опись) или `repeat` (повторный снимок кадра, названного в `of`, иначе предыдущего: не считается); без ключа решает форма кадра |
+| `anchor` | лист, от которого идёт счёт: на развороте номер в углу правой страницы (`"8"` даёт 7об \| 8), на странице — её лист и сторона (`"8об"`) |
+| `manual` | страницы кадра, набранные вручную, без счёта: обратный переплёт |
+| `of` | кадр, который повторяет повтор, по его файлу |
+| `turn` | градусы против часовой поверх метки файла; заменяет `rotate` для этого кадра |
+| `pages` | страницы, которые счёт дал кадру, слева направо, — их берёт каждый читатель. Кадр без них ещё не размечен и читается по порядку, «кадрN» |
+| `checked`, `selective` | человек подтвердил разметку; кадры сняты выборочно, так что скачок между опорами ожидаем |
+
+Кадр на диске, которого нет в разметке, читается по порядку, после перечисленных; `check` называет его, а кадр из
+разметки, который пропал, заменён или держит страницу другого кадра, — ошибка. Значение, которое не читается,
+отбрасывается и называется (`marking.problems`), но никогда не угадывается.
 `check`, `headers`, `crops` и `spread` читают собственный `scans.toml` каталога альбома и его единственный альбом:
 флага, который назвал бы другой файл или название, у них нет. `zoom` и `rows` читают тот, что назван `--layout`,
 иначе собственный альбома, иначе `--village`; альбом — `--album-title` (точное название или единственный альбом,
@@ -237,11 +278,13 @@ q2.a: no own="только если в 1911 г."
 | `verso.core.scans.level` | `turn`, `turned_size`, `level_crop`, `line_angle`, `slant`, `carry`; `STRAIGHT`, `MAX_ANGLE` |
 | `verso.core.scans.look` | `Look`, `legible`, `coloured_ink`; `PLAIN`, `INKS`, `MAX_ENHANCE` |
 | `verso.core.scans.stanza` | `Stanza`, `Stanzas`, `StanzaError`, `for_album`, `rotation`, `enhance_for`, `RecordWindow`, `normalize_record`, `same_album`, `MAX_ANGLE` |
+| `verso.core.scans.marking` | `Marking`, `MarkedFrame`, `Problem`, `read`, `problems`, `render`, `render_frame`, `label`, `same_file`; `KINDS`, `KEYS`, `TURNS` |
 | `verso.core.scans.sheets` | `contact_sheet`, `strips_sheet`, `fit_width`, `grid_sheets` |
-| `verso.ru.scans.folio` | `Page`, `parse_album`, `parse_frame`, `frame_pages`, `check_album`, `format_report`, `expand_spreads`, `renumber_scans`; `FRAME_PREFIX`, `VERSO_SUFFIX` |
+| `verso.ru.scans.folio` | `Page`, `parse_album`, `parse_frame`, `frame_pages`, `check_album`, `check_pages`, `format_report`, `expand_spreads`, `renumber_scans`; `FRAME_PREFIX`, `VERSO_SUFFIX` |
+| `verso.ru.scans.pages` | `album_pages` — страницы альбома для любого его читателя; `count` — страницы каждого кадра от опор разметки; `marked` — счёт, записанный в разметку; `bare_numbers`; `AlbumPages`, `Frame`, `Counted`, `AlbumStanza` |
 | `verso.ru.scans.zoom` | `COLUMNS`, `DEFAULT_TOP`, `column_window`, `row_band`, `resolve` |
 | `verso.ru.scans.rows` | `detect`, `count_window`, `ruler`, `sheet`, `parse_keys`, `pair`, `cuts_from` |
-| `verso.ru.scans.album` | `load_pages`, `open_page`, `page_size`, `find`, `page_named`, `where`, `titled`, `note_frame_mode`, `album_of`, `spread_frames` |
+| `verso.ru.scans.album` | `read_album`, `load_pages`, `open_page`, `page_size`, `find`, `page_named`, `where`, `titled`, `note_frame_mode`, `album_of`, `spread_frames` |
 | `verso.ru.scans.cutting` | `window_image`, `band_image` — пиксели окна zoom и полосы spread; их же режут кропы листа вычитки |
 | модуль подкоманды, `verso.core.scans.cli.<sub>`, `verso.ru.scans.cli.<sub>` | `HELP`, `add_arguments`, `run` (`Plugin.scans`); у `verso.ru.scans.cli.rows` ещё `leaf`, `report`; у `verso.ru.scans.cli.zoom` ещё `locate`, `cut`, `Target` — найденная страница, затем окно, вырезанное из неё, — вызывающий может отдать своё окно и поворот |
 | `verso.ru.scans.cli` | `add_frames_flag`, `add_enhance_flag`, `add_angle_flag` |

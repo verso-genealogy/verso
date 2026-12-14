@@ -30,7 +30,7 @@ from verso.core.scans.stanza import Stanza
 from verso.core.scans.window import Box
 from verso.ru.messages import t
 from verso.ru.scans import cutting
-from verso.ru.scans.album import find, load_pages, open_page
+from verso.ru.scans.album import find, open_page, read_album
 from verso.ru.scans.cli import add_angle_flag, add_enhance_flag, add_frames_flag
 from verso.ru.scans.folio import FRAME_PREFIX, Page
 from verso.ru.scans.zoom import COLUMNS, DEFAULT_PAD, DEFAULT_TOP, resolve
@@ -100,9 +100,8 @@ def locate(args: argparse.Namespace) -> Target:
     if enhance is None:
         enhance = stanza.enhance_for(directory, layout=args.layout, village=args.village, read_path=layout_path,
                                      title=album_title, album=album)
-    pages, by_frame = load_pages(directory, force_frames=args.frames,
-                                 expand=bool(album and album.frames == "spread"),
-                                 turn=album.rotate if album else 0, single=album.single if album else ())
+    found = read_album(directory, album, force_frames=args.frames)
+    pages, by_frame = list(found.pages), found.by_position
 
     wanted = args.folio
     if by_frame and wanted.isdigit():
@@ -165,7 +164,7 @@ def _window(args: argparse.Namespace, target: Target, box: Sequence[float] | Non
 def _upright(target: Target) -> Any:
     """`target`'s page as it lies, the album's quarter turn of it applied."""
     album, page = target.album, target.page
-    return open_page(target.directory, page, album.rotation_for(page.label) if album else 0)
+    return open_page(target.directory, page, album.turn_of(page.label, page.name) if album else 0)
 
 
 def run(args: argparse.Namespace) -> int:

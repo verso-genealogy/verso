@@ -8,7 +8,7 @@ from pathlib import Path
 from verso.core.scans.image import pil
 from verso.core.scans.sheets import contact_sheet, fit_width
 from verso.ru.messages import t
-from verso.ru.scans.album import album_of, load_pages, note_frame_mode, open_page
+from verso.ru.scans.album import album_of, note_frame_mode, open_page, read_album
 from verso.ru.scans.cli import add_frames_flag
 
 __all__ = ["HELP", "add_arguments", "run"]
@@ -34,14 +34,13 @@ def run(args: argparse.Namespace) -> int:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    pages, by_frame = load_pages(directory, force_frames=args.frames,
-                                 expand=bool(album and album.frames == "spread"),
-                                 turn=album.rotate if album else 0, single=album.single if album else ())
+    found = read_album(directory, album, force_frames=args.frames)
+    pages, by_frame = list(found.pages), found.by_position
     if by_frame:
         note_frame_mode(directory, len(pages))
     strips = []
     for page in pages:
-        im = open_page(directory, page, album.rotation_for(page.label) if album else 0)
+        im = open_page(directory, page, album.turn_of(page.label, page.name) if album else 0)
         strip = im.crop((0, 0, im.width, int(im.height * args.strip)))
         strips.append((page.label, fit_width(strip, CONTACT_SHEET_WIDTH)))
 

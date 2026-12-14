@@ -169,7 +169,7 @@ def _cut(plan: CropPlan, ctx: Context) -> tuple[Any, int | None]:
     enhance = geometry.enhance if geometry is not None and geometry.enhance > 1 else 1.0
     grey = not plan.crop.colour
     try:
-        leaves = [open_page(plan.frames_dir, page, geometry.rotation_for(page.label) if geometry else 0)
+        leaves = [open_page(plan.frames_dir, page, geometry.turn_of(page.label, page.name) if geometry else 0)
                   for page in plan.pages]
     except OSError as error:
         raise CutError(str(t("proofsheet.cut.unreadable", where=plan.where, album=plan.album or "",

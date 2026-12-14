@@ -17,7 +17,7 @@ from verso.core.scans.level import carry, slant, turn
 from verso.core.scans.stanza import Stanza
 from verso.ru.messages import t
 from verso.ru.scans import rows as scan_rows
-from verso.ru.scans.album import load_pages, note_frame_mode, open_page, page_named, titled, where
+from verso.ru.scans.album import note_frame_mode, open_page, page_named, read_album, titled, where
 from verso.ru.scans.cli import add_angle_flag, add_frames_flag
 from verso.ru.scans.folio import Page
 from verso.ru.scans.zoom import COLUMNS, DEFAULT_TOP
@@ -95,7 +95,7 @@ def _read(directory: Path, args: argparse.Namespace, album: Stanza | None, page:
           ) -> tuple[Any, float, tuple[float, float, float, float], scan_rows.Rows, tuple[float, float]]:
     """(the page's image, turned by `--angle`; the angle; the leaf on it; its rows; the счётъ column) — detected on
     the page as it was turned."""
-    upright = open_page(directory, page, album.rotation_for(page.label) if album else 0)
+    upright = open_page(directory, page, album.turn_of(page.label, page.name) if album else 0)
     angle, (x0, x1, top, bottom), count = _level(args, upright, bounds)
     count = count or scan_rows.count_window(args.part, x0, x1)
     image = turn(upright, angle)
@@ -108,9 +108,8 @@ def run(args: argparse.Namespace) -> int:
     _, title, stanzas = stanza.for_album(directory, layout=args.layout, village=args.village,
                                          album_title=args.album_title)
     album = stanzas.album(title) if title else None
-    pages, by_frame = load_pages(directory, force_frames=args.frames,
-                                 expand=bool(album and album.frames == "spread"),
-                                 turn=album.rotate if album else 0, single=album.single if album else ())
+    found = read_album(directory, album, force_frames=args.frames)
+    pages, by_frame = list(found.pages), found.by_position
     if by_frame:
         note_frame_mode(directory, len(pages))
     bounds = leaf(args, album)
