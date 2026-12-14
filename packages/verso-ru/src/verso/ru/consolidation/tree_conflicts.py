@@ -24,13 +24,13 @@ consolidation back-end the rest of the pipeline uses. It:
      current account list are stale).
   2. **Maps** each duplicate relative's Geni guid back to its Terraform
      `geni_profile` resource (via `terraform state pull`) and then to its
-     `profiles_to_consolidate` canonical key.
+     `profiles_to_consolidate` canonical key (the config's, or the folds' `geni()` entries).
   3. **Reports**, per conflict: the vetted `geni profile compare`/`merge`
      commands (survivor = larger `subtree_size`, mirroring Geni's
-     `suggested_actions`) **plus** the config-wiring stub (append the absorbed
+     `suggested_actions`) **plus** the wiring stub (append the absorbed
      record's res_name to the survivor's canonical `profile_names`).
-  4. With **`--write`**, appends the unambiguous (AUTO) profile folds into the
-     config with the writer `verso detector --write` uses (`write_new_entries_to_file`,
+  4. With **`--write`**, writes the unambiguous (AUTO) profile folds into the
+     village's folds or its config with the writer `verso detector --write` uses (`write_new_entries_to_file`,
      `generate_moved_block: True`; on a village that writes its folds, `write_folds`). It does **not** run the Geni merge (discovery
      is read-only, the merge stays manual) and does **not** author the union blocks the merge
      needs: `verso detector`, on a refreshed plan, prints them to paste by hand (`next_steps`).
@@ -766,9 +766,10 @@ def main() -> int:
                     "the village's folds (persons/, geni.py) or its generate_config_names.py.")
     parser.add_argument("--village", help="village dir (default: cwd)")
     parser.add_argument("--config", default="generate_config_names.py",
-                        help="the village's generate_config_names.py, relative to --village "
-                             "(default: generate_config_names.py); where it is missing and the "
-                             "village writes its folds (persons/, geni.py), they are read and written")
+                        help="the village's generate_config_names.py, a relative path taken from "
+                             "--village (default: generate_config_names.py); where the default is "
+                             "missing and the village writes its folds (persons/, geni.py), they are "
+                             "read and written")
     parser.add_argument("--collection", default="managed",
                         help="viewing mode: managed|relatives|followed|collaborators")
     parser.add_argument("--limit", type=int, default=0,

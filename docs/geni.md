@@ -271,8 +271,8 @@ the planned replaces, creates and deletes.
 A tree conflict on Geni is a profile left with duplicate close relatives after a merge: two parent unions
 whose fathers or mothers are one person twice, or two spouses who are one. The `geni` command line lists
 them (`geni tree-conflicts list`) and shows one; Geni has no command to resolve them. The fix is to merge
-the duplicates on Geni, keeping the larger tree, and then tell the config, or the next apply undoes the
-merge.
+the duplicates on Geni, keeping the larger tree, and then tell the village's folds or its config, or the
+next apply undoes the merge.
 
 ```
 verso tree-conflicts --village Степанчиково
@@ -280,18 +280,19 @@ verso tree-conflicts --village Степанчиково
 
 `verso tree-conflicts` lists the live conflicts (a listed one that no longer is is skipped), maps each
 duplicate's Geni id to its Terraform profile (from the state: `terraform state pull`) and its person in
-the village's folds or its config, and prints, per conflict, the
-`geni profile compare` and `geni profile merge` to run and the fold to add. `--write`, after the
-merges on Geni, writes the folds that are certain (AUTO): into the village's `persons/` and `geni.py`, or
-into `generate_config_names.py` for a village that keeps one; it checks each merge happened first and
-refuses one that did not. `--config` names the config relative to `--village`; on a village that writes its
-folds the default names no file, and the folds are read and written. A fold between two persons of the
-config, or of a profile another manager holds, is left to a person. `--manual` shows both parent unions of each conflict, for a child
-whose mother must be chosen by hand; `--mapped-only` hides conflicts outside the village's tree;
-`--collection` chooses Geni's list (`managed` by default). A conflict that is right as it stands — a
-man's two successive wives, which Geni reports as duplicate spouses — is recorded in
-`tree_conflicts_adjudicated.tsv` in the current directory (`focus_guid`, `role`, `absorbed_guid`,
-`reason`, tab-separated) and not shown again. It exits 2 when Geni's list cannot be read.
+the village's folds or its config, and prints, per conflict, the `geni profile compare` and
+`geni profile merge` to run and the fold to add. `--write`, after the merges on Geni, writes the folds
+that are certain (AUTO): into the village's `persons/` and `geni.py`, or into `generate_config_names.py`
+for a village that keeps one; it checks each merge happened first and refuses one that did not.
+`--config` is the config's path, a relative one taken from `--village`; on a village that writes its
+folds the default names no file, and the folds are read and written. A fold between two persons the
+village already has, or of a profile another manager holds, is left to a person. `--manual` shows both
+parent unions of each conflict, for a child whose mother must be chosen by hand; `--mapped-only` hides
+conflicts outside the village's tree; `--collection` chooses Geni's list (`managed` by default). A
+conflict that is right as it stands — a man's two successive wives, which Geni reports as duplicate
+spouses — is recorded in `tree_conflicts_adjudicated.tsv` in the current directory (`focus_guid`,
+`role`, `absorbed_guid`, `reason`, tab-separated) and not shown again. It exits 2 when Geni's list
+cannot be read, and 1 when the folds `--write` wrote do not load (the write is undone).
 
 After `--write`: a refreshed plan exported to `_plan.json`; `verso detector`, in the village's directory,
 which reads it and prints the `moved` and `removed` blocks the merged unions need (paste them into a file

@@ -710,12 +710,13 @@ def test_help_names_the_folds_and_the_config(capsys: pytest.CaptureFixture[str],
     monkeypatch.setenv("NO_COLOR", "1")                 # argparse colours its help where the terminal asks
     monkeypatch.delenv("FORCE_COLOR", raising=False)
     monkeypatch.delenv("PYTHON_COLORS", raising=False)
+    monkeypatch.setenv("COLUMNS", "200")                # a narrow terminal would break a long word
     monkeypatch.delitem(sys.modules, "verso.ru.consolidation.tree_conflicts", raising=False)  # runpy runs it afresh
     assert verso(["tree-conflicts", "--help"]) == 0
     out = " ".join(capsys.readouterr().out.split())
     assert "the consolidation config" not in out
     assert "wire their resolution into the village's folds (persons/, geni.py) or its generate_config_names.py" in out
-    assert ("--config CONFIG the village's generate_config_names.py, relative to --village (default: "
-            "generate_config_names.py); where it is missing and the village writes its folds (persons/, geni.py), "
-            "they are read and written") in out
+    assert ("--config CONFIG the village's generate_config_names.py, a relative path taken from --village "
+            "(default: generate_config_names.py); where the default is missing and the village writes its folds "
+            "(persons/, geni.py), they are read and written") in out
     assert "--write write the AUTO profile folds: into the village's persons/ and geni.py, or its" in out
