@@ -12,7 +12,7 @@ import argparse
 from pathlib import Path
 
 from verso.ru.messages import t
-from verso.ru.scans.album import album_of, find, open_page, read_album
+from verso.ru.scans.album import album_of, find, read_album, show_page
 from verso.ru.scans.cutting import band_image
 from verso.ru.scans.cli import add_enhance_flag
 from verso.ru.scans.folio import VERSO_SUFFIX
@@ -50,7 +50,7 @@ def run(args: argparse.Namespace) -> int:
         raise SystemExit(t("scans.spread.no_recto", p1=verso.number + 1, directory=directory))
 
     y0, y1 = args.band
-    leaves = [open_page(directory, page, album.turn_of(page.label, page.name) if album else 0) for page in (verso, recto)]
+    leaves = [show_page(directory, page, album.turn_of(page.label, page.name) if album else 0) for page in (verso, recto)]
     sheet = band_image(leaves, y0, y1, scale=args.scale, enhance=args.enhance or 1.0, side=False)
     out = Path(args.out) if args.out else directory / f"spread_{verso.label}_{y0:g}-{y1:g}.jpg"
     sheet.save(out, quality=93)

@@ -8,7 +8,7 @@ from pathlib import Path
 from verso.core.scans.image import pil
 from verso.core.scans.sheets import contact_sheet, fit_width
 from verso.ru.messages import t
-from verso.ru.scans.album import album_of, note_frame_mode, open_page, read_album
+from verso.ru.scans.album import album_of, note_frame_mode, read_album, show_page
 from verso.ru.scans.cli import add_frames_flag
 
 __all__ = ["HELP", "add_arguments", "run"]
@@ -40,7 +40,8 @@ def run(args: argparse.Namespace) -> int:
         note_frame_mode(directory, len(pages))
     strips = []
     for page in pages:
-        im = open_page(directory, page, album.turn_of(page.label, page.name) if album else 0)
+        # The page as shown: a page of a spread with the strip by its gutter, where a header runs on.
+        im = show_page(directory, page, album.turn_of(page.label, page.name) if album else 0).image
         strip = im.crop((0, 0, im.width, int(im.height * args.strip)))
         strips.append((page.label, fit_width(strip, CONTACT_SHEET_WIDTH)))
 

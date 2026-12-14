@@ -16,14 +16,15 @@ from pathlib import Path
 from typing import Any
 
 from verso.core.scans import stanza
-from verso.core.scans.image import cut_half, image_names, open_upright, pil, turn_upright, turned_frame_size
+from verso.core.scans.image import (Shown, cut_half, image_names, open_upright, pil, show_half, turn_upright,
+                                    turned_frame_size)
 from verso.core.scans.stanza import Stanza
 from verso.ru.messages import t
 from verso.ru.scans.folio import FRAME_PREFIX, Page
 from verso.ru.scans.pages import AlbumPages, album_pages
 
 __all__ = ["album_of", "find", "load_pages", "note_frame_mode", "open_page", "page_named", "page_size", "read_album",
-           "spread_frames", "titled", "where"]
+           "show_page", "spread_frames", "titled", "where"]
 
 
 def album_of(directory: Path, *, layout: str | None = None, village: str | None = None,
@@ -63,6 +64,13 @@ def open_page(directory: Path, page: Page, rotate: int = 0) -> Any:
     frame the gutter runs horizontally, so splitting first would halve the wrong axis.
     """
     return cut_half(turn_upright(open_upright(directory / page.name), rotate), page.half)
+
+
+def show_page(directory: Path, page: Page, rotate: int = 0) -> Shown:
+    """The frame this page is on, reduced to the page as it is SHOWN: a page of a spread with the strip of its facing
+    leaf by the gutter (`show_half`), the leaf `open_page` gives marked on it. What a reader or a model looks at a
+    whole page on; a window in the leaf's fractions lands on it through `Shown`."""
+    return show_half(turn_upright(open_upright(directory / page.name), rotate), page.half)
 
 
 def page_size(directory: Path, page: Page, rotate: int = 0) -> tuple[int, int]:

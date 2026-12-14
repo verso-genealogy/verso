@@ -102,8 +102,13 @@ dropped and named (`marking.problems`), never guessed.
 `check`, `headers`, `crops` and `spread` read the album directory's own `scans.toml`, and its only album: they take
 no flag that names another file or a title. `zoom` and `rows` read the one `--layout` names, else the album's own,
 else `--village`'s; the title is `--album-title` (exact, or the one album whose title contains it), else the file's
-only album. Under `frames = "spread"` a window's fractions are of the leaf — the half of the frame it lies on — in
-every subcommand; `--frames` reads frames by position and leaves them whole. `check` expects such an album's sides
+only album. Under `frames = "spread"` a window's fractions are of the leaf — the half of the frame it lies on, cut
+0.75% of the frame's width past the middle — in every subcommand. A page of a spread is shown wider, 5.5% of the
+frame's width past the middle, because a gutter is seldom at the middle: `headers`, `spread`, a proofsheet's page and
+spread band, and a `crops` window whose edge is the leaf's (exactly 0 or 1) show the strip of the facing leaf by the
+gutter. The fractions do not move with it: the strip lies below 0 on a right-hand page and above 1 on a left-hand
+one, and a window may run up to 0.1 past the leaf across — on a right-hand page `--box -0.08 0.2 0.5 0.4`; where
+there is no strip it takes paper white. `--frames` reads frames by position and leaves them whole. `check` expects such an album's sides
 from its first to its last: the recto before the first spread's left leaf and the verso after the last spread's
 right leaf are the neighbouring albums'. A `scans.toml` that does not read as TOML is refused in a line, exit 2.
 
@@ -271,8 +276,8 @@ The modules' `__all__` is public ([compatibility](compatibility.md)):
 
 | Module | What it gives |
 |---|---|
-| `verso.core.scans.image` | `open_upright`, `turn_upright`, `cut_half`, `upright_size`, `turned_frame_size`, `image_names`, `heic_to_jpeg`, `convert_heic_frames`, `heic_clashes`, `pil`; `IMAGE_SUFFIXES`, `HEIC_SUFFIXES` |
-| `verso.core.scans.window` | `Box`, a window in fractions; `FULL_WIDTH` |
+| `verso.core.scans.image` | `open_upright`, `turn_upright`, `cut_half`, `show_half`, `Shown`, `upright_size`, `turned_frame_size`, `image_names`, `heic_to_jpeg`, `convert_heic_frames`, `heic_clashes`, `pil`; `IMAGE_SUFFIXES`, `HEIC_SUFFIXES` |
+| `verso.core.scans.window` | `Box`, a window in fractions; `FULL_WIDTH`, `SPILL`, `within` |
 | `verso.core.scans.level` | `turn`, `turned_size`, `level_crop`, `line_angle`, `slant`, `carry`; `STRAIGHT`, `MAX_ANGLE` |
 | `verso.core.scans.look` | `Look`, `legible`, `coloured_ink`; `PLAIN`, `INKS`, `MAX_ENHANCE` |
 | `verso.core.scans.stanza` | `Stanza`, `Stanzas`, `StanzaError`, `for_album`, `rotation`, `enhance_for`, `RecordWindow`, `normalize_record`, `same_album`, `MAX_ANGLE` |
@@ -282,7 +287,7 @@ The modules' `__all__` is public ([compatibility](compatibility.md)):
 | `verso.ru.scans.pages` | `album_pages` — an album's pages, for every reader of it; `count` — each frame's pages from the marking's anchors; `marked` — the count written into the marking; `bare_numbers`; `AlbumPages`, `Frame`, `Counted`, `AlbumStanza` |
 | `verso.ru.scans.zoom` | `COLUMNS`, `DEFAULT_TOP`, `column_window`, `row_band`, `resolve` |
 | `verso.ru.scans.rows` | `detect`, `count_window`, `ruler`, `sheet`, `parse_keys`, `pair`, `cuts_from` |
-| `verso.ru.scans.album` | `read_album`, `load_pages`, `open_page`, `page_size`, `find`, `page_named`, `where`, `titled`, `note_frame_mode`, `album_of`, `spread_frames` |
+| `verso.ru.scans.album` | `read_album`, `load_pages`, `open_page`, `show_page`, `page_size`, `find`, `page_named`, `where`, `titled`, `note_frame_mode`, `album_of`, `spread_frames` |
 | `verso.ru.scans.cutting` | `window_image`, `band_image` — the pixels of a zoom window and of a spread band, which a proofsheet's crops cut too |
 | a subcommand's module, `verso.core.scans.cli.<sub>`, `verso.ru.scans.cli.<sub>` | `HELP`, `add_arguments`, `run` (`Plugin.scans`); `verso.ru.scans.cli.rows` also `leaf`, `report`; `verso.ru.scans.cli.zoom` also `locate`, `cut`, `Target` — the page found, then a window cut from it, which a caller may hand its own window and turn |
 | `verso.ru.scans.cli` | `add_frames_flag`, `add_enhance_flag`, `add_angle_flag` |

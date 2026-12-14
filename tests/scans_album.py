@@ -27,6 +27,12 @@ An album of spreads (`spreads/`, drawn by `draw_spreads`) names each frame by it
 page alone (`0003_12об.jpg`). Its cases (`SPREAD_CASES`) hold how `check`, `headers`, `crops`, `spread`, `zoom` and
 `rows` read the stanza; they were captured from the library, as its own behaviour.
 
+When a page of a spread came to be shown with a strip of its facing leaf by the gutter (`show_half`), the cases that
+show such a page to its edge — `headers`, `spread`, and `crops` whose window reaches the leaf's edge, of the App's
+spread `0005_(2об-3).jpg` and of the album of spreads — were captured again from the library, their files' digests and
+likenesses alone: the App's command they held to no longer runs. Each keeps the commit it was first captured at.
+A window inside the leaf (`zoom`, `rows`, `crops --x0/--x1`) cuts the very pixels it cut, and its case did not move.
+
 A golden file is `{app_commit, argv, lang, stdout, stderr, exit, files, pixels, thumbs}`: the argv with `<DIR>`
 for the album's root, what the command printed (the root again `<DIR>`), its exit code, and every file it wrote —
 its SHA-256, the SHA-256 of its decoded pixels (`pixels`), and its likeness (`thumbs`: mode, size and a

@@ -114,3 +114,12 @@ class TestTheBoxItReadsInPractice:
         name = COLUMNS[3]["deceased"]
         age = COLUMNS[3]["age"]
         assert age[1] > name[1]
+
+
+def test_a_box_may_run_past_the_leaf_across_onto_the_strip_by_the_gutter():
+    assert resolve(box=(-0.08, 0.2, 0.3, 0.4)) == Box(-0.08, 0.2, 0.3, 0.4)
+    assert resolve(box=(0.7, 0.2, 1.09, 0.4)) == Box(0.7, 0.2, 1.09, 0.4)
+    with pytest.raises(ValueError, match="FRACTIONS"):
+        resolve(box=(0.1, 0.2, 0.3, 1.2))
+    with pytest.raises(ValueError, match="FRACTIONS"):
+        resolve(box=(-0.3, 0.2, 0.3, 0.4))

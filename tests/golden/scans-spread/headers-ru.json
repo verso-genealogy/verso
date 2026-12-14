@@ -9,16 +9,16 @@
  "commit": "ed88220",
  "exit": 0,
  "files": {
-  "headers/headers_00.jpg": "16de01ea6f15268348af5aa9d3066d36c92b9fa6770362f2477b4b4947de8657"
+  "headers/headers_00.jpg": "14b70edd0b6a940b49ea0c42ab9e1b8e1309089bfe9b420044bf59ba0549eda9"
  },
  "lang": "ru",
  "pixels": {
-  "headers/headers_00.jpg": "15ca6abcfe38d95de870a287f0ab0f2dafe6b3694f5b867b472dce905ba70b12"
+  "headers/headers_00.jpg": "f42832fc9fc628995e14d651d4bbf08a3814727190f0816b52b004a2f46873f5"
  },
  "sizes": {
   "headers/headers_00.jpg": [
    760,
-   888
+   828
   ]
  },
  "stderr": "",

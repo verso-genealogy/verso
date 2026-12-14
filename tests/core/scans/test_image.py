@@ -9,8 +9,8 @@ from typing import Any
 import pytest
 
 from verso.core.scans import image
-from verso.core.scans.image import (JPEG_QUALITY, convert_heic_frames, cut_half, heic_clashes, image_names, open_upright,
-                                    turn_upright, turned_frame_size, upright_size)
+from verso.core.scans.image import (JPEG_QUALITY, convert_heic_frames, cut_half, half_size, heic_clashes, image_names,
+                                    open_upright, turn_upright, turned_frame_size, upright_size)
 
 RED, BLUE = (250, 0, 0), (0, 0, 250)
 
@@ -235,3 +235,69 @@ def test_the_source_listing_tells_an_earlier_runs_jpeg_from_a_frame(album: Path)
     (album / "0001_1.jpg").write_bytes(b"stale")
     assert convert_heic_frames(album, ["0001_1.heic", "0002_1об.heic", "0003_2.jpg"]) == 0
     assert upright_size(album / "0001_1.jpg") == (32, 64) and not (album / "0001_1.heic").exists()
+
+
+# --- a page of a spread as shown: the leaf, and the strip by the gutter -----------------------------------------
+
+def _ruled(width: int, height: int = 6) -> Any:
+    """A frame whose every column says its own index in its red and green: a cut says where it came from."""
+    from PIL import Image
+    im = Image.new("RGB", (width, height))
+    for x in range(width):
+        for y in range(height):
+            im.putpixel((x, y), (x % 256, x // 256, 0))
+    return im
+
+
+def _at(im: Any, x: int) -> int:
+    red, green, _ = im.getpixel((x, 0))
+    return red + 256 * green
+
+
+@pytest.mark.parametrize("width", [1, 2, 3, 10, 99, 100, 101, 1000, 1001, 3023])
+def test_a_half_is_shown_wider_and_holds_its_leaf_pixel_for_pixel(width: int):
+    pytest.importorskip("PIL.Image")
+    frame = _ruled(width)
+    for half in ("L", "R"):
+        shown, leaf = image.show_half(frame, half), cut_half(frame, half)
+        assert shown.leaf().tobytes() == leaf.tobytes()
+        assert shown.width == leaf.width == half_size(width, 6, half)[0]
+        assert 0 <= shown.left <= shown.right <= shown.image.width      # a frame 1 px wide has an empty leaf, as ever
+
+
+def test_a_half_is_shown_5_5_percent_of_the_frame_past_the_middle():
+    pytest.importorskip("PIL.Image")
+    frame = _ruled(1000)
+    left, right = image.show_half(frame, "L"), image.show_half(frame, "R")
+    assert (left.image.width, left.left, left.right) == (555, 0, 507)            # the leaf, 0.75% past the middle
+    assert (right.image.width, right.left, right.right) == (555, 47, 555)
+    assert _at(left.image, 554) == 554 and _at(right.image, 0) == 445
+    whole = image.show_half(frame, "")
+    assert whole.image is frame and (whole.left, whole.right) == (0, 1000) and whole.leaf() is frame
+
+
+def test_a_leaf_fraction_lands_on_the_pixels_it_was_on_and_past_it_on_the_strip():
+    pytest.importorskip("PIL.Image")
+    frame = _ruled(1000)
+    right = image.show_half(frame, "R")                 # the leaf is frame columns 492–999
+    leaf = cut_half(frame, "R")
+    for x in (0.0, 0.1, 0.37, 0.5, 0.999):
+        assert _at(right.image, right.column(x)) == _at(leaf, int(leaf.width * x))
+    assert _at(right.image, right.column(-0.05)) == 492 - 25          # 5% of the 508 px leaf past it, on the gutter's side
+    assert right.column(-0.5) == 0 and right.column(1.5) == right.image.width     # held to the image
+    # An edge at the leaf's own edge takes the page as shown to its edge; one inside is the leaf's.
+    assert right.span(0.0, 1.0) == (0, 555)
+    assert right.span(0.25, 0.75) == (47 + 127, 47 + 381)
+    assert image.show_half(frame, "L").span(0.0, 1.0) == (0, 555)
+    # Where to draw a leaf fraction on the image as shown.
+    assert right.fraction(0.0) == pytest.approx(47 / 555)
+    assert right.fraction(1.0) == pytest.approx(1.0)
+    assert image.show_half(frame, "").fraction(0.3) == 0.3
+
+
+def test_the_leaf_is_the_page_a_window_is_a_fraction_of():
+    """`cut_half`, `half_size` and so `turned_frame_size` keep the leaf: every window already drawn lies where it lay."""
+    for width in range(1, 3000):
+        mid = width / 2
+        assert half_size(width, 9, "L") == (int(mid * (1 + image.SPREAD_OVERLAP)), 9)
+        assert half_size(width, 9, "R") == (width - int(mid * (1 - image.SPREAD_OVERLAP)), 9)

@@ -2,16 +2,19 @@
 two leaves laid together (`spread`) — one path, so `verso scans zoom`, `verso scans spread` and a proofsheet's crops
 (`verso.ru.proofsheet.cut`) cut the same pixels from the same leaf.
 
-Each takes the leaf already opened (`verso.ru.scans.album.open_page`, the album's quarter turn applied) and gives
-the image; writing it is the caller's. Pillow is imported where it is used.
+Each takes the page already opened as it is shown (`verso.ru.scans.album.show_page`, the album's quarter turn
+applied): a page of a spread with the strip of its facing leaf by the gutter, the leaf marked on it. A window is in
+the leaf's fractions and cut from the leaf; one that runs past it (x below 0 or above 1) takes the strip beside it. A
+band is the page's whole width, the strip with it. Writing the image is the caller's. Pillow is imported where it is
+used.
 """
 from __future__ import annotations
 
 from collections.abc import Sequence
 from typing import Any
 
-from verso.core.scans.image import pil
-from verso.core.scans.level import turn
+from verso.core.scans.image import Shown, pil
+from verso.core.scans.level import level_crop, turn
 from verso.core.scans.look import legible
 from verso.core.scans.window import Box
 
@@ -21,27 +24,32 @@ __all__ = ["band_image", "window_image"]
 GAP = 12
 
 
-def window_image(page_image: Any, box: Box, *, angle: float, scale: float, grey: bool, enhance: float) -> Any:
-    """The window `box` of `page_image` — fractions of the page turned `angle` degrees counter-clockwise —, enlarged
+def window_image(page: Shown, box: Box, *, angle: float, scale: float, grey: bool, enhance: float) -> Any:
+    """The window `box` of `page` — fractions of the leaf turned `angle` degrees counter-clockwise —, enlarged
     `scale` times (LANCZOS) and made legible: greyscale and autocontrast unless `grey` is false, pushed by
-    `enhance`."""
+    `enhance`. A window within the leaf is cut from the leaf turned whole; one running past it, through the turn's
+    matrix from the page as shown (`level_crop`), the strip by the gutter with it."""
     Image, _, _ = pil()
-    im = turn(page_image, angle)
-    crop = im.crop(box.pixels(im.width, im.height))
+    if 0 <= box.x0 and box.x1 <= 1:
+        im = turn(page.leaf(), angle)
+        crop = im.crop(box.pixels(im.width, im.height))
+    else:
+        crop = level_crop(page.image, (box.x0, box.y0, box.x1, box.y1), angle, leaf=(page.left, page.right))
     crop = crop.resize((int(crop.width * scale), int(crop.height * scale)), Image.Resampling.LANCZOS)
     # Greyscale + autocontrast is what makes a faded iron-gall hand legible at this zoom, so it is the DEFAULT of a
     # zoom (unlike `crops`, where the sweep tier keeps colour to tell ink from paper damage).
     return legible(crop, grey=grey, enhance=enhance)
 
 
-def band_image(pages: Sequence[Any], y0: float, y1: float, *, scale: float, enhance: float, side: bool,
+def band_image(pages: Sequence[Shown], y0: float, y1: float, *, scale: float, enhance: float, side: bool,
                grey: bool = True) -> Any:
-    """The band `y0`–`y1` (fractions of each leaf's height) of every leaf of `pages`, enlarged `scale` times and
-    made legible, stacked top to bottom `GAP` px apart — each followed by its gap — or, `side`, laid left to right
-    with `GAP` px between: a row on one is the same record as the row at the same height on the other."""
+    """The band `y0`–`y1` (fractions of each leaf's height) of every page of `pages` as shown, its whole width,
+    enlarged `scale` times and made legible, stacked top to bottom `GAP` px apart — each followed by its gap — or,
+    `side`, laid left to right with `GAP` px between: a row on one is the same record as the row at the same height on
+    the other."""
     Image, _, _ = pil()
     halves: list[Any] = []
-    for im in pages:
+    for im in (page.image for page in pages):
         crop = im.crop((0, int(im.height * y0), im.width, int(im.height * y1)))
         crop = crop.resize((int(crop.width * scale), int(crop.height * scale)), Image.Resampling.LANCZOS)
         halves.append(legible(crop, grey=grey, enhance=enhance))

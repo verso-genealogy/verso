@@ -412,3 +412,17 @@ def test_a_hint_that_does_not_fill_is_said(mini: World, template: str, problem: 
     assert "--remember-hint" in str(w4[0].message) and problem in str(w4[0].message)
     if problem:
         assert plans[0].hint == f"zoom '{ALBUM}' {{nope}}"
+
+
+def test_a_box_may_run_past_its_leaf_across_and_a_band_may_not():
+    """A box (and a mark's) may run onto the strip a page of a spread is shown with, x below 0 or above 1; a band is
+    of the leaf's height and stays within it."""
+    from verso.ru.proofsheet.plan import _fractions  # pyright: ignore[reportPrivateUsage]
+    assert _fractions([-0.08, 0.2, 0.5, 0.4], 4) == (-0.08, 0.2, 0.5, 0.4)
+    assert _fractions([0.5, 0.2, 1.1, 0.4], 4) == (0.5, 0.2, 1.1, 0.4)
+    assert _fractions([0.5, 0.2, 1.2, 0.4], 4) is None
+    assert _fractions([0.1, -0.1, 0.5, 0.4], 4) is None
+    assert _fractions([0.1, 0.2, 0.05, 0.4], 4) is None
+    assert _fractions([0.2, 0.6], 2) == (0.2, 0.6)
+    assert _fractions([-0.1, 0.6], 2) is None and _fractions([0.6, 0.2], 2) is None
+    assert _fractions([True, 0.2, 0.5, 0.4], 4) is None and _fractions("0 0 1 1", 4) is None

@@ -12,14 +12,15 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Iterable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from verso.core.messages import t
 from verso.core.scans.level import turned_size
 
-__all__ = ["HEIC_SUFFIXES", "IMAGE_SUFFIXES", "convert_heic_frames", "cut_half", "heic_clashes", "heic_to_jpeg",
-           "image_names", "open_upright", "pil", "turn_upright", "turned_frame_size", "upright_size"]
+__all__ = ["HEIC_SUFFIXES", "IMAGE_SUFFIXES", "Shown", "convert_heic_frames", "cut_half", "heic_clashes", "heic_to_jpeg",
+           "image_names", "open_upright", "pil", "show_half", "turn_upright", "turned_frame_size", "upright_size"]
 
 # `.heic` is what a phone's photo library exports. While it was missing here `image_names()` returned
 # nothing for such an album, and an export reported «11 frame(s)» and «0 file(s)» in consecutive lines.
@@ -30,8 +31,16 @@ HEIC_SUFFIXES = (".heic", ".heif")
 JPEG_QUALITY = 92
 
 # A gutter is never exactly at the middle of a photographed spread, so each half is cut slightly past it. The
-# overlap costs a sliver of the facing leaf and saves a line that sits right on the fold.
+# overlap costs a sliver of the facing leaf and saves a line that sits right on the fold. This cut is the LEAF: what
+# every window, column and preset of a page of a spread is a fraction of (`cut_half`). In fractions of the half's width.
 SPREAD_OVERLAP = 0.015
+
+# How far past the middle a half of a spread is SHOWN — cut for a reader or a model to look at (`show_half`) —, in
+# fractions of the WHOLE frame's width. Measured on 262 frames of 12 albums, the gutter of a phone's frame lies off the
+# middle by 1.5% of the width at the median, 3.4% at the 90th percentile and 5.2% at most; an archive's scan's by
+# 0.5% and 2.5%. Cut at the leaf, the text beside the gutter was cut off its page; the strip of the facing leaf shown
+# instead costs its reader nothing. The leaf's fractions do not move: the strip lies past them, below 0 or above 1.
+SPREAD_SHOWN = 0.055
 
 
 def pil() -> tuple[Any, Any, Any]:
@@ -101,24 +110,82 @@ def turn_upright(im: Any, rotate: int) -> Any:
 
 
 def cut_half(im: Any, half: str) -> Any:
-    """The half of a spread a page occupies — 'L' or 'R', each cut `SPREAD_OVERLAP` past the middle — or the frame
-    itself for '' (a frame that is one page). Cut after any turn: on a sideways frame the gutter runs across."""
+    """The leaf of a spread a page occupies — 'L' or 'R', each cut `SPREAD_OVERLAP` past the middle — or the frame
+    itself for '' (a frame that is one page): what a window on the page is a fraction of. Cut after any turn: on a
+    sideways frame the gutter runs across. To show the page, `show_half` cuts it wider."""
     if not half:
         return im
     w, h = im.size
-    mid = w / 2
-    box = ((0, 0, int(mid * (1 + SPREAD_OVERLAP)), h) if half == "L"
-           else (int(mid * (1 - SPREAD_OVERLAP)), 0, w, h))
-    return im.crop(box)
+    (x0, x1), _ = _half_columns(w, half)
+    return im.crop((x0, 0, x1, h))
+
+
+@dataclass(frozen=True)
+class Shown:
+    """A page as shown: `image`, the half of a spread cut `SPREAD_SHOWN` past the middle (or the whole frame of a page
+    alone), and the leaf on it — the columns `left` to `right` of `image` that `cut_half` gives. A window in the leaf's
+    fractions is `left + int(leaf width * x)` px across `image`: inside the leaf the very pixels it was on the leaf,
+    past it (x below 0 or above 1) the strip by the gutter."""
+    image: Any
+    left: int
+    right: int
+
+    @property
+    def width(self) -> int:
+        """The leaf's width in pixels."""
+        return self.right - self.left
+
+    def leaf(self) -> Any:
+        """The leaf alone: `cut_half`'s image, pixel for pixel."""
+        if (self.left, self.right) == (0, self.image.width):
+            return self.image
+        return self.image.crop((self.left, 0, self.right, self.image.height))
+
+    def column(self, x: float) -> int:
+        """The column of `image` at `x`, a fraction of the leaf's width, held to the image."""
+        return min(self.image.width, max(0, self.left + int(self.width * x)))
+
+    def span(self, x0: float, x1: float) -> tuple[int, int]:
+        """The columns of `image` from `x0` to `x1`, fractions of the leaf — an edge AT the leaf's own edge (exactly 0
+        or 1: the page's edge, as a preset names it) taken to the image's edge, so a page shown to its edge shows the
+        strip by its gutter; any other edge, past the leaf too, where it is."""
+        return (0 if x0 == 0 else self.column(x0), self.image.width if x1 == 1 else self.column(x1))
+
+    def fraction(self, x: float) -> float:
+        """`x`, a fraction of the leaf's width, as a fraction of `image`'s width: where to draw it on the image."""
+        if (self.left, self.right) == (0, self.image.width):
+            return x
+        return (self.left + self.width * x) / self.image.width
+
+
+def _half_columns(width: int, half: str) -> tuple[tuple[int, int], tuple[int, int]]:
+    """The columns of a `width`-wide spread its half 'L' or 'R' holds: the leaf (`cut_half`) and the half as shown
+    (`show_half`), which holds the leaf."""
+    mid = width / 2
+    reach = round(width * SPREAD_SHOWN)
+    if half == "L":
+        leaf = (0, int(mid * (1 + SPREAD_OVERLAP)))
+        return leaf, (0, min(width, max(leaf[1], (width + 1) // 2 + reach)))
+    leaf = (int(mid * (1 - SPREAD_OVERLAP)), width)
+    return leaf, (max(0, min(leaf[0], width // 2 - reach)), width)
+
+
+def show_half(im: Any, half: str) -> Shown:
+    """The half of a spread a page occupies as it is shown — 'L' or 'R', cut `SPREAD_SHOWN` of the frame's width past
+    the middle, the leaf (`cut_half`) on it — or the frame itself for ''. Cut after any turn, as `cut_half`."""
+    if not half:
+        return Shown(im, 0, im.width)
+    w, h = im.size
+    (l0, l1), (s0, s1) = _half_columns(w, half)
+    return Shown(im.crop((s0, 0, s1, h)), l0 - s0, l1 - s0)
 
 
 def half_size(width: int, height: int, half: str) -> tuple[int, int]:
     """`cut_half(im, half).size` for a `width`×`height` frame, in the same arithmetic."""
     if not half:
         return width, height
-    mid = width / 2
-    return ((int(mid * (1 + SPREAD_OVERLAP)), height) if half == "L"
-            else (width - int(mid * (1 - SPREAD_OVERLAP)), height))
+    (x0, x1), _ = _half_columns(width, half)
+    return x1 - x0, height
 
 
 def upright_size(path: Path) -> tuple[int, int]:
