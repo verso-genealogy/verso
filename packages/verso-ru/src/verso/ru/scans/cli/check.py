@@ -6,8 +6,10 @@ it: a frame named by its left leaf holds the facing recto too, unless it stands 
 from __future__ import annotations
 
 import argparse
+from dataclasses import replace
 from pathlib import Path
 
+from verso.core.scans.marking import Problem
 from verso.ru.messages import t
 from verso.ru.scans.album import album_of, read_album
 from verso.ru.scans.folio import check_pages, format_report
@@ -26,21 +28,29 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
 
 def run(args: argparse.Namespace) -> int:
     directory = Path(args.directory)
-    album = read_album(directory, album_of(directory))
+    stanza = album_of(directory)
+    album = read_album(directory, stanza)
     # An album read by position has no leaf to check: its frames are the names that did not read. A marked album's
-    # frames not marked yet are the marking's to say (`_marking`).
+    # frames not marked yet are the marking's to say (`_marking`), and its frames are numbered by its order, where a
+    # repeat or a frame holding no leaf leaves a gap that is none.
     report = check_pages(() if album.by_position else album.pages, () if album.marked else album.unmarked,
                          expect_first=args.first, expect_last=args.last, spreads=album.spreads)
+    if album.marked:
+        report = replace(report, frame_gaps=())
     print(format_report(report, album=directory.name))
-    if album.spreads and not album.marked:
+    if stanza is not None and stanza.frames == "spread" and not album.marked:
         print(t("scans.spread_album"))
-    defects = _marking(album) if album.marked else False
+    defects = _marking(album, stanza.marking.problems if stanza is not None and stanza.marking else ()) \
+        if album.marked else False
     return 0 if report.ok and not defects else 1
 
 
-def _marking(album: AlbumPages) -> bool:
+def _marking(album: AlbumPages, problems: tuple[Problem, ...]) -> bool:
     """Say what the album's marking holds and what it lacks; whether a frame of it is wrong — gone, replaced, or a page
-    two frames hold. A frame not marked yet, or added since, is the marking's to finish, not a defect."""
+    two frames hold. A frame not marked yet, or added since, is the marking's to finish, not a defect; a value of the
+    marking that does not read was dropped (`marking.problems`) and is named."""
+    for problem in problems:
+        print(t("scans.marking.problem", index=problem.index, key=problem.key, code=problem.code, file=problem.file))
     if album.checked:
         print(t("scans.marking.checked", frames=len(album.frames)))
     else:

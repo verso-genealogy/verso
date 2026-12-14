@@ -276,7 +276,7 @@ The modules' `__all__` is public ([compatibility](compatibility.md)):
 | `verso.core.scans.level` | `turn`, `turned_size`, `level_crop`, `line_angle`, `slant`, `carry`; `STRAIGHT`, `MAX_ANGLE` |
 | `verso.core.scans.look` | `Look`, `legible`, `coloured_ink`; `PLAIN`, `INKS`, `MAX_ENHANCE` |
 | `verso.core.scans.stanza` | `Stanza`, `Stanzas`, `StanzaError`, `for_album`, `rotation`, `enhance_for`, `RecordWindow`, `normalize_record`, `same_album`, `MAX_ANGLE` |
-| `verso.core.scans.marking` | `Marking`, `MarkedFrame`, `Problem`, `read`, `problems`, `render`, `render_frame`, `label`; `KINDS`, `KEYS`, `TURNS` |
+| `verso.core.scans.marking` | `Marking`, `MarkedFrame`, `Problem`, `read`, `problems`, `render`, `render_frame`, `label`, `same_file`; `KINDS`, `KEYS`, `TURNS` |
 | `verso.core.scans.sheets` | `contact_sheet`, `strips_sheet`, `fit_width`, `grid_sheets` |
 | `verso.ru.scans.folio` | `Page`, `parse_album`, `parse_frame`, `frame_pages`, `check_album`, `check_pages`, `format_report`, `expand_spreads`, `renumber_scans`; `FRAME_PREFIX`, `VERSO_SUFFIX` |
 | `verso.ru.scans.pages` | `album_pages` — an album's pages, for every reader of it; `count` — each frame's pages from the marking's anchors; `marked` — the count written into the marking; `bare_numbers`; `AlbumPages`, `Frame`, `Counted`, `AlbumStanza` |

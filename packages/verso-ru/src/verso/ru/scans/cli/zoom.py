@@ -30,7 +30,7 @@ from verso.core.scans.stanza import Stanza
 from verso.core.scans.window import Box
 from verso.ru.messages import t
 from verso.ru.scans import cutting
-from verso.ru.scans.album import find, read_album, open_page
+from verso.ru.scans.album import find, open_page, read_album
 from verso.ru.scans.cli import add_angle_flag, add_enhance_flag, add_frames_flag
 from verso.ru.scans.folio import FRAME_PREFIX, Page
 from verso.ru.scans.zoom import COLUMNS, DEFAULT_PAD, DEFAULT_TOP, resolve

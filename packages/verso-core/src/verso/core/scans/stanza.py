@@ -68,7 +68,11 @@ class Stanza:
     marking: Marking | None = None
 
     def rotation_for(self, label: str) -> int:
-        """The turn for the page `label`: its own entry, else the album's."""
+        """The turn for the page `label`: its own entry, else the album's. In a marked album, the turn of the frame
+        whose `pages` hold it (`turn_of` asks by the frame's file, which a page on no marked frame needs)."""
+        if self.marking is not None:
+            frame = next((f for f in self.marking.frames if label in (f.pages or ())), None)
+            return frame.turn if frame is not None and frame.turn is not None else self.rotate
         return dict(self.rotate_frames).get(label, self.rotate)
 
     def turn_of(self, label: str, file: str) -> int:

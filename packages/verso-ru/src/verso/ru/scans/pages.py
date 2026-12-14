@@ -23,8 +23,9 @@ from dataclasses import dataclass, replace
 from typing import Protocol
 
 from verso.core.scans.image import IMAGE_SUFFIXES
-from verso.core.scans.marking import MarkedFrame, Marking
-from verso.ru.scans.folio import Page, expand_spreads, frame_pages, leaf_page, parse_album, renumber_scans
+from verso.core.scans.marking import MarkedFrame, Marking, same_file
+from verso.ru.scans.folio import (Page, expand_spreads, frame_pages, leaf_page, parse_album, parse_frame,
+                                  renumber_scans)
 
 __all__ = ["AlbumPages", "AlbumStanza", "Counted", "Frame", "album_pages", "bare_numbers", "count", "marked"]
 
@@ -108,7 +109,9 @@ class AlbumPages:
 
 
 def _sizes(files: Iterable[str] | Mapping[str, int | None]) -> dict[str, int | None]:
-    return dict(files) if isinstance(files, Mapping) else dict.fromkeys(files)
+    """The album's frames, by name: its images alone — a `scans.toml` or a note beside them is no frame."""
+    sizes = dict(files) if isinstance(files, Mapping) else dict.fromkeys(files)
+    return {name: size for name, size in sizes.items() if f".{name.rpartition('.')[2].lower()}" in _SUFFIXES}
 
 
 def _bare(name: str) -> bool:
@@ -150,7 +153,13 @@ def _by_names(sizes: Mapping[str, int | None], album: AlbumStanza | None,
     if spreads and album is not None:
         pages = expand_spreads(pages, _one_page(album.single, standing))
     if album is not None and album.scan_folio is not None:
-        pages = renumber_scans(pages, *album.scan_folio)
+        try:
+            pages = renumber_scans(pages, *album.scan_folio)
+        except ValueError:      # a first leaf that names no leaf: the names are taken as they say
+            pass
+    if archive and not spreads:
+        # An album of the archives' spreads (`л.069об-070`) is checked as one, as `frames = "spread"` is.
+        spreads = any(p.half for p in pages if not parse_frame(p.name))
     if not pages:
         return _by_position(sizes)
     held: dict[str, list[Page]] = {}
@@ -165,10 +174,16 @@ def _by_names(sizes: Mapping[str, int | None], album: AlbumStanza | None,
     return AlbumPages(frames=frames, pages=tuple(pages), spreads=spreads)
 
 
+def _on_disk(sizes: Mapping[str, int | None], marking: Marking) -> tuple[list[str], list[str]]:
+    """(the marked frames on disk in the marking's order, by their names on disk; those it does not list, by name)."""
+    disk = {same_file(name): name for name in sizes}
+    listed = [disk[same_file(f.file)] for f in marking.frames if same_file(f.file) in disk]
+    return listed, sorted(name for name in sizes if marking.frame(name) is None)
+
+
 def _by_marking(sizes: Mapping[str, int | None], marking: Marking) -> AlbumPages:
-    listed = [f for f in marking.frames if f.file in sizes]
-    new = sorted(name for name in sizes if marking.frame(name) is None)
-    order = [f.file for f in listed] + new
+    listed, new = _on_disk(sizes, marking)
+    order = listed + new
     frames: list[Frame] = []
     for index, name in enumerate(order, 1):
         entry = marking.frame(name)
@@ -178,7 +193,8 @@ def _by_marking(sizes: Mapping[str, int | None], marking: Marking) -> AlbumPages
         if entry is None:
             frames.append(Frame(name, index, by_place, "", replaced=replaced))
         elif entry.kind == "repeat":
-            repeats = entry.of or (order[index - 2] if index > 1 else "")
+            repeats = next((n for n in order if entry.of and same_file(n) == same_file(entry.of)), entry.of) \
+                if entry.of else (order[index - 2] if index > 1 else "")
             frames.append(Frame(name, index, (), "marking", "repeat", repeats, replaced))
         elif entry.kind == "none" or entry.pages == ():
             frames.append(Frame(name, index, by_place, "marking", "none", replaced=replaced))
@@ -200,7 +216,8 @@ def _by_marking(sizes: Mapping[str, int | None], marking: Marking) -> AlbumPages
             seen[page.label] = seen.get(page.label, 0) + 1
     return AlbumPages(frames=tuple(frames), pages=tuple(pages), marked=True, checked=marking.checked,
                       spreads=any(f.kind == "spread" for f in frames), new=tuple(new),
-                      missing=tuple(f.file for f in marking.frames if f.file not in sizes),
+                      missing=tuple(f.file for f in marking.frames
+                                    if same_file(f.file) not in {same_file(n) for n in sizes}),
                       twice=tuple(label for label, times in seen.items() if times > 1))
 
 
@@ -267,7 +284,8 @@ class Counted:
     so it is taken as the album's frames are (`frames`); `recto` — a spread that would begin on a recto; `jump` — the
     frame's pages do not follow the frame counted before it (expected in a `selective` album, and not said there);
     `twice` — another frame holds one of its pages too; `label` — its anchor or a page typed outright names no leaf
-    (`обложка`), so it is not marked by it.
+    (`обложка`), or a spread is anchored on лист 1 (its left page is the cover's inside): the frame is not counted,
+    and the count does not pass through it.
     """
     file: str
     kind: str
@@ -295,6 +313,8 @@ class _Slot:
     pages: tuple[str, ...] | None = None
     source: str = ""
     hints: list[str] | None = None
+    # A person's word the count cannot read (`label`): the frame is not counted, and nothing is counted through it.
+    stuck: bool = False
 
     def hint(self, word: str) -> None:
         self.hints = [*(self.hints or []), word] if word not in (self.hints or []) else self.hints
@@ -305,8 +325,8 @@ def _ordered(sizes: Mapping[str, int | None], album: AlbumStanza | None,
     marking = album.marking if album is not None else None
     if marking is None:
         return [f.name for f in guessed.frames]
-    listed = [f.file for f in marking.frames if f.file in sizes]
-    return listed + sorted(name for name in sizes if marking.frame(name) is None)
+    listed, new = _on_disk(sizes, marking)
+    return listed + new
 
 
 def count(files: Iterable[str] | Mapping[str, int | None], album: AlbumStanza | None = None, *,
@@ -350,12 +370,17 @@ def count(files: Iterable[str] | Mapping[str, int | None], album: AlbumStanza | 
         if entry is not None and entry.manual:
             slot = _Slot(file, decided or ("spread" if len(entry.manual) == 2 else "page"), entry.manual, "manual")
             if _sides(entry.manual) is None:     # a label that names no leaf: no reader could find the page
-                slot.pages, slot.source = None, ""
+                slot.pages, slot.source, slot.stuck = None, "", True
                 slot.hint("label")
             slots.append(slot)
             continue
         turn = entry.turn if entry is not None and entry.turn is not None else rotate
-        slot = _Slot(file, decided or (guess.kind if guess is not None else "") or _shape_kind(shape, file, turn))
+        # A name read as a cover (`001_обложка`) says the frame holds no leaf — unless a person anchored it, or the
+        # «cover» is a phone's time (`20240101_093001`): a name of digits says nothing of the frame.
+        guessed_kind = guess.kind if guess is not None else ""
+        if guessed_kind == "none" and ((entry is not None and entry.anchor) or _timestamp(file)):
+            guessed_kind = ""
+        slot = _Slot(file, decided or guessed_kind or _shape_kind(shape, file, turn))
         if not slot.kind:
             slot.kind = default
             slot.hint("shape")
@@ -364,14 +389,19 @@ def count(files: Iterable[str] | Mapping[str, int | None], album: AlbumStanza | 
         elif entry is not None and entry.anchor:
             right = _side(entry.anchor)
             left = _before(right) if right is not None and slot.kind == "spread" else right
-            if right is None:
+            if right is None or left is None:
+                # A label that names no leaf, or a spread whose right page is лист 1 — its left is the cover's
+                # inside, no page: not counted; a person types its pages or calls it a page.
+                slot.stuck = True
                 slot.hint("label")
             else:
-                # A spread whose right page is лист 1 opens on the cover's inside: the leaf is its one page.
-                slot.pages = (_label(left), _label(right)) if left is not None and left != right else (_label(right),)
+                slot.pages = (_label(left), _label(right)) if slot.kind == "spread" else (_label(right),)
                 slot.source = "anchor"
-        named = guess is not None and len(guess.pages) == (2 if slot.kind == "spread" else 1)
-        if not slot.source and slot.kind not in ("none", "repeat") and guess is not None and named:
+                if slot.kind == "spread" and not left[2]:
+                    slot.hint("recto")
+        named = guess is not None and len(guess.pages) == (2 if slot.kind == "spread" else 1) \
+            and all(p.is_folio for p in guess.pages)
+        if not slot.source and not slot.stuck and slot.kind not in ("none", "repeat") and guess is not None and named:
             slot.pages, slot.source = tuple(p.label for p in guess.pages), "names"
         slots.append(slot)
     _forward(slots, selective=marking.selective if marking is not None else False)
@@ -409,7 +439,7 @@ def _forward(slots: list[_Slot], *, selective: bool) -> None:
     for slot in slots:
         if slot.kind in ("none", "repeat"):
             continue
-        if slot.source:
+        if slot.source or slot.stuck:
             sides = _sides(slot.pages)
             if sides is not None and last is not None and sides[0] != _after(last) and not selective:
                 slot.hint("jump")
@@ -430,7 +460,7 @@ def _backward(slots: list[_Slot]) -> None:
     for slot in reversed(slots):
         if slot.kind in ("none", "repeat"):
             continue
-        if slot.source:
+        if slot.source or slot.stuck:
             sides = _sides(slot.pages)
             following = sides[0] if sides is not None else None
             continue
@@ -446,6 +476,13 @@ def _backward(slots: list[_Slot]) -> None:
             slot.hint("recto")
         slot.pages, slot.source = tuple(_label(s) for s in taken), "counted"
         following = taken[0]
+
+
+def _timestamp(name: str) -> bool:
+    """`20240101_093001.jpg`: a phone's day and time, which `folio` reads as a frame and a cover."""
+    stem = name.rpartition(".")[0]
+    head, _, tail = stem.partition("_")
+    return head.isdigit() and len(head) >= 8 and bool(tail) and tail.replace("_", "").isdigit()
 
 
 def _twice(slots: list[_Slot]) -> None:
@@ -471,14 +508,19 @@ def marked(files: Iterable[str] | Mapping[str, int | None], album: AlbumStanza |
     # Marked the first time: the labels the album had before, which its `rotate_frames` and `single` name.
     before = {f.name: tuple(p.label for p in f.pages) for f in album_pages(sizes, album).frames} \
         if old is None and album is not None else {}
-    frames: list[MarkedFrame] = []
+    written: dict[str, MarkedFrame] = {}
     for item in counted:
         entry = old.frame(item.file) if old is not None else None
         if entry is None:
             entry = _first(item.file, before.get(item.file, ()), album) if album is not None and old is None \
                 else MarkedFrame(item.file)
         size = sizes.get(item.file)
-        frames.append(replace(entry, size=size if size is not None else entry.size, pages=item.pages))
+        written[same_file(item.file)] = replace(entry, size=size if size is not None else entry.size,
+                                                pages=item.pages)
+    # A frame the marking lists that is not on disk now — a listing cut short, a file renamed for a while — keeps
+    # its line as it was: a person's decisions are not lost to a frame that is away.
+    frames = [written.pop(same_file(f.file), f) for f in old.frames] if old is not None else []
+    frames.extend(written.values())
     return Marking(frames=tuple(frames), checked=old.checked if old is not None else False,
                    selective=old.selective if old is not None else False)
 

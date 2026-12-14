@@ -1883,6 +1883,7 @@ frames_by_position = "{directory}: кадров {count}, нумерация по
 spread_album = "  · frames = \"spread\" (scans.toml): кадр, названный по левому листу, держит и правый лист разворота, если сам не стоит как одна страница."
 
 [scans.marking]
+problem = "  ⚠ разметка, строка {index}: `{key}` отброшен ({code}) {file}"
 checked = "  · размечен (scans.toml `marking`), проверен человеком: кадров {frames}."
 unchecked = "  · размечен (scans.toml `marking`), ещё не проверен: кадров {frames}."
 unmarked = "  ⚠ кадров не размечено, читаются по порядку («кадр N»): {len} — {join}"

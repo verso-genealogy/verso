@@ -17,7 +17,7 @@ from verso.core.scans.level import carry, slant, turn
 from verso.core.scans.stanza import Stanza
 from verso.ru.messages import t
 from verso.ru.scans import rows as scan_rows
-from verso.ru.scans.album import read_album, note_frame_mode, open_page, page_named, titled, where
+from verso.ru.scans.album import note_frame_mode, open_page, page_named, read_album, titled, where
 from verso.ru.scans.cli import add_angle_flag, add_frames_flag
 from verso.ru.scans.folio import Page
 from verso.ru.scans.zoom import COLUMNS, DEFAULT_TOP

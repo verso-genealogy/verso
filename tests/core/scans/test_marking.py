@@ -103,7 +103,35 @@ def test_an_entry_that_names_no_frame_or_one_again_is_dropped_whole():
 def test_switches_of_the_wrong_kind_are_off():
     body = tomllib.loads('checked = "yes"\nmarking = "IMG_1.jpg"')
     assert marking.problems(body) == (Problem(0, "checked", "bad_value"), Problem(0, "marking", "not_a_list"))
-    assert marking.read(body) == Marking()
+    assert marking.read(body) is None       # no marking at all: the album reads as if it had none
+
+
+def test_a_name_composed_otherwise_is_the_same_frame():
+    import unicodedata
+    whole, decomposed = "Йошкин 1.jpg", unicodedata.normalize("NFD", "Йошкин 1.jpg")
+    assert whole != decomposed
+    read = marking.read({"marking": [{"file": whole, "pages": ["1"]}]})
+    assert read is not None and read.frame(decomposed) == read.frames[0]
+    assert marking.problems({"marking": [{"file": whole}, {"file": decomposed}]}) == (
+        Problem(2, "file", "twice", decomposed),)
+
+
+def test_del_in_a_file_name_is_written_as_toml_reads_it():
+    frame = MarkedFrame("a\x7fb.jpg", pages=("1",))
+    assert marking.read(tomllib.loads("marking = [\n  " + marking.render_frame(frame) + ",\n]")) == Marking(
+        frames=(frame,))
+
+
+def test_pages_that_contradict_the_kind_are_named():
+    body = tomllib.loads('marking = [{ file = "a.jpg", kind = "none", pages = ["1"] }, '
+                         '{ file = "b.jpg", kind = "page", pages = ["2", "2об"] }]')
+    assert marking.problems(body) == (Problem(1, "pages", "unused", "a.jpg"), Problem(2, "pages", "bad_value", "b.jpg"))
+
+
+def test_a_marked_album_s_page_turns_with_its_frame():
+    album = stanza.parse(STANZA + 'rotate = 90\nrotate_frames = { "88об" = 270, "8" = 0 }\n').albums["Маниловка 1900"]
+    assert album.rotation_for("88об") == 180 and album.rotation_for("8") == 90 and album.rotation_for("кадр5") == 90
+    assert stanza.rotation  # the public `rotation` asks `rotation_for`
 
 
 def test_the_stanza_carries_its_marking_and_its_scan_numbering():

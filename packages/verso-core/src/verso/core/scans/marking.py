@@ -37,11 +37,13 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from functools import cached_property
 
 __all__ = ["KEYS", "KINDS", "TURNS", "MarkedFrame", "Marking", "Problem", "label", "problems", "read", "render",
-           "render_frame"]
+           "render_frame", "same_file"]
 
 KINDS = ("spread", "page", "none", "repeat")
 TURNS = (0, 90, 180, 270)
@@ -50,6 +52,12 @@ KEYS = ("file", "size", "kind", "anchor", "manual", "of", "turn", "pages")
 
 _ZEROS = re.compile(r"^0+(?=\d)")
 _SPACE = re.compile(r"\s+")
+
+
+def same_file(name: str) -> str:
+    """A file's name as the marking compares it: NFC. A Mac's disk may give «й» decomposed where the App wrote it
+    whole, and the two are one file."""
+    return unicodedata.normalize("NFC", name)
 
 
 def label(raw: str) -> str:
@@ -72,18 +80,6 @@ class MarkedFrame:
 
 
 @dataclass(frozen=True)
-class Marking:
-    """A marked album's frames in their order, and the album's two switches."""
-    frames: tuple[MarkedFrame, ...] = ()
-    checked: bool = False
-    selective: bool = False
-
-    def frame(self, file: str) -> MarkedFrame | None:
-        """The entry of the frame `file`, or None."""
-        return next((f for f in self.frames if f.file == file), None)
-
-
-@dataclass(frozen=True)
 class Problem:
     """What does not read in a stanza's marking. `index` is the entry's place in `marking` (from 1; 0 for the
     stanza's own keys), `key` the key at fault, `code` what is wrong with it:
@@ -97,6 +93,24 @@ class Problem:
     key: str
     code: str
     file: str = ""
+
+
+@dataclass(frozen=True)
+class Marking:
+    """A marked album's frames in their order, and the album's two switches. `problems`: what `read` dropped from
+    the stanza (`problems`), kept for whoever shows the album; it is not part of what the marking is."""
+    frames: tuple[MarkedFrame, ...] = ()
+    checked: bool = False
+    selective: bool = False
+    problems: tuple[Problem, ...] = field(default=(), compare=False)
+
+    @cached_property
+    def _by_file(self) -> dict[str, MarkedFrame]:
+        return {same_file(f.file): f for f in reversed(self.frames)}
+
+    def frame(self, file: str) -> MarkedFrame | None:
+        """The entry of the frame `file` (`same_file`), or None."""
+        return self._by_file.get(same_file(file))
 
 
 def _labels(raw: object) -> tuple[str, ...] | None:
@@ -114,10 +128,10 @@ def _entry(index: int, raw: object, seen: set[str], found: list[Problem]) -> Mar
     if not isinstance(file, str) or not file.strip():
         found.append(Problem(index, "file", "no_file"))
         return None
-    if file in seen:
+    if same_file(file) in seen:
         found.append(Problem(index, "file", "twice", file))
         return None
-    seen.add(file)
+    seen.add(same_file(file))
 
     def bad(key: str) -> None:
         found.append(Problem(index, key, "bad_value", file))
@@ -153,6 +167,10 @@ def _entry(index: int, raw: object, seen: set[str], found: list[Problem]) -> Mar
         pages = None
     if kind in ("none", "repeat"):
         found.extend(Problem(index, key, "unused", file) for key in ("anchor", "manual") if raw.get(key))
+        if pages:
+            found.append(Problem(index, "pages", "unused", file))
+    if kind == "page" and (len(manual) > 1 or (pages is not None and len(pages) > 1)):
+        found.append(Problem(index, "pages" if pages is not None and len(pages) > 1 else "manual", "bad_value", file))
     if of and kind != "repeat":
         found.append(Problem(index, "of", "unused", file))
     return MarkedFrame(file=file, size=size, kind=kind, anchor=label(anchor), manual=manual, of=of,
@@ -172,20 +190,22 @@ def _read(body: Mapping[str, object]) -> tuple[Marking | None, list[Problem]]:
         return None, found
     raw = body["marking"]
     if not isinstance(raw, list):
+        # Not a marking at all: the album is read as if it had none, and says why.
         found.append(Problem(0, "marking", "not_a_list"))
-        return Marking(checked=switches["checked"], selective=switches["selective"]), found
+        return None, found
     seen: set[str] = set()
     frames: list[MarkedFrame] = []
     for index, item in enumerate(raw, 1):
         frame = _entry(index, item, seen, found)
         if frame is None:
             continue
-        if frame.of and frame.kind == "repeat" and frame.of not in {f.file for f in frames}:
+        if frame.of and frame.kind == "repeat" and same_file(frame.of) not in {same_file(f.file) for f in frames}:
             found.append(Problem(index, "of", "of_unknown", frame.file))
             frame = MarkedFrame(frame.file, frame.size, frame.kind, frame.anchor, frame.manual, "", frame.turn,
                                 frame.pages)
         frames.append(frame)
-    return Marking(frames=tuple(frames), checked=switches["checked"], selective=switches["selective"]), found
+    return Marking(frames=tuple(frames), checked=switches["checked"], selective=switches["selective"],
+                   problems=tuple(found)), found
 
 
 def read(body: Mapping[str, object]) -> Marking | None:
@@ -201,8 +221,8 @@ def problems(body: Mapping[str, object]) -> tuple[Problem, ...]:
 
 
 def _quote(text: str) -> str:
-    """A TOML basic string: JSON's escapes are TOML's."""
-    return json.dumps(text, ensure_ascii=False)
+    """A TOML basic string: JSON's escapes are TOML's, and DEL, which JSON leaves bare and TOML refuses, escaped."""
+    return json.dumps(text, ensure_ascii=False).replace("\x7f", "\\u007f")
 
 
 def _list(labels: Sequence[str]) -> str:

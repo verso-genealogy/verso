@@ -2078,6 +2078,7 @@ frames_by_position = "{directory}: {count} frame(s) numbered by POSITION («ка
 spread_album = "  · frames = \"spread\" (scans.toml): a frame named by its left leaf holds the facing recto too, unless it stands up as one page."
 
 [scans.marking]
+problem = "  ⚠ marking, entry {index}: `{key}` dropped ({code}) {file}"
 checked = "  · marked (scans.toml `marking`), checked by a person: {frames} frame(s)."
 unchecked = "  · marked (scans.toml `marking`), not checked yet: {frames} frame(s)."
 unmarked = "  ⚠ {len} frame(s) not marked yet, read by their place («кадр N»): {join}"

@@ -14,7 +14,7 @@ from pathlib import Path
 from verso.core.scans.image import pil
 from verso.core.scans.look import legible
 from verso.ru.messages import t
-from verso.ru.scans.album import album_of, read_album, note_frame_mode, open_page
+from verso.ru.scans.album import album_of, note_frame_mode, open_page, read_album
 from verso.ru.scans.cli import add_enhance_flag, add_frames_flag
 from verso.ru.scans.folio import Page
 

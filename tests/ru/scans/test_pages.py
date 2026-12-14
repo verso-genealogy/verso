@@ -3,7 +3,7 @@ marking, else by the names, else by place; and the count that marks an album fro
 from __future__ import annotations
 
 import tomllib
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from pathlib import Path
 
@@ -14,7 +14,8 @@ from verso.core.scans import marking, stanza
 from verso.core.scans.marking import MarkedFrame, Marking
 from verso.core.scans.stanza import Stanza
 from verso.ru.scans.album import album_of, load_pages, read_album
-from verso.ru.scans.folio import check_album, check_pages, parse_frame
+from verso.ru.scans.folio import (Page, check_album, check_pages, expand_spreads, frame_pages, parse_album,
+                                  parse_frame, renumber_scans)
 from verso.ru.scans.pages import AlbumPages, Counted, album_pages, bare_numbers, count, marked
 
 PHONE = [f"IMG_{i:04d}.jpg" for i in range(1, 7)]
@@ -76,6 +77,27 @@ def test_an_archive_album_with_a_stanza_is_read_by_place_until_it_is_marked():
                                                       (("11а",), "names")]
     written = marked(names, album, counted)
     assert _labels(album_pages(names, replace(album, marking=written))) == ["9об", "10", "10об", "11", "11а"]
+
+
+def test_an_archive_album_of_spreads_is_checked_as_one():
+    album = album_pages(["л.9об-10.jpg", "л.10об-11.jpg"])
+    assert album.spreads
+    assert check_pages(album.pages, album.unmarked, spreads=album.spreads).ok
+
+
+def test_a_file_that_is_no_image_is_no_frame():
+    assert _labels(album_pages(["IMG_1.jpg", "scans.toml", "notes.txt", "IMG_2.JPG"])) == ["кадр1", "кадр2"]
+
+
+def test_a_scan_numbering_that_names_no_leaf_is_passed_over():
+    album = _album('scan_folio = [3001, "x"]\n')
+    assert _labels(album_pages(["3001.jpg", "3002.jpg"], album)) == ["3001", "3002"]
+
+
+def test_a_marking_that_is_no_list_is_no_marking():
+    album = _album('marking = "IMG_1.jpg"\n')
+    assert album.marking is None
+    assert _labels(album_pages(["0118_57.jpg"], album)) == ["57"]
 
 
 def test_bare_numbers_stay_leaves_unless_a_person_says_they_count_scans():
@@ -231,8 +253,35 @@ def test_a_label_that_names_no_leaf_marks_nothing_and_says_so():
     text = ('marking = [{ file = "a.jpg", anchor = "обложка" }, { file = "b.jpg", manual = ["ii-5"] }, '
             '{ file = "c.jpg", anchor = "1" }]\n')
     counted = count(list(files), _album(text), shape=files.get)
-    assert [(c.pages, c.source, c.hints) for c in counted] == [(None, "", ("label",)), (None, "", ("label",)),
-                                                               (("1",), "anchor", ())]
+    # «1» on a spread: its left page is the cover's inside, no page — not counted either.
+    assert [(c.pages, c.source, c.hints) for c in counted] == [(None, "", ("label",))] * 3
+
+
+def test_a_frame_the_count_cannot_read_is_not_counted_through():
+    files = {n: LIES for n in ("a.jpg", "b.jpg", "c.jpg", "d.jpg")}
+    text = ('marking = [{ file = "a.jpg", anchor = "10" }, { file = "b.jpg" }, { file = "c.jpg", manual = ["обложка"] },'
+            ' { file = "d.jpg" }]\n')
+    counted = count(list(files), _album(text), shape=files.get)
+    assert [c.pages for c in counted] == [("9об", "10"), ("10об", "11"), None, None]
+
+
+def test_an_anchor_wins_over_a_name_read_as_a_cover_and_a_phone_s_time_is_no_cover():
+    files = {"001_обложка.jpg": STANDS, "20240101_093001.jpg": STANDS, "20240101_093002.jpg": STANDS}
+    text = 'marking = [{ file = "001_обложка.jpg", anchor = "1" }, { file = "20240101_093001.jpg" }]\n'
+    counted = count(files, _album(text), shape=files.get)
+    assert [(c.kind, c.pages) for c in counted] == [("page", ("1",)), ("page", ("1об",)), ("page", ("2",))]
+    plain = count({"001_обложка.jpg": STANDS}, None, shape=lambda f: STANDS)
+    assert [(c.kind, c.pages) for c in plain] == [("none", ())]
+
+
+def test_resaving_keeps_the_decisions_of_a_frame_away_from_disk():
+    text = ('checked = true\nmarking = [{ file = "a.jpg", anchor = "8", turn = 90, pages = ["8"] }, '
+            '{ file = "b.jpg", pages = ["8об"] }]\n')
+    album = _album(text)
+    written = marked({"b.jpg": 5}, album, count({"b.jpg": 5}, album, shape=lambda f: STANDS))
+    assert written.checked
+    assert written.frames == (MarkedFrame("a.jpg", anchor="8", turn=90, pages=("8",)),
+                              MarkedFrame("b.jpg", size=5, pages=None))
 
 
 def test_a_jump_between_anchors_is_expected_in_a_selective_album():
@@ -372,3 +421,39 @@ def test_a_marking_kept_beside_other_keys_is_valid_toml():
     text = "\n".join(['[album."A"]', 'frames = "spread"', *marking.render(Marking(frames=(MarkedFrame("a.jpg"),))),
                       '[[album."A".box]]', 'folio = "1"', 'part = 1', 'record = 1', 'box = [0, 0, 1, 1]'])
     assert tomllib.loads(text)["album"]["A"]["marking"] == [{"file": "a.jpg"}]
+
+
+def _the_app_until_now(names: list[str], album: Stanza, standing: Callable[[Page], bool]) -> list[Page]:
+    """The review App's own calculation before this one (`DiskFrames.pages`, then `renumber_scans` in
+    `Albums.album_pages` and the reader's `reader_pages`), written out: what `album_pages` replaces there."""
+    pages, _ = parse_album(names)
+    if album.frames == "spread":
+        single = frozenset(album.single)
+        pages = expand_spreads(pages, lambda page: page.label in single or standing(page))
+    pages = pages or frame_pages(names)
+    return renumber_scans(pages, *album.scan_folio) if album.scan_folio is not None else pages
+
+
+@pytest.mark.parametrize(("what", "names", "text"), [a for a in ALBUMS if "marking" not in a[2]],
+                         ids=[a[0] for a in ALBUMS if "marking" not in a[2]])
+def test_the_app_s_pages_until_now_are_album_pages(what: str, names: list[str], text: str):
+    album = _album(text)
+    oracles: tuple[Callable[[Page], bool], ...] = (lambda page: False, lambda page: page.name.endswith("_31об.jpg"))
+    for standing in oracles:
+        assert list(album_pages(names, album, standing=standing).pages) == sorted(
+            _the_app_until_now(names, album, standing)), what
+
+
+def test_the_cli_judges_a_standing_frame_by_its_image_as_the_app_does_by_its_shape(tmp_path: Path):
+    Image = pytest.importorskip("PIL.Image")
+    shapes = {"0010_30об.jpg": (40, 30), "0011_31об.jpg": (30, 40), "0012_32об.jpg": (40, 30)}
+    for name, size in shapes.items():
+        Image.new("L", size).save(tmp_path / name)
+    (tmp_path / "scans.toml").write_text('[album."A"]\nframes = "spread"\n', encoding="utf-8")
+    album = album_of(tmp_path)
+    assert album is not None
+    on_disk = read_album(tmp_path, album)
+    sizes = {name: (tmp_path / name).stat().st_size for name in shapes}
+    by_shape = album_pages(sizes, album, standing=lambda page: shapes[page.name][1] > shapes[page.name][0])
+    assert on_disk == by_shape
+    assert _labels(on_disk) == ["30об", "31", "31об", "32об", "33"]
