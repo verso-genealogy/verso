@@ -5,6 +5,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.79 — 2026-12-14
+
+A page of a spread is shown wider: 5.5% of the frame's width past the middle, where it was cut 0.75% past it. A gutter
+photographed by a phone lies off the middle by 1.5% of the width at the median and up to 5.2%, and the text beside it was
+cut off its page. Nothing a corpus generates moves, and no window moves: every window, column and preset stays a fraction
+of the leaf as it was cut, and lands on the very pixels it did. What moves is what `verso scans` and the proofsheet show
+of a page of a spread to its edge — `headers`, `spread`, a proofsheet's page and spread band, and a `crops` window
+reaching the leaf's edge now carry the strip of the facing leaf by the gutter.
+
+### Added
+
+- `verso.core.scans.image.show_half` and `Shown`: a half of a spread as it is shown, `SPREAD_SHOWN` (0.055 of the
+  frame's width) past the middle, with the leaf `cut_half` gives marked on it; `verso.ru.scans.album.show_page`. A
+  window in the leaf's fractions lands on it through `Shown.column`, `span` and `fraction`.
+- `level_crop(..., leaf=(left, right))`: a window of a leaf lying inside a wider image, taking the image beside the leaf
+  past it and paper white past the image; `carry(..., spill=)` lets a carried window run past the leaf across.
+- `verso.core.scans.window.SPILL` and `within`: a window may run 0.1 of the leaf's width past it across, onto the strip
+  by a spread's gutter; `zoom --box` and a proofsheet's `box` and marks take such a window, level or slanted.
+
+### Changed
+
+- `verso scans headers`, `spread`, `crops` and the proofsheet's `page` and `spread` crops show a page of a spread with
+  the strip of its facing leaf by the gutter (`show_page`). A `crops` window's edge at the leaf's edge (exactly 0 or 1,
+  as every preset's outer edge is) reaches the page's edge as shown; any other edge is where it was. `zoom`, `rows` and
+  every window inside the leaf cut what they cut.
+
 ## 0.1.78 — 2026-12-14
 
 A corpus whose death records write dysentery as text («дизентерия», «от дизентерии», «дизентериею», «дизентерией», in
