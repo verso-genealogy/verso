@@ -7,6 +7,7 @@ import ast
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -248,6 +249,34 @@ def test_detector_write_on_a_fold_village(tmp_path: Path, monkeypatch: pytest.Mo
         assert "savva_kuzmich_chernilkin: created" in out
         clean(v)
         assert moves(v)[GODPARENT] == "savva_kuzmich_chernilkin"
+
+
+def test_tree_conflicts_reads_a_fold_village_by_its_default_config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                                    capsys: pytest.CaptureFixture[str]) -> None:
+    """`--config` keeps its default where the village has no generate_config_names.py: the path names the village,
+    and its folds answer — the persons tree-conflicts maps a duplicate to are the folds' `geni()` entries."""
+    from verso.ru.consolidation import tree_conflicts as tc
+    seen: dict[str, Any] = {}
+
+    def build_reports(_shows: Any, _guids: Any, config_keys: set[str], folded_index: dict[str, str]) -> list[Any]:
+        seen.update(config_keys=config_keys, folded_index=folded_index)
+        return []
+
+    def guid_to_resource(_tf_dir: Path) -> dict[str, str]:
+        return {"600A": GROOM}
+
+    def gather(_collection: str, _limit: int) -> tuple[list[dict[str, Any]], int, int]:
+        return [], 0, 0
+
+    for stub in (guid_to_resource, gather, build_reports):
+        monkeypatch.setattr(tc, stub.__name__, stub)
+    with village(tmp_path) as v:
+        assert not (v / "generate_config_names.py").exists()
+        monkeypatch.setattr(sys, "argv", ["tree-conflicts", "--village", str(v)])
+        assert tc.main() == 0
+    assert "not found" not in capsys.readouterr().err
+    assert "foma_lukich_brjukvin" in seen["config_keys"]
+    assert seen["folded_index"][GROOM] == "foma_lukich_brjukvin"
 
 
 def test_stale_stubs_and_lint_config_give_way_to_folds_check(tmp_path: Path,

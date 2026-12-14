@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Triage Geni **tree conflicts** and wire their resolution back into the config.
+"""Triage Geni **tree conflicts** and wire their resolution back into the village's folds or its config.
 
 A *tree conflict* (Geni Merge Center, separate from a *data conflict*) is a
 profile that, after a merge, ended up with **duplicate close relatives** — most
@@ -12,9 +12,9 @@ often two parent unions whose fathers/mothers are the same person duplicated
 
 There is **no** `tree-conflicts resolve`: resolution = merge the duplicate
 relatives with `geni profile merge` (destructive; keep the larger subtree),
-then **wire that merge back** into `<village>/generate_config_names.py` or the
-next `terraform apply` destroys the live merged profile / recreates a duplicate
-.
+then **wire that merge back** into the village's folds (`persons/`, `geni.py`) or its
+`generate_config_names.py`, or the next `terraform apply` destroys the live merged
+profile / recreates a duplicate.
 
 This tool is the **discovery/adjudication front-end**; it hands off to the same
 consolidation back-end the rest of the pipeline uses. It:
@@ -763,10 +763,12 @@ def format_manual(conflicts: list[ManualConflict], stale: int) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Triage Geni tree conflicts and wire their resolution into "
-                    "the consolidation config.")
+                    "the village's folds (persons/, geni.py) or its generate_config_names.py.")
     parser.add_argument("--village", help="village dir (default: cwd)")
     parser.add_argument("--config", default="generate_config_names.py",
-                        help="config file (default: generate_config_names.py)")
+                        help="the village's generate_config_names.py, relative to --village "
+                             "(default: generate_config_names.py); where it is missing and the "
+                             "village writes its folds (persons/, geni.py), they are read and written")
     parser.add_argument("--collection", default="managed",
                         help="viewing mode: managed|relatives|followed|collaborators")
     parser.add_argument("--limit", type=int, default=0,
@@ -779,8 +781,8 @@ def main() -> int:
                              "unions with res_names + life years + ready detach "
                              "commands (for hand-assigning the child's mother)")
     parser.add_argument("--write", action="store_true",
-                        help="append AUTO profile folds into the config "
-                             "(run AFTER the Geni merge)")
+                        help="write the AUTO profile folds: into the village's persons/ "
+                             "and geni.py, or its generate_config_names.py (run AFTER the Geni merge)")
     args = parser.parse_args()
 
     village_dir = Path(args.village).resolve() if args.village else Path.cwd()

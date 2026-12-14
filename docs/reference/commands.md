@@ -87,7 +87,7 @@
 | [`verso strip-dead-overrides`](../consolidating.md#checking-the-config) | `verso.ru.consolidation.strip_dead_overrides` | Codemod: delete ROV001 dead `override` fields from a village config. |
 | [`verso svyatcy`](../svyatcy.md) | `verso.ru.cli.svyatcy` | The святцы: import the table, and ask it while reading a scan. |
 | [`verso translit`](../workspace.md#the-transliterations-rules) | `verso.ru.cli.translit` | Show, add, remove and check the transliteration's rules; move the corpus's old `transliteration.toml` into a layer. |
-| [`verso tree-conflicts`](../geni.md#tree-conflicts) | `verso.ru.consolidation.tree_conflicts` | Triage Geni **tree conflicts** and wire their resolution back into the config. |
+| [`verso tree-conflicts`](../geni.md#tree-conflicts) | `verso.ru.consolidation.tree_conflicts` | Triage Geni **tree conflicts** and wire their resolution back into the village's folds or its config. |
 | [`verso triage-unions`](../consolidating.md#from-a-plan) | `verso.ru.consolidation.triage_unions` | Triage the geni_union deletes/replaces in a consolidation plan. |
 | [`verso union-duplicates`](../consolidating.md#finding-people-to-join) | `verso.ru.consolidation.union_duplicates` | Flag two same-named people sitting inside ONE union — probably one person. |
 | [`verso upgrade-dsl`](../dsl.md#files-of-an-older-dsl) | `verso.ru.cli.upgrade_dsl` | `verso upgrade-dsl` — a village's DSL files from v0 to v1. |

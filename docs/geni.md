@@ -280,11 +280,13 @@ verso tree-conflicts --village Степанчиково
 
 `verso tree-conflicts` lists the live conflicts (a listed one that no longer is is skipped), maps each
 duplicate's Geni id to its Terraform profile (from the state: `terraform state pull`) and its person in
-the config, and prints, per conflict, the
-`geni profile compare` and `geni profile merge` to run and the config line to add. `--write`, after the
-merges on Geni, appends the folds that are certain (AUTO) to the config; it checks each merge happened
-first and refuses one that did not. A fold between two persons of the config, or of a profile another
-manager holds, is left to a person. `--manual` shows both parent unions of each conflict, for a child
+the village's folds or its config, and prints, per conflict, the
+`geni profile compare` and `geni profile merge` to run and the fold to add. `--write`, after the
+merges on Geni, writes the folds that are certain (AUTO): into the village's `persons/` and `geni.py`, or
+into `generate_config_names.py` for a village that keeps one; it checks each merge happened first and
+refuses one that did not. `--config` names the config relative to `--village`; on a village that writes its
+folds the default names no file, and the folds are read and written. A fold between two persons of the
+config, or of a profile another manager holds, is left to a person. `--manual` shows both parent unions of each conflict, for a child
 whose mother must be chosen by hand; `--mapped-only` hides conflicts outside the village's tree;
 `--collection` chooses Geni's list (`managed` by default). A conflict that is right as it stands — a
 man's two successive wives, which Geni reports as duplicate spouses — is recorded in
