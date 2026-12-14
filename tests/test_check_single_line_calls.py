@@ -907,7 +907,7 @@ class TestCauseOfDeathConstantCheck(unittest.TestCase):
     def test_dysentery_is_a_cause_of_its_own(self):
         """«дизентерия» and its written forms find DYSENTERY, never DIARRHEA."""
         for literal in ("дизентерия", "от дизентерии", "дизентериею", "дизентерией",
-                        "отъ дизентеріи", "дизентеріею"):
+                        "дизентерія", "отъ дизентеріи", "дизентеріею"):
             with self.subTest(literal=literal):
                 violations = self.check_code(f'death(1, Gender.MALE, cause_of_death="{literal}")')
                 self.assertEqual([(v[1], v[2], v[3]) for v in violations],
