@@ -50,7 +50,7 @@ def test_widow_is_two_constants():
 
 
 def test_the_catalogs_are_their_sizes():
-    assert len(verso.ru.dsl.causes_of_death.__all__) == 57
+    assert len(verso.ru.dsl.causes_of_death.__all__) == 58
     assert len(verso.ru.dsl.marital_status.__all__) == 8
     assert "MARITAL_STATUSES" not in verso.ru.dsl.marital_status.__all__
     for module in CATALOGS.values():
