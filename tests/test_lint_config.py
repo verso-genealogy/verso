@@ -865,6 +865,7 @@ def test_help_is_usage_not_a_path(capsys: pytest.CaptureFixture[str], monkeypatc
     monkeypatch.setenv("NO_COLOR", "1")                 # argparse colours its help where the terminal asks
     monkeypatch.delenv("FORCE_COLOR", raising=False)
     monkeypatch.delenv("PYTHON_COLORS", raising=False)
+    monkeypatch.setenv("COLUMNS", "200")                # a narrow terminal would break a long word
     monkeypatch.delitem(sys.modules, "verso.ru.consolidation.lint_config")   # runpy runs it afresh, as `verso` does
     assert verso(["lint-config", "--help"]) == 0
     out = capsys.readouterr().out

@@ -701,3 +701,22 @@ def test_a_village_run_from_inside_is_named_by_its_path(tmp_path: Path, monkeypa
     village = shlex.quote(str((tmp_path / "Old Village").resolve()))
     assert f"`verso generate-tf --village {village}`" in out
     assert "`verso lint-config generate_config_names.py`" in out
+
+
+def test_help_names_the_folds_and_the_config(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    """The help says where `--write` writes on either kind of village, and what `--config` is relative to."""
+    from verso.core.cli import main as verso
+    monkeypatch.setattr(sys, "argv", list(sys.argv))   # `verso` sets the command's argv and leaves it
+    monkeypatch.setenv("NO_COLOR", "1")                 # argparse colours its help where the terminal asks
+    monkeypatch.delenv("FORCE_COLOR", raising=False)
+    monkeypatch.delenv("PYTHON_COLORS", raising=False)
+    monkeypatch.setenv("COLUMNS", "200")                # a narrow terminal would break a long word
+    monkeypatch.delitem(sys.modules, "verso.ru.consolidation.tree_conflicts", raising=False)  # runpy runs it afresh
+    assert verso(["tree-conflicts", "--help"]) == 0
+    out = " ".join(capsys.readouterr().out.split())
+    assert "the consolidation config" not in out
+    assert "wire their resolution into the village's folds (persons/, geni.py) or its generate_config_names.py" in out
+    assert ("--config CONFIG the village's generate_config_names.py, a relative path taken from --village "
+            "(default: generate_config_names.py); where the default is missing and the village writes its folds "
+            "(persons/, geni.py), they are read and written") in out
+    assert "--write write the AUTO profile folds: into the village's persons/ and geni.py, or its" in out
