@@ -2,7 +2,8 @@
 (`tests/golden/scans`, captured by `python -m tests.scans_album golden`): the same files under the same names, the same
 bytes, the same stdout and stderr (`<DIR>` for the album's root), the same exit code — in English and in Russian.
 One line was reworded after the capture, on purpose: the one `rows` ends with named the App's `windows`, which
-`verso scans` has not.
+`verso scans` has not; and the cases that show a page of a spread to its edge were captured again from the library
+when such a page came to be shown with the strip by its gutter (`tests/scans_album.py`).
 
 The golden bytes were captured on macOS, and on macOS every file matches by its bytes. Elsewhere Pillow's wheel is
 another build whose JPEG coder and LANCZOS differ — the decoded pixels of a zoom drift by a few levels — so a file

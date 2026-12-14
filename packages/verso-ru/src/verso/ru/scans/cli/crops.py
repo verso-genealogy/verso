@@ -14,7 +14,7 @@ from pathlib import Path
 from verso.core.scans.image import pil
 from verso.core.scans.look import legible
 from verso.ru.messages import t
-from verso.ru.scans.album import album_of, note_frame_mode, open_page, read_album
+from verso.ru.scans.album import album_of, note_frame_mode, read_album, show_page
 from verso.ru.scans.cli import add_enhance_flag, add_frames_flag
 from verso.ru.scans.folio import Page
 
@@ -112,8 +112,11 @@ def run(args: argparse.Namespace) -> int:
     grey = args.grey or enhance > 1
     count = 0
     for page in pages:
-        im = open_page(directory, page, album.turn_of(page.label, page.name) if album else 0)
-        left, right = int(im.width * x0), int(im.width * x1)
+        # The window is in the leaf's fractions; an edge at the leaf's own edge takes the page as shown to its edge,
+        # so a page of a spread keeps the strip by its gutter (`Shown.span`).
+        shown = show_page(directory, page, album.turn_of(page.label, page.name) if album else 0)
+        im = shown.image
+        left, right = shown.span(x0, x1)
         bands = ((args.top, 0.5 + HALF_OVERLAP), (0.5 - HALF_OVERLAP, 1.0))
         for tag, (y0, y1) in zip("ab", bands, strict=True):
             crop = im.crop((left, int(im.height * y0), right, int(im.height * y1)))

@@ -22,15 +22,15 @@ import argparse
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
 
 from verso.core.scans import stanza
+from verso.core.scans.image import Shown
 from verso.core.scans.level import carry, slant
 from verso.core.scans.stanza import Stanza
 from verso.core.scans.window import Box
 from verso.ru.messages import t
 from verso.ru.scans import cutting
-from verso.ru.scans.album import find, open_page, read_album
+from verso.ru.scans.album import find, read_album, show_page
 from verso.ru.scans.cli import add_angle_flag, add_enhance_flag, add_frames_flag
 from verso.ru.scans.folio import FRAME_PREFIX, Page
 from verso.ru.scans.zoom import COLUMNS, DEFAULT_PAD, DEFAULT_TOP, resolve
@@ -161,10 +161,10 @@ def _window(args: argparse.Namespace, target: Target, box: Sequence[float] | Non
         raise SystemExit(str(exc)) from None
 
 
-def _upright(target: Target) -> Any:
-    """`target`'s page as it lies, the album's quarter turn of it applied."""
+def _upright(target: Target) -> Shown:
+    """`target`'s page as it lies and is shown, the album's quarter turn of it applied."""
     album, page = target.album, target.page
-    return open_page(target.directory, page, album.turn_of(page.label, page.name) if album else 0)
+    return show_page(target.directory, page, album.turn_of(page.label, page.name) if album else 0)
 
 
 def run(args: argparse.Namespace) -> int:
@@ -174,7 +174,7 @@ def run(args: argparse.Namespace) -> int:
         return 0
     window = _window(args, target)
     named = (window.x0, window.y0, window.x1, window.y1)
-    upright = _upright(target)
+    upright = _upright(target).leaf()
     angle = slant(upright, named) if args.angle == "auto" else args.angle
     if not angle:
         cut(args, target)

@@ -104,8 +104,11 @@ marking = [
 флага, который назвал бы другой файл или название, у них нет. `zoom` и `rows` читают тот, что назван `--layout`,
 иначе собственный альбома, иначе `--village`; альбом — `--album-title` (точное название или единственный альбом,
 чьё название его содержит), иначе единственный альбом файла. При `frames = "spread"` доли окна — доли листа, той
-половины кадра, на которой он лежит, — во всех подкомандах; `--frames` читает кадры по порядку и оставляет их
-целыми. `check` такого альбома ждёт стороны от первой до последней: лицевая перед левым листом первого разворота и
+половины кадра, на которой он лежит, отрезанной на 0,75 % ширины кадра за серединой, — во всех подкомандах.
+Показывается страница разворота шире, на 5,5 % ширины кадра за серединой, потому что корешок редко лежит ровно
+посередине: `headers`, `spread`, страница листка проверки и окно `crops`, доходящее до края листа, показывают полоску
+соседнего листа у корешка. Доли от этого не сдвигаются: полоска лежит ниже 0 или выше 1, и окно может заходить за
+лист поперёк до 0,1 (`--box` -0.08 0.2 0.5 0.4). `--frames` читает кадры по порядку и оставляет их целыми. `check` такого альбома ждёт стороны от первой до последней: лицевая перед левым листом первого разворота и
 оборот после правого листа последнего — соседних альбомов. `scans.toml`, который не читается как TOML, подкоманды
 отклоняют строкой и кодом 2.
 
@@ -273,8 +276,8 @@ q2.a: no own="только если в 1911 г."
 
 | Модуль | Что даёт |
 |---|---|
-| `verso.core.scans.image` | `open_upright`, `turn_upright`, `cut_half`, `upright_size`, `turned_frame_size`, `image_names`, `heic_to_jpeg`, `convert_heic_frames`, `heic_clashes`, `pil`; `IMAGE_SUFFIXES`, `HEIC_SUFFIXES` |
-| `verso.core.scans.window` | `Box`, окно в долях; `FULL_WIDTH` |
+| `verso.core.scans.image` | `open_upright`, `turn_upright`, `cut_half`, `show_half`, `Shown`, `upright_size`, `turned_frame_size`, `image_names`, `heic_to_jpeg`, `convert_heic_frames`, `heic_clashes`, `pil`; `IMAGE_SUFFIXES`, `HEIC_SUFFIXES` |
+| `verso.core.scans.window` | `Box`, окно в долях; `FULL_WIDTH`, `SPILL`, `within` |
 | `verso.core.scans.level` | `turn`, `turned_size`, `level_crop`, `line_angle`, `slant`, `carry`; `STRAIGHT`, `MAX_ANGLE` |
 | `verso.core.scans.look` | `Look`, `legible`, `coloured_ink`; `PLAIN`, `INKS`, `MAX_ENHANCE` |
 | `verso.core.scans.stanza` | `Stanza`, `Stanzas`, `StanzaError`, `for_album`, `rotation`, `enhance_for`, `RecordWindow`, `normalize_record`, `same_album`, `MAX_ANGLE` |
@@ -284,7 +287,7 @@ q2.a: no own="только если в 1911 г."
 | `verso.ru.scans.pages` | `album_pages` — страницы альбома для любого его читателя; `count` — страницы каждого кадра от опор разметки; `marked` — счёт, записанный в разметку; `bare_numbers`; `AlbumPages`, `Frame`, `Counted`, `AlbumStanza` |
 | `verso.ru.scans.zoom` | `COLUMNS`, `DEFAULT_TOP`, `column_window`, `row_band`, `resolve` |
 | `verso.ru.scans.rows` | `detect`, `count_window`, `ruler`, `sheet`, `parse_keys`, `pair`, `cuts_from` |
-| `verso.ru.scans.album` | `read_album`, `load_pages`, `open_page`, `page_size`, `find`, `page_named`, `where`, `titled`, `note_frame_mode`, `album_of`, `spread_frames` |
+| `verso.ru.scans.album` | `read_album`, `load_pages`, `open_page`, `show_page`, `page_size`, `find`, `page_named`, `where`, `titled`, `note_frame_mode`, `album_of`, `spread_frames` |
 | `verso.ru.scans.cutting` | `window_image`, `band_image` — пиксели окна zoom и полосы spread; их же режут кропы листа вычитки |
 | модуль подкоманды, `verso.core.scans.cli.<sub>`, `verso.ru.scans.cli.<sub>` | `HELP`, `add_arguments`, `run` (`Plugin.scans`); у `verso.ru.scans.cli.rows` ещё `leaf`, `report`; у `verso.ru.scans.cli.zoom` ещё `locate`, `cut`, `Target` — найденная страница, затем окно, вырезанное из неё, — вызывающий может отдать своё окно и поворот |
 | `verso.ru.scans.cli` | `add_frames_flag`, `add_enhance_flag`, `add_angle_flag` |

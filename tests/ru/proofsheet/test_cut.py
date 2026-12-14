@@ -405,3 +405,19 @@ def test_an_out_under_a_file_exits_2_and_a_colour_crop_of_an_rgba_frame_is_cut(t
     spec = write_spec(world, colour)
     out = tmp_path / "out"
     assert run_build(world, spec, out) == 0, capsys.readouterr().err
+
+
+def test_a_page_of_a_spread_is_drawn_whole_with_its_marks_where_they_lie_on_the_leaf():
+    """A proofsheet's page is the page as shown — the right page of a spread with the strip of its facing leaf by the
+    gutter — and a mark in the leaf's fractions is drawn on the leaf, not on the strip."""
+    from verso.core.scans.image import show_half
+    frame = Image.new("RGB", (1000, 400), "white")
+    shown = show_half(frame, "R")
+    page = cutmod._page(shown, [(Box(0.0, 0.25, 0.5, 0.75), "current", 0.0)],  # pyright: ignore[reportPrivateUsage]
+                        grey=False, enhance=1.0)
+    assert page.width == cutmod.PAGE_WIDTH
+    scale = page.width / shown.image.width
+    red = [x for x in range(page.width) if page.getpixel((x, page.height // 2)) != (255, 255, 255)]
+    assert red, "the mark is drawn"
+    assert abs(red[0] - shown.left * scale) <= 1                    # its left side on the leaf's edge, past the strip
+    assert abs(red[-1] - (shown.left + shown.width * 0.5) * scale) <= 1

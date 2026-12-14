@@ -16,3 +16,12 @@ def test_a_box_says_itself_in_fractions():
 
 def test_the_full_width_is_the_leaf():
     assert FULL_WIDTH == (0.0, 1.0)
+
+
+def test_a_window_may_run_past_its_leaf_across_but_not_down():
+    from verso.core.scans.window import SPILL, within
+    assert within(0.0, 0.0, 1.0, 1.0)
+    assert within(-SPILL, 0.2, 0.3, 0.4) and within(0.7, 0.2, 1 + SPILL, 0.4)
+    assert not within(-SPILL - 0.01, 0.2, 0.3, 0.4) and not within(0.7, 0.2, 1 + SPILL + 0.01, 0.4)
+    assert not within(0.1, -0.01, 0.3, 0.4) and not within(0.1, 0.2, 0.3, 1.01)
+    assert not within(0.3, 0.2, 0.1, 0.4) and not within(0.1, 0.4, 0.3, 0.2)

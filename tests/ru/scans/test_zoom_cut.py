@@ -64,3 +64,23 @@ def test_a_window_handed_to_cut_wins_over_box_and_is_cut_at_its_turn(root: Path)
 def test_locate_says_how_a_page_is_written(root: Path):
     with pytest.raises(SystemExit, match="An об page is written"):
         zoom.locate(_args(root / "album", "--folio", "9"))
+
+
+def test_a_window_past_the_leaf_of_a_spread_takes_the_strip_by_its_gutter(root: Path):
+    """л. 3 is the right page of the spread `0005_(2об-3).jpg`: a window from x -0.08 runs past its leaf onto the facing
+    leaf's strip, which the page is shown with; inside the leaf it is the same window as ever."""
+    from PIL import Image
+
+    from verso.ru.scans.album import show_page
+    album = root / "album"
+    inside, past = root / "inside.jpg", root / "past.jpg"
+    for out, box in ((inside, ["0.0", "0.2", "0.5", "0.4"]), (past, ["-0.08", "0.2", "0.5", "0.4"])):
+        assert zoom.run(_args(album, "--folio", "3", "--scale", "1", "--colour", "--box", *box, "--out", str(out))) == 0
+    target = zoom.locate(_args(album, "--folio", "3"))
+    shown = show_page(album, target.page)
+    leaf = open_page(album, target.page)
+    with Image.open(inside) as a, Image.open(past) as b:
+        assert a.width == int(leaf.width * 0.5)
+        assert b.width == int(leaf.width * 0.5) - int(leaf.width * -0.08)
+        assert b.height == a.height
+    assert shown.left > int(leaf.width * 0.08)                     # the strip is there to take

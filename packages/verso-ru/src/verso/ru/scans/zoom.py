@@ -30,7 +30,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from verso.core.scans.window import FULL_WIDTH, Box
+from verso.core.scans.window import FULL_WIDTH, Box, within
 from verso.ru.messages import t
 
 __all__ = ["COLUMNS", "DEFAULT_TOP", "column_window", "resolve", "row_band"]
@@ -139,7 +139,8 @@ def resolve(*, part: int | None = None, column: str | None = None,
         x0, y0, x1, y1 = box
         if not (x0 < x1 and y0 < y1):
             raise ValueError(f"--box wants x0 y0 x1 y1 with x0<x1 and y0<y1, got {box}")
-        if not all(0.0 <= v <= 1.0 for v in box):
+        if not within(x0, y0, x1, y1):
+            # x may run SPILL past the leaf, onto the strip a page of a spread is shown with.
             raise ValueError(f"--box takes FRACTIONS of the leaf, not pixels: {box}")
         return Box(x0, y0, x1, y1)
 

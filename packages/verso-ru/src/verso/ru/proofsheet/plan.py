@@ -25,7 +25,7 @@ from verso.core.i18n import Message
 from verso.core.proofsheet.spec import Crop, Finding, Spec
 from verso.core.scans import stanza
 from verso.core.scans.stanza import RecordWindow, Stanza, Stanzas, normalize_record
-from verso.core.scans.window import Box
+from verso.core.scans.window import Box, within
 from verso.ru.messages import t
 from verso.ru.proofsheet.album import album_candidates, album_dirs, durable_album, facing_label, windows_for
 from verso.ru.proofsheet.records import PART, RecordIndex, RecordRef
@@ -160,16 +160,20 @@ def _box_text(box: Box) -> str:
 
 
 def _fractions(value: object, count: int) -> tuple[float, ...] | None:
-    """`count` numbers from 0 to 1, each pair ascending (x0 < x1, y0 < y1); None for anything else."""
+    """`count` numbers, each pair ascending (x0 < x1, y0 < y1): a band's two from 0 to 1, a box's four as a page holds
+    them (`window.within`: x may run `SPILL` past the leaf onto the strip by a spread's gutter); None for anything
+    else."""
     if not isinstance(value, list) or len(value) != count:  # pyright: ignore[reportUnknownArgumentType]
         return None
     numbers: list[float] = []
     for item in value:  # pyright: ignore[reportUnknownVariableType]
-        if isinstance(item, bool) or not isinstance(item, (int, float)) or not 0 <= item <= 1:
+        if isinstance(item, bool) or not isinstance(item, (int, float)):
             return None
         numbers.append(float(item))
+    if count == 4:
+        return tuple(numbers) if within(*numbers) else None
     half = count // 2
-    if any(numbers[i] >= numbers[i + half] for i in range(half)):
+    if not all(0 <= n <= 1 for n in numbers) or any(numbers[i] >= numbers[i + half] for i in range(half)):
         return None
     return tuple(numbers)
 

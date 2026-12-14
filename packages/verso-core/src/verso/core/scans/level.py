@@ -130,8 +130,11 @@ def carry(box: tuple[float, float, float, float], w: int, h: int,
             held((cx + half_w) / tw), held((cy + half_h) / th))
 
 
-def level_crop(im: Any, box: tuple[float, float, float, float], angle: float) -> Any:
-    """The window `box` — fractions of the frame turned by `angle` — cut out.
+def level_crop(im: Any, box: tuple[float, float, float, float], angle: float, *,
+               leaf: tuple[int, int] | None = None) -> Any:
+    """The window `box` — fractions of the frame turned by `angle` — cut out. `leaf`, the columns of `im` a leaf
+    lies on (`Shown.left`, `Shown.right`): `box` is in fractions of that leaf turned by `angle`, and what lies past
+    the leaf (x below 0 or above 1) is cut from `im` beside it — the strip by a spread's gutter.
 
     The same pixels as `turn(im, angle).crop(…)` up to rounding (±1 in a rare
     byte: the shifted offset rounds differently by platform), without turning
@@ -140,14 +143,16 @@ def level_crop(im: Any, box: tuple[float, float, float, float], angle: float) ->
     and its window 0.1 s to cut, which is what lets the review page fetch the
     part of a frame in view at full resolution as the reader zooms and pans.
     """
+    left, right = leaf if leaf is not None else (0, im.width)
     if not angle:
-        return im.crop(Box(*box).pixels(*im.size))
+        x0, y0, x1, y1 = Box(*box).pixels(right - left, im.height)
+        return im.crop((left + x0, y0, left + x1, y1))
     from PIL import Image
     im, fill = _paper(im)
-    w, h = im.size
+    w, h = right - left, im.height
     m, nw, nh = _turn_matrix(w, h, angle)
     x0, y0, x1, y1 = Box(*box).pixels(nw, nh)
-    shifted = (m[0], m[1], m[0] * x0 + m[1] * y0 + m[2],
+    shifted = (m[0], m[1], m[0] * x0 + m[1] * y0 + m[2] + left,
                m[3], m[4], m[3] * x0 + m[4] * y0 + m[5])
     return im.transform((x1 - x0, y1 - y0), Image.Transform.AFFINE, shifted,
                         Image.Resampling.BICUBIC, fillcolor=fill)

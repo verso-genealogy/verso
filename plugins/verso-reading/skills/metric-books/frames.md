@@ -65,7 +65,8 @@ enhance = 1.7
 
 - **`frames = "spread"`** makes the right-hand leaf exist: albums that name a frame by its LEFT leaf (`47об.jpg` holds
   47об and 48) otherwise report every recto missing. With it `check` counts both leaves, `headers`/`crops` cut each
-  leaf from its half (the `--part` columns are the leaf's), `spread` stacks the halves, `zoom`/`rows` find either
+  leaf from its half (the `--part` columns are the leaf's; a page is shown with a strip of the facing leaf by the
+  gutter, below 0 or above 1 — a `--box` may run 0.1 onto it), `spread` stacks the halves, `zoom`/`rows` find either
   leaf; `--frames` reads frames by position, whole. Safe on mixed albums: a page whose facing side has its own file is
   left alone, and so is a frame that STANDS (taller than wide, after its tag and `rotate`) — `standing_frames`.
   **`single = ["90об", "31аоб"]`** names the frames shot as one page outright, by their label — for a frame that lies

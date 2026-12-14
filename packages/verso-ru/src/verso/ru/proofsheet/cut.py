@@ -24,6 +24,7 @@ from typing import Any
 
 from verso.core.proofsheet.page import Image, Quote, QuoteKey, quote_key, render_page
 from verso.core.proofsheet.spec import Finding, Spec
+from verso.core.scans.image import Shown
 from verso.core.scans.level import carry, turned_size
 from verso.core.scans.sheets import fit_width, grid_sheets
 from verso.core.scans.window import Box
@@ -31,7 +32,7 @@ from verso.ru.messages import t
 from verso.ru.proofsheet.album import durable_album
 from verso.ru.proofsheet.plan import Context, CropPlan, plan
 from verso.ru.scans import cutting
-from verso.ru.scans.album import open_page
+from verso.ru.scans.album import show_page
 from verso.ru.scans.folio import FRAME_PREFIX
 
 __all__ = ["MARKER", "MARK_COLOURS", "MAX_WIDTH", "PAGE_WIDTH", "QUALITY", "BuildRefused", "BuildResult",
@@ -112,10 +113,10 @@ def _capped(image: Any) -> tuple[Any, int | None]:
     return image.resize((MAX_WIDTH, height), PILImage.Resampling.LANCZOS), image.width
 
 
-def _window_scale(leaf: Any, box: Box, angle: float, scale: float) -> tuple[float, int | None]:
+def _window_scale(page: Shown, box: Box, angle: float, scale: float) -> tuple[float, int | None]:
     """(the scale to cut `box` at so the crop is at most `MAX_WIDTH` wide, the width `scale` would have given when
     that is wider — None when it is not), measured on the leaf turned by `angle` as `window_image` turns it."""
-    tw, th = turned_size(leaf.width, leaf.height, angle)
+    tw, th = turned_size(page.width, page.image.height, angle)
     x0, _, x1, _ = box.pixels(tw, th)
     width = max(1, x1 - x0)
     would = int(width * scale)
@@ -125,10 +126,10 @@ def _window_scale(leaf: Any, box: Box, angle: float, scale: float) -> tuple[floa
     return min(scale, (MAX_WIDTH + 0.5) / width), would
 
 
-def _band_scale(leaves: Sequence[Any], scale: float, side: bool) -> tuple[float, int | None]:
-    """The same for `band_image`: its widest leaf stacked, or the leaves side by side with their gaps."""
+def _band_scale(leaves: Sequence[Shown], scale: float, side: bool) -> tuple[float, int | None]:
+    """The same for `band_image`: its widest page as shown stacked, or the pages side by side with their gaps."""
     gaps = cutting.GAP * (len(leaves) - 1) if side else 0
-    widths = [leaf.width for leaf in leaves]
+    widths = [leaf.image.width for leaf in leaves]
     would = (sum(int(w * scale) for w in widths) if side else max(int(w * scale) for w in widths)) + gaps
     if would <= MAX_WIDTH:
         return scale, None
@@ -137,19 +138,21 @@ def _band_scale(leaves: Sequence[Any], scale: float, side: bool) -> tuple[float,
     return min(scale, (MAX_WIDTH + 0.5) / max(widths)), would
 
 
-def _page(leaf: Any, marks: Sequence[tuple[Box, str, float]], *, grey: bool, enhance: float) -> Any:
-    """The whole leaf fit to `PAGE_WIDTH`, made legible, each mark outlined in its role's colour — a box drawn on
-    the leaf turned by its angle (a remembered window's) carried onto the leaf as it lies."""
+def _page(page: Shown, marks: Sequence[tuple[Box, str, float]], *, grey: bool, enhance: float) -> Any:
+    """The whole page as shown — a page of a spread with the strip by its gutter — fit to `PAGE_WIDTH`, made legible,
+    each mark outlined in its role's colour where it lies on the leaf — a box drawn on the leaf turned by its angle (a
+    remembered window's) carried onto the leaf as it lies."""
     from PIL import ImageDraw
 
     from verso.core.scans.look import legible
-    image = legible(fit_width(leaf, PAGE_WIDTH), grey=grey, enhance=enhance).convert("RGB")
+    image = legible(fit_width(page.image, PAGE_WIDTH), grey=grey, enhance=enhance).convert("RGB")
     width = max(3, image.width // 300)
     draw = ImageDraw.Draw(image)
     for box, role, angle in marks:
         drawn = box
         if angle:
-            drawn = Box(*carry((box.x0, box.y0, box.x1, box.y1), leaf.width, leaf.height, angle, 0.0))
+            drawn = Box(*carry((box.x0, box.y0, box.x1, box.y1), page.width, page.image.height, angle, 0.0))
+        drawn = Box(page.fraction(drawn.x0), drawn.y0, page.fraction(drawn.x1), drawn.y1)
         draw.rectangle(drawn.pixels(image.width, image.height), outline=MARK_COLOURS[role], width=width)
     return image
 
@@ -169,7 +172,7 @@ def _cut(plan: CropPlan, ctx: Context) -> tuple[Any, int | None]:
     enhance = geometry.enhance if geometry is not None and geometry.enhance > 1 else 1.0
     grey = not plan.crop.colour
     try:
-        leaves = [open_page(plan.frames_dir, page, geometry.turn_of(page.label, page.name) if geometry else 0)
+        leaves = [show_page(plan.frames_dir, page, geometry.turn_of(page.label, page.name) if geometry else 0)
                   for page in plan.pages]
     except OSError as error:
         raise CutError(str(t("proofsheet.cut.unreadable", where=plan.where, album=plan.album or "",
