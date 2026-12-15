@@ -249,6 +249,13 @@ class TestFormatReport(unittest.TestCase):
         self.assertIn('append "father_b_rec"', out)
         self.assertIn('"father_a_rec".profile_names', out)
 
+    def test_a_fold_village_is_wired_in_the_folds_words(self):
+        """On a village that writes its folds `--write` folds the res_name into the person (persons/, geni.py):
+        the line names that, not the config's `profile_names`."""
+        out = format_report(self._reports(), stale=3, folds=True)
+        self.assertIn('wire: fold "father_b_rec" into the person "father_a_rec" (persons/, geni.py;', out)
+        self.assertNotIn("profile_names", out)
+
     def test_empty_when_no_actionable(self):
         out = format_report([ConflictReport(guid="z", short_id="", name="X",
                                             conflict_types=())], stale=1)
@@ -639,6 +646,8 @@ def _write_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, folds: Writte
     """`tree-conflicts --village <village> --write` with Geni, the state and the writers stubbed out; its stdout."""
     village_dir = tmp_path / "Old Village"
     village_dir.mkdir(exist_ok=True)
+    if folds is None:  # a village that keeps its config: `--write` has a file to write into
+        (village_dir / "generate_config_names.py").write_text("profiles_to_consolidate = {}\n", encoding="utf-8")
     monkeypatch.chdir(tmp_path if village_arg != "." else village_dir)
     monkeypatch.setattr(sys, "argv", ["tree-conflicts", "--village", village_arg, "--write"])
     entries = {"ivan_petrovich": {"profile_names": ["_1850_a_mk_births_1_child", "_1870_a_mk_births_2_father"]}}
@@ -720,3 +729,27 @@ def test_help_names_the_folds_and_the_config(capsys: pytest.CaptureFixture[str],
             "(default: generate_config_names.py); where the default is missing and the village writes its folds "
             "(persons/, geni.py), they are read and written") in out
     assert "--write write the AUTO profile folds: into the village's persons/ and geni.py, or its" in out
+
+
+def test_write_with_nowhere_to_write_is_refused_before_geni(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                           capsys: pytest.CaptureFixture[str]) -> None:
+    """A village with neither a config nor folds: `--write` is a usage error (exit 2) before Geni or the state is
+    asked anything, not a traceback once the merges are found."""
+    (tmp_path / "Bare Village").mkdir()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["tree-conflicts", "--village", "Bare Village", "--write"])
+
+    def guid_to_resource(_tf_dir: Path) -> dict[str, str]:
+        raise AssertionError("the state was read")
+
+    def gather(_collection: str, _limit: int) -> tuple[list[dict[str, Any]], int, int]:
+        raise AssertionError("Geni was asked")
+
+    for stub in (guid_to_resource, gather):
+        monkeypatch.setattr(tc, stub.__name__, stub)
+    with pytest.raises(SystemExit) as exit_:
+        tc.main()
+    assert exit_.value.code == 2
+    err = " ".join(capsys.readouterr().err.split())
+    assert "--write: Bare Village/generate_config_names.py does not exist and the village writes no folds" in err
+    assert "nowhere to write" in err

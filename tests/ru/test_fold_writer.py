@@ -5,13 +5,14 @@ from __future__ import annotations
 
 import ast
 import json
+import shutil
 import sys
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from tests.ru.folds_fixture import village
+from tests.ru.folds_fixture import RU, village
 from verso.core.pipeline.config import consolidation_state_blocks, village_config
 from verso.ru.consolidation import fold_writer as fw
 from verso.ru.folds.check import findings
@@ -279,6 +280,49 @@ def test_tree_conflicts_reads_a_fold_village_by_its_default_config(tmp_path: Pat
     assert seen["folded_index"][GROOM] == "foma_lukich_brjukvin"
 
 
+def test_tree_conflicts_writes_the_folds_it_read_by_a_legacy_config(tmp_path: Path,
+                                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+    """`--config generate_config_names.py.legacy` on a fold village: the folds are read, and `--write` writes the
+    folds — the `.legacy`, kept for the codemod alone, is not written."""
+    from verso.ru.consolidation import tree_conflicts as tc
+    from verso.ru.consolidation.fold_writer import Written
+    seen: dict[str, Any] = {}
+
+    def guid_to_resource(_tf_dir: Path) -> dict[str, str]:
+        return {"600A": GROOM}
+
+    def gather(_collection: str, _limit: int) -> tuple[list[dict[str, Any]], int, int]:
+        return [], 0, 0
+
+    def build_reports(_shows: Any, _guids: Any, config_keys: set[str], _folded: dict[str, str]) -> list[Any]:
+        seen["config_keys"] = config_keys
+        return []
+
+    def build_new_entries(_reports: Any, exclude_absorbed: set[str]) -> dict[str, dict[str, Any]]:
+        assert not exclude_absorbed  # no report, so no merge left to verify
+        return {"foma_lukich_brjukvin": {"profile_names": [CHILD], "generate_moved_block": True}}
+
+    def write_folds(village_dir: Path, entries: dict[str, list[str]]) -> Written:
+        seen.update(village=village_dir, entries=entries)
+        return Written()
+
+    def write_new_entries_to_file(_entries: Any, path: str) -> None:
+        raise AssertionError(f"wrote {path}")
+
+    for stub in (guid_to_resource, gather, build_reports, build_new_entries, write_folds, write_new_entries_to_file):
+        monkeypatch.setattr(tc, stub.__name__, stub)
+    with village(tmp_path) as v:
+        legacy = v / "generate_config_names.py.legacy"
+        shutil.copy(RU / "legacy" / "generate_config_names.py", legacy)
+        before = legacy.read_bytes()
+        monkeypatch.setattr(sys, "argv", ["tree-conflicts", "--village", str(v), "--config", legacy.name, "--write"])
+        assert tc.main() == 0
+        assert legacy.read_bytes() == before
+    assert "foma_lukich_brjukvin" in seen["config_keys"]
+    assert seen["village"] == v.resolve()
+    assert seen["entries"] == {"foma_lukich_brjukvin": [CHILD]}
+
+
 def test_stale_stubs_and_lint_config_give_way_to_folds_check(tmp_path: Path,
                                                              capsys: pytest.CaptureFixture[str]) -> None:
     from verso.ru.consolidation import lint_config, stale_stubs
@@ -315,6 +359,15 @@ def test_folds_village(tmp_path: Path) -> None:
         assert fw.folds_village(v / "generate_config_names.py") == v.resolve()
     with village(tmp_path / "old", legacy=True, new=False) as v:
         assert fw.folds_village(v / "generate_config_names.py") is None
+
+
+def test_folds_village_answers_by_the_rule_the_config_is_read_by(tmp_path: Path) -> None:
+    """A `.legacy` beside the folds is read as the folds (`load_config`), so the writers write the folds, not the
+    `.legacy`; a missing config of another name names no file, and is no fold village either."""
+    with village(tmp_path) as v:
+        shutil.copy(RU / "legacy" / "generate_config_names.py", v / "generate_config_names.py.legacy")
+        assert fw.folds_village(v / "generate_config_names.py.legacy") == v.resolve()
+        assert fw.folds_village(v / "other_config.py") is None
 
 
 def test_stale_moved_prune_on_a_fold_village(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
