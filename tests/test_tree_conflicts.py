@@ -252,9 +252,16 @@ class TestFormatReport(unittest.TestCase):
     def test_a_fold_village_is_wired_in_the_folds_words(self):
         """On a village that writes its folds `--write` folds the res_name into the person (persons/, geni.py):
         the line names that, not the config's `profile_names`."""
-        out = format_report(self._reports(), stale=3, folds=True)
-        self.assertIn('wire: fold "father_b_rec" into the person "father_a_rec" (persons/, geni.py;', out)
+        folded = build_reports([DUP_PARENTS], GUID_TO_RES, {"pyotr_father"}, {"father_a_rec": "pyotr_father"})
+        out = format_report(folded, stale=3, folds=True)
+        self.assertIn('wire: fold "father_b_rec" into the person "pyotr_father" (persons/, geni.py;', out)
         self.assertNotIn("profile_names", out)
+
+    def test_a_survivor_no_fold_names_is_named_by_its_res_name(self):
+        """A survivor with no person yet is its record's res_name; the writer finds or mints the person holding it,
+        so the line does not offer the res_name as a person's key."""
+        out = format_report(self._reports(), stale=3, folds=True)
+        self.assertIn('wire: fold "father_b_rec" into the person holding "father_a_rec" (persons/, geni.py;', out)
 
     def test_empty_when_no_actionable(self):
         out = format_report([ConflictReport(guid="z", short_id="", name="X",

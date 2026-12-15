@@ -2,7 +2,9 @@
   on a village that writes its folds read the folds but appended into the `.legacy`; a missing config of another
   name on such a village was read as nothing but written as the folds. One rule now decides both
   (`verso.core.pipeline.config.folds_stand_in`), and `verso detector --write` and
-  `verso conflict-capture --write`, which take a `--config` too, follow it.
+  `verso conflict-capture --write`, which take a `--config` too, follow it. So does
+  `verso detector --normalize-sort`: a `.legacy` beside the folds is refused as the folds are (they have no sort
+  order), and a config that does not exist is refused with a message instead of a traceback.
 - `verso tree-conflicts --write` on a village with neither a config nor folds is refused (exit 2) before Geni is
   asked, instead of a `FileNotFoundError` traceback once the merges were found.
 - On a village that writes its folds, the report's AUTO line names the fold into the person (`persons/`, `geni.py`)

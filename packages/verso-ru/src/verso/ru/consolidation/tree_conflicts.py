@@ -523,8 +523,12 @@ def format_report(reports: list[ConflictReport], stale: int,
             lines.append(f"      1. {fold.compare_cmd}")
             lines.append(f"      2. {fold.merge_cmd}   # keep the larger subtree")
             if fold.tier == AUTO and folds:
-                lines.append(f"      3. wire: fold \"{fold.absorbed_res}\" into the person "
-                             f"\"{fold.survivor_canonical}\" (persons/, geni.py; "
+                # A survivor no fold names yet is its record's res_name: the writer finds the person who holds it
+                # (or mints one), so the line names the res_name as held, not as a person's key.
+                person = (f"the person holding \"{fold.survivor_canonical}\""
+                          if fold.survivor_canonical == fold.survivor_res
+                          else f"the person \"{fold.survivor_canonical}\"")
+                lines.append(f"      3. wire: fold \"{fold.absorbed_res}\" into {person} (persons/, geni.py; "
                              f"run with --write, AFTER the merge)")
             elif fold.tier == AUTO:
                 lines.append(f"      3. wire: append \"{fold.absorbed_res}\" → "
@@ -802,7 +806,7 @@ def main() -> int:
     # Where `--write` writes: the folds wherever they answer the config's path (read and write by one rule), else
     # the config file. With neither there is nowhere to write: refused before Geni is asked anything.
     fold_dir = folds_village(config_path)
-    if args.write and fold_dir is None and not config_path.is_file():
+    if args.write and not args.manual and fold_dir is None and not config_path.is_file():
         parser.error(f"--write: {shown_config} does not exist and the village writes no folds "
                      "(persons/, geni.py): nowhere to write")
 
@@ -847,7 +851,7 @@ def main() -> int:
             print(f"\n--write: REFUSING to wire \"{absorbed_res}\" — {reason}")
         new_entries = build_new_entries(reports, exclude_absorbed=set(blocked))
         if not new_entries:
-            print("\n--write: no AUTO folds to append "
+            print("\n--write: no AUTO folds to write "
                   "(REVIEW folds: `verso detector --write` on a refreshed plan, after the merge; "
                   "UNMAPPED: by hand).")
         elif fold_dir is not None:
