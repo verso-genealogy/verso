@@ -716,14 +716,12 @@ def prune_moved(village: Path, keys: Iterable[str]) -> Written:
 # ── for the tools ──────────────────────────────────────────────────────────────────────────────────────────────
 
 def folds_village(config: str | Path) -> Path | None:
-    """The village a tool's `--config` path stands in, when that file does not exist and the village writes its
-    folds instead (`persons/`, `geni.py`): the writers write there. None for a village that keeps its config."""
-    from verso.core.pipeline.config import has_folds
-    path = Path(config)
-    village = path.parent.resolve()
-    if path.is_file() or not has_folds(village):
-        return None
-    return village
+    """The village a tool's `--config` path stands in when the village writes its folds instead (`persons/`,
+    `geni.py`): the writers write there. The path is a missing `generate_config_names.py` or a `.legacy` one, by the
+    rule the config is read by (`verso.core.pipeline.config.folds_stand_in`), so a tool writes where it read. None
+    where the path is the config itself."""
+    from verso.core.pipeline.config import folds_stand_in
+    return folds_stand_in(config)
 
 
 def report(written: Written, *, what: str = "fold") -> str:

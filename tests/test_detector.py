@@ -8,7 +8,11 @@ be re-derived by hand each consolidation cycle.
 
 from __future__ import annotations
 
+import sys
 import unittest
+from pathlib import Path
+
+import pytest
 
 from verso.ru.consolidation import detector as cp
 
@@ -420,3 +424,12 @@ class NormalizeSortProfileNames(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_normalize_sort_of_a_missing_config_is_refused(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """`--normalize-sort` on a config that does not exist: a message, not a traceback."""
+    missing = tmp_path / "other_config.py"
+    monkeypatch.setattr(sys, "argv", ["detector", "--config", str(missing), "--normalize-sort"])
+    with pytest.raises(SystemExit) as exit_:
+        cp.main()
+    assert exit_.value.code == f"{missing}: no such config: nothing to sort"

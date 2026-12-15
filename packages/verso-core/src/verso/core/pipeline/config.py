@@ -55,9 +55,8 @@ def load_config(path: Path) -> Any:
     `generate_config_names.py.legacy` for the codemod alone: a path of either kind names its village, and its
     folds answer (`folds_config`)."""
     given = Path(path)
-    if given.name.endswith(LEGACY_SUFFIX) or (not given.is_file() and given.name == CONFIG_FILE):
-        if has_folds(given.parent):
-            return village_config(given.parent)
+    if folds_stand_in(given) is not None:
+        return village_config(given.parent)
     resolved = given.resolve()
     if not resolved.is_file():
         raise FileNotFoundError(str(t("consolidation_config.missing", path=path)))
@@ -65,6 +64,17 @@ def load_config(path: Path) -> Any:
     if importlib.util.spec_from_file_location(name, str(resolved)) is None:
         raise ImportError(str(t("consolidation_config.not_py", path=path)))
     return run_config(resolved, name)
+
+
+def folds_stand_in(path: str | Path) -> Path | None:
+    """The village whose folds answer for a config path — a `generate_config_names.py` that does not exist, or a
+    `generate_config_names.py.legacy` — when the village writes its folds (`persons/`, `geni.py`); None when the
+    path is the config itself. `load_config` reads by it and the plugin's writers write by it, so a tool reads and
+    writes the same place."""
+    given = Path(path)
+    if not (given.name.endswith(LEGACY_SUFFIX) or (not given.is_file() and given.name == CONFIG_FILE)):
+        return None
+    return given.parent.resolve() if has_folds(given.parent) else None
 
 
 def run_config(path: Path, name: str) -> Any:

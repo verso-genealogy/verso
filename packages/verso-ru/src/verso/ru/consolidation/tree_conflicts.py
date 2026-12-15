@@ -463,7 +463,9 @@ def _res_line(label: str, cand: Candidate, res: str | None,
 
 
 def format_report(reports: list[ConflictReport], stale: int,
-                  adjudicated: int = 0, failed: int = 0) -> str:
+                  adjudicated: int = 0, failed: int = 0, *, folds: bool = False) -> str:
+    """The triage, conflict by conflict. `folds`: the village writes its folds (`persons/`, `geni.py`), and an
+    AUTO fold's wiring is named in their words, not the config's."""
     lines: list[str] = []
     actionable = [r for r in reports if r.folds]
     head = (f"Tree conflicts: {len(reports)} inspected, {len(actionable)} actionable, "
@@ -520,7 +522,15 @@ def format_report(reports: list[ConflictReport], stale: int,
                 continue
             lines.append(f"      1. {fold.compare_cmd}")
             lines.append(f"      2. {fold.merge_cmd}   # keep the larger subtree")
-            if fold.tier == AUTO:
+            if fold.tier == AUTO and folds:
+                # A survivor no fold names yet is its record's res_name: the writer finds the person who holds it
+                # (or mints one), so the line names the res_name as held, not as a person's key.
+                person = (f"the person holding \"{fold.survivor_canonical}\""
+                          if fold.survivor_canonical == fold.survivor_res
+                          else f"the person \"{fold.survivor_canonical}\"")
+                lines.append(f"      3. wire: fold \"{fold.absorbed_res}\" into {person} (persons/, geni.py; "
+                             f"run with --write, AFTER the merge)")
+            elif fold.tier == AUTO:
                 lines.append(f"      3. wire: append \"{fold.absorbed_res}\" → "
                              f"\"{fold.survivor_canonical}\".profile_names "
                              f"(run with --write, AFTER the merge)")
@@ -793,6 +803,12 @@ def main() -> int:
     shown_village = village_dir if village_dir == Path.cwd() else Path(os.path.relpath(village_dir))
     shown_config = Path(os.path.relpath(config_path))
     tf_dir = plan_paths(village_dir).tf_dir
+    # Where `--write` writes: the folds wherever they answer the config's path (read and write by one rule), else
+    # the config file. With neither there is nowhere to write: refused before Geni is asked anything.
+    fold_dir = folds_village(config_path)
+    if args.write and not args.manual and fold_dir is None and not config_path.is_file():
+        parser.error(f"--write: {shown_config} does not exist and the village writes no folds "
+                     "(persons/, geni.py): nowhere to write")
 
     guid_to_res = guid_to_resource(tf_dir)
     if not guid_to_res:
@@ -824,7 +840,7 @@ def main() -> int:
     if args.mapped_only:
         reports = filter_mapped(reports)
     reports, adjudicated = filter_adjudicated(reports, load_adjudicated())
-    print(format_report(reports, stale, adjudicated, failed))
+    print(format_report(reports, stale, adjudicated, failed, folds=fold_dir is not None))
 
     if args.write:
         # Wiring must follow the Geni merge. Verify it actually happened
@@ -835,10 +851,10 @@ def main() -> int:
             print(f"\n--write: REFUSING to wire \"{absorbed_res}\" — {reason}")
         new_entries = build_new_entries(reports, exclude_absorbed=set(blocked))
         if not new_entries:
-            print("\n--write: no AUTO folds to append "
+            print("\n--write: no AUTO folds to write "
                   "(REVIEW folds: `verso detector --write` on a refreshed plan, after the merge; "
                   "UNMAPPED: by hand).")
-        elif (fold_dir := folds_village(config_path)) is not None:
+        elif fold_dir is not None:
             print(f"\n--write: writing {len(new_entries)} canonical fold(s) into "
                   f"{fold_dir.name}'s persons/ and geni.py …")
             written = write_folds(fold_dir, {k: e["profile_names"] for k, e in new_entries.items()})

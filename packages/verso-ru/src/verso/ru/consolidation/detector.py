@@ -1075,6 +1075,8 @@ def main():
     if args.normalize_sort:
         if fold_dir is not None:
             raise SystemExit(f"{fold_dir.name} writes its folds (persons/, geni.py): they have no sort order to fix")
+        if not Path(args.config).is_file():
+            raise SystemExit(f"{args.config}: no such config: nothing to sort")
         normalize_sort_profile_names(args.config)
         return
 
