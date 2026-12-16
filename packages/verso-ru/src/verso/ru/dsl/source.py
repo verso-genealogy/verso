@@ -720,9 +720,9 @@ def bound_names(module: cst.Module) -> frozenset[str]:
                     target = alias.asname.name if alias.asname else alias.name
                     names.add(module.code_for_node(target).split(".")[0])
             elif isinstance(small, cst.Assign):
-                for t in small.targets:
-                    if isinstance(t.target, cst.Name):
-                        names.add(t.target.value)
+                for assign_target in small.targets:
+                    if isinstance(assign_target.target, cst.Name):
+                        names.add(assign_target.target.value)
     return frozenset(names)
 
 
