@@ -12,10 +12,13 @@ the list with one code. The places' canonical names are a parameter.
 """
 from __future__ import annotations
 
+import functools
 import re
+import tomllib
 from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from importlib.resources import files
 from typing import Any
 
 #: The years asked for, ±.
@@ -31,9 +34,23 @@ _ORTHOGRAPHY = str.maketrans({"ѣ": "е", "Ѣ": "Е", "і": "и", "І": "И", "�
 _FINAL_HARD_SIGN = re.compile(r"[ъЪ](?=\s|$|[.,;])")
 
 
+@functools.cache
+def _short_i() -> re.Pattern[str]:
+    """`verso.ru.naming.orthography.short_i_pattern` of the same table, read here with the standard library."""
+    alternatives = []
+    table = tomllib.loads((files("verso.ru.naming") / "data/orthography/i_as_short_i.toml").read_text(encoding="utf-8"))
+    for entry in sorted(table["stem"], key=lambda e: len(e["stem"]), reverse=True):
+        stem = re.escape(entry["stem"])
+        if "endings" in entry:
+            stem += rf"(?=(?:{'|'.join(re.escape(e) for e in entry['endings'])})(?![\w\u0301]))"
+        alternatives.append(stem)
+    return re.compile(rf"(?<![\w\u0301])(?:{'|'.join(alternatives)})", re.IGNORECASE)
+
+
 def _key(text: str) -> str:
     """The word whatever the orthography («Ѳедорова» and «Федорова» are one reading): the notes' `reading_key`
     (a test holds the two together), kept here so the package stays standard-library only."""
+    text = _short_i().sub(lambda m: m.group().replace("і", "й").replace("І", "Й"), text)
     folded = _FINAL_HARD_SIGN.sub("", text.translate(_ORTHOGRAPHY).replace("ѯ", "кс").replace("Ѯ", "Кс"))
     return folded.lower().replace("ё", "е").removesuffix("ъ")
 

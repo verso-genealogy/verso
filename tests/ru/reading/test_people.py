@@ -105,7 +105,8 @@ def test_text_is_the_head_and_the_list() -> None:
     assert people_text(PeopleList(VILLAGE, 1850, 5, 5, pl.entries)).startswith(PEOPLE_HEAD.format(span="5"))
 
 
-@pytest.mark.parametrize("word", ["Ѳедоръ", "Іосифъ", "Мечтаевъ", "Мечтаевъ Иванъ", "ѵжица", "Ёлкинъ", "Ѯеновъ", "Ъ", "", "Ө"])
+@pytest.mark.parametrize("word", ["Ѳедоръ", "Іосифъ", "Мечтаевъ", "Мечтаевъ Иванъ", "ѵжица", "Ёлкинъ", "Ѯеновъ", "Ъ", "", "Ө",
+                                  "Маіорскій", "Нью-Іоркъ", "іодъ", "Іодко", "іодистый", "Д́іодоръ"])
 def test_key_agrees_with_the_notes(word: str) -> None:
     assert people_module._key(word) == reading_key(word)
 

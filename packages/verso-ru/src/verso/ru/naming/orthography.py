@@ -2,11 +2,45 @@
 
 import functools
 import re
+import tomllib
+from importlib.resources import files
 
 from verso.ru.gender import Gender
 from verso.ru.naming import names_registry
 from verso.ru.naming.forms import modern_from_old
 from verso.ru.naming.names_registry import _full_reading, _name_facts, _old_reading, is_ignored_patronymic
+
+
+_VOWELS = frozenset("аеиоуыэюяѣѵ")
+#: A word's edge: no letter, and no stress mark («Д́іодоръ» is one word).
+_EDGE_BEFORE, _EDGE_AFTER = r"(?<![\w\u0301])", r"(?![\w\u0301])"
+
+
+def short_i_pattern(table: str) -> re.Pattern[str]:
+    """The words of an `i_as_short_i.toml`, matched whatever their case: a `stem` at a word's start, or with
+    `endings` a word — the stem, one of them, the word's end. The match is the stem alone."""
+    alternatives = []
+    for entry in sorted(tomllib.loads(table)["stem"], key=lambda e: len(e["stem"]), reverse=True):
+        stem = entry["stem"]
+        at = stem.find("і")
+        if stem != stem.lower() or stem.count("і") != 1 or stem[at + 1:at + 2] not in _VOWELS:
+            raise ValueError(f"i_as_short_i.toml: {stem!r} is not a small stem with one U+0456 before a vowel")
+        if "endings" in entry:
+            endings = "|".join(re.escape(ending) for ending in entry["endings"])
+            alternatives.append(rf"{re.escape(stem)}(?=(?:{endings}){_EDGE_AFTER})")
+        else:
+            alternatives.append(re.escape(stem))
+    return re.compile(rf"{_EDGE_BEFORE}(?:{'|'.join(alternatives)})", re.IGNORECASE)
+
+
+@functools.cache
+def _short_i_words() -> re.Pattern[str]:
+    """`data/orthography/i_as_short_i.toml`'s words (`short_i_pattern`)."""
+    return short_i_pattern((files("verso.ru.naming") / "data/orthography/i_as_short_i.toml").read_text(encoding="utf-8"))
+
+
+def _short_i(match: re.Match[str]) -> str:
+    return match.group().replace("і", "й").replace("І", "Й")
 
 
 # Pure, and asked of every name a linter reads, many times over: its answers are kept.
@@ -17,6 +51,9 @@ def modernize_orthography(text: str | None) -> str:
     Replaces ѣ -> е, і -> и, ѳ -> ф, ѵ -> и, ѯ -> кс, and removes a word's trailing ъ, a doubtful
     reading's «?» after it included («Свиристеловъ?» -> «Свиристелов?»).
     Also handles some common look-alikes like Ө (barred O) for Ѳ (Fita).
+    A few loanwords wrote «й» as «і» before a vowel: a word that starts with one of the stems of
+    `data/orthography/i_as_short_i.toml` keeps its «й», its case kept («Маіорскій» -> «Майорский»,
+    «Нью-Іоркъ» -> «Нью-Йорк»). Every other «і» is «и» (Марія, Родіоновъ, Іоаннъ).
     """
     if not text:
         return ""
@@ -31,7 +68,8 @@ def modernize_orthography(text: str | None) -> str:
         'ө': 'ф', 'Ө': 'Ф',  # Look-alikes for Fita
     }
 
-    modernized = text
+    # «і» that stood for «й» first, before every other «і» becomes «и»
+    modernized = _short_i_words().sub(_short_i, text)
     for old, new in replacements.items():
         modernized = modernized.replace(old, new)
 
