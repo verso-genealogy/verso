@@ -6,8 +6,9 @@
 # its case kept («Маіорскій» → «Майорский», «МАІОРЪ» → «МАЙОР», «Нью-Іоркъ» → «Нью-Йорк»); everything else gives «и».
 #
 # A stem is written small, in the old orthography, with one «і» before a vowel. It is added only when pre-reform
-# texts are seen writing it so; `source` says where. Stems not added: «фойе» (pre-reform texts write it with «й»),
-# «Іокогама» (modern Иокогама keeps «и»).
+# texts are seen writing it so; `source` says where. `endings`, where given, makes it a word: the stem then only
+# one of them, then the word's end — «іодъ», «іода», never «Іодко» or «Іодай», which keep «и». Not added: «фойе»
+# (pre-reform texts write it with «й»), «Іокогама» (modern Иокогама keeps «и»).
 
 [[stem]]
 stem = "маіор"
@@ -31,8 +32,19 @@ source = "ru.wikisource: «этотъ раіонъ», «въ раіонъ вое
 
 [[stem]]
 stem = "іод"
-example = "іодъ, іодистый → йод, йодистый"
+endings = ["", "ъ", "а", "у", "омъ", "ѣ"]
+example = "іодъ, іода, Іодомъ → йод, йода, Йодом"
 source = "Даль, Толковый словарь (ru.wikisource, ТСД/Йод/ДО): «Іодъ или іодинъ»"
+
+[[stem]]
+stem = "іодист"
+example = "іодистый, іодистое → йодистый, йодистое"
+source = "Даль, Толковый словарь (ТСД/Йод/ДО): «Іодистый, іодъ въ себѣ содержащій»; «іодистаго калія» (Лансделл, «На пути в Кульджу»)"
+
+[[stem]]
+stem = "іодоформ"
+example = "іодоформъ → йодоформ"
+source = "ru.wikisource: «напримѣръ, іодоформъ» (Бехтерев, «Основы учения о функциях мозга», 1907)"
 
 [[stem]]
 stem = "іорк"

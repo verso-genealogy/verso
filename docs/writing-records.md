@@ -13,8 +13,9 @@ its AGENTS.md; an agent that finds none there writes by these. The calls and the
   form is derived; a name typed modern is a name the record does not hold.
 - **The derivation reads «і» as «и»** (Марія → Мария, Родіоновъ → Родионов), but for a few loanwords
   in which «і» before a vowel stood for «й»: a word that starts with маіор-, маіол-, маіонез-, раіон-,
-  іод- or іорк- gets «й» (маіоръ → майор, Нью-Іоркъ → Нью-Йорк). The list is
-  `verso/ru/naming/data/orthography/i_as_short_i.toml`; a stem joins it only as pre-reform texts write it.
+  іодист-, іодоформ- or іорк-, and the word іодъ, get «й» (маіоръ → майор, Нью-Іоркъ → Нью-Йорк; Іодко keeps
+  «и»). The list is `verso/ru/naming/data/orthography/i_as_short_i.toml`; a stem joins it only when pre-reform
+  texts are seen writing it so.
   A surname whose «і» was «й» and that starts with no listed stem takes `last_name_modern_orth=`.
 - **The patronymic in the book's own form** — «Петровъ», «Ѳомина». Write «Петровичъ» only where the book
   writes it (the civil registry's books do). An entry that writes no patronymic gets `None` in its place,

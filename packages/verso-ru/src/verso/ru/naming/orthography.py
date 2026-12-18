@@ -12,19 +12,31 @@ from verso.ru.naming.names_registry import _full_reading, _name_facts, _old_read
 
 
 _VOWELS = frozenset("аеиоуыэюяѣѵ")
+#: A word's edge: no letter, and no stress mark («Д́іодоръ» is one word).
+_EDGE_BEFORE, _EDGE_AFTER = r"(?<![\w\u0301])", r"(?![\w\u0301])"
+
+
+def short_i_pattern(table: str) -> re.Pattern[str]:
+    """The words of an `i_as_short_i.toml`, matched whatever their case: a `stem` at a word's start, or with
+    `endings` a word — the stem, one of them, the word's end. The match is the stem alone."""
+    alternatives = []
+    for entry in sorted(tomllib.loads(table)["stem"], key=lambda e: len(e["stem"]), reverse=True):
+        stem = entry["stem"]
+        at = stem.find("і")
+        if stem != stem.lower() or stem.count("і") != 1 or stem[at + 1:at + 2] not in _VOWELS:
+            raise ValueError(f"i_as_short_i.toml: {stem!r} is not a small stem with one U+0456 before a vowel")
+        if "endings" in entry:
+            endings = "|".join(re.escape(ending) for ending in entry["endings"])
+            alternatives.append(rf"{re.escape(stem)}(?=(?:{endings}){_EDGE_AFTER})")
+        else:
+            alternatives.append(re.escape(stem))
+    return re.compile(rf"{_EDGE_BEFORE}(?:{'|'.join(alternatives)})", re.IGNORECASE)
 
 
 @functools.cache
 def _short_i_words() -> re.Pattern[str]:
-    """The stems of `data/orthography/i_as_short_i.toml`, matched at a word's start whatever their case."""
-    data = tomllib.loads((files("verso.ru.naming") / "data/orthography/i_as_short_i.toml").read_text(encoding="utf-8"))
-    stems = [entry["stem"] for entry in data["stem"]]
-    for stem in stems:
-        at = stem.find("і")
-        if stem != stem.lower() or stem.count("і") != 1 or stem[at + 1:at + 2] not in _VOWELS:
-            raise ValueError(f"i_as_short_i.toml: «{stem}» is not a small stem with one «і» before a vowel")
-    alternatives = "|".join(re.escape(stem) for stem in sorted(stems, key=len, reverse=True))
-    return re.compile(rf"(?<!\w)(?:{alternatives})", re.IGNORECASE)
+    """`data/orthography/i_as_short_i.toml`'s words (`short_i_pattern`)."""
+    return short_i_pattern((files("verso.ru.naming") / "data/orthography/i_as_short_i.toml").read_text(encoding="utf-8"))
 
 
 def _short_i(match: re.Match[str]) -> str:
