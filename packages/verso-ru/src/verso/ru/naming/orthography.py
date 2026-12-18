@@ -2,11 +2,33 @@
 
 import functools
 import re
+import tomllib
+from importlib.resources import files
 
 from verso.ru.gender import Gender
 from verso.ru.naming import names_registry
 from verso.ru.naming.forms import modern_from_old
 from verso.ru.naming.names_registry import _full_reading, _name_facts, _old_reading, is_ignored_patronymic
+
+
+_VOWELS = frozenset("аеиоуыэюяѣѵ")
+
+
+@functools.cache
+def _short_i_words() -> re.Pattern[str]:
+    """The stems of `data/orthography/i_as_short_i.toml`, matched at a word's start whatever their case."""
+    data = tomllib.loads((files("verso.ru.naming") / "data/orthography/i_as_short_i.toml").read_text(encoding="utf-8"))
+    stems = [entry["stem"] for entry in data["stem"]]
+    for stem in stems:
+        at = stem.find("і")
+        if stem != stem.lower() or stem.count("і") != 1 or stem[at + 1:at + 2] not in _VOWELS:
+            raise ValueError(f"i_as_short_i.toml: «{stem}» is not a small stem with one «і» before a vowel")
+    alternatives = "|".join(re.escape(stem) for stem in sorted(stems, key=len, reverse=True))
+    return re.compile(rf"(?<!\w)(?:{alternatives})", re.IGNORECASE)
+
+
+def _short_i(match: re.Match[str]) -> str:
+    return match.group().replace("і", "й").replace("І", "Й")
 
 
 # Pure, and asked of every name a linter reads, many times over: its answers are kept.
@@ -17,6 +39,9 @@ def modernize_orthography(text: str | None) -> str:
     Replaces ѣ -> е, і -> и, ѳ -> ф, ѵ -> и, ѯ -> кс, and removes a word's trailing ъ, a doubtful
     reading's «?» after it included («Свиристеловъ?» -> «Свиристелов?»).
     Also handles some common look-alikes like Ө (barred O) for Ѳ (Fita).
+    A few loanwords wrote «й» as «і» before a vowel: a word that starts with one of the stems of
+    `data/orthography/i_as_short_i.toml` keeps its «й», its case kept («Маіорскій» -> «Майорский»,
+    «Нью-Іоркъ» -> «Нью-Йорк»). Every other «і» is «и» (Марія, Родіоновъ, Іоаннъ).
     """
     if not text:
         return ""
@@ -31,7 +56,8 @@ def modernize_orthography(text: str | None) -> str:
         'ө': 'ф', 'Ө': 'Ф',  # Look-alikes for Fita
     }
 
-    modernized = text
+    # «і» that stood for «й» first, before every other «і» becomes «и»
+    modernized = _short_i_words().sub(_short_i, text)
     for old, new in replacements.items():
         modernized = modernized.replace(old, new)
 

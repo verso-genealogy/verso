@@ -1,0 +1,40 @@
+# The words whose «і» before a vowel stood for «й» (`verso.ru.naming.orthography`).
+#
+# Before 1918 «і» stood before a vowel and in «мір», and almost always it is «и» today: Марія, Даніилъ, Іоаннъ,
+# Родіоновъ, Георгіевскій. In a few loanwords it wrote the sound «й», and the modern word has «й»: «маіоръ» is
+# «майор». No rule tells the two apart, so the words are listed: a stem here gives «й» at the start of a word,
+# its case kept («Маіорскій» → «Майорский», «МАІОРЪ» → «МАЙОР», «Нью-Іоркъ» → «Нью-Йорк»); everything else gives «и».
+#
+# A stem is written small, in the old orthography, with one «і» before a vowel. It is added only when pre-reform
+# texts are seen writing it so; `source` says where. Stems not added: «фойе» (pre-reform texts write it with «й»),
+# «Іокогама» (modern Иокогама keeps «и»).
+
+[[stem]]
+stem = "маіор"
+example = "маіоръ, маіорша, Маіорскій → майор, майорша, Майорский"
+source = "ru.wikisource: «ген.-маіоръ» (Военная энциклопедия Сытина), «маіоръ Дунканъ» (Следопыт, 1865)"
+
+[[stem]]
+stem = "маіол"
+example = "маіолика → майолика"
+source = "ru.wikisource: «маіолики» (Толстой, «Анна Каренина», ч. II, гл. VI; Стасов, «Мои воспоминания»)"
+
+[[stem]]
+stem = "маіонез"
+example = "маіонезъ → майонез"
+source = "ru.wikisource: «Маіонезъ изъ рыбы» (Макарова, «Русская поваренная книга»); Фет, «Мои воспоминания», 1890"
+
+[[stem]]
+stem = "раіон"
+example = "раіонъ → район"
+source = "ru.wikisource: «этотъ раіонъ», «въ раіонъ воен. дѣйствій» (Военная энциклопедия Сытина)"
+
+[[stem]]
+stem = "іод"
+example = "іодъ, іодистый → йод, йодистый"
+source = "Даль, Толковый словарь (ru.wikisource, ТСД/Йод/ДО): «Іодъ или іодинъ»"
+
+[[stem]]
+stem = "іорк"
+example = "Іоркъ, Нью-Іоркъ → Йорк, Нью-Йорк"
+source = "ru.wikisource: «герцогъ Іоркъ» (Шекспир, «Генрих VI», 1893); «Нью-Іоркъ» (Греч, «Справочное место русского слова», 1843)"
