@@ -59,8 +59,9 @@ class UnionTriage:
 
 
 def _resource_name(text: str) -> str:
-    """`geni_profile.foo` → `foo`, `geni_profile.p["k"]` → `k` (`verso.core.targets.geni.address`)."""
-    return address.name(text) if "." in text else text
+    """The bare resource name of a TF address: `geni_profile.foo` → `foo`, `geni_profile.p["k"]` → `k`
+    (`verso.core.targets.geni.address`); anything else as the first dot leaves it (a bare name as it is)."""
+    return address.loose_name(text)
 
 
 def _profile_id_to_name(plan: dict[str, Any]) -> dict[str, str]:
@@ -70,7 +71,7 @@ def _profile_id_to_name(plan: dict[str, Any]) -> dict[str, str]:
     for rc in plan.get("resource_changes") or []:
         if rc.get("type") != "geni_profile":
             continue
-        name = _resource_name(rc.get("address", ""))
+        name = address.change_name(rc)
         change = rc.get("change") or {}
         for side in ("before", "after"):
             pid = (change.get(side) or {}).get("id")

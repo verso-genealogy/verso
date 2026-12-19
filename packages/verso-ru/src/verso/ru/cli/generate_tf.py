@@ -23,7 +23,7 @@ from verso.core.targets.geni.fmt import terraform_fmt
 from verso.core.targets.geni import address
 
 
-_PROFILE = r'geni_profile\.[A-Za-z_][A-Za-z0-9_-]*(?:\["(?:[^"\\]|\\.)*"\])?'
+_PROFILE = rf"geni_profile\.{address.NAME_PATTERN}"
 _MOVED_BLOCK_RE = re.compile(
     rf"moved\s*\{{[^{{}}]*?from\s*=\s*(?P<frm>{_PROFILE})"
     rf"[^{{}}]*?to\s*=\s*(?P<to>{_PROFILE})[^{{}}]*?\}}"
@@ -36,7 +36,7 @@ def _previous_keepers(previous_content: str) -> dict[str, str]:
     canonical whose keeper differs now is the keeper-pin gotcha (a freshly
     merged record sorted to profile_names[0], in state beside the canonical)."""
     return {
-        address.name(m.group("to")): address.name(m.group("frm"))
+        address.loose_name(m.group("to")): address.loose_name(m.group("frm"))
         for m in _MOVED_BLOCK_RE.finditer(previous_content or "")
     }
 

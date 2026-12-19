@@ -24,21 +24,26 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Literal
 
-__all__ = ["ADDRESS_PATTERN", "KIND_LABEL", "Address", "absorbed", "change_name", "from_change", "from_state",
-           "hcl_string", "instance_name", "name", "name_of", "parse", "pinned", "ref", "render"]
+__all__ = ["ADDRESS_PATTERN", "KIND_LABEL", "NAME_PATTERN", "Address", "absorbed", "change_name", "from_change", "from_state",
+           "hcl_string", "instance_name", "loose_name", "name", "name_of", "parse", "pinned", "ref", "render"]
 
 #: The label of a kind's one `for_each` block.
 KIND_LABEL: Mapping[str, str] = {"geni_profile": "p", "geni_union": "u", "geni_document": "d"}
 
-_IDENT = r"[A-Za-z_][A-Za-z0-9_-]*"
+# An HCL identifier: a letter of any script or `_` first, then letters, digits, `_` and `-` (a res_name keeps a
+# letter of the books: `Іоаннъ` → `іoann`, a number `12а`).
+_IDENT = r"[^\W\d][\w-]*"
 _LABEL = re.compile(rf"(?P<rtype>{_IDENT})\.(?P<label>{_IDENT})")
 _KEYED = re.compile(rf'(?P<rtype>{_IDENT})\.(?P<label>{_IDENT})\[(?P<key>"(?:[^"\\]|\\.)*")\]')
-_ESCAPED = re.compile(r"\\(.)|\$\$\{|%%\{", re.S)
-_UNESCAPE = {"\\": "\\", '"': '"'}
+# The escapes a key is read back from: `render`'s (`\\`, `\"`, `$${`, `%%{`) and those Terraform prints in a plan's
+# address and in `state list` for a character it does not show (Go's quoting: `\u00a0`, `\U0001f600`, `\n`).
+_ESCAPED = re.compile(r"\\(u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}|.)|\$\$\{|%%\{", re.S)
+_UNESCAPE = {"\\": "\\", '"': '"', "n": "\n", "r": "\r", "t": "\t", "a": "\a", "b": "\b", "f": "\f", "v": "\v"}
 _HASH = re.compile(r"(absorbed|pinned)_[0-9a-f]{12}")
 #: A resource's address in either form, as a regular expression to find one in text (a `moved` block, a plan's
 #: text): `<rtype>.<label>` and an optional `["<key>"]`.
-ADDRESS_PATTERN = rf'{_IDENT}\.{_IDENT}(?:\["(?:[^"\\]|\\.)*"\])?'
+NAME_PATTERN = rf'{_IDENT}(?:\["(?:[^"\\]|\\.)*"\])?'
+ADDRESS_PATTERN = rf"{_IDENT}\.{NAME_PATTERN}"
 
 Form = Literal["key", "label", "absorbed", "pinned"]
 
@@ -77,6 +82,8 @@ def _unquote(literal: str) -> str:
         if match.group(0) == "%%{":
             return "%{"
         ch = match.group(1)
+        if len(ch) > 1:                         # \uXXXX, \UXXXXXXXX
+            return chr(int(ch[1:], 16))
         if ch not in _UNESCAPE:
             raise ValueError(f"an escape an address key never holds: \\{ch}")
         return _UNESCAPE[ch]
@@ -154,9 +161,21 @@ def name(text: str) -> str:
     return name_of(parse(text))
 
 
+def loose_name(text: str) -> str:
+    """`name`, for a reader that met addresses before the keys and must read what it read then: what is no address
+    of a managed resource (`data.x.y`, a bare name) is what follows the first dot, or the text itself."""
+    try:
+        return name(text)
+    except ValueError:
+        return text.split(".", 1)[1] if "." in text else text
+
+
 def change_name(change: Mapping[str, Any]) -> str:
     """The name of a plan's `resource_changes[]` entry: a managed resource's key, else its label; a data source,
-    which a reader meets beside the resources, by its label (the name its block gives it)."""
+    which a reader meets beside the resources, by its label (the name its block gives it). An entry that carries
+    its address alone (a reader's own record of a change) is read by it (`loose_name`)."""
+    if "name" not in change or "type" not in change:
+        return loose_name(str(change["address"]))
     if change.get("mode") == "data":
         return str(change["name"])
     return name_of(from_change(change))

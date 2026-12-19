@@ -215,7 +215,7 @@ def read_state(village: str) -> set[str]:
         raise SystemExit(
             f"`terraform state list` failed in {module}:\n{proc.stderr.strip()}"
         )
-    return {address.name(ln.strip()) for ln in proc.stdout.splitlines() if ln.strip().startswith("geni_profile.")}
+    return {address.loose_name(ln.strip()) for ln in proc.stdout.splitlines() if ln.strip().startswith("geni_profile.")}
 
 
 def _load_config(village: str) -> Any:

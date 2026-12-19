@@ -165,3 +165,53 @@ def test_projection_takes_an_id_for_local_kin():
     assert not _is_local_res_name("profile-123")
     assert not _is_local_res_name("data.geni_profile.x")
     assert not _is_local_res_name(None)
+
+
+# A label a res_name spells with a letter of the books (`Іоаннъ` → `іoann`, a number `12а`): Terraform takes any
+# letter, and so does every reader.
+CYR = "_1880_іoann_12а"
+
+
+def test_a_label_with_a_letter_of_the_books_reads_as_its_name():
+    assert address.name(f"geni_document.{CYR}") == CYR
+    assert address.parse(f"geni_profile.{CYR}") == address.Address("geni_profile", CYR, None)
+
+
+def test_the_detector_and_triage_read_a_label_of_the_books_and_a_deferred_data_source():
+    from verso.ru.consolidation import detector, triage_unions
+    data = {"address": "data.geni_profile.x", "mode": "data", "type": "geni_profile", "name": "x",
+            "change": {"actions": ["read"], "before": None, "after": {"id": "profile-9"}}}
+    plan = {"resource_changes": [_rc("geni_profile", None, ["no-op"], {"id": "profile-1"}, label=CYR), data,
+                                 _rc("geni_union", None, ["delete"], {"id": "union-1"}, label=CYR)]}
+    assert detector.collect_profile_ids(plan) == {"profile-1": [CYR], "profile-9": ["x"]}
+    detector.collect_destroy_and_update_addresses(plan)
+    assert triage_unions._profile_id_to_name(plan)["profile-1"] == CYR
+    assert triage_unions._resource_name(f"geni_profile.{CYR}") == CYR
+
+
+def test_review_ratchet_reads_a_document_label_of_the_books(tmp_path: Path):
+    from verso.ru.cli import review_ratchet
+    dump = tmp_path / "state.txt"
+    dump.write_text(f"geni_document.{CYR}\n", encoding="utf-8")
+    assert review_ratchet.state_documents(tmp_path, str(dump)) == {CYR}
+
+
+def test_generate_tf_reads_a_moved_block_of_labels_of_the_books():
+    from verso.ru.cli import generate_tf
+    text = "moved {\n  from = geni_profile._1880_іoann_a\n  to   = geni_profile._1880_іoann\n}\n"
+    assert generate_tf._previous_keepers(text) == {"_1880_іoann": "_1880_іoann_a"}
+
+
+def test_merge_plan_reads_a_label_of_the_books():
+    from verso.ru.consolidation import merge_plan
+    rc = {**_rc("geni_profile", None, ["no-op"], {"id": "profile-1"}, label=CYR),
+          "previous_address": "geni_profile._1880_іoann_a"}
+    assert merge_plan.read_plan({"resource_changes": [rc]}).profiles[CYR].previous == "_1880_іoann_a"
+    assert merge_plan._parse_into([f"geni_profile.{CYR}=geni_profile._b"]) == {CYR: "_b"}
+
+
+def test_batches_build_finds_a_diff_whose_key_holds_a_quote():
+    from verso.ru.consolidation.batches import build
+    keyed = address.render("geni_profile", 'r1:x/m1/"y"')
+    text = f"  # {keyed} will be created\n  + resource \"geni_profile\" \"p\" {{\n      x = 1\n    }}\n"
+    assert list(build.diffs_by_address(text)) == [keyed]

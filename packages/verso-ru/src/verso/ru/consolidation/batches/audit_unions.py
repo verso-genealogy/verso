@@ -82,7 +82,7 @@ def main() -> int:
             print(f"    Geni has {len(f['extra_on_geni'])} child(ren) not in plan:")
             for pid in f["extra_on_geni"]:
                 print(f"      - {pid}")
-            print(f"    → declare in unions_to_consolidate['{address.name(f['address'])}']['undocumented_children']")
+            print(f"    → declare in unions_to_consolidate['{address.loose_name(f['address'])}']['undocumented_children']")
         print(f"    suggested fix: terraform import {f['address']} {f['existing_union']}")
         print()
     return 1

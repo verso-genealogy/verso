@@ -135,7 +135,7 @@ def state_documents(village_dir: Path, state_file: str | None) -> set[str]:
             raise SystemExit(f"`terraform state list` failed in {module} — run it where the module "
                              f"is initialised and pass --state-file:\n{proc.stderr.strip()}")
         text = proc.stdout
-    return {address.name(ln.strip()) for ln in text.splitlines() if ln.strip().startswith("geni_document.")}
+    return {address.loose_name(ln.strip()) for ln in text.splitlines() if ln.strip().startswith("geni_document.")}
 
 
 def seed(village_dir: Path, state_file: str | None) -> int:

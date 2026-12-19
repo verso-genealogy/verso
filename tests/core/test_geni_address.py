@@ -25,6 +25,7 @@ KEYS = [
     "r1:Заманиловка Нижняя/48-1-930/1853/birth/m8/a%2Fb",
     "r1:Заманиловка Нижняя/48-1-930/1853/birth/m3#parents",
     "ivan_petrovich_x",
+    "r1:Заманиловка\u00a0Нижняя/48-1-930/1853/birth/m9\u200b/child",    # NBSP, a zero-width space
 ]
 
 
@@ -143,3 +144,20 @@ def test_terraform_roundtrip(tmp_path: Path):
     # The plan's address string spells the key as `render` does: a reader that has the string alone reads it back.
     assert all(address.parse(c["address"]) == address.from_change(c) for c in changes)
     assert {c["previous_address"] for c in changes} == {f"terraform_data.{label}" for label in labels.values()}
+
+
+@pytest.mark.parametrize(("printed", "key"), [('geni_profile.p["a\\u00a0b"]', "a b"),
+                                              ('geni_profile.p["a\\u200bb"]', "a​b"),
+                                              ('geni_profile.p["a\\U0001d400b"]', "a\U0001d400b"),
+                                              ('geni_profile.p["a\\nb"]', "a\nb")])
+def test_parse_reads_the_escapes_terraform_prints(printed: str, key: str):
+    # Terraform prints a character it does not show (`unicode.IsPrint`) as an escape in a plan's address and in
+    # `state list`; `render` writes it raw, which HCL reads.
+    assert address.parse(printed).key == key
+
+
+def test_loose_name_reads_what_the_readers_read_before_the_keys():
+    assert address.loose_name(address.render("geni_profile", "k")) == "k"
+    assert address.loose_name("geni_profile._x") == "_x"
+    assert address.loose_name("data.geni_profile.x") == "geni_profile.x"
+    assert address.loose_name("bare") == "bare"

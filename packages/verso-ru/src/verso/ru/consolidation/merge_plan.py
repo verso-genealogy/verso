@@ -158,7 +158,7 @@ class UnionChange:
         return {m for m in (self.after_partners or ()) + (self.after_children or ()) if m}
 
     def label(self) -> str:
-        return f"{self.union_id or '(new)'} {address.name(self.address)}"
+        return f"{self.union_id or '(new)'} {_name(self.address)}"
 
 
 @dataclass
@@ -207,7 +207,7 @@ def read_plan(plan: Mapping[str, Any]) -> PlanView:
                 profile_id=pid if isinstance(pid, str) else None,
                 gender=before.get("gender") or (after or {}).get("gender"),
                 actions=actions,
-                previous=address.name(prev) if prev else None,
+                previous=_name(prev) if prev else None,
                 unions=_ids(before.get("unions")),
             )
         elif rc.get("type") == "geni_union":
@@ -684,7 +684,7 @@ def format_report(plan: MergePlan, *, village: str, source: str,
     if plan.watches:
         lines.append(_rule("2. Then read these unions (geni union get) — or --check-unions"))
         for w in plan.watches:
-            lines.append(f"{w.union_id}  {address.name(w.union)}  ({w.fate})  "
+            lines.append(f"{w.union_id}  {_name(w.union)}  ({w.fate})  "
                          + _expectation(w))
     lines.append(_rule("3. Apply"))
     if plan.documents_replaced:
@@ -705,7 +705,7 @@ def format_report(plan: MergePlan, *, village: str, source: str,
     last = None
     for d in plan.detaches:
         if (d.union_id, d.reason) != last:
-            lines.append(f"# {d.union_id} {address.name(d.union)} — {d.reason}")
+            lines.append(f"# {d.union_id} {_name(d.union)} — {d.reason}")
             last = (d.union_id, d.reason)
         if d.also_in:
             lines.append(f"#   {d.profile_id} is also a child of {d.also_in}")
@@ -903,7 +903,7 @@ def check_unions(watches: Sequence[UnionWatch], geni: GeniClient) -> list[str]:
         live = state.get(w.union_id)
         if live is None:
             continue
-        name = address.name(w.union)
+        name = _name(w.union)
         word = "live" if live else "HUSK"
         if w.expect == "fuses":
             other = state.get(w.partner_union_id)
@@ -1064,10 +1064,16 @@ def load_move_list(village: Path, config: Path | None = None) -> dict[str, str]:
     return dict(make_consolidation(loaded).profile_move_list)
 
 
+def _name(text: str) -> str:
+    """A resource's name from its address in either form (`geni_union.x`, `geni_profile.p["k"]`); what is no
+    address as the first dot leaves it, as before the keys."""
+    return address.loose_name(text)
+
+
 def _profile_name(text: str) -> str:
     """A profile named on the command line: its address in either form (`geni_profile.x`, `geni_profile.p["k"]`),
     its name, or a Geni id (`profile-N`), the last two as they are."""
-    return address.name(text) if text.startswith("geni_profile.") else text
+    return _name(text) if text.startswith("geni_profile.") else text
 
 
 def _parse_into(pairs: Sequence[str]) -> dict[str, str]:
