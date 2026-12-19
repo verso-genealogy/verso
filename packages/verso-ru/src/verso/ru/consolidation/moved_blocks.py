@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Any
 
 from verso.ru.consolidation.plan import plan_command, plan_paths
+from verso.core.targets.geni import address
 
 # The tool OWNS this file and rewrites it wholesale. It must never touch
 # `_moved_renames.tf` (a hand-maintained rename audit trail in Горюхино) or
@@ -187,7 +188,7 @@ def pair_profiles(plan: dict[str, Any]) -> tuple[list[Pair], list[tuple[str, str
     for rc in plan.get("resource_changes") or []:
         if rc.get("type") != "geni_profile":
             continue
-        name = rc["address"].split(".", 1)[1]
+        name = address.change_name(rc)
         acts = _actions(rc)
         if acts == ["delete"]:
             dels[name] = ((rc["change"].get("before") or {}).get("id")) or ""

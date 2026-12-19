@@ -46,6 +46,7 @@ from pathlib import Path
 from verso.core import ratchet
 from verso.core.tools import tool
 from verso.ru.messages import t
+from verso.core.targets.geni import address
 
 
 def list_path(village_dir: Path) -> Path:
@@ -134,8 +135,7 @@ def state_documents(village_dir: Path, state_file: str | None) -> set[str]:
             raise SystemExit(f"`terraform state list` failed in {module} — run it where the module "
                              f"is initialised and pass --state-file:\n{proc.stderr.strip()}")
         text = proc.stdout
-    prefix = "geni_document."
-    return {ln.strip()[len(prefix):] for ln in text.splitlines() if ln.strip().startswith(prefix)}
+    return {address.name(ln.strip()) for ln in text.splitlines() if ln.strip().startswith("geni_document.")}
 
 
 def seed(village_dir: Path, state_file: str | None) -> int:

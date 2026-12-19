@@ -35,6 +35,7 @@ from pathlib import Path
 from typing import Any
 
 from verso.ru.consolidation.plan import plan_paths
+from verso.core.targets.geni import address
 
 
 @dataclass(frozen=True)
@@ -57,8 +58,9 @@ class UnionTriage:
     classification: str    # "husk" | "live-couple" | "live-children"
 
 
-def _resource_name(address: str) -> str:
-    return address.split(".", 1)[1] if "." in address else address
+def _resource_name(text: str) -> str:
+    """`geni_profile.foo` → `foo`, `geni_profile.p["k"]` → `k` (`verso.core.targets.geni.address`)."""
+    return address.name(text) if "." in text else text
 
 
 def _profile_id_to_name(plan: dict[str, Any]) -> dict[str, str]:

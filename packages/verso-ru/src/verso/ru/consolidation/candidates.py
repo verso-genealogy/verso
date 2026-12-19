@@ -76,6 +76,7 @@ from verso.ru.ages import split_age as _split_age
 from verso.ru.ages import age_bounds, age_number, has_fraction
 from verso.ru.facts.checks.stated_age import (
     DEFAULT_TOLERANCE_DAYS, DEFAULT_TOLERANCE_FRACTION)
+from verso.core.targets.geni import address
 
 # Ceiling on the slack allowed between a burial's stated age and the time
 # actually lived. It is the flat ±1 year the interval reading replaced: that
@@ -1253,7 +1254,7 @@ def build_state_guid_index(tf_dir: Path) -> dict[str, str]:
         for inst in res.get("instances", []):
             guid = inst.get("attributes", {}).get("guid")
             if guid:
-                idx[res["name"]] = str(guid)
+                idx[address.instance_name(res, inst)] = str(guid)
     return idx
 
 

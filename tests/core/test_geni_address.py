@@ -140,4 +140,6 @@ def test_terraform_roundtrip(tmp_path: Path):
     assert {action for c in changes for action in c["change"]["actions"]} == {"no-op"}
     assert sorted(c["index"] for c in changes) == sorted(KEYS)
     assert sorted(str(address.from_change(c).key) for c in changes) == sorted(KEYS)
+    # The plan's address string spells the key as `render` does: a reader that has the string alone reads it back.
+    assert all(address.parse(c["address"]) == address.from_change(c) for c in changes)
     assert {c["previous_address"] for c in changes} == {f"terraform_data.{label}" for label in labels.values()}

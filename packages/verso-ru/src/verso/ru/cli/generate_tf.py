@@ -20,11 +20,13 @@ from verso.core.pipeline.config import consolidation_state_blocks, has_folds, vi
 from verso.core.records.ids import RecordIds
 from verso.ru.pipeline.translate import feed_all_records, make_consolidation
 from verso.core.targets.geni.fmt import terraform_fmt
+from verso.core.targets.geni import address
 
 
+_PROFILE = r'geni_profile\.[A-Za-z_][A-Za-z0-9_-]*(?:\["(?:[^"\\]|\\.)*"\])?'
 _MOVED_BLOCK_RE = re.compile(
-    r"moved\s*\{[^{}]*?from\s*=\s*geni_profile\.(?P<frm>\S+)"
-    r"[^{}]*?to\s*=\s*geni_profile\.(?P<to>\S+)[^{}]*?\}"
+    rf"moved\s*\{{[^{{}}]*?from\s*=\s*(?P<frm>{_PROFILE})"
+    rf"[^{{}}]*?to\s*=\s*(?P<to>{_PROFILE})[^{{}}]*?\}}"
 )
 
 
@@ -34,7 +36,7 @@ def _previous_keepers(previous_content: str) -> dict[str, str]:
     canonical whose keeper differs now is the keeper-pin gotcha (a freshly
     merged record sorted to profile_names[0], in state beside the canonical)."""
     return {
-        m.group("to"): m.group("frm")
+        address.name(m.group("to")): address.name(m.group("frm"))
         for m in _MOVED_BLOCK_RE.finditer(previous_content or "")
     }
 

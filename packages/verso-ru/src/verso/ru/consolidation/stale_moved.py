@@ -58,6 +58,7 @@ from typing import Any, NamedTuple
 from verso.core.pipeline.config import CONFIG_FILE, ConsolidationBlock, consolidation_state_blocks, load_config
 from verso.ru.consolidation.fold_writer import folds_village, prune_moved, report
 from verso.core.tools import tool
+from verso.core.targets.geni import address
 
 CODE = "SMB001"
 
@@ -214,12 +215,7 @@ def read_state(village: str) -> set[str]:
         raise SystemExit(
             f"`terraform state list` failed in {module}:\n{proc.stderr.strip()}"
         )
-    prefix = "geni_profile."
-    return {
-        ln.strip()[len(prefix):]
-        for ln in proc.stdout.splitlines()
-        if ln.strip().startswith(prefix)
-    }
+    return {address.name(ln.strip()) for ln in proc.stdout.splitlines() if ln.strip().startswith("geni_profile.")}
 
 
 def _load_config(village: str) -> Any:

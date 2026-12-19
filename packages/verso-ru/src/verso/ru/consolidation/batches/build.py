@@ -21,7 +21,8 @@ from verso.ru.consolidation.plan import plan_paths
 BATCH_SIZE = 50
 
 DIFF_RE = re.compile(
-    r"^  # (geni_(?:profile|document|union)\.[\w-]+) will be (?:updated in-place|created|destroyed)\n"
+    r"^  # (geni_(?:profile|document|union)\.[\w-]+(?:\[\"(?:[^\"\\\\]|\\\\.)*\"\])?) will be "
+    r"(?:updated in-place|created|destroyed)\n"
     r"(.*?)^    \}\n",
     re.DOTALL | re.MULTILINE,
 )

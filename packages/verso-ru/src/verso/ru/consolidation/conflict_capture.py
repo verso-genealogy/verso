@@ -44,6 +44,7 @@ from verso.ru.consolidation.detector import (
     _load_consolidate_config, find_key_block, find_matching_brace)
 from verso.core.targets.geni.redundant_preferences import PinIsDead
 from verso.core.tools import tool
+from verso.core.targets.geni import address
 
 
 
@@ -400,7 +401,7 @@ def guid_to_resource(tf_dir: Path) -> dict[str, str]:
         for inst in res.get("instances", []):
             guid = inst.get("attributes", {}).get("guid")
             if guid:
-                idx[str(guid)] = res["name"]
+                idx[str(guid)] = address.instance_name(res, inst)
     return idx
 
 

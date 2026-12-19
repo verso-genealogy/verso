@@ -96,7 +96,7 @@ class ParseTest(unittest.TestCase):
 
 
 def _rc(rtype, name, actions, before=None):
-    return {"address": f"{rtype}.{name}", "type": rtype,
+    return {"address": f"{rtype}.{name}", "type": rtype, "name": name,
             "change": {"actions": actions, "before": before, "after": None}}
 
 

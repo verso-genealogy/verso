@@ -24,8 +24,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Literal
 
-__all__ = ["KIND_LABEL", "Address", "absorbed", "from_change", "from_state", "hcl_string", "name_of", "parse",
-           "pinned", "ref", "render"]
+__all__ = ["ADDRESS_PATTERN", "KIND_LABEL", "Address", "absorbed", "change_name", "from_change", "from_state",
+           "hcl_string", "instance_name", "name", "name_of", "parse", "pinned", "ref", "render"]
 
 #: The label of a kind's one `for_each` block.
 KIND_LABEL: Mapping[str, str] = {"geni_profile": "p", "geni_union": "u", "geni_document": "d"}
@@ -36,6 +36,9 @@ _KEYED = re.compile(rf'(?P<rtype>{_IDENT})\.(?P<label>{_IDENT})\[(?P<key>"(?:[^"
 _ESCAPED = re.compile(r"\\(.)|\$\$\{|%%\{", re.S)
 _UNESCAPE = {"\\": "\\", '"': '"'}
 _HASH = re.compile(r"(absorbed|pinned)_[0-9a-f]{12}")
+#: A resource's address in either form, as a regular expression to find one in text (a `moved` block, a plan's
+#: text): `<rtype>.<label>` and an optional `["<key>"]`.
+ADDRESS_PATTERN = rf'{_IDENT}\.{_IDENT}(?:\["(?:[^"\\]|\\.)*"\])?'
 
 Form = Literal["key", "label", "absorbed", "pinned"]
 
@@ -144,3 +147,24 @@ def from_state(resource: Mapping[str, Any], instance: Mapping[str, Any]) -> Addr
 def name_of(address: Address) -> str:
     """What the readers of a plan call a resource's name (the res_name): its key, else its label."""
     return address.key if address.key is not None else address.label
+
+
+def name(text: str) -> str:
+    """The name (`name_of`) of an address as HCL writes it: a plan's `address`, a line of `terraform state list`."""
+    return name_of(parse(text))
+
+
+def change_name(change: Mapping[str, Any]) -> str:
+    """The name of a plan's `resource_changes[]` entry: a managed resource's key, else its label; a data source,
+    which a reader meets beside the resources, by its label (the name its block gives it)."""
+    if change.get("mode") == "data":
+        return str(change["name"])
+    return name_of(from_change(change))
+
+
+def instance_name(resource: Mapping[str, Any], instance: Mapping[str, Any]) -> str:
+    """The name of one instance of a state's `resources[]` entry: its key, else the resource's label; a data
+    source's instance by its label (`change_name`)."""
+    if resource.get("mode") == "data":
+        return str(resource["name"])
+    return name_of(from_state(resource, instance))
