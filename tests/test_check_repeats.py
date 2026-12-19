@@ -12,8 +12,8 @@ HEAD = "from verso.ru.dsl import Gender, Month, birth, birth_records, person\n\n
 BOOK = '"ГА", "12", "3", "77", "Заманиловка Нижняя", "Никольская", 1915'
 
 
-def _codes(tmp_path: Path, body: str, *, on: bool = True, sets: int = 1, set_tags: tuple[str | None, ...] = ()
-           ) -> list[str]:
+def _codes(tmp_path: Path, body: str, *, on: bool = True, sets: int = 1, set_tags: tuple[str | None, ...] = (),
+           head: str = "") -> list[str]:
     village = tmp_path / "Заманиловка Нижняя"
     (village / "1915").mkdir(parents=True, exist_ok=True)
     (village / "village.toml").write_text("schema = 1\n" + ("\n[records]\nr1_tags = true\n" if on else ""),
@@ -23,7 +23,7 @@ def _codes(tmp_path: Path, body: str, *, on: bool = True, sets: int = 1, set_tag
         tag = set_tags[i] if i < len(set_tags) else None
         books.append(f"b{i} = birth_records(\n    {BOOK},\n{body}" + (f"    tag={tag!r},\n" if tag else "") + ")\n")
     path = village / "1915" / "zn_births_1915.py"
-    path.write_text(HEAD + "".join(books), encoding="utf-8")
+    path.write_text(HEAD + head + "".join(books), encoding="utf-8")
     return [cast(Text, i["message"]).code for i in repeats.check_file_structured(path)]
 
 
@@ -77,3 +77,22 @@ def test_off_where_the_village_does_not_say(tmp_path: Path):
 def test_the_slots_sex_is_the_ids():
     from verso.ru.records.cite import SLOT_SEX
     assert repeats.SLOT_SEX == SLOT_SEX
+
+
+def test_a_sex_bound_to_a_name_is_read(tmp_path: Path):
+    body = _b(1) + "    birth(1, M, 3, 4, child=person('Иванъ')),\n"
+    assert _codes(tmp_path, body, head="M = Gender.MALE\n") == ["REP001"]
+
+
+def test_no_number_and_an_empty_one_are_one_group(tmp_path: Path):
+    assert _codes(tmp_path, _b(None) + _b('""')) == ["REP001"]
+
+
+def test_the_births_and_the_deaths_of_one_book_are_two_documents(tmp_path: Path):
+    village = tmp_path / "Заманиловка Нижняя"
+    (village / "1915").mkdir(parents=True)
+    (village / "village.toml").write_text("schema = 1\n\n[records]\nr1_tags = true\n", encoding="utf-8")
+    path = village / "1915" / "zn_1915.py"
+    path.write_text("from verso.ru.dsl import birth_records, death_records\n\n"
+                    f"b = birth_records(\n    {BOOK},\n)\nd = death_records(\n    {BOOK},\n)\n", encoding="utf-8")
+    assert repeats.check_file_structured(path) == []

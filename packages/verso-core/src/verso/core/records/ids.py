@@ -11,7 +11,9 @@ cited with the sex where the book numbers the sexes apart (`m12`, `f23`). A key 
 village has met already takes `~2`, `~3` in export order — a scribe repeats numbers —
 and a record without a number always counts (`_1`, `m_2`). A record that states a tag (`tag=`) is cited by it
 instead and counts nothing: `m1~февр`, `m_a`; so a group of repeats whose first record states none and the rest
-each its own tag holds every id when a record is inserted (В3). A tag is short text: none of `%`, `/`, `~`, `;`,
+each its own tag holds every id when a record that states its own is inserted (В3) — one inserted untagged takes
+the first place's id if it stands first, and the record that stood there is counted `~2`: the record put in states
+the tag (REP001 says so). A tag is named once in a group: a second is refused (FormatError). A tag is short text: none of `%`, `/`, `~`, `;`,
 a space, not all digits (a count's `~2` is never a tag's), in NFC. A segment escapes `%`, `/`, `~` and `;`.
 
 So an id moves when the reading of a number, a sex, a shelfmark or a book's year is
@@ -90,11 +92,13 @@ _TAG_FORBIDDEN = re.compile(r"[%/~;\s]")
 
 
 def check_tag(tag: object) -> str | None:
-    """A record's or a set's tag as its id takes it, or FormatError: short text without `%`, `/`, `~`, `;` or a
-    space, not all digits (a counted repeat's `~2`), in NFC. None is no tag."""
+    """A record's or a set's tag as its id takes it, or FormatError: short text without `%`, `/`, `~`, `;`, a
+    space or a character that shows nothing (a control, a format character: U+200B, U+00AD — two tags that read
+    alike are one), not all digits (a counted repeat's `~2`), in NFC. None is no tag."""
     if tag is None:
         return None
     if (not isinstance(tag, str) or not tag or _TAG_FORBIDDEN.search(tag) or tag.isdigit()
+            or any(unicodedata.category(ch)[0] in "CZ" for ch in tag)
             or unicodedata.normalize("NFC", tag) != tag):
         raise FormatError(t("records.ids.bad_tag", tag=repr(tag)))
     return tag
@@ -151,7 +155,16 @@ class Ids:
     def __init__(self, *, roles_by_sex: bool = False) -> None:
         self._seen: Counter[tuple[str, str, str]] = Counter()
         self._books: Counter[str] = Counter()
+        self._tagged: set[str] = set()
         self.roles_by_sex = roles_by_sex
+
+    def _once(self, id_: str) -> str:
+        """A tagged id, refused (FormatError) the second time it is asked: one tag twice in a group would cite two
+        records alike."""
+        if id_ in self._tagged:
+            raise FormatError(t("records.ids.same_tag", id=id_))
+        self._tagged.add(id_)
+        return id_
 
     def persona(self, record: Any, record_id: str, role: str, slot: int | None) -> str:
         """A persona's id: the record's with its role (`persona_id`), named by sex where the village says so."""
@@ -164,8 +177,8 @@ class Ids:
         tag = check_tag(stated)
         if tag is not None:                     # cited by its tag, counted not at all
             if not number:
-                return f"{book}/{escape(prefix)}_{escape(tag)}"
-            return f"{book}/{escape(prefix + number)}~{escape(tag)}"
+                return self._once(f"{book}/{escape(prefix)}_{escape(tag)}")
+            return self._once(f"{book}/{escape(prefix + number)}~{escape(tag)}")
         n = self._seen[(str(book), prefix, number)] = self._seen[(str(book), prefix, number)] + 1
         if not number:
             return f"{book}/{escape(prefix)}_{n}"
@@ -186,7 +199,7 @@ class Ids:
             book = replace(book, year=int(directory))
         stated = check_tag(tag)
         if stated is not None:                  # a set that states its tag counts nothing
-            return f"{book}~{escape(stated)}"
+            return self._once(f"{book}~{escape(stated)}")
         n = self._books[str(book)] = self._books[str(book)] + 1
         return str(book) + ("" if n == 1 else f"~{n}")
 

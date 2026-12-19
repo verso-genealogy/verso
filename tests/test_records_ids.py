@@ -382,3 +382,55 @@ def test_the_records_json_names_a_godmother_by_her_sex_and_keeps_her_slot():
     personas = {p["id"].rsplit("/", 1)[1]: p for p in doc["documents"][0]["pages"][0]["records"][0]["persons"]}
     assert (personas["godmother"]["role"], personas["godmother"]["slot"]) == ("godparent", 2)
     assert set(personas) == {"child", "godfather", "godmother"}
+
+
+def test_without_the_switch_every_reader_names_the_godparents_by_the_slot():
+    # A woman in a godfather's slot, a man in a godmother's: where the village does not say `[records] r1_tags`,
+    # the records JSON, the folds' index, the facts (and the people index read off them) and `RecordIds` name both
+    # by the slot, as before; with it, by sex.
+    from verso.core.folds.index import build_index
+    from verso.core.records.encode import encode_namespace
+    from verso.core.records.ids import RecordIds
+    from verso.ru.facts.extract.common import SlotIndex
+    from verso.ru.pipeline.facts import assertions_of
+    k = "r1:Маниловка/47-9-755/1842/birth/m3"
+    ns = {"births": _births(birth(3, Gender.MALE, 3, 4, child=person("Иванъ"),
+                                  god_parent1=person("Марья", gender=Gender.FEMALE),
+                                  god_parent2=person("Петръ", gender=Gender.MALE)))}
+    record = ns["births"].records[0]
+
+    def named(by_sex: bool) -> list[set[str]]:
+        doc: Any = encode_namespace(ns, village="Маниловка", file="1842/f.py", sha256="0" * 64,
+                                    ids=Ids(roles_by_sex=by_sex))
+        encoded = {p["id"] for p in doc["documents"][0]["pages"][0]["records"][0]["persons"]}
+        ids = RecordIds(roles_by_sex=by_sex)
+        ids.walk(ns)
+        folds = set(build_index([ns], ids))
+        counted = {ids.persona(record, "godparent", 1), ids.persona(record, "godparent", 2)}
+        claims = assertions_of([("f.py", ns["births"])], village="Маниловка", slots=SlotIndex(), drafts=True, ids=ids)
+        facts = {str(getattr(c, "subject", "")) for c in claims}
+        return [{i for i in s if "/god" in i} for s in (encoded, folds, counted, facts)]
+
+    assert named(False) == [{f"{k}/godparent1", f"{k}/godparent2"}] * 4
+    assert named(True) == [{f"{k}/godmother", f"{k}/godfather"}] * 4
+
+
+@pytest.mark.parametrize("tag", ["b​", "­b", "﻿b"])
+def test_a_tag_with_an_invisible_character_is_refused(tag: str):
+    from verso.core.records.ids import check_tag
+    with pytest.raises(FormatError):
+        check_tag(tag)
+
+
+def test_one_tag_twice_in_a_group_is_refused():
+    # Two records of one number tagged alike would be cited alike: the second id asked is refused.
+    rs = _births(birth(1, Gender.MALE, 3, 4, child=person("Иванъ")),
+                 birth(1, Gender.MALE, 5, 6, child=person("Петръ"), tag="b"),
+                 birth(1, Gender.MALE, 7, 8, child=person("Савва"), tag="b"))
+    ids = Ids()
+    with pytest.raises(FormatError):
+        [ids.of(rs, r) for r in rs.records]
+    other = Ids()
+    assert other.document_id(book_key(rs), tag="b").endswith("~b")
+    with pytest.raises(FormatError):
+        other.document_id(book_key(rs), tag="b")

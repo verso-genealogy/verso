@@ -41,12 +41,16 @@ def write_index_cache(village_dir: str | Path, index: IdIndex) -> Path:
 
 
 def stale(village_dir: str | Path) -> bool:
-    """Whether the village's cache is older than one of its DSL files (or missing)."""
+    """Whether the village's cache is older than one of its DSL files or its village.toml (whose `[records]
+    r1_tags` names the personas), or missing."""
     path = cache_path(village_dir)
     if not path.is_file():
         return True
     written = path.stat().st_mtime_ns
-    return any(p.stat().st_mtime_ns > written for p in Path(village_dir).glob("[0-9][0-9][0-9][0-9]/*.py"))
+    village = Path(village_dir)
+    config = village / "village.toml"
+    files = [*village.glob("[0-9][0-9][0-9][0-9]/*.py"), *([config] if config.is_file() else [])]
+    return any(p.stat().st_mtime_ns > written for p in files)
 
 
 def read_index_cache(village_dir: str | Path) -> IdIndex | None:

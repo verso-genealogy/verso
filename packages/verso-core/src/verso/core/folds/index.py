@@ -109,10 +109,12 @@ def build_index(namespaces: Iterable[Mapping[str, object]] | Mapping[Any, Mappin
                 slug_of: Callable[[Any, str, int | None, Any], str] | None = None,
                 admitted: Callable[[Any], bool] | None = None,
                 is_person: Callable[[Any, str, int | None], bool] | None = None,
-                implies: Callable[[Any], Mapping[str, str]] | None = None) -> IdIndex:
+                implies: Callable[[Any], Mapping[str, str]] | None = None,
+                roles_by_sex: bool = False) -> IdIndex:
     """The index of one village's records, given its DSL files' namespaces in the export's order (a mapping
     file → namespace is read by its values). `ids` has counted them already (`discover_records(ids=)`); None
-    counts them here. The rules not given are the plugin's (`plugins.folds()`), then the defaults."""
+    counts them here, its personas named by sex where `roles_by_sex` (the village's `[records] r1_tags`,
+    `RecordIds.for_village`). The rules not given are the plugin's (`plugins.folds()`), then the defaults."""
     rules = plugins.folds()
     slug = slug_of or (rules.slug_of if rules is not None else None)
     if slug is None:
@@ -122,7 +124,7 @@ def build_index(namespaces: Iterable[Mapping[str, object]] | Mapping[Any, Mappin
     imply = implies or (rules.implies if rules is not None else None)
     files = list(namespaces.values()) if isinstance(namespaces, Mapping) else list(namespaces)
     if ids is None:
-        ids = RecordIds()
+        ids = RecordIds(roles_by_sex=roles_by_sex)
         for namespace in files:
             ids.walk(namespace)
     personas: dict[str, Entry] = {}

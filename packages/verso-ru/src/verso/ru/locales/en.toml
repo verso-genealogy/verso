@@ -1123,8 +1123,8 @@ text = "divorce: marriage_date={text!r} is a date as text; write {date} (EventDa
 unread = "divorce: marriage_date={text!r} is a date as text, in no form the library reads as a date; write EventDate(year, Month.MONTH, day) from the act"
 
 [REP001]
-untagged = "number {number} repeated with no tag: every record of the group after the first needs its own tag="
-numberless = "another record with no number, of the same book and sex, with no tag: it needs a tag="
+untagged = "number {number} repeated with no tag: the record new to the group states tag=, not the one named already"
+numberless = "another record with no number, of the same book and sex, with no tag: the new record states tag="
 
 [REP002]
 same = "tag {tag!r} twice among the records of one number: each record of the group has its own"
@@ -1280,9 +1280,10 @@ dated_by_wedding = "«поздняя регистрация: рег. …, бра
 description = "The tags of repeated record numbers, the godparents' sexes, and the map of the ids that move with them (rule r1)."
 help_village = "the village's directory"
 help_write = "write it: the DSL, the mentions of persons/*.py and [records] r1_tags = true in village.toml"
-planned = "tags: {tags}, godparents' sexes: {genders}, ids that move: {ids}"
+planned = "records' tags: {tags}, sets' tags: {sets}, godparents' sexes: {genders}, ids that move: {ids}"
 refused = "{path}: not edited — {why}; nothing written"
 why_load = "the file does not load ({error}): its repeats are not read"
+why_sets = "the file's record sets do not match its *_records(…) calls in order"
 why_order = "the file's records do not match its calls in order and number"
 why_kind = "a repeat in a record an edit by its call cannot reach (a divorce, a card, a record outside its set): tag it by hand"
 written = "DSL files written: {files}, persons files: {folds}; the village names its godparents by sex"

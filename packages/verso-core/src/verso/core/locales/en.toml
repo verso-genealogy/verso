@@ -210,7 +210,8 @@ written = "schema written → {target}"
 stale = "{file} is stale: python -m verso.core.records.ui --write"
 
 [records.ids]
-bad_tag = "tag {tag}: short text without «%», «/», «~», «;» or a space, not all digits, in NFC"
+bad_tag = "tag {tag}: short text without «%», «/», «~», «;», a space or an invisible character, not all digits, in NFC"
+same_tag = "{id}: the tag is named already in this group — each record (set) has its own"
 not_counted = "{cls}: the record is not among the counted — its file did not go through RecordIds.walk"
 unknown_scheme = "id scheme «{scheme}»: only {known} is understood"
 

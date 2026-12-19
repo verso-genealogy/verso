@@ -11,6 +11,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from pathlib import Path
 
+from verso.core import corpus_data
 from verso.core.folds.identity import Identity
 from verso.core.folds.index import IdIndex, build_index
 from verso.core.folds.load import check_folds, fold_files, load_folds
@@ -22,11 +23,12 @@ from verso.core.records.ids import RecordIds
 
 def village_index(village_dir: str | Path, *, namespaces: Iterable[Mapping[str, object]] | None = None,
                   ids: RecordIds | None = None) -> IdIndex:
-    """The index of a village's personas: of the namespaces given (counted by `ids`), else of its DSL files."""
+    """The index of a village's personas: of the namespaces given (counted by `ids`), else of its DSL files — named
+    as the village names them (`[records] r1_tags`)."""
     if namespaces is None:
         namespaces = [vars(module) for _, module in village_modules(village_dir)]
         ids = None
-    return build_index(namespaces, ids)
+    return build_index(namespaces, ids, roles_by_sex=corpus_data.village(Path(village_dir)).r1_tags)
 
 
 def village_identity(village_dir: str | Path, *, namespaces: Iterable[Mapping[str, object]] | None = None,

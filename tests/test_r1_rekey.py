@@ -131,3 +131,79 @@ def test_a_file_that_does_not_load_refuses_the_village(tmp_path: Path):
     assert r1_rekey.main(["--village", str(village), "--write"]) == 2
     assert (village / "1915" / "zn_births_1915.py").read_text(encoding="utf-8") == before
     assert "r1_tags" not in (village / "village.toml").read_text(encoding="utf-8")
+
+
+def test_after_the_rekey_the_folds_index_names_the_new_ids(tmp_path: Path):
+    from verso.core.folds import cache
+    from verso.core.pipeline.folds import village_index
+    body = f"    *birth_month(Month.MAY, {_b(3, 3, 'Иванъ', god_parent1='person(\"Марья\")')}),\n"
+    village = _village(tmp_path, body)
+    assert f"{K}/m3/godparent1" in village_index(village)
+    cache.write_index_cache(village, village_index(village))
+    assert r1_rekey.main(["--village", str(village), "--write"]) == 0
+    index = village_index(village)
+    assert f"{K}/m3/godmother" in index and f"{K}/m3/godparent1" not in index
+    assert cache.stale(village)
+
+
+def test_a_listed_record_stays_on_geni(tmp_path: Path):
+    # An unreviewed record on Geni (its line in unreviewed_on_geni.tsv) that the rekey tags keeps its line, on the
+    # call's new fingerprint: the export still admits it.
+    from verso.core import ratchet
+    from verso.core.pipeline.load import village_modules
+    from verso.core.targets.geni.held import LIST_FILE, ON_GENI
+    body = MONTHLY.replace("child=person('Петръ'))", "child=person('Петръ'), reviewed=False)")
+    village = _village(tmp_path, body)
+    dsl = village / "1915" / "zn_births_1915.py"
+    prints = ratchet.record_prints(dsl.read_text(encoding="utf-8"))
+    held = next(p for p in prints if "reviewed=False" in dsl.read_text(encoding="utf-8").splitlines()[p.line - 1])
+    (village / LIST_FILE).write_text(f"# listed\n1915/zn_births_1915.py\t{held.fingerprint}\t{held.label}\n",
+                                     encoding="utf-8")
+
+    def admitted() -> list[str]:
+        return [str(r.child.name_orig) for _, m in village_modules(village)
+                for r in m.zn_births_1915.records if getattr(r, ON_GENI, False)]
+
+    assert admitted() == ["Петръ"]
+    assert r1_rekey.main(["--village", str(village), "--write"]) == 0
+    assert 'tag="февр"' in dsl.read_text(encoding="utf-8")
+    assert admitted() == ["Петръ"]
+    assert (village / LIST_FILE).read_text(encoding="utf-8").startswith("# listed\n")
+
+
+def test_a_second_set_of_one_book_is_tagged(tmp_path: Path):
+    # Two record sets of one book in a file: the second states a letter, its document's id moves to it, and the
+    # records keep one numbering (a 2 in each set is a repeat, tagged as one).
+    village = _village(tmp_path, f"    {_b(1, 3, 'Иванъ')},\n")
+    dsl = village / "1915" / "zn_births_1915.py"
+    dsl.write_text(dsl.read_text(encoding="utf-8") + f"zn_births_1915_b = birth_records(\n    {BOOK},\n"
+                   f"    {_b(2, 4, 'Петръ')},\n)\n", encoding="utf-8")
+    found = r1_rekey.plan(village)
+    assert [s.tag for s in found.set_tags] == ["b"]
+    assert found.renames == {f"{K}~2": f"{K}~b"}
+    assert r1_rekey.main(["--village", str(village), "--write"]) == 0
+    assert dsl.read_text(encoding="utf-8").count('tag="b"') == 1
+    assert repeats.check_file_structured(dsl) == []
+    again = r1_rekey.plan(village)
+    assert (again.tags, again.set_tags, again.renames) == ([], [], {})
+
+
+@pytest.mark.parametrize(("before", "after"), [
+    ("schema = 1\n", "schema = 1\n\n[records]\nr1_tags = true\n"),
+    ("schema = 1\n\n[records]\n", "schema = 1\n\n[records]\nr1_tags = true\n"),
+    ("schema = 1\n\n[records] # ids\n", "schema = 1\n\n[records] # ids\nr1_tags = true\n"),
+    ("schema = 1\n\n[records]\nr1_tags = false\n", "schema = 1\n\n[records]\nr1_tags = true\n"),
+    ("[records]\nr1_tags = true\n", "[records]\nr1_tags = true\n"),
+])
+def test_the_switch(before: str, after: str):
+    import tomllib
+    assert r1_rekey.switch_on(before) == after
+    assert tomllib.loads(after)["records"]["r1_tags"] is True
+
+
+def test_a_tag_named_twice_refuses_the_village(tmp_path: Path):
+    body = (f"    *birth_month(Month.MAY, {_b(5, 3, 'Иванъ')}, {_b(5, 7, 'Петръ', tag=repr('b'))}, "
+            f"{_b(5, 9, 'Савва', tag=repr('b'))}),\n")
+    village = _village(tmp_path, body)
+    assert r1_rekey.main(["--village", str(village), "--write"]) == 2
+    assert "r1_tags" not in (village / "village.toml").read_text(encoding="utf-8")

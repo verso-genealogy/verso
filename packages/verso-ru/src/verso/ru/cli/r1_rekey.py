@@ -9,8 +9,9 @@ id that moves, `old_id<TAB>new_id`, one a line, on stdout — what a corpus rewr
 plans on stderr.
 
 With `--write` it writes it all: the DSL by its calls (`verso.ru.dsl.source.apply_batch`, the file's formatting
-kept elsewhere), the mentions of `persons/*.py` by the map (a string that is an old id, exactly), and the switch in
-village.toml. A file whose records the command cannot match call for call (a record built outside its set, a
+kept elsewhere), the mentions of `persons/*.py` by the map (a string that is an old id, exactly), the lines of the
+review ratchet's list on their records' new fingerprints (`unreviewed_on_geni.tsv`: an edited record that is on Geni
+stays on it), and the switch in village.toml. A file whose records the command cannot match call for call (a record built outside its set, a
 divorce's or a card's repeat, which `find_records` does not read) is refused, and so is a file that does not load, whose repeats are unread; then nothing is written. Run
 again, it plans nothing.
 
@@ -27,7 +28,12 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
+import libcst as cst
+
+from verso.core import ratchet
+from verso.core.records import FormatError
 from verso.core.records.ids import entry_token
+from verso.core.targets.geni.held import LIST_FILE
 from verso.ru.dsl import source as dsl_source
 from verso.ru.dsl.records.births import Birth
 from verso.ru.dsl.records.census import CensusHousehold
@@ -60,13 +66,64 @@ def _number(value: object) -> str:
     return "" if value is None else str(value)
 
 
+#: The record sets' calls, by the class each one builds.
+_SET_FUNCS = {"birth_records": "BirthRecords", "marriage_records": "MarriageRecords", "death_records": "DeathRecords",
+              "divorce_records": "DivorceRecords", "census_records": "CensusRecords",
+              "name_list_records": "NameListRecords", "external_source_records": "ExternalSourceRecords"}
+
+
+class _SetTagger(cst.CSTTransformer):
+    """Writes `tag=` into the record sets' calls at the given places among them (in source order)."""
+
+    def __init__(self, tags: dict[int, str]) -> None:
+        self.tags = tags
+        self.funcs: list[str] = []
+
+    def leave_Call(self, original_node: cst.Call, updated_node: cst.Call) -> cst.Call:
+        func = original_node.func
+        if not isinstance(func, cst.Name) or func.value not in _SET_FUNCS:
+            return updated_node
+        at = len(self.funcs)
+        self.funcs.append(func.value)
+        if at not in self.tags:
+            return updated_node
+        return dsl_source.set_param(updated_node, "tag", cst.SimpleString(f'"{self.tags[at]}"'), keyword=True)
+
+
+def tag_sets(source: str, sets: list[Any], tags: dict[int, str]) -> str | None:
+    """`source` with `tag=` on the record sets the plan tags, `sets` being the file's sets in the order the module
+    binds them; None where the file's set calls are not those sets, one for one and in order."""
+    module = cst.parse_module(source)
+    tagger = _SetTagger({i: tag for i, tag in tags.items()})
+    new = module.visit(tagger)
+    if tagger.funcs != [next((f for f, c in _SET_FUNCS.items() if c == type(s).__name__), "?") for s in sets]:
+        return None
+    return new.code
+
+
 def write_dsl(found: Plan) -> tuple[dict[Path, str], list[tuple[Path, str]]]:
     """The DSL files' new texts, and the files refused with why: each record edited by its ordinal among the
-    file's calls, once the file's records and its calls are seen to be the same ones (by number, in order)."""
+    file's calls, once the file's records and its calls are seen to be the same ones (by number, in order), and each
+    record set by its place among the file's sets."""
     texts: dict[Path, str] = {}
     refused: list[tuple[Path, str]] = []
-    for file, by_record in _ops(found).items():
+    set_tags: dict[Path, dict[int, str]] = defaultdict(dict)
+    for st in found.set_tags:
+        sets = [s for f, s in found.sets if f == st.file]
+        set_tags[st.file][next(i for i, s in enumerate(sets) if s is st.record_set)] = st.tag
+    by_file = _ops(found)
+    for file in dict.fromkeys([*by_file, *set_tags]):
+        by_record = by_file.get(file, {})
         source = file.read_text(encoding="utf-8")
+        if file in set_tags:
+            tagged = tag_sets(source, [s for f, s in found.sets if f == file], set_tags[file])
+            if tagged is None:
+                refused.append((file, str(t("cli.r1_rekey.why_sets"))))
+                continue
+            if not by_record:
+                texts[file] = tagged
+                continue
+            source = tagged
         calls = dsl_source.find_records(source)
         records = [r for f, _, r in found.walked if f == file and isinstance(r, _CALLED)]
         if len(calls) != len(records) or any(_number(c.record_num) != entry_token(r).number
@@ -111,14 +168,47 @@ def rewrite_ids(text: str, renames: dict[str, str]) -> str:
     return "".join(out)
 
 
+def rebind_ratchet(village: Path, texts: dict[Path, str]) -> str | None:
+    """The village's list of the unreviewed records on Geni (`unreviewed_on_geni.tsv`) with each line of an edited
+    file on its record's new fingerprint — a tag and a godparent's sex change the call, and a listed record whose
+    print no longer matched would leave Geni. A file's calls are the same before and after, one for one, so a
+    line goes to the record at the place its old print stood: the first unused one of that print, as `admit`
+    takes them. None where the village lists none of the files."""
+    path = village / LIST_FILE
+    entries = ratchet.read_list(path)
+    rels = {file.relative_to(village).as_posix(): file for file in texts}
+    if not any(e.file in rels for e in entries):
+        return None
+    new: dict[str, tuple[list[str], list[str], set[int]]] = {}
+    for rel, file in rels.items():
+        before = [p.fingerprint for p in ratchet.record_prints(file.read_text(encoding="utf-8"))]
+        after = [p.fingerprint for p in ratchet.record_prints(texts[file])]
+        if len(before) != len(after):
+            raise ValueError(str(t("cli.r1_rekey.why_order")))
+        new[rel] = (before, after, set())
+    out: list[ratchet.Entry] = []
+    for entry in entries:
+        if entry.file not in new:
+            out.append(entry)
+            continue
+        before, after, used = new[entry.file]
+        at = next((i for i, fp in enumerate(before) if fp == entry.fingerprint and i not in used), None)
+        if at is None:
+            out.append(entry)
+            continue
+        used.add(at)
+        out.append(ratchet.Entry(entry.file, after[at], entry.label))
+    return ratchet.format_list(out, ratchet.read_header(path))
+
+
 def switch_on(text: str) -> str:
     """village.toml's text with `[records] r1_tags = true`, the rest kept."""
-    if re.search(r"(?m)^\s*r1_tags\s*=\s*true\s*$", text):
+    if re.search(r"(?m)^[ \t]*r1_tags[ \t]*=[ \t]*true[ \t]*$", text):
         return text
-    if re.search(r"(?m)^\s*r1_tags\s*=", text):
-        return re.sub(r"(?m)^(\s*r1_tags\s*=\s*)\S+", r"\1true", text, count=1)
-    if re.search(r"(?m)^\[records\]\s*$", text):
-        return re.sub(r"(?m)^\[records\]\s*$", "[records]\nr1_tags = true", text, count=1)
+    if re.search(r"(?m)^[ \t]*r1_tags[ \t]*=", text):
+        return re.sub(r"(?m)^([ \t]*r1_tags[ \t]*=[ \t]*)\S+", r"\1true", text, count=1)
+    if re.search(r"(?m)^[ \t]*\[records\][ \t]*(#.*)?$", text):
+        return re.sub(r"(?m)^([ \t]*\[records\][ \t]*(#.*)?)$", "\\1\nr1_tags = true", text, count=1)
     return text + ("" if text.endswith("\n") or not text else "\n") + "\n[records]\nr1_tags = true\n"
 
 
@@ -128,11 +218,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--write", action="store_true", help=str(t("cli.r1_rekey.help_write")))
     args = ap.parse_args(argv)
     village: Path = args.village
-    found = plan(village)
+    try:
+        found = plan(village)
+    except FormatError as exc:              # a tag named twice, a tag the ids refuse: the village is read no further
+        print(t("cli.r1_rekey.refused", path=village, why=str(exc)), file=sys.stderr)
+        return 2
     for old, new in found.renames.items():
         print(f"{old}\t{new}")
-    print(t("cli.r1_rekey.planned", tags=len(found.tags), genders=len(found.genders), ids=len(found.renames)),
-          file=sys.stderr)
+    print(t("cli.r1_rekey.planned", tags=len(found.tags), sets=len(found.set_tags), genders=len(found.genders),
+            ids=len(found.renames)), file=sys.stderr)
     texts, refused = write_dsl(found)
     refused[:0] = [(file, str(t("cli.r1_rekey.why_load", error=f"{type(exc).__name__}: {exc}")))
                    for file, exc in found.skipped]
@@ -144,8 +238,15 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     persons = sorted((village / "persons").glob("*.py")) if (village / "persons").is_dir() else []
     folds = {p: rewrite_ids(p.read_text(encoding="utf-8"), found.renames) for p in persons}
+    try:
+        listed = rebind_ratchet(village, texts)
+    except ValueError as exc:
+        print(t("cli.r1_rekey.refused", path=village / LIST_FILE, why=str(exc)), file=sys.stderr)
+        return 2
     for file, text in texts.items():
         file.write_text(text, encoding="utf-8")
+    if listed is not None:
+        (village / LIST_FILE).write_text(listed, encoding="utf-8")
     moved = 0
     for path, text in folds.items():
         if text != path.read_text(encoding="utf-8"):

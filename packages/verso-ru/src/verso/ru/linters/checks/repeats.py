@@ -27,11 +27,13 @@ import ast
 import sys
 from collections import defaultdict
 from pathlib import Path
+from collections.abc import Mapping
 from typing import Any
 
 from verso.core import corpus_data
 from verso.ru.dsl.describe import CONTAINER_FUNCS, KIND, signature
 from verso.ru.linters.checks import shared_ast
+from verso.ru.linters.checks.file_bindings import module_bindings
 from verso.ru.linters.checks.genders import _person_gender
 from verso.ru.linters.issue import Issue, as_dict, issue, line_text
 
@@ -40,8 +42,9 @@ from verso.ru.linters.issue import Issue, as_dict, issue, line_text
 SLOT_SEX = {1: "MALE", 2: "FEMALE", 3: "MALE", 4: "FEMALE"}
 #: The record's own number, where it is not `record_num` (`verso.ru.dsl.source`).
 NUMBER_PARAM = {"household": "family_id", "listed_person": "number"}
-#: What a set's book is read by: the arguments a record does not override.
-_BOOK_PARAMS = ("archive", "fund", "inventory", "case", "village", "year", "archive_suffix")
+#: What a set's book is read by, as its id cites it (`verso.ru.records.cite.book_key`): the arguments a record does not
+#: override. Not the archive, nor the set's function (the record's kind says the numbering).
+_BOOK_PARAMS = ("fund", "inventory", "case", "village", "year", "archive_suffix")
 #: What a record (or its `page`) may override of its book.
 _OWN_PARAMS = ("fund", "inventory", "case")
 
@@ -50,8 +53,9 @@ def _func(node: ast.Call) -> str | None:
     return node.func.id if isinstance(node.func, ast.Name) else None
 
 
-def _bound(call: ast.Call, func: str) -> dict[str, ast.expr]:
-    """The call's arguments by parameter: the positional ones by the signature's order, then the keywords."""
+def _bound(call: ast.Call, func: str, bindings: Mapping[str, ast.expr] | None = None) -> dict[str, ast.expr]:
+    """The call's arguments by parameter: the positional ones by the signature's order, then the keywords; a name
+    the file binds once at its top (`M = Gender.MALE`) read as what it binds (`file_bindings`)."""
     sig = signature(func)
     names = [p.name for p in sig.params] if sig is not None else []
     out: dict[str, ast.expr] = {}
@@ -60,6 +64,8 @@ def _bound(call: ast.Call, func: str) -> dict[str, ast.expr]:
             break
         out[names[i]] = arg
     out.update({kw.arg: kw.value for kw in call.keywords if kw.arg is not None})
+    if bindings:
+        out = {k: bindings.get(v.id, v) if isinstance(v, ast.Name) else v for k, v in out.items()}
     return out
 
 
@@ -90,15 +96,16 @@ class _Reader(shared_ast.Visitor):
     """The record sets of a file, each with its records: (set call, its book's code, [(record call, func,
     ancestors' own overrides)])."""
 
-    def __init__(self) -> None:
+    def __init__(self, bindings: Mapping[str, ast.expr]) -> None:
+        self.bindings = bindings
         self.sets: list[tuple[ast.Call, tuple[str | None, ...], list[tuple[ast.Call, str, tuple[str | None, ...]]]]] = []
 
     def visit_Call(self, node: ast.Call) -> None:
         func = _func(node)
         if func not in CONTAINER_FUNCS:
             return self.generic_visit(node)
-        args = _bound(node, func)
-        book = (func, *(_code(args.get(p)) for p in _BOOK_PARAMS))
+        args = _bound(node, func, self.bindings)
+        book = tuple(_code(args.get(p)) for p in _BOOK_PARAMS)
         records: list[tuple[ast.Call, str, tuple[str | None, ...]]] = []
         self.sets.append((node, book, records))
         self._records(node, records, (None, None, None))
@@ -111,7 +118,8 @@ class _Reader(shared_ast.Visitor):
             if isinstance(child, ast.Call):
                 func = _func(child)
                 if func == "page" or func in KIND:
-                    kws = {kw.arg: kw.value for kw in child.keywords if kw.arg is not None}
+                    kws = {kw.arg: self.bindings.get(kw.value.id, kw.value) if isinstance(kw.value, ast.Name)
+                           else kw.value for kw in child.keywords if kw.arg is not None}
                     here = tuple(_code(kws.get(p)) or o for p, o in zip(_OWN_PARAMS, own, strict=True))
                 if func in KIND:
                     out.append((child, func, here))
@@ -128,10 +136,11 @@ def _groups(reader: _Reader) -> dict[_Key, list[tuple[ast.Call, dict[str, ast.ex
     groups: dict[_Key, list[tuple[ast.Call, dict[str, ast.expr]]]] = defaultdict(list)
     for _, book, records in reader.sets:
         for call, func, own in records:
-            args = _bound(call, func)
+            args = _bound(call, func, reader.bindings)
             number = _literal(args.get(NUMBER_PARAM.get(func, "record_num")))
             sex = _code(args.get("gender")) if KIND[func] in ("births", "deaths") else None
-            groups[(book, own, KIND[func], sex, None if number is None else str(number))].append((call, args))
+            # No number and an empty one are one (`entry_token`: "" either way).
+            groups[(book, own, KIND[func], sex, None if number in (None, "") else str(number))].append((call, args))
     return groups
 
 
@@ -155,7 +164,7 @@ def _godparents(src: str, reader: _Reader) -> list[Issue]:
         for call, func, _ in records:
             if KIND[func] != "births":
                 continue
-            args = _bound(call, func)
+            args = _bound(call, func, reader.bindings)
             for slot, default in SLOT_SEX.items():
                 person = args.get(f"god_parent{slot}")
                 if not isinstance(person, ast.Call) or _func(person) != "person":
@@ -181,7 +190,7 @@ def _issues(path: Path) -> list[Issue]:
         tree = shared_ast.parse(src)
     except SyntaxError as e:
         return [issue("SYN002", "detail", e.lineno or 1, level="error", detail=e.msg)]
-    reader = _Reader()
+    reader = _Reader(module_bindings(tree))
     reader.visit(tree)
     found: list[Issue] = []
     for (_, _, _, _, number), members in _groups(reader).items():
@@ -197,9 +206,10 @@ def _issues(path: Path) -> list[Issue]:
             if tag in seen:
                 found.append(issue("REP002", "same", call.lineno, level="error", token=tag, tag=tag))
             seen.add(tag)
-    books: dict[tuple[str | None, ...], set[str | None]] = defaultdict(set)
+    books: dict[tuple[object, ...], set[str | None]] = defaultdict(set)
     for call, book, _ in reader.sets:
-        tag = _tag(_bound(call, str(_func(call))))
+        tag = _tag(_bound(call, str(_func(call)), reader.bindings))
+        book = (_func(call), *book)             # a document is of its kind: a book's births and its deaths are two
         if tag in books[book]:
             found.append(issue("REP003", "same", call.lineno, level="error", token=tag, tag=tag) if tag is not None
                          else issue("REP003", "untagged", call.lineno, level="error"))

@@ -874,9 +874,16 @@ and a village not yet rekeyed is quiet.
 
 - **REP001**: a group (one book, one sex, one number; the records with no number a group of their own) holds more
   than one record without a tag — said at the second and after. The sets of one book share one numbering: a set's
-  own tag names the set, not its records.
+  own tag names the set, not its records. **The message asks the new record for the tag**: a record put in untagged
+  before the first of a group takes the first's id, and the record that held it is counted `~2` — the finding is at
+  the old record, but tagging it would move a live id. The file alone cannot tell which is new; the generator's
+  identity check (В9) catches a swap the reader missed. A sex or a number bound to a name at the top of the file
+  is read through it; no number and `""` are one group (`entry_token`).
+- **One tag twice is refused by the ids too** (`Ids._once`, FormatError): REP002 sees one file, the ids the whole
+  village.
 - **REP002**: one tag twice in a group.
-- **REP003**: two record sets of one book in a file, neither tagged or with one tag (their document ids).
+- **REP003**: two record sets of one book in a file, neither tagged or with one tag (their document ids); a
+  book's births and its deaths are two documents. `r1-rekey` tags the second set and after with a letter.
 - **REP004**: a godparent the names' dictionary reads as of the other sex than the slot's (`god_parent1` a man,
   `god_parent2` a woman), with no `gender=`. Where the village names godparents by sex the id takes the stated sex,
   else the slot's — never the dictionary's, so a corrected reading of a name moves no id. The quick fix writes it.

@@ -7,8 +7,9 @@ export puts each on the node it is about, under `note`, a list in the file's ord
 - `file` — on the file node;
 - `record` — on the record's node; `range` — on the first record of the run, `anchor.end`
   naming its last, `anchor.arg` a wrapper's name; `argument`, `field` — on the record's node,
-  `anchor.arg` naming what the JSON names: a person's persona slot as its id spells it
-  (`godparent1`, `member3`), else the key of the argument in the node's `written`
+  `anchor.arg` naming what the JSON names: a person's persona slot as its `role` and `slot` spell it
+  (`godparent1`, `member3` — a village that names its godparents by sex in their ids still has them here by the
+  slot), else the key of the argument in the node's `written`
   (`birth.day`). The plugin names an argument as its DSL does (a factory parameter) or a person
   by its slot; the export translates the parameter through the plugin's vocabulary, and a
   note whose argument has no such name is the record's;
@@ -93,7 +94,8 @@ def _ordinal(value: object, count: int) -> int | None:
 
 
 def _slot(persona: Mapping[str, Any]) -> str:
-    """A persona's slot as its id spells it: the role and its number (`godparent1`, `child`)."""
+    """A persona's slot as the JSON's `role` and `slot` spell it: the role and its number (`godparent1`, `child`),
+    the slot's whatever the id names (`…/godmother` where the village names godparents by sex)."""
     slot = persona.get("slot")
     return f"{persona['role']}{'' if slot is None else slot}"
 

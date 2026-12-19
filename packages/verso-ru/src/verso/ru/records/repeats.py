@@ -5,7 +5,9 @@ A book that repeats a number cites each repeat by its tag (`verso.core.records.i
 records of one book, one sex, one number, in the export's order — states none and keeps its id, each other its own.
 Where every record of a group stands in a month of its own (a book numbered anew each month), a repeat's tag is its
 month (`февр`, `март`); otherwise the letters in order (`b`, `c`, …), passing over a tag the group holds already.
-The records without a number are a group of their own book and sex, tagged alike.
+The records without a number are a group of their own book and sex, tagged alike. A book written in two record sets
+names its documents alike: the second set and after state a letter (`tag="b"` on the set), which names the document
+and not its records — the records of one book share one numbering whatever set holds them.
 
 Where a village names its godparents by sex (`[records] r1_tags`), a godparent's sex is the one `gender=` states,
 else the slot's (`verso.ru.records.cite.godparent_sex`) — never the names' dictionary. A godparent the record holds
@@ -22,10 +24,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from verso.core import corpus_data
+from verso.core import corpus_data, plugins
 from verso.core.folds.index import persona_slots
 from verso.core.pipeline.load import village_modules
-from verso.core.records.ids import RecordIds, book_key, entry_token, walk
+from verso.core.records.ids import Ids, RecordIds, book_key, document_tag, entry_token, walk
 from verso.core.written import WRITTEN_ATTR, written_of
 from verso.ru.dsl.records.births import Birth
 from verso.ru.dsl.records.deaths import Death
@@ -57,17 +59,28 @@ class Sex:
     sex: str
 
 
+@dataclass(frozen=True)
+class SetTag:
+    """A record set to state its tag among the sets of its book: the file, the set, the tag."""
+    file: Path
+    record_set: Any
+    tag: str
+
+
 @dataclass
 class Plan:
     """What `verso r1-rekey` writes into a village: its tags, its godparents' sexes, and every record's and
-    persona's id that moves (old → new, in the export's order); `walked` is every record read, with its file and
-    its set, in that order; `skipped` the files that did not load (their records are not read)."""
+    persona's id that moves (old → new, in the export's order), the documents' ids among them; `walked` is every
+    record read, with its file and its set, in that order, `sets` every record set (with its file); `skipped` the
+    files that did not load (their records are not read)."""
     village: Path
     tags: list[Tag] = field(default_factory=list[Tag])
     genders: list[Sex] = field(default_factory=list[Sex])
     renames: dict[str, str] = field(default_factory=dict[str, str])
     walked: list[tuple[Path, Any, Any]] = field(default_factory=list[tuple[Path, Any, Any]])
     skipped: list[tuple[Path, Exception]] = field(default_factory=list[tuple[Path, Exception]])
+    set_tags: list[SetTag] = field(default_factory=list[SetTag])
+    sets: list[tuple[Path, Any]] = field(default_factory=list[tuple[Path, Any]])
 
 
 def month_of(record: Any) -> int | None:
@@ -108,6 +121,32 @@ def plan_tags(walked: Iterable[tuple[Path, Any, Any]]) -> list[Tag]:
     return out
 
 
+def _rel(village: Path, file: Path) -> str:
+    return file.relative_to(village).as_posix()
+
+
+def plan_set_tags(village: Path, sets: Iterable[tuple[Path, Any]]) -> list[SetTag]:
+    """Every record set but the first of its book (its document's id, the year of its file's directory for a book
+    that states none) that states no tag, with the letter it is to state."""
+    groups: dict[str, list[tuple[Path, Any]]] = defaultdict(list)
+    for file, record_set in sets:
+        groups[Ids().document_id(book_key(record_set), _rel(village, file))].append((file, record_set))
+    out: list[SetTag] = []
+    for members in groups.values():
+        untagged = [(f, s) for f, s in members if document_tag(s) is None]
+        if len(untagged) < 2:
+            continue
+        used = {document_tag(s) for _, s in members} - {None}
+        letters = (letter for letter in LETTERS if letter not in used)
+        out.extend(SetTag(file, record_set, next(letters)) for file, record_set in untagged[1:])
+    return out
+
+
+def _documents(village: Path, sets: Iterable[tuple[Path, Any]]) -> dict[int, str]:
+    ids = Ids()
+    return {id(s): ids.document_id(book_key(s), _rel(village, f), document_tag(s)) for f, s in sets}
+
+
 def plan_sexes(walked: Iterable[tuple[Path, Any, Any]]) -> list[Sex]:
     """Every godparent of a birth with no `gender=` whom the record holds as of the other sex than the slot's."""
     out: list[Sex] = []
@@ -141,15 +180,22 @@ def plan(village_dir: str | Path) -> Plan:
     walked: list[tuple[Path, Any, Any]] = []
     seen: set[int] = set()
     skipped: list[tuple[Path, Exception]] = []
+    sets: list[tuple[Path, Any]] = []
     for path, module in village_modules(village, skipped=skipped):
         namespace = dict(vars(module))
         namespaces.append(namespace)
+        for value in namespace.values():
+            if plugins.kind_of(value) is not None and all(value is not s for _, s in sets):
+                sets.append((path, value))
         for record_set, record in walk(namespace):
             if id(record) not in seen:
                 seen.add(id(record))
                 walked.append((path, record_set, record))
     before = _ids(walked, namespaces, roles_by_sex=corpus_data.village(village).r1_tags)
-    tags, sexes = plan_tags(walked), plan_sexes(walked)
+    documents = _documents(village, sets)
+    tags, sexes, set_tags = plan_tags(walked), plan_sexes(walked), plan_set_tags(village, sets)
+    for set_tag in set_tags:
+        set_tag.record_set.tag = set_tag.tag
     for tag in tags:
         tag.record.tag = tag.tag
     for sex in sexes:
@@ -157,6 +203,9 @@ def plan(village_dir: str | Path) -> Plan:
         setattr(person, WRITTEN_ATTR, {**(written_of(person) or {}), "gender": Gender[sex.sex]})
     after = _ids(walked, namespaces, roles_by_sex=True)
     renames: dict[str, str] = {}
+    for (_, record_set), new in zip(sets, _documents(village, sets).values(), strict=True):
+        if documents[id(record_set)] != new:
+            renames[documents[id(record_set)]] = new
     for _, _, record in walked:
         (old, old_personas), (new, new_personas) = before[id(record)], after[id(record)]
         if old != new:
@@ -164,4 +213,4 @@ def plan(village_dir: str | Path) -> Plan:
         for slot, persona in old_personas.items():
             if persona != new_personas[slot]:
                 renames[persona] = new_personas[slot]
-    return Plan(village, tags, sexes, renames, walked, skipped)
+    return Plan(village, tags, sexes, renames, walked, skipped, set_tags, sets)

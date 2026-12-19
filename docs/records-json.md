@@ -214,7 +214,9 @@ id; a document's id names a set within an export.
 A corrected name moves no id; a corrected number, sex or shelfmark does. `~k` and `_k` are counted
 in export order (years, files by name, records in file order). A record that states a tag (`tag="февр"`) is
 cited by it instead and counts nothing — `m1~февр`, `m_a`; a set that states one is `<book>~<tag>`. So a group of
-repeats whose first record states no tag and each other its own keeps every id when a record is inserted into it.
+repeats whose first record states no tag and each other its own keeps every id when a record put into it states its
+own tag; one put in untagged before the first would take the first's id, so the record put in is the one to tag.
+A tag is named once in a group: a second is refused.
 A tag is short text with no `%`, `/`, `~`, `;` or space, and not all digits. `r1` versions the rule, not the
 schema. The facts layer names its personas by the same ids, and the review page takes one as a
 link.
