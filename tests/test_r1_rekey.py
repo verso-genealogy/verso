@@ -207,3 +207,25 @@ def test_a_tag_named_twice_refuses_the_village(tmp_path: Path):
     village = _village(tmp_path, body)
     assert r1_rekey.main(["--village", str(village), "--write"]) == 2
     assert "r1_tags" not in (village / "village.toml").read_text(encoding="utf-8")
+
+
+def test_a_reviewed_record_of_the_same_print_takes_no_line(tmp_path: Path):
+    # Two calls alike but for `reviewed=` (which no print reads): the line is the unreviewed one's, as `admit`
+    # gives it, and stays with it when the rekey tags it — not with the reviewed one standing first.
+    from verso.core import ratchet
+    from verso.core.pipeline.load import village_modules
+    from verso.core.targets.geni.held import LIST_FILE, ON_GENI
+    village = _village(tmp_path, f"    {_b(1, 3, 'Иванъ')},\n    {_b(1, 3, 'Иванъ', reviewed='False')},\n")
+    dsl = village / "1915" / "zn_births_1915.py"
+    first, second = ratchet.record_prints(dsl.read_text(encoding="utf-8"))
+    assert first.fingerprint == second.fingerprint
+    (village / LIST_FILE).write_text(f"# listed\n1915/zn_births_1915.py\t{second.fingerprint}\t{second.label}\n",
+                                     encoding="utf-8")
+
+    def admitted() -> list[bool]:
+        return [getattr(r, ON_GENI, False) for _, m in village_modules(village) for r in m.zn_births_1915.records]
+
+    assert admitted() == [False, True]
+    assert r1_rekey.main(["--village", str(village), "--write"]) == 0
+    assert dsl.read_text(encoding="utf-8").count("tag=") == 1
+    assert admitted() == [False, True]

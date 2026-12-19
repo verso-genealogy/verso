@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from verso.core import corpus_data, plugins
+from verso.core import corpus_data, plugins, ratchet
 from verso.core.folds.index import persona_slots
 from verso.core.pipeline.load import village_modules
 from verso.core.records.ids import Ids, RecordIds, book_key, document_tag, entry_token, walk
@@ -72,7 +72,8 @@ class Plan:
     """What `verso r1-rekey` writes into a village: its tags, its godparents' sexes, and every record's and
     persona's id that moves (old → new, in the export's order), the documents' ids among them; `walked` is every
     record read, with its file and its set, in that order, `sets` every record set (with its file); `skipped` the
-    files that did not load (their records are not read)."""
+    files that did not load (their records are not read); `held` each file's records in the ratchet's order
+    (`ratchet.runtime_records`), True where the record is unreviewed — the ones a line of the list can name."""
     village: Path
     tags: list[Tag] = field(default_factory=list[Tag])
     genders: list[Sex] = field(default_factory=list[Sex])
@@ -81,6 +82,7 @@ class Plan:
     skipped: list[tuple[Path, Exception]] = field(default_factory=list[tuple[Path, Exception]])
     set_tags: list[SetTag] = field(default_factory=list[SetTag])
     sets: list[tuple[Path, Any]] = field(default_factory=list[tuple[Path, Any]])
+    held: dict[Path, list[bool]] = field(default_factory=dict[Path, list[bool]])
 
 
 def month_of(record: Any) -> int | None:
@@ -181,9 +183,11 @@ def plan(village_dir: str | Path) -> Plan:
     seen: set[int] = set()
     skipped: list[tuple[Path, Exception]] = []
     sets: list[tuple[Path, Any]] = []
+    held: dict[Path, list[bool]] = {}
     for path, module in village_modules(village, skipped=skipped):
         namespace = dict(vars(module))
         namespaces.append(namespace)
+        held[path] = [ratchet.unreviewed(r) for r in ratchet.runtime_records(namespace)]
         for value in namespace.values():
             if plugins.kind_of(value) is not None and all(value is not s for _, s in sets):
                 sets.append((path, value))
@@ -213,4 +217,4 @@ def plan(village_dir: str | Path) -> Plan:
         for slot, persona in old_personas.items():
             if persona != new_personas[slot]:
                 renames[persona] = new_personas[slot]
-    return Plan(village, tags, sexes, renames, walked, skipped, set_tags, sets)
+    return Plan(village, tags, sexes, renames, walked, skipped, set_tags, sets, held)

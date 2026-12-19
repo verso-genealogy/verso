@@ -168,12 +168,13 @@ def rewrite_ids(text: str, renames: dict[str, str]) -> str:
     return "".join(out)
 
 
-def rebind_ratchet(village: Path, texts: dict[Path, str]) -> str | None:
+def rebind_ratchet(village: Path, texts: dict[Path, str], held: dict[Path, list[bool]]) -> str | None:
     """The village's list of the unreviewed records on Geni (`unreviewed_on_geni.tsv`) with each line of an edited
     file on its record's new fingerprint — a tag and a godparent's sex change the call, and a listed record whose
     print no longer matched would leave Geni. A file's calls are the same before and after, one for one, so a
-    line goes to the record at the place its old print stood: the first unused one of that print, as `admit`
-    takes them. None where the village lists none of the files."""
+    line goes to the record `admit` gives it: the first unused UNREVIEWED record of its old print (`held`, the
+    file's records in the ratchet's order) — a reviewed record of the same print takes no line. None where the
+    village lists none of the files."""
     path = village / LIST_FILE
     entries = ratchet.read_list(path)
     rels = {file.relative_to(village).as_posix(): file for file in texts}
@@ -183,9 +184,10 @@ def rebind_ratchet(village: Path, texts: dict[Path, str]) -> str | None:
     for rel, file in rels.items():
         before = [p.fingerprint for p in ratchet.record_prints(file.read_text(encoding="utf-8"))]
         after = [p.fingerprint for p in ratchet.record_prints(texts[file])]
-        if len(before) != len(after):
+        unreviewed = held.get(file)
+        if unreviewed is None or not len(before) == len(after) == len(unreviewed):
             raise ValueError(str(t("cli.r1_rekey.why_order")))
-        new[rel] = (before, after, set())
+        new[rel] = (before, after, {i for i, u in enumerate(unreviewed) if not u})
     out: list[ratchet.Entry] = []
     for entry in entries:
         if entry.file not in new:
@@ -239,7 +241,7 @@ def main(argv: list[str] | None = None) -> int:
     persons = sorted((village / "persons").glob("*.py")) if (village / "persons").is_dir() else []
     folds = {p: rewrite_ids(p.read_text(encoding="utf-8"), found.renames) for p in persons}
     try:
-        listed = rebind_ratchet(village, texts)
+        listed = rebind_ratchet(village, texts, found.held)
     except ValueError as exc:
         print(t("cli.r1_rekey.refused", path=village / LIST_FILE, why=str(exc)), file=sys.stderr)
         return 2
