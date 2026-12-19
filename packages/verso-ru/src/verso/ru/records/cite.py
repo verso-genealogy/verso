@@ -71,15 +71,14 @@ def url_key(url: str) -> str:
 
 def entry_token(record: Any) -> Token:
     """How the source numbers a record: sex and number, a household's or a list's number,
-    a card's catalog address; and the tag the record states among the repeats of its number (`tag=`)."""
-    tag = getattr(record, "tag", None)
+    a card's catalog address."""
     if isinstance(record, ExternalSourceRecord):
         url = record.citation.source_url
-        return Token("", url_key(url) if url else "", tag)
+        return Token("", url_key(url) if url else "")
     if isinstance(record, CensusHousehold):
-        return Token("", "" if record.family_id in (None, "") else str(record.family_id), tag)
+        return Token("", "" if record.family_id in (None, "") else str(record.family_id))
     if isinstance(record, ListedPerson):
-        return Token("", str(record.number), tag)
+        return Token("", str(record.number))
     number = getattr(record, "record_num", None)
     prefix = ""
     if isinstance(record, (Birth, Death)):
@@ -87,7 +86,7 @@ def entry_token(record: Any) -> Token:
         if not prefix:
             sheet = str(t("records.cite.leaf", page=record.page)) if record.page else ""
             raise FormatError(t("records.cite.no_sex", kind=type(record).__name__, number=number, sheet=sheet))
-    return Token(prefix, "" if number is None else str(number), tag)
+    return Token(prefix, "" if number is None else str(number))
 
 
 GODPARENT = "godparent"
@@ -163,6 +162,9 @@ class R1Citation:
 
     def entry_token(self, record: Any) -> Token:
         return entry_token(record)
+
+    def entry_tag(self, record: Any) -> str | None:
+        return getattr(record, "tag", None)
 
     def document_tag(self, record_set: Any) -> str | None:
         return getattr(record_set, "tag", None)

@@ -74,3 +74,12 @@ def test_a_broken_entry_point_is_one_line(monkeypatch: pytest.MonkeyPatch, capsy
         assert main(["tools"]) == 2
     assert capsys.readouterr().err == ("verso: the entry point «gone» (verso_no_such_module:PLUGIN) does not load: "
                                        "No module named 'verso_no_such_module'\n")
+
+
+def test_a_record_the_ids_refuse_is_one_line(capsys: pytest.CaptureFixture[str]):
+    # A FormatError out of a command (a tag named twice, a record with no sex) is said, not a traceback; exit 1,
+    # as the traceback's.
+    refuse = Plugin(name="refuse", package="tests.core", commands={"toy-refuse": "tests.core.refuse"})
+    with plugins.adding(TOY, refuse, entry_points=False):
+        assert main(["toy-refuse"]) == 1
+    assert capsys.readouterr().err == "verso toy-refuse: r1:toy/1/b~x: refused\n"

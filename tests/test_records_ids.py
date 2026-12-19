@@ -434,3 +434,14 @@ def test_one_tag_twice_in_a_group_is_refused():
     assert other.document_id(book_key(rs), tag="b").endswith("~b")
     with pytest.raises(FormatError):
         other.document_id(book_key(rs), tag="b")
+
+
+def test_a_tagged_records_token_is_still_a_pair():
+    # A caller unpacks the token (`prefix, number = entry_token(record)`, verso-app): the tag is asked apart.
+    from verso.core.records.ids import entry_tag
+    rs = _births(birth(1, Gender.MALE, 3, 4, child=person("Иванъ")),
+                 birth(1, Gender.MALE, 5, 6, child=person("Петръ"), tag="b"))
+    prefix, number = entry_token(rs.records[1])
+    assert (prefix, number, entry_tag(rs.records[1]), entry_tag(rs.records[0])) == ("m", "1", "b", None)
+    ids = Ids()
+    assert [ids.of(rs, r) for r in rs.records] == [f"{book_key(rs)}/m1", f"{book_key(rs)}/m1~b"]

@@ -189,6 +189,7 @@ def _early(argv: list[str]) -> dict[str, str]:
 def main(argv: list[str] | None = None) -> int:
     from verso.core import i18n
     from verso.core.plugins import PluginError
+    from verso.core.records import FormatError
     early = _early(sys.argv[1:] if argv is None else argv)
     if "lang" in early:
         os.environ[i18n.ENV] = early["lang"]
@@ -225,6 +226,9 @@ def main(argv: list[str] | None = None) -> int:
             runpy.run_module(module, run_name="__main__", alter_sys=True)
         except SystemExit as done:
             return _exit_code(done.code)
+        except FormatError as error:        # a record the ids refuse (a tag named twice): said, exit 1 as before
+            print(f"{sys.argv[0]}: {_say(error)}", file=sys.stderr)
+            return 1
     return 0
 
 

@@ -85,7 +85,6 @@ class BookKey:
 class Token(NamedTuple):
     prefix: str        # the sex where the book numbers the sexes apart, else ""
     number: str        # "" for a record without a number
-    tag: str | None = None     # the record's own mark among the repeats of its number (`tag=`), else counted
 
 
 _TAG_FORBIDDEN = re.compile(r"[%/~;\s]")
@@ -138,6 +137,14 @@ def entry_token(record: Any) -> Token:
     return _cite().entry_token(record)
 
 
+def entry_tag(record: Any) -> str | None:
+    """The tag a record states among the repeats of its number (`tag=`), None where it states none: the plugin's
+    citation, where it says (`Citation.entry_tag`; a plugin without the method tags no record). Apart from the
+    token, which stays the pair a caller unpacks (`prefix, number = entry_token(record)`)."""
+    ask = getattr(_cite(), "entry_tag", None)
+    return check_tag(ask(record)) if ask is not None else None
+
+
 def document_tag(record_set: Any) -> str | None:
     """The tag a record set states among the sets of its book (`tag=`), None where it states none: the plugin's
     citation, where it says (`Citation.document_tag`; a plugin without the method tags no set)."""
@@ -172,9 +179,10 @@ class Ids:
             role, slot = persona_role(record, role, slot)
         return persona_id(record_id, role, slot)
 
-    def record_id(self, book: BookKey, token: tuple[str, str] | Token) -> str:
-        prefix, number, stated = token if isinstance(token, Token) else Token(*token)
-        tag = check_tag(stated)
+    def record_id(self, book: BookKey, token: tuple[str, str] | Token, tag: str | None = None) -> str:
+        """A record's id: cited by its `tag` where it states one, else counted as the next of its key."""
+        prefix, number = token
+        tag = check_tag(tag)
         if tag is not None:                     # cited by its tag, counted not at all
             if not number:
                 return self._once(f"{book}/{escape(prefix)}_{escape(tag)}")
@@ -186,7 +194,7 @@ class Ids:
 
     def of(self, record_set: Any, record: Any) -> str:
         """A record's id, counted as the next of its key."""
-        return self.record_id(book_key(record_set, record), entry_token(record))
+        return self.record_id(book_key(record_set, record), entry_token(record), entry_tag(record))
 
     def document_id(self, book: BookKey, file: str | None = None, tag: str | None = None) -> str:
         """A record set's id: its book's, `~k` from the second set of the book on. A book that states no year
