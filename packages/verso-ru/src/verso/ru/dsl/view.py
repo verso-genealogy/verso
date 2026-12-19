@@ -43,7 +43,7 @@ def _consts(func: str, call: CallView, prefix: tuple[str, ...] = ()) -> Iterator
                     yield from _consts(func, item.call, (*here, f"#{k}"))
 
 
-def record_view(record: Record, built: object, record_id: str) -> dict[str, Any]:
+def record_view(record: Record, built: object, record_id: str, *, roles_by_sex: bool = False) -> dict[str, Any]:
     """`record` — the call as the source writes it — and `built`, the object a load of its file
     built of it, as the page's v2 reads one record."""
     opaque = paths.opaque(record.func, record.call)
@@ -55,7 +55,8 @@ def record_view(record: Record, built: object, record_id: str) -> dict[str, Any]
     # лист's flag) stands in `derived` for it, as records v1.0 wrote it.
     # It has no set to hand (`record_set=None`): a page's flag equal to its field's default stays out, as `decode_file`
     # reads it.
-    return {"record": context_in_derived(encode_record(built, record_id, record_set=None)), "consts": consts,
+    return {"record": context_in_derived(encode_record(built, record_id, record_set=None, roles_by_sex=roles_by_sex)),
+            "consts": consts,
             "opaque": opaque, "version": record.sha}
 
 
@@ -194,12 +195,14 @@ def _node_consts(node: Mapping[str, Any]) -> dict[str, str]:
     return out
 
 
-def node_view(built: object, node: Mapping[str, Any], record_id: str) -> dict[str, Any]:
+def node_view(built: object, node: Mapping[str, Any], record_id: str, *,
+              roles_by_sex: bool = False) -> dict[str, Any]:
     """`record_view`'s twin for a record that has only its JSON node: `node` is a records-v1 record node
     holding `written` alone (the shape a folder keeps), `built` the object `replay_file` made of it. `consts`
     are the paths whose value in `written` is a constant of a catalog, by the catalog: of several constants
     that spell one text the one that sorts last (the rule of the linters on JSON, «Aliases of one constant»),
     which is not always the one an author wrote. There is no expression in JSON, so `opaque` is empty; there is
     no version either, a store keeps its own."""
-    return {"record": context_in_derived(encode_record(built, record_id, record_set=None)), "consts": _node_consts(node),
+    return {"record": context_in_derived(encode_record(built, record_id, record_set=None, roles_by_sex=roles_by_sex)),
+            "consts": _node_consts(node),
             "opaque": []}

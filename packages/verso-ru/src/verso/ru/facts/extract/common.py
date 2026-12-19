@@ -237,6 +237,9 @@ class Entry:
         self.page = page if page is not None else getattr(record, "page", None)
         self.source_id = (ids(record) if ids is not None
                           else f"{source_file}#{entry}:{self.year}:{self.record_num}")
+        # How a persona of the entry is named (`RecordIds.persona`: a godparent by sex where its village says so);
+        # an `ids` that names none, and an entry without one, name it by its slot.
+        self._persona = getattr(ids, "persona", None)
         self.refs: dict[str, Persona] = {}
         self.facts: list[Assertion] = []
 
@@ -270,7 +273,9 @@ class Entry:
         `stated_patronymic=False` for an appearance whose patronymic the DSL derived (a newborn's, from the
         father): the claim of what the record shows carries none, and the extractor restates it as derived.
         """
-        ref = Persona(persona_id(self.source_id, *(slot or role_of(locator))))
+        role, number = slot or role_of(locator)
+        ref = Persona(self._persona(self.record, role, number) if self._persona is not None
+                      else persona_id(self.source_id, role, number))
         self.refs[locator] = ref
         if self.slots is not None:
             self.slots.record(ref, p)

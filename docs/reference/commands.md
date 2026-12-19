@@ -71,6 +71,7 @@
 | [`verso names`](../workspace.md#the-names-lexicon) | `verso.ru.cli.names` | Add, remove, check and explain a name in the names layers; `layer-diff` writes a layer from the old tables. |
 | [`verso names-csv`](../workspace.md#from-the-old-table-to-a-layer) | `verso.ru.linters.names_csv` | Integrity check for `names.csv` itself — the table, not the DSL that reads it; deprecated, removed in 0.2. |
 | `verso notes` | `verso.ru.cli.notes` | Mark an AI's `#` notes of the DSL, and keep the researcher's own (`verso.ru.dsl.ai_notes`). |
+| `verso r1-rekey` | `verso.ru.cli.r1_rekey` | r1-rekey: a village's repeats tagged, its godparents' sexes written, and the ids that move with them. |
 | [`verso reconcile`](../consolidating.md#finding-people-to-join) | `verso.ru.consolidation.reconcile` | Find the canonical a name-list entry or an external card is a duplicate of. |
 | [`verso remove-duplicates`](../workspace.md#from-the-old-table-to-a-layer) | `verso.ru.cli.remove_duplicates` | Remove duplicate records from names.csv using smart deduplication; deprecated, removed in 0.2. |
 | [`verso review-ratchet`](../review-ratchet.md) | `verso.ru.cli.review_ratchet` | The review ratchet: `<village>/unreviewed_on_geni.tsv` (`verso.core.ratchet`). |

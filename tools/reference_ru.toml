@@ -43,6 +43,7 @@
 "fix-combined-name-patronymic" = { en = "Fix: split 'Name Patronymic' stored as one string into separate name_orig + patr_orig/patr_old fields.", ru = "Исправление: разбивает «Имя Отчество», сохранённые одной строкой, на отдельные name_orig и patr_orig/patr_old." }
 "fix-ich-patronymics" = { en = "Fix: remove explicit modern-form patronymic from deceased/child when father is specified.", ru = "Исправление: убирает явное отчество в современной форме у умершего или ребёнка, когда указан отец." }
 "fix-civil-dates" = { en = "fix-civil-dates: the dates a civil marriage act names, from the comments' fixed forms into the fields.", ru = "fix-civil-dates: даты, которые называет гражданский акт о браке, — из постоянных форм комментариев в поля." }
+"r1-rekey" = { en = "r1-rekey: a village's repeats tagged, its godparents' sexes written, and the ids that move with them.", ru = "r1-rekey: метки повторов номеров села, пол его восприемников и id, которые с ними меняются." }
 "fix-parent-ages" = { en = "fix-parent-ages: a civil birth's parents' ages, from the comment's prose into the fields.", ru = "fix-parent-ages: возрасты родителей в гражданской записи о рождении — из текста комментария в поля." }
 "generate-familio-tf" = { en = "Generate `familio_*.tf` for a village's blood-relatives.", ru = "Пишет `familio_*.tf` для кровных родственников села." }
 "generate-tf" = { en = "Generate terraform `.tf` files for a village from its DSL Python records.", ru = "Пишет Terraform-файлы `.tf` села из его записей на Python-DSL." }
@@ -95,6 +96,7 @@
 "deaths_burial_date" = { en = "AST-based linter for the two dates of a `death()` record: death and burial.", ru = "Линтер на AST для двух дат записи `death()`: смерти и погребения." }
 "deaths_relatives" = { en = "AST-based linter guarding the ONE-relative limit of `death()` records.", ru = "Линтер на AST, следящий, чтобы в записи `death()` был не больше ОДНОГО родственника." }
 "deaths_residence" = { en = "AST-based linter that checks residence alignment between the deceased and the relative(s) named in a `death()` record.", ru = "Линтер на AST, сверяющий место жительства умершего и родственников, названных в записи `death()`." }
+"repeats" = { en = "AST-based linter (REP001–REP004) for the repeats of a book's numbers, where the village cites them by their tags.", ru = "Линтер на AST (REP001–REP004) для повторов номеров книги там, где село ссылается на них по меткам." }
 "divorces" = { en = "AST-based linter (DVC001) for an act of divorce that names its marriage as text.", ru = "Линтер на AST (DVC001) для акта о разводе, который называет свой брак текстом." }
 "folds" = { en = "PRS001 — a fold's mention that names no persona, or whose slug is not the record's.", ru = "PRS001 — упоминание в своде, которое не называет персону или чья метка не та, что в записи." }
 "dsl_imports" = { en = "IMP001 — a DSL file imports the DSL's facade and nothing else (DSL v1).", ru = "IMP001 — DSL-файл импортирует фасад DSL и ничего больше (DSL v1)." }

@@ -26,6 +26,7 @@ NOT_SHOWN: Mapping[str, str] = {
     "reviewed": "the record's mark says it",
     "civil": "the book's header says it",
     "index": "a counter of the export",
+    "tag": "the record's id says it",
     "labels": "Geni's document labels",
     "kind": "the card's page says it",
     "verb": "the factory's name",

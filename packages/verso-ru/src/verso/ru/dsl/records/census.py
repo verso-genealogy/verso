@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, TypedDict
 from verso.ru.gender import Gender
 from verso.ru.domain import Person, RecordDefaults
 from verso.ru.naming import derive_patronymic, derive_old_patronymic, feminize_surname
+from verso.core.records.ids import check_tag
 from verso.core.written import captures_written
 
 if TYPE_CHECKING:
@@ -264,7 +265,7 @@ class CensusMember:
 class CensusHousehold:
     def __init__(self, family_id: str | None, members: list[CensusMember], page: str | None = None,
                  case: str | None = None, comment: str | None = None, record_day: int | None = None,
-                 record_month: Month | None = None, reviewed: bool | None = None):
+                 record_month: Month | None = None, reviewed: bool | None = None, tag: str | None = None):
         self.page = page
         self.case = case
         self.comment = comment
@@ -287,6 +288,9 @@ class CensusHousehold:
         # translator uses this in res_names / doc titles instead of the
         # 1-based h_index. Defaults to None (use h_index).
         self.family_id = family_id
+        # The household's own mark among the repeats of its number in its roll (`r1`'s `3~b`), None for the
+        # first of them and for a number the roll does not repeat (`verso.core.records.ids`).
+        self.tag = check_tag(tag)
         # Deep copy to avoid mutating caller-owned Person objects
         self.members = deepcopy(list(members))
 
@@ -453,6 +457,7 @@ class CensusRecords:
             single_age_column: bool = False,
             record_type: str = "ревизия",
             female_previous_age: bool | None = None,
+            tag: str | None = None,
     ):
         self.archive = archive
         self.fund = fund
@@ -460,6 +465,8 @@ class CensusRecords:
         self.case = case
         self.village = village
         self.year = year
+        # The roll's own mark among the sets of its book (`r1`'s `<book>~<tag>`), None for the first.
+        self.tag = check_tag(tag)
         # Cat F: document-type label for the emitted census documents.
         # Defaults (None) to "Ревизская сказка" in the translator. Set it
         # for sources that are not revision tales — e.g. the 1897 First
@@ -622,9 +629,9 @@ def member(number: int, person: Person, role: CensusRole | None = None, ref_memb
 @captures_written
 def household(family_id: str | None, *members: CensusMember, page: str | None = None, comment: str | None = None,
               record_day: int | None = None, record_month: Month | None = None,
-              reviewed: bool | None = None) -> CensusHousehold:
+              reviewed: bool | None = None, tag: str | None = None) -> CensusHousehold:
     return CensusHousehold(family_id=family_id, members=list(members), page=page, comment=comment,
-                           record_day=record_day, record_month=record_month, reviewed=reviewed)
+                           record_day=record_day, record_month=record_month, reviewed=reviewed, tag=tag)
 
 
 @captures_written
@@ -654,6 +661,7 @@ def census_records(
         record_type: str = "ревизия",
         defaults: RecordDefaults | None = None,
         female_previous_age: bool | None = None,
+        tag: str | None = None,
 ) -> CensusRecords:
     records = CensusRecords(
         archive, fund, inventory, case, village, year, list(households),
@@ -668,6 +676,7 @@ def census_records(
         file_prefix=file_prefix, doc_res_prefix=doc_res_prefix,
         single_age_column=single_age_column, record_type=record_type,
         female_previous_age=female_previous_age,
+        tag=tag,
     )
     if defaults is not None:
         for h in records.households:

@@ -271,6 +271,10 @@ and its settings, `<village>/village.toml`, read from the village's own director
   table is a plugin's (verso-ru's below), and one no enabled plugin reads is an unknown key;
 - `[export]` — `derived_persons`, the targets that emit the persons a fold derives without a record writing
   them (a household's head the roll leaves out): `["geni", "familio"]` when not written — the core's;
+- `[records]` — `r1_tags = true`: the village's repeated numbers state their tags (`tag=`) and its godparents are
+  named by sex in their ids (`…/godmother`), and the checks REP001–REP004 hold it; false when not written — the
+  core's. `verso r1-rekey --village DIR --write` writes the tags and the godparents' `gender=`, rewrites the
+  mentions of `persons/*.py`, sets the key, and prints the map of the ids that moved (`old_id<TAB>new_id`);
 - `[census]` — the legacy order of the census rolls, and exceptions to the revision chain;
 - `[timeline]` — the village's eras on its timeline;
 - `[sheets]` — the Google sheet its records are imported from;

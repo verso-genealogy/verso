@@ -47,7 +47,7 @@ from typing import Any
 from verso.core import places
 from verso.core.folds.index import persona_slots
 from verso.core.pipeline.config import run_config
-from verso.core.records.ids import RecordIds, persona_id, records_of
+from verso.core.records.ids import RecordIds, records_of
 from verso.core.targets.geni import GeniDate, GeniEvent, GeniProfile, GeniUnion
 from verso.core.targets.geni.layer import GENI_FILE, GENI_ONLY, set_fields
 from verso.ru.folds.rules import implies, slug_of
@@ -171,7 +171,7 @@ def build_map(village: Path, path: Path) -> Map:
     gets a copy of the config of its own — it writes into the objects it is given (an override's place into the very
     event an `additional_info` item gave the profile) — so the codemod writes, and `--check` holds, what the file says."""
     from verso.ru.pipeline.translate import translate_village
-    ids = RecordIds()
+    ids = RecordIds.for_village(village)
     gen, _ = translate_village(village, admit_all_unreviewed=True, ids=ids, config=load_old(path))
     cons = gen.consolidation
     out = Map(gen=gen, ids=ids, hit=set(cons.hit_profile_keys), hit_unions=set(cons.hit_union_keys))
@@ -188,7 +188,7 @@ def build_map(village: Path, path: Path) -> Map:
                     out.stubs[record_id] = found
                 out.pins[record_id] = implies(record).get("head", "")
             for role, slot, who in persona_slots(record):
-                pid = persona_id(record_id, role, slot)
+                pid = ids.persona(record, role, slot)
                 minted = gen.profile_minted_for(who)
                 if minted is None:
                     continue

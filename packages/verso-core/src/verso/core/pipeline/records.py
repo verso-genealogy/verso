@@ -52,7 +52,7 @@ from verso.core.records.decode import decode_file
 from verso.core.records.encode import FormatError, encode_namespace
 from verso.core.records.ids import Ids, entry_token, walk
 from verso.core.records.notes import place_notes
-from verso.core import plugins
+from verso.core import corpus_data, plugins
 from verso.core import i18n
 from verso.core.i18n import Message
 from verso.core.messages import t
@@ -129,7 +129,7 @@ def export_village(village_dir: str | Path, out_root: str | Path, *, cache: bool
             raise ExportError(t("records_export.not_an_export", target=target))
     target.mkdir(parents=True, exist_ok=True)
     skipped: list[tuple[Path, Exception]] = []
-    ids = Ids()
+    ids = Ids(roles_by_sex=corpus_data.village(village_dir).r1_tags)
     exported = Exported()
     sources: dict[str, str] = {}
     namespaces: list[Mapping[str, object]] = []
@@ -154,7 +154,8 @@ def export_village(village_dir: str | Path, out_root: str | Path, *, cache: bool
     index = {"schema": SCHEMA_ID, "village": village_dir.name, "files": dict(sorted(sources.items())),
              "skipped": exported.skipped, "inputs": inputs(village_dir)}
     (target / INDEX).write_text(dumps(index), encoding="utf-8")
-    personas = build_index(namespaces) if cache or fold_files(village_dir) else None
+    personas = (build_index(namespaces, roles_by_sex=corpus_data.village(village_dir).r1_tags)
+                if cache or fold_files(village_dir) else None)
     if cache and personas is not None:
         write_index_cache(village_dir, personas)
     if fold_files(village_dir):
@@ -172,7 +173,8 @@ def write_persons(village_dir: Path, target: Path, namespaces: list[Mapping[str,
                   index: IdIndex | None = None) -> Path:
     """The village's folds, checked against the records just exported, as `<target>/persons.json` (persons-v1):
     beside `index.json`, which they leave as it was, with inputs of their own."""
-    index = index if index is not None else build_index(namespaces)
+    index = index if index is not None else build_index(namespaces,
+                                                        roles_by_sex=corpus_data.village(village_dir).r1_tags)
     folds = load_folds(village_dir, index)
     out = target / PERSONS
     out.write_text(dumps(encode(folds, village_dir, persons_inputs(village_dir, target / INDEX))), encoding="utf-8")
@@ -276,7 +278,9 @@ def _input_files(village_dir: Path) -> dict[str, Path]:
     (which unreviewed records are on Geni), the workspace's names tables (schema 6: each layer's
     files, keyed by the layer's directory) and, where the
     corpus holds them as data, its statuses (`corpus/statuses.toml`; absent, it is no input,
-    so an index of before reads as it did — and a file that appears stales the export)."""
+    so an index of before reads as it did — and a file that appears stales the export); and village.toml where it
+    says `[records] r1_tags` (the switch names the personas: a village without it has no such input, and its index
+    reads as before)."""
     from verso.core.workspace import WorkspaceError, current
 
     found = {LIST_FILE: village_dir / LIST_FILE}
@@ -294,6 +298,8 @@ def _input_files(village_dir: Path) -> dict[str, Path]:
             found.update({f"names/{where}/{name}": layer / name for name in files})
     if corpus is not None and (corpus / STATUSES_DATA).is_file():
         found[f"corpus/{STATUSES_DATA}"] = corpus / STATUSES_DATA
+    if corpus_data.village(village_dir).r1_tags:    # the ids rest on it: the switch that names godparents by sex
+        found[corpus_data.VILLAGE_FILE] = village_dir / corpus_data.VILLAGE_FILE
     return found
 
 

@@ -19,7 +19,7 @@ from verso.core.records.fields import (
     CONTEXT_KEY, PERSON, WRAPPER_KEY, ClassSpec, ListOf, OneOf, TypeSpec, code, spec_name, enum_code, flatten, group, nest, param_spec_in,
     role_of, ungroup, vocabulary, written_key_in)
 from verso.core.records.ids import (
-    Ids, book_key, person_label, persona_id, record_label, records_of)
+    Ids, book_key, document_tag, person_label, record_label, records_of)
 from verso.core.targets.geni.held import ON_GENI
 from verso.core.written import VERB_ATTR, WRAPPER_ATTR, WRITTEN_ATTR, verb_of, wrapper_of, written_of
 from verso.core.messages import t
@@ -139,8 +139,10 @@ def _structural(spec: ClassSpec) -> set[str]:
 
 
 class _Encoder:
-    def __init__(self, ids: Ids, file: str | None = None) -> None:
+    def __init__(self, ids: Ids, file: str | None = None, *, roles_by_sex: bool = False) -> None:
         self.ids = ids               # `encode_record` passes none: it is given its record's id
+        # What names a persona (`Ids.persona`): the village's ids, or for `encode_record` ids that count nothing.
+        self.naming = ids if ids is not _NO_IDS else Ids(roles_by_sex=roles_by_sex)
         self.file = file             # the DSL file, relative to its village: a set of cards takes its year
         self.entities: dict[int, str] = {}
         self.given: dict[tuple[int, type], dict[str, object]] = {}     # `_inherited`, once per set and class
@@ -227,7 +229,7 @@ class _Encoder:
             value = attrs[f.name]
             if f.type == PERSON and value is not None:
                 role, slot = role_of(f.name)
-                out.append(self.persona(value, record_id, role, slot, f"{path}.{f.name}"))
+                out.append(self.persona(value, record_id, role, slot, f"{path}.{f.name}", record=record))
             elif _is_entity_list(f.type):
                 role, _ = role_of(f.name, item=True)
                 for i, item in enumerate(value or []):
@@ -235,12 +237,12 @@ class _Encoder:
                     item_path = f"{path}.{f.name}[{i}]"
                     link = self.node(item, item_path, {"person"})
                     out.append(self.persona(item.person, record_id, role, slot, f"{item_path}.person",
-                                            link))
+                                            link, record=record))
         return out
 
     def persona(self, person: Any, record_id: str, role: str, slot: int | None, path: str,
-                link: dict[str, object] | None = None) -> dict[str, object]:
-        node: dict[str, object] = {"id": persona_id(record_id, role, slot)}
+                link: dict[str, object] | None = None, *, record: object = None) -> dict[str, object]:
+        node: dict[str, object] = {"id": self.naming.persona(record, record_id, role, slot)}
         label = person_label(person)
         if label:
             node["label"] = label
@@ -281,7 +283,8 @@ class _Encoder:
         spec = vocabulary().specs.get(type(record_set))
         if spec is None or spec.records_attr is None:
             raise FormatError(t("records.encode.not_a_set", variable=variable, type=type(record_set).__name__))
-        node: dict[str, object] = {"id": self.ids.document_id(book_key(record_set), self.file),
+        node: dict[str, object] = {"id": self.ids.document_id(book_key(record_set), self.file,
+                                                                    document_tag(record_set)),
                                    "variable": variable, "kind": spec.code}
         node.update(self.node(record_set, variable, {spec.records_attr}))
         pages: list[dict[str, Any]] = []
@@ -302,23 +305,25 @@ _UNNAMED: Any = object()     # `encode_record`'s `record_set` left out: a caller
 
 @overload
 def encode_record(record: object, record_id: str, path: str = "record", *,
-                  record_set: object | None) -> dict[str, object]: ...
+                  record_set: object | None, roles_by_sex: bool = False) -> dict[str, object]: ...
 @overload
 @warnings.deprecated("encode_record without record_set=: pass the record set, or None for a view; required from 0.2")
 def encode_record(record: object, record_id: str, path: str = "record") -> dict[str, object]: ...
 def encode_record(record: object, record_id: str, path: str = "record", *,
-                  record_set: object | None = _UNNAMED) -> dict[str, object]:
+                  record_set: object | None = _UNNAMED, roles_by_sex: bool = False) -> dict[str, object]:
     """One record as the export writes it under its record set — `id`, `label`, `kind`, `review`,
     `written`, `derived`, `persons` — given the id its file's walk counts it by (the review
     page's view of one record, `verso.ru.dsl.view`): the node the export writes (`_Encoder.record`), given its
     `record_set`. `record_set=None` says there is none to hand: a wrapper's value equal to its field's default is then
     left out even where the set holds another (`Vocabulary.inherited`), so the node reads as `decode_file` reads it but
     replays with the set's value — a view's node, not one to store. Left out, it is `None` and warns
-    (`DeprecationWarning`); from 0.2 it is required."""
+    (`DeprecationWarning`); from 0.2 it is required. `roles_by_sex` names the personas as the record's village
+    does (`[records] r1_tags`, `verso.core.records.ids.Ids`)."""
     if record_set is _UNNAMED:
         warnings.warn(str(t("records.encode.no_record_set")), DeprecationWarning, stacklevel=2)
         record_set = None
-    return _Encoder(_NO_IDS).record_node(record, record_id, path, _inherited(record_set, record))
+    return _Encoder(_NO_IDS, roles_by_sex=roles_by_sex).record_node(record, record_id, path,
+                                                                     _inherited(record_set, record))
 
 
 def _inherited(record_set: object | None, record: object) -> dict[str, object]:

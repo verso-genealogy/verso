@@ -23,6 +23,7 @@ from enum import Enum
 
 from verso.ru.domain import EventDate, Person
 from verso.ru.naming import get_gender_from_name
+from verso.core.records.ids import check_tag
 from verso.core.written import VERB_ATTR, captures_written
 
 
@@ -196,6 +197,7 @@ class ExternalSourceRecord:
         labels: list[str] | None = None,
         comment: str | None = None,
         reviewed: bool = True,
+        tag: str | None = None,
     ):
         self.person = person
         self.kind = kind
@@ -206,6 +208,9 @@ class ExternalSourceRecord:
         # res_names stay unique when the source has no № (e.g. gwar cards).
         self.record_number = record_number
         self.index: int | None = None
+        # The card's own mark among the cards of one catalog address (`r1`'s `<key>~b`), None for the first of
+        # them and for an address no other card shares (`verso.core.records.ids`).
+        self.tag = check_tag(tag)
         # Age as recorded in the source entry (e.g. «40 л.»).
         self.age = age
         self.birth_year = birth_year
@@ -280,9 +285,11 @@ class ExternalSourceRecord:
 class ExternalSourceRecords:
     """A village's collection of external-source records (one DSL file)."""
 
-    def __init__(self, village: str, records: list[ExternalSourceRecord]):
+    def __init__(self, village: str, records: list[ExternalSourceRecord], tag: str | None = None):
         self.village = village
         self.records = records
+        # The set's own mark among the sets of cards of its year (`r1`'s `card/1941/cards~b`), None for the first.
+        self.tag = check_tag(tag)
 
 
 def _external_source(
@@ -321,6 +328,7 @@ def _external_source(
     labels: list[str] | None = None,
     comment: str | None = None,
     reviewed: bool = True,
+    tag: str | None = None,
 ) -> ExternalSourceRecord:
     citation = SourceCitation(
         catalog=_CATALOG[kind],
@@ -360,6 +368,7 @@ def _external_source(
         labels=labels,
         comment=comment,
         reviewed=reviewed,
+        tag=tag,
     )
     setattr(card, VERB_ATTR, verb)   # which verb built it: `written` cannot tell the three apart
     return card
@@ -386,6 +395,7 @@ def criminal_record(
     labels: list[str] | None = None,
     comment: str | None = None,
     reviewed: bool = True,
+    tag: str | None = None,
 ) -> ExternalSourceRecord:
     """A судимость (criminal-record gazette) entry — «Ведомости справок о
     судимости 1870–1927». Requires the verbatim `original_text`. `record_number`
@@ -418,6 +428,7 @@ def criminal_record(
         labels=labels,
         comment=comment,
         reviewed=reviewed,
+        tag=tag,
     )
 
 
@@ -452,6 +463,7 @@ def wwi_record(
     labels: list[str] | None = None,
     comment: str | None = None,
     reviewed: bool = True,
+    tag: str | None = None,
 ) -> ExternalSourceRecord:
     """A военная служба (WWI participant) entry — gwar.mil.ru hero card.
     Requires the `source_url` to the card. Card fields when known: `rank`
@@ -502,6 +514,7 @@ def wwi_record(
         labels=labels,
         comment=comment,
         reviewed=reviewed,
+        tag=tag,
     )
 
 
@@ -539,6 +552,7 @@ def wwii_record(
     labels: list[str] | None = None,
     comment: str | None = None,
     reviewed: bool = True,
+    tag: str | None = None,
 ) -> ExternalSourceRecord:
     """A Великая Отечественная война entry — a pamyat-naroda.ru/podvignaroda.ru
     card. Requires the `source_url` to the card. Card fields map from the
@@ -592,6 +606,7 @@ def wwii_record(
         labels=labels,
         comment=comment,
         reviewed=reviewed,
+        tag=tag,
     )
 
 
@@ -599,6 +614,7 @@ def wwii_record(
 def external_source_records(
     village: str,
     *records: ExternalSourceRecord,
+    tag: str | None = None,
 ) -> ExternalSourceRecords:
     """Collect external-source records for a village (one DSL file).
 
@@ -609,4 +625,4 @@ def external_source_records(
     recs = list(records)
     for i, rec in enumerate(recs, start=1):
         rec.index = i
-    return ExternalSourceRecords(village, recs)
+    return ExternalSourceRecords(village, recs, tag=tag)

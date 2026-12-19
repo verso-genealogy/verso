@@ -23,12 +23,13 @@
 
 | Таблица | Ключи |
 |---|---|
-| `(верхний уровень)` | `census`, `csv`, `export`, `geni`, `schema`, `sheets`, `timeline` |
+| `(верхний уровень)` | `census`, `csv`, `export`, `geni`, `records`, `schema`, `sheets`, `timeline` |
 | `census` | `order`, `prev_revision` |
 | `census.order` | `suffix`, `year` |
 | `csv` | `skip` |
 | `export` | `derived_persons` |
 | `geni` | `project_rules`, `projects` |
+| `records` | `r1_tags` |
 | `timeline` | `era`, `split_note` |
 | `timeline.era` | `detail`, `from`, `label`, `to` |
 

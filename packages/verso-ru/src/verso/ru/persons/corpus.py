@@ -13,6 +13,7 @@ import threading
 import time
 from pathlib import Path
 
+from verso.core import corpus_data
 from verso.ru.persons.people import PeopleIndex, Sighting, sightings_of
 from verso.core.pipeline.load import dsl_files, load_module, village_dirs
 
@@ -45,7 +46,8 @@ class PeopleCorpus:
                         try:
                             found = sightings_of(vars(load_module(path)), village=village.name,
                                                  year=int(path.parent.name),
-                                                 file=path.relative_to(self.root).as_posix())
+                                                 file=path.relative_to(self.root).as_posix(),
+                                                 roles_by_sex=corpus_data.village(village).r1_tags)
                         except Exception:  # a file that does not import names nobody yet
                             found = []
                         self._files[path] = (stamp, found)

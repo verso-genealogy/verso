@@ -11,6 +11,7 @@ from verso.ru.domain.statuses import child_status_for
 from verso.ru.naming import (
     derive_old_patronymic, derive_patronymic, feminize_surname, get_gender_from_name, masculinize_surname)
 from verso.ru.relationship import Relationship, Relative, gender_from_relationship
+from verso.core.records.ids import check_tag
 from verso.core.written import captures_written, shadow
 
 if TYPE_CHECKING:
@@ -56,8 +57,12 @@ class Death:
                  source_age_error: str | None = None,
                  source_date_error: str | None = None,
                  namesake: str | None = None,
-                 lag_note: str | None = None):
+                 lag_note: str | None = None,
+                 tag: str | None = None):
         self.record_num = record_num
+        # The record's own mark among the repeats of its number in its book (`r1`'s `m1~февр`), None for the
+        # first of them and for a number the book does not repeat (`verso.core.records.ids`).
+        self.tag = check_tag(tag)
         # `None` is «not stated»: `page()` and then the record set fill it,
         # so a whole лист can be held (`verso.ru.dsl.records.reviewed`).
         self.reviewed = reviewed
@@ -310,6 +315,7 @@ class DeathRecords:
             records: list[Death],
             reviewed: bool = True,
             civil: bool = False,
+            tag: str | None = None,
     ):
         self.archive = archive
         self.fund = fund
@@ -329,6 +335,8 @@ class DeathRecords:
         self.civil = civil
         for record in records:
             record.civil = civil
+        # The set's own mark among the sets of its book (`r1`'s `<book>~<tag>`), None for the first.
+        self.tag = check_tag(tag)
 
     def export(self, exporter: RecordsExporter) -> str:
         return exporter.export(self)
@@ -359,7 +367,8 @@ def death(record_num: int | None,
           source_age_error: str | None = None,
           source_date_error: str | None = None,
           namesake: str | None = None,
-          lag_note: str | None = None) -> Death:
+          lag_note: str | None = None,
+          tag: str | None = None) -> Death:
     return Death(record_num,
                  gender,
                  d_day,
@@ -384,7 +393,8 @@ def death(record_num: int | None,
                  source_age_error=source_age_error,
                  source_date_error=source_date_error,
                  namesake=namesake,
-                 lag_note=lag_note)
+                 lag_note=lag_note,
+                 tag=tag)
 
 
 @captures_written
@@ -400,13 +410,14 @@ def death_records(
         defaults: RecordDefaults | None = None,
         reviewed: bool = True,
         civil: bool = False,
+        tag: str | None = None,
 ) -> DeathRecords:
     for record in records:
         if defaults is not None:
             defaults.apply_to_death(record)
         apply_parish_to_clergy(record, village)
     return DeathRecords(archive, fund, inventory, case, village, church, year, list(records),
-                        reviewed=reviewed, civil=civil)
+                        reviewed=reviewed, civil=civil, tag=tag)
 
 
 def death_month(month: Month | None, *records: Death) -> list[Death]:

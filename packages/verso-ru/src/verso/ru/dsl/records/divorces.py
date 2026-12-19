@@ -9,6 +9,7 @@ import warnings
 from verso.ru.domain import EventDate, Person, Gender, RecordDefaults
 from verso.ru.dsl.records.reviewed import resolve_reviewed
 from verso.ru.naming import get_gender_from_name
+from verso.core.records.ids import check_tag
 from verso.core.written import captures_written, shadow
 
 if TYPE_CHECKING:
@@ -35,8 +36,12 @@ class Divorce:
             reviewed: bool | None = None,
             source_date_error: str | None = None,
             calendar_note: str | None = None,
+            tag: str | None = None,
     ):
         self.record_num = record_num
+        # The record's own mark among the repeats of its number in its book (`r1`'s `m1~февр`), None for the
+        # first of them and for a number the book does not repeat (`verso.core.records.ids`).
+        self.tag = check_tag(tag)
         # `None` is «not stated»: `page()` and then the record set fill it,
         # so a whole лист can be held (`verso.ru.dsl.records.reviewed`).
         self.reviewed = reviewed
@@ -78,6 +83,7 @@ class DivorceRecords:
             year: int,
             records: list[Divorce],
             reviewed: bool = True,
+            tag: str | None = None,
     ):
         self.archive = archive
         self.fund = fund
@@ -91,6 +97,8 @@ class DivorceRecords:
         # so a record leaves its record set True or False.
         self.reviewed = reviewed
         resolve_reviewed(self.records, reviewed)
+        # The set's own mark among the sets of its book (`r1`'s `<book>~<tag>`), None for the first.
+        self.tag = check_tag(tag)
 
     def export(self, exporter: RecordsExporter) -> str:
         return exporter.export(self)
@@ -115,6 +123,7 @@ def divorce(
         reviewed: bool | None = None,
         source_date_error: str | None = None,
         calendar_note: str | None = None,
+        tag: str | None = None,
 ) -> Divorce:
     if isinstance(marriage_date, str) and marriage_date.strip():
         # DSL v1 wrote the marriage as the act's text; the library reads a date as an `EventDate` only. The text is
@@ -140,6 +149,7 @@ def divorce(
         reviewed=reviewed,
         source_date_error=source_date_error,
         calendar_note=calendar_note,
+        tag=tag,
     )
 
 
@@ -155,6 +165,7 @@ def divorce_records(
         *records: Divorce,
         defaults: RecordDefaults | None = None,
         reviewed: bool = True,
+        tag: str | None = None,
 ) -> DivorceRecords:
     if defaults is not None:
         for record in records:
@@ -163,7 +174,7 @@ def divorce_records(
             if record.wife and not record.wife.residence and defaults.residence:
                 record.wife.residence = defaults.residence
     return DivorceRecords(archive, fund, inventory, case, village, church, year, list(records),
-                          reviewed=reviewed)
+                          reviewed=reviewed, tag=tag)
 
 
 def divorce_month(month: Month, *records: Divorce) -> list[Divorce]:

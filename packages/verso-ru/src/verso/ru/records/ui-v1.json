@@ -100,6 +100,11 @@
      "checks": true
     },
     {
+     "path": "tag",
+     "type": "text",
+     "hidden": true
+    },
+    {
      "path": "civil",
      "type": "boolean",
      "hidden": true
@@ -324,6 +329,11 @@
      "type": "text",
      "label": "ui.field.calendar_note_birth",
      "checks": true
+    },
+    {
+     "path": "tag",
+     "type": "text",
+     "hidden": true
     },
     {
      "path": "civil",
@@ -588,6 +598,11 @@
      "checks": true
     },
     {
+     "path": "tag",
+     "type": "text",
+     "hidden": true
+    },
+    {
      "path": "civil",
      "type": "boolean",
      "hidden": true
@@ -844,6 +859,11 @@
      "checks": true
     },
     {
+     "path": "tag",
+     "type": "text",
+     "hidden": true
+    },
+    {
      "path": "civil",
      "type": "boolean",
      "hidden": true
@@ -1009,6 +1029,11 @@
      "type": "enum",
      "label": "ui.field.record_month",
      "enum": "month"
+    },
+    {
+     "path": "tag",
+     "type": "text",
+     "hidden": true
     },
     {
      "path": "reviewed",
@@ -1328,6 +1353,11 @@
      "label": "ui.field.page"
     },
     {
+     "path": "tag",
+     "type": "text",
+     "hidden": true
+    },
+    {
      "path": "reviewed",
      "type": "boolean",
      "hidden": true
@@ -1424,6 +1454,11 @@
      "path": "year",
      "type": "integer",
      "label": "ui.field.year"
+    },
+    {
+     "path": "tag",
+     "type": "text",
+     "hidden": true
     },
     {
      "path": "reviewed",
@@ -1535,6 +1570,11 @@
      "path": "draft_board",
      "type": "text",
      "label": "ui.field.draft_board"
+    },
+    {
+     "path": "tag",
+     "type": "text",
+     "hidden": true
     },
     {
      "path": "date",
@@ -2201,6 +2241,11 @@
      "label": "ui.field.year"
     },
     {
+     "path": "tag",
+     "type": "text",
+     "hidden": true
+    },
+    {
      "path": "reviewed",
      "type": "boolean",
      "hidden": true
@@ -2287,6 +2332,11 @@
      "path": "year",
      "type": "integer",
      "label": "ui.field.year"
+    },
+    {
+     "path": "tag",
+     "type": "text",
+     "hidden": true
     },
     {
      "path": "reviewed",
@@ -2383,6 +2433,11 @@
      "path": "year",
      "type": "integer",
      "label": "ui.field.year"
+    },
+    {
+     "path": "tag",
+     "type": "text",
+     "hidden": true
     },
     {
      "path": "reviewed",
@@ -2523,6 +2578,11 @@
      "label": "ui.field.record_type"
     },
     {
+     "path": "tag",
+     "type": "text",
+     "hidden": true
+    },
+    {
      "path": "suffix_in_res_names",
      "type": "boolean",
      "hidden": true
@@ -2653,6 +2713,11 @@
      "label": "ui.field.source_url"
     },
     {
+     "path": "tag",
+     "type": "text",
+     "hidden": true
+    },
+    {
      "path": "scan_file",
      "type": "text",
      "hidden": true
@@ -2721,6 +2786,11 @@
      "label": "ui.field.year"
     },
     {
+     "path": "tag",
+     "type": "text",
+     "hidden": true
+    },
+    {
      "path": "reviewed",
      "type": "boolean",
      "hidden": true
@@ -2743,6 +2813,11 @@
      "path": "village",
      "type": "text",
      "label": "ui.field.village"
+    },
+    {
+     "path": "tag",
+     "type": "text",
+     "hidden": true
     }
    ],
    "fills": [],

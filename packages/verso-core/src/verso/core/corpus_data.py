@@ -44,6 +44,9 @@ class Village:
     # [export] derived_persons: the targets that emit the folds' derived persons; None, not written: the default
     # (`verso.core.folds.identity.DERIVED_BY_DEFAULT`).
     derived_persons: tuple[str, ...] | None = None
+    # [records] r1_tags: the village's repeats state their tags and its godparents are named by sex in their ids
+    # (`verso.core.records.ids.RecordIds.for_village`); not written, False.
+    r1_tags: bool = False
     # The enabled plugins' tables, parsed by their hooks, by name; a table not written is absent.
     tables: Mapping[str, Any] = field(default=MappingProxyType({}))
 
@@ -54,9 +57,10 @@ class Village:
 
 # The keys of the core's part of a village.toml, by table ("" is the top level).
 VILLAGE_KEYS: dict[str, frozenset[str]] = {
-    "": frozenset({"schema", "geni", "export"}),
+    "": frozenset({"schema", "geni", "export", "records"}),
     "geni": frozenset({"projects", "project_rules"}),
     "export": frozenset({"derived_persons"}),
+    "records": frozenset({"r1_tags"}),
 }
 
 
@@ -153,6 +157,11 @@ def village(village_dir: str | Path) -> Village:
     check_keys(path, "export", export, VILLAGE_KEYS)
     derived = (strings(path, "export.derived_persons", export["derived_persons"]) if "derived_persons" in export
                else None)
+    records = table(path, data, "records")
+    check_keys(path, "records", records, VILLAGE_KEYS)
+    r1_tags = records.get("r1_tags", False)
+    if not isinstance(r1_tags, bool):
+        raise wrong(path, "records.r1_tags", t("corpus_data.expected_boolean"))
     tables = {name: parse(path, table(path, data, name)) for name, parse in hooks.items() if name in data}
-    return Village(projects=projects, project_rules=project_rules, derived_persons=derived,
+    return Village(projects=projects, project_rules=project_rules, derived_persons=derived, r1_tags=r1_tags,
                    tables=MappingProxyType(tables))

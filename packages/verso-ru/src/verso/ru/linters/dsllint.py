@@ -42,6 +42,7 @@ import verso.ru.linters.checks.retractions as check_retractions
 import verso.ru.linters.checks.witness_side as check_witness_side
 import verso.ru.linters.checks.civil_register as check_civil_register
 import verso.ru.linters.checks.divorces as check_divorces
+import verso.ru.linters.checks.repeats as check_repeats
 import verso.ru.linters.checks.military_status as check_military_status
 import verso.ru.linters.checks.status_orthography as check_status_orthography
 import verso.ru.linters.checks.name_orthography as check_name_orthography
@@ -201,6 +202,8 @@ class Linter:
 # notes (NTE001) is hard, and on only where verso.toml says `[notes] ai_marked = true`: there an AI's `#` note is
 # marked `# ai:`, and an unmarked one must be in the researcher's list (`verso notes accept`). Hard, so no baseline
 # holds it; the corpus starts at zero (`verso notes mark-ai`). notes_advisory (NTE002, a mark misspelled) is advisory.
+# repeats (REP001-REP004) is hard, and on only where the village says `[records] r1_tags = true`: `verso r1-rekey
+# --write` tags every repeat and writes every godparent's sex before it switches the village on, so it starts at zero.
 # divorces (DVC001) is advisory: DSL v1 still takes a divorce's marriage as text (deprecated, refused from
 # 0.2), and a corpus that wrote it moves to `EventDate` on a commit of its own; the quick fix offers the date.
 LINTERS: tuple[Linter, ...] = (
@@ -243,6 +246,7 @@ LINTERS: tuple[Linter, ...] = (
     Linter("civil_register_advisory", check_civil_register.check_file_advisory_structured, check_civil_register.check_file_advisory, advisory=True),
     Linter("dsl_imports", check_dsl_imports.check_file_structured, check_dsl_imports.check_file),
     Linter("divorces", check_divorces.check_file_structured, check_divorces.check_file, advisory=True),
+    Linter("repeats", check_repeats.check_file_structured, check_repeats.check_file),
     Linter("notes", check_notes.check_file_structured, check_notes.check_file),
     Linter("notes_advisory", check_notes.check_file_advisory_structured, check_notes.check_file_advisory, advisory=True),
 )

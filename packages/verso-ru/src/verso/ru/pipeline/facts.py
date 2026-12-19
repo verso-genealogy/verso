@@ -44,7 +44,7 @@ def consolidated_facts(village_dir: Path, *,
     from verso.ru.pipeline.translate import translate_village
     from verso.ru.facts.extract.common import SlotIndex
 
-    ids = RecordIds()
+    ids = RecordIds.for_village(village_dir)
     beside: list[tuple[str, Any]] = []
     gen, _ = translate_village(village_dir, strict=strict, ids=ids, untranslated=beside)
     slots = SlotIndex()

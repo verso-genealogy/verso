@@ -236,7 +236,7 @@ def translated_objects(gen: Any, ids: Any) -> tuple[dict[str, Any], dict[str, An
     """(persona id → DSL person, record id → record) of every record a finished translation was fed: what a fold's
     mention is matched to the translator's profiles by."""
     from verso.core.folds.index import persona_slots
-    from verso.core.records.ids import persona_id, records_of
+    from verso.core.records.ids import records_of
     personas: dict[str, Any] = {}
     records: dict[str, Any] = {}
     for _, record_set in gen.fed_sources:
@@ -247,7 +247,7 @@ def translated_objects(gen: Any, ids: Any) -> tuple[dict[str, Any], dict[str, An
                 continue
             records[record_id] = record
             for role, slot, who in persona_slots(record):
-                personas[persona_id(record_id, role, slot)] = who
+                personas[ids.persona(record, role, slot)] = who
     return personas, records
 
 

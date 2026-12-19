@@ -245,7 +245,7 @@ def main(argv: list[str] | None = None) -> int:
         prev_revision=settings.prev_revision,
     )
     skipped: list[tuple[Path, Exception]] = []
-    ids = RecordIds()
+    ids = RecordIds.for_village(village_dir)
     feed_all_records(gen, village_dir, years, skipped, ids=ids)
 
     # Strict guard: a file that failed to import contributed no records, so
