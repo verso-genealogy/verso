@@ -211,6 +211,7 @@ written = "схема записана → {target}"
 stale = "{file} устарела: python -m verso.core.records.ui --write"
 
 [records.ids]
+bad_tag = "метка {tag}: короткий текст без «%», «/», «~», «;» и пробела, не из одних цифр, в NFC"
 not_counted = "{cls}: записи нет среди посчитанных — её файл не прошёл через RecordIds.walk"
 unknown_scheme = "схема id «{scheme}»: понимаю только {known}"
 

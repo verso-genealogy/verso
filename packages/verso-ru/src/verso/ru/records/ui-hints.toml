@@ -50,6 +50,7 @@ fields = [
   { path = "source_age_error", label = "ui.field.source_age_error_birth", checks = true },
 ]
 hidden = [
+  "tag",
   "civil",
   "reviewed",
   "baptism.age",
@@ -109,6 +110,7 @@ fields = [
   { path = "calendar_note", label = "ui.field.calendar_note_birth", checks = true },
 ]
 hidden = [
+  "tag",
   "civil",
   "reviewed",
   "source_date_error",
@@ -170,6 +172,7 @@ fields = [
   { path = "age_note", label = "ui.field.age_note", checks = true },
 ]
 hidden = [
+  "tag",
   "civil",
   "reviewed",
   "archive",
@@ -230,6 +233,7 @@ fields = [
   { path = "lag_note", label = "ui.field.lag_note_death", checks = true },
 ]
 hidden = [
+  "tag",
   "civil",
   "reviewed",
   "archive",
@@ -282,6 +286,7 @@ fields = [
   { path = "record.month", label = "ui.field.record_month" },
 ]
 hidden = [
+  "tag",
   "reviewed",
   "case",
 ]
@@ -345,6 +350,7 @@ fields = [
   { path = "page", label = "ui.field.page" },
 ]
 hidden = [
+  "tag",
   "reviewed",
   "index",
 ]
@@ -370,6 +376,7 @@ fields = [
   { path = "year", label = "ui.field.year" },
 ]
 hidden = [
+  "tag",
   "reviewed",
   "marriage_date",
 ]
@@ -402,6 +409,7 @@ fields = [
   { path = "draft_board", label = "ui.field.draft_board" },
 ]
 hidden = [
+  "tag",
   "date",
   "labels",
   "reviewed",
@@ -461,6 +469,7 @@ flags = [
   { field = "civil", label = "ui.book.civil" },
 ]
 hidden = [
+  "tag",
   "reviewed",
 ]
 fills = [
@@ -489,6 +498,7 @@ flags = [
   { field = "civil", label = "ui.book.civil" },
 ]
 hidden = [
+  "tag",
   "reviewed",
 ]
 fills = [
@@ -518,6 +528,7 @@ flags = [
   { field = "civil", label = "ui.book.civil" },
 ]
 hidden = [
+  "tag",
   "reviewed",
 ]
 fills = [
@@ -552,6 +563,7 @@ fields = [
   { path = "record_type", label = "ui.field.record_type" },
 ]
 hidden = [
+  "tag",
   "suffix_in_res_names",
   "reviewed",
   "file_prefix",
@@ -591,6 +603,7 @@ fields = [
   { path = "source_url", label = "ui.field.source_url" },
 ]
 hidden = [
+  "tag",
   "scan_file",
   "labels",
   "reviewed",
@@ -610,6 +623,7 @@ fields = [
   { path = "year", label = "ui.field.year" },
 ]
 hidden = [
+  "tag",
   "reviewed",
 ]
 
@@ -619,7 +633,7 @@ forms = ["title", "word", "plural"]
 fields = [
   { path = "village", label = "ui.field.village" },
 ]
-hidden = []
+hidden = ["tag"]
 
 # ---------------------------------------------------------------- the page's rules
 # What the page computes as the reader types — a pure function of the record's own fields — declared

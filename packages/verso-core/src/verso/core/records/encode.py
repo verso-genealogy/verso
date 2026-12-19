@@ -19,7 +19,7 @@ from verso.core.records.fields import (
     CONTEXT_KEY, PERSON, WRAPPER_KEY, ClassSpec, ListOf, OneOf, TypeSpec, code, spec_name, enum_code, flatten, group, nest, param_spec_in,
     role_of, ungroup, vocabulary, written_key_in)
 from verso.core.records.ids import (
-    Ids, book_key, person_label, persona_id, record_label, records_of)
+    Ids, book_key, document_tag, person_label, persona_id, record_label, records_of)
 from verso.core.targets.geni.held import ON_GENI
 from verso.core.written import VERB_ATTR, WRAPPER_ATTR, WRITTEN_ATTR, verb_of, wrapper_of, written_of
 from verso.core.messages import t
@@ -281,7 +281,8 @@ class _Encoder:
         spec = vocabulary().specs.get(type(record_set))
         if spec is None or spec.records_attr is None:
             raise FormatError(t("records.encode.not_a_set", variable=variable, type=type(record_set).__name__))
-        node: dict[str, object] = {"id": self.ids.document_id(book_key(record_set), self.file),
+        node: dict[str, object] = {"id": self.ids.document_id(book_key(record_set), self.file,
+                                                                    document_tag(record_set)),
                                    "variable": variable, "kind": spec.code}
         node.update(self.node(record_set, variable, {spec.records_attr}))
         pages: list[dict[str, Any]] = []

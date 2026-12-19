@@ -56,24 +56,24 @@ _PERSON = _f("""name_orig:str name_modern:str='' patr_orig:str patr_old:str='' p
     residence:str status:status status_defaulted:bool=False gender:Gender comment:str
     occupation:str side:Side orthography_note:str""")
 _CLERGY = "priest:person deacon:person dyachok:person sexton:person"
-_BIRTH = _f(f"""record_num:intstr reviewed:bool calendar_note:str source_date_error:str
+_BIRTH = _f(f"""record_num:intstr tag:str reviewed:bool calendar_note:str source_date_error:str
     lag_note:str father_age:age mother_age:age source_age_error:str gender:Gender b_day:int b_month:Month
     k_day:int k_month:Month year:int k_year:int christening_age:int child:person father:person mother:person god_parent1:person
     god_parent2:person god_parent3:person god_parent4:person {_CLERGY} page:str inventory:str
     case:str book:str comment:str civil:bool=False relatives:Relatives=[]""")
-_MARRIAGE = _f(f"""record_num:intstr reviewed:bool calendar_note:str source_kin_error:str
+_MARRIAGE = _f(f"""record_num:intstr tag:str reviewed:bool calendar_note:str source_kin_error:str
     age_note:str w_day:int w_month:Month groom:person bride:person groom_marriage_num:int
     bride_marriage_num:int groom_age:age bride_age:age witness1:person witness2:person
     witness3:person witness4:person witness5:person witness6:person page:str archive:str
     fund:str inventory:str case:str village:str church:str book:str comment:str {_CLERGY}
     relatives:Relatives=[] year:int bride_takes_groom_surname:bool=True civil:bool=False
     marriage_date:EventDate groom_birth_date:EventDate bride_birth_date:EventDate""")
-_DEATH = _f(f"""record_num:intstr reviewed:bool source_date_error:str source_age_error:str
+_DEATH = _f(f"""record_num:intstr tag:str reviewed:bool source_date_error:str source_age_error:str
     namesake:str lag_note:str gender:Gender year:int d_day:int d_month:Month b_day:int b_month:Month
     deceased:person relatives:Relatives=[] witness1:person witness2:person {_CLERGY}
     cause_of_death:cause age:age page:str archive:str fund:str inventory:str case:str
     church:str book:str comment:str civil:bool=False""")
-_DIVORCE = _f("""record_num:intstr reviewed:bool=True d_day:int d_month:Month husband:person wife:person
+_DIVORCE = _f("""record_num:intstr tag:str reviewed:bool=True d_day:int d_month:Month husband:person wife:person
     husband_age:age wife_age:age marriage_date:EventDate|str children:str initiator:str page:str case:str
     comment:str year:int source_date_error:str calendar_note:str""")
 _MEMBER = _f("""number:int person:person role:CensusRole age:age ref_member:int
@@ -83,20 +83,20 @@ _MEMBER = _f("""number:int person:person role:CensusRole age:age ref_member:int
     spouse_member:int source_age_error:str previous_age_error:str father_ref:str
     secondary_role:CensusRole secondary_ref_member:int hidden:bool=False""")
 _HOUSEHOLD = _f("""page:str case:str comment:str reviewed:bool record_day:int record_month:Month
-    family_id:intstr members:Members=[]""")
+    family_id:intstr tag:str members:Members=[]""")
 _BOOK = "archive:str fund:str inventory:str case:str village:str church:str year:int"
-_CENSUS = _f("""archive:str fund:str inventory:str case:str village:str year:int document_type:str
+_CENSUS = _f("""archive:str fund:str inventory:str case:str village:str year:int tag:str document_type:str
     document_type_genitive:str district:str volost:str prev_revision_year:int record_day:int
     record_month:Month archive_suffix:str suffix_in_res_names:bool=False reviewed:bool=True
     household_label:str household_number_label:str file_prefix:str doc_res_prefix:str
     single_age_column:bool=False female_previous_age:bool record_type:str
     households:Households=[]""")
-_NAME_LIST = _f("""archive:str fund:str inventory:str case:str village:str year:int
+_NAME_LIST = _f("""archive:str fund:str inventory:str case:str village:str year:int tag:str
     document_type:str document_type_genitive:str district:str volost:str record_day:int
     record_month:Month scan_file:str source_url:str labels:Strs reviewed:bool=True
     household_order:bool=False entries:Entries=[]""")
-_LISTED = _f("number:int person:person age:age comment:str reviewed:bool=True page:str index:int")
-_CARD = _f("""person:person kind:Kind citation:SourceCitation record_number:intstr index:int age:age
+_LISTED = _f("number:int tag:str person:person age:age comment:str reviewed:bool=True page:str index:int")
+_CARD = _f("""person:person kind:Kind citation:SourceCitation record_number:intstr index:int tag:str age:age
     birth_year:int birth_date:EventDate date:EventDate page:str rank:str military_unit:str
     casualty_reason:str document_type:DocumentType award:str award_number:intstr
     marital_status:str place_of_casualty:str casualty_date:EventDate draft_board:str
@@ -123,16 +123,16 @@ SPECS: dict[type, ClassSpec] = {s.cls: s for s in (
     ClassSpec(ListedPerson, "listed_person", _LISTED, (listed_person,)),
     ClassSpec(ExternalSourceRecord, "external_record", _CARD,
               (criminal_record, wwi_record, wwii_record)),
-    ClassSpec(BirthRecords, "births", _f(f"{_BOOK} records:Births reviewed:bool=True civil:bool=False"),
+    ClassSpec(BirthRecords, "births", _f(f"{_BOOK} records:Births reviewed:bool=True civil:bool=False tag:str"),
               (birth_records,), "records"),
-    ClassSpec(MarriageRecords, "marriages", _f(f"{_BOOK} records:Marriages reviewed:bool=True civil:bool=False"),
+    ClassSpec(MarriageRecords, "marriages", _f(f"{_BOOK} records:Marriages reviewed:bool=True civil:bool=False tag:str"),
               (marriage_records,), "records"),
-    ClassSpec(DeathRecords, "deaths", _f(f"{_BOOK} records:Deaths reviewed:bool=True civil:bool=False"),
+    ClassSpec(DeathRecords, "deaths", _f(f"{_BOOK} records:Deaths reviewed:bool=True civil:bool=False tag:str"),
               (death_records,), "records"),
-    ClassSpec(DivorceRecords, "divorces", _f(f"{_BOOK} records:Divorces reviewed:bool=True"), (divorce_records,), "records"),
+    ClassSpec(DivorceRecords, "divorces", _f(f"{_BOOK} records:Divorces reviewed:bool=True tag:str"), (divorce_records,), "records"),
     ClassSpec(CensusRecords, "census", _CENSUS, (census_records,), "households"),
     ClassSpec(NameListRecords, "name_list", _NAME_LIST, (name_list_records,), "entries"),
-    ClassSpec(ExternalSourceRecords, "external_sources", _f("village:str records:Cards"),
+    ClassSpec(ExternalSourceRecords, "external_sources", _f("village:str records:Cards tag:str"),
               (external_source_records,), "records"),
     ClassSpec(SourceCitation, "source_citation", _CITATION),
     ClassSpec(EventDate, "event_date", _EVENT_DATE),

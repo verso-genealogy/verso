@@ -16,8 +16,8 @@ from verso.core.records.ids import (
 from verso.ru.records.cite import url_key
 
 
-def _births(*records):
-    return birth_records("ЦГА", "47", "9", "755", "Маниловка", "Церковь", 1842, *records)
+def _births(*records, **kwargs):
+    return birth_records("ЦГА", "47", "9", "755", "Маниловка", "Церковь", 1842, *records, **kwargs)
 
 
 def _ids(records) -> list[str]:
@@ -176,7 +176,7 @@ def test_ids_round_trip_through_parse():
     p = parse("r1:Маниловка/12%2F3;part-2/1900/household/1а~2/member-1")
     assert (p.scheme, p.village, p.shelfmark, p.part, p.year, p.kind) == \
         ("r1", "Маниловка", "12/3", "part-2", 1900, "household")
-    assert (p.token, p.repeat, p.persona) == ("1а", 2, "member-1")
+    assert (p.token, p.repeat, p.persona) == ("1а", "2", "member-1")
     card = parse("r1:Маниловка/card/wwi/chelovek_plen10000001")
     assert (card.shelfmark, card.year, card.kind, card.token) == ("card", None, "wwi", "chelovek_plen10000001")
     assert escape("12/3;a~b%") == "12%2F3%3Ba%7Eb%25"
@@ -187,7 +187,7 @@ def test_an_id_without_a_year_parses():
     assert str(key) == "r1:Маниловка/47-9-755/household"
     p = parse(f"{key}/3~2/member1")
     assert (p.shelfmark, p.part, p.year, p.kind, p.token, p.repeat, p.persona) == \
-        ("47-9-755", None, None, "household", "3", 2, "member1")
+        ("47-9-755", None, None, "household", "3", "2", "member1")
     assert parse(str(key)).kind == "household"
 
 
@@ -213,3 +213,115 @@ def test_the_citation_takes_its_kinds_from_the_dsls_kinds():
     codes = {kind.code for kind in KINDS} - {"card"}
     tree = ast.parse(Path(cite.__file__).read_text(encoding="utf-8"))
     assert not {n.value for n in ast.walk(tree) if isinstance(n, ast.Constant)} & codes
+
+
+# A repeat's tag (В3): a record of a repeated number states its own mark, and the first of the group none.
+
+def _record_ids(*records) -> list[str]:
+    from verso.core.records.ids import RecordIds
+    rs = _births(*records)
+    ids = RecordIds()
+    ids.walk({"births": rs})
+    return [ids(r) for r in rs.records]
+
+
+def test_tag_replaces_repeat_count():
+    jan = birth(1, Gender.MALE, 3, 4, child=person("Иванъ"))
+    feb = birth(1, Gender.MALE, 5, 6, child=person("Петръ"), tag="февр")
+    assert _record_ids(jan, feb) == ["r1:Маниловка/47-9-755/1842/birth/m1", "r1:Маниловка/47-9-755/1842/birth/m1~февр"]
+    dec = birth(1, Gender.MALE, 7, 8, child=person("Савва"), tag="дек")
+    assert _record_ids(dec, jan, feb) == ["r1:Маниловка/47-9-755/1842/birth/m1~дек",
+                                          "r1:Маниловка/47-9-755/1842/birth/m1",
+                                          "r1:Маниловка/47-9-755/1842/birth/m1~февр"]
+
+
+def test_first_untagged_stays():
+    first = birth(1, Gender.MALE, 3, 4, child=person("Иванъ"))
+    assert _record_ids(first) == ["r1:Маниловка/47-9-755/1842/birth/m1"]
+    assert _record_ids(first, birth(1, Gender.MALE, 5, 6, child=person("Петръ"), tag="b"))[0] == \
+        "r1:Маниловка/47-9-755/1842/birth/m1"
+
+
+def test_untagged_unchanged():
+    """A book without tags counts its repeats as before: `m1`, `m1~2`."""
+    assert _record_ids(birth(1, Gender.MALE, 3, 4, child=person("Иванъ")),
+                       birth(1, Gender.MALE, 5, 6, child=person("Петръ"))) == [
+        "r1:Маниловка/47-9-755/1842/birth/m1", "r1:Маниловка/47-9-755/1842/birth/m1~2"]
+
+
+def test_numberless_tag():
+    assert _record_ids(birth(None, Gender.MALE, 3, 4, child=person("Иванъ"), tag="a"),
+                       birth(None, Gender.MALE, 5, 6, child=person("Петръ"))) == [
+        "r1:Маниловка/47-9-755/1842/birth/m_a", "r1:Маниловка/47-9-755/1842/birth/m_1"]
+
+
+@pytest.mark.parametrize("tag", ["2", "a/b", "a;b", "a%b", "a~b", "a b", "", "й"])
+def test_tag_rejects_reserved(tag: str):
+    with pytest.raises(FormatError, match="метка"):
+        birth(1, Gender.MALE, 3, 4, child=person("Иванъ"), tag=tag)
+
+
+def test_tag_all_digits_rejected():
+    with pytest.raises(FormatError):
+        marriage(5, 3, groom=person("Иванъ"), bride=person("Марья"), tag="12")
+
+
+def test_parse_text_repeat():
+    assert parse("r1:Село/1-2-3/1915/birth/m1~февр/child").repeat == "февр"
+    assert parse("r1:Село/1-2-3/1915/birth/m1~2/child").repeat == "2"
+    assert parse("r1:Село/1-2-3/1915/birth/m1/child").repeat is None
+
+
+def test_a_tag_on_every_kind_of_record():
+    from verso.ru.dsl.records.deaths import death, death_records
+    from verso.ru.dsl.records.name_lists import listed_person, name_list_records
+    deaths = death_records("ЦГА", "47", "9", "755", "Маниловка", "Церковь", 1842,
+                           death(4, Gender.MALE, 3, 4, deceased=person("Иванъ")),
+                           death(4, Gender.MALE, 5, 6, deceased=person("Петръ"), tag="b"))
+    roll = census_records("ГА", "43", "6", "587", "Собакевичево", 1816,
+                          household("3", member(1, person("Иванъ"), CensusRole.HEAD)),
+                          household("3", member(1, person("Петръ"), CensusRole.HEAD), tag="b"))
+    names = name_list_records("ГА", "43", "6", "588", "Собакевичево", 1917,
+                              listed_person(1, person("Иванъ")), listed_person(1, person("Петръ"), tag="b"),
+                              document_type="Список")
+    cards = external_source_records(
+        "Маниловка", wwi_record(person("Иванъ"), source_url="https://gwar.mil.ru/heroes/chelovek_plen10000001/"),
+        wwi_record(person("Петръ"), source_url="https://gwar.mil.ru/heroes/chelovek_plen10000001/", tag="b"))
+    for rs in (deaths, roll, names, cards):
+        ids = Ids()
+        got = [ids.of(rs, r) for r in rs.records] if hasattr(rs, "records") and not hasattr(rs, "households") \
+            else [ids.of(rs, r) for r in (getattr(rs, "households", None) or rs.entries)]
+        assert not got[0].endswith("~b") and got[1] == got[0] + "~b", got
+
+
+def test_a_set_tag_names_the_document():
+    ids, k = Ids(), BookKey("Маниловка", "47-9-755", None, 1842, "birth")
+    assert [ids.document_id(k, tag="b"), ids.document_id(k), ids.document_id(k)] == [
+        f"{k}~b", str(k), f"{k}~2"]
+    from verso.core.records.ids import document_tag
+    assert document_tag(_births(tag="b")) == "b"
+    assert document_tag(_births()) is None
+
+
+def test_a_tag_is_written_in_the_records_json_and_replays():
+    import json
+
+    from jsonschema import Draft202012Validator
+
+    from verso.core.records.decode import decode_file
+    from verso.core.records.encode import encode_namespace
+    from verso.core.records.graph import first_difference
+    from verso.core.records.replay import replay_file
+    from verso.core.records.schema import build_schema
+    ns = {"births": _births(birth(1, Gender.MALE, 3, 4, child=person("Иванъ")),
+                            birth(1, Gender.MALE, 5, 6, child=person("Петръ"), tag="февр"), tag="b")}
+    doc = encode_namespace(ns, village="Маниловка", file="1842/f.py", sha256="0" * 64, ids=Ids())
+    data = json.loads(json.dumps(doc, ensure_ascii=False))
+    assert not list(Draft202012Validator(build_schema()).iter_errors(data))
+    document = data["documents"][0]
+    assert document["id"] == "r1:Маниловка/47-9-755/1842/birth~b" and document["written"]["tag"] == "b"
+    first, second = document["pages"][0]["records"]
+    assert "tag" not in first["written"] and second["written"]["tag"] == "февр"
+    assert second["id"] == "r1:Маниловка/47-9-755/1842/birth/m1~февр"
+    assert first_difference(ns, decode_file(data)) is None
+    assert first_difference(ns, replay_file(data)) is None

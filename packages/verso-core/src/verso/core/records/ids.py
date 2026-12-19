@@ -9,8 +9,10 @@ part a roll's `archive_suffix` less the shelfmark, which tells the rolls of one 
 year apart; the year the book's, left out where its set states none. The number is
 cited with the sex where the book numbers the sexes apart (`m12`, `f23`). A key the
 village has met already takes `~2`, `~3` in export order — a scribe repeats numbers —
-and a record without a number always counts (`_1`, `m_2`). A segment escapes `%`, `/`,
-`~` and `;`.
+and a record without a number always counts (`_1`, `m_2`). A record that states a tag (`tag=`) is cited by it
+instead and counts nothing: `m1~февр`, `m_a`; so a group of repeats whose first record states none and the rest
+each its own tag holds every id when a record is inserted (В3). A tag is short text: none of `%`, `/`, `~`, `;`,
+a space, not all digits (a count's `~2` is never a tag's), in NFC. A segment escapes `%`, `/`, `~` and `;`.
 
 So an id moves when the reading of a number, a sex, a shelfmark or a book's year is
 corrected, and never on a corrected name. What is counted rather than cited moves with
@@ -20,7 +22,8 @@ file, its file renamed), and a numberless record's `_k` when another numberless 
 of its book does. A record inserted or moved anywhere else, or a file renamed, moves no
 other id. `r1` is the version of this RULE, not of the schema; a new rule is `r2`.
 
-A document — a record set — is named by its book, `~k` from the second set of one book on. A village's sets of
+A document — a record set — is named by its book, `~k` from the second set of one book on; a set that states a
+tag is `<book>~<tag>`, and counts nothing. A village's sets of
 cards state no year: each takes its file's directory (`card/1941/cards`), and is counted among its year's alone.
 
 The records export (`verso.core.pipeline.records`) and the facts layer (`verso.ru.pipeline.facts`)
@@ -35,6 +38,7 @@ and parses; `parse` reads a year where the third segment is all digits (a card's
 from __future__ import annotations
 
 import re
+import unicodedata
 from collections import Counter
 from collections.abc import Iterator, Mapping
 from dataclasses import dataclass, replace
@@ -42,6 +46,7 @@ from typing import Any, NamedTuple, Protocol
 
 from verso.core import plugins
 from verso.core.messages import t
+from verso.core.records import FormatError
 
 ID_SCHEME = "r1"
 _YEAR_DIRECTORY = re.compile(r"[1-9][0-9]{3}")     # a year's directory, its digits the year itself (`1941`)
@@ -78,6 +83,21 @@ class BookKey:
 class Token(NamedTuple):
     prefix: str        # the sex where the book numbers the sexes apart, else ""
     number: str        # "" for a record without a number
+    tag: str | None = None     # the record's own mark among the repeats of its number (`tag=`), else counted
+
+
+_TAG_FORBIDDEN = re.compile(r"[%/~;\s]")
+
+
+def check_tag(tag: str | None) -> str | None:
+    """A record's or a set's tag as its id takes it, or FormatError: short text without `%`, `/`, `~`, `;` or a
+    space, not all digits (a counted repeat's `~2`), in NFC. None is no tag."""
+    if tag is None:
+        return None
+    if (not isinstance(tag, str) or not tag or _TAG_FORBIDDEN.search(tag) or tag.isdigit()
+            or unicodedata.normalize("NFC", tag) != tag):
+        raise FormatError(t("records.ids.bad_tag", tag=repr(tag)))
+    return tag
 
 
 class Citation(Protocol):
@@ -88,7 +108,7 @@ class Citation(Protocol):
         ...
 
     def entry_token(self, record: Any) -> Token:
-        """How the source numbers a record."""
+        """How the source numbers a record, and the tag it states among its repeats."""
         ...
 
     def principals(self, record: Any) -> list[Any]:
@@ -114,6 +134,13 @@ def entry_token(record: Any) -> Token:
     return _cite().entry_token(record)
 
 
+def document_tag(record_set: Any) -> str | None:
+    """The tag a record set states among the sets of its book (`tag=`), None where it states none: the plugin's
+    citation, where it says (`Citation.document_tag`; a plugin without the method tags no set)."""
+    ask = getattr(_cite(), "document_tag", None)
+    return check_tag(ask(record_set)) if ask is not None else None
+
+
 class Ids:
     """The ids of one village: counts each key in the order asked, so a repeat takes `~k`."""
 
@@ -121,8 +148,12 @@ class Ids:
         self._seen: Counter[tuple[str, str, str]] = Counter()
         self._books: Counter[str] = Counter()
 
-    def record_id(self, book: BookKey, token: tuple[str, str]) -> str:
-        prefix, number = token
+    def record_id(self, book: BookKey, token: tuple[str, str] | Token) -> str:
+        prefix, number, tag = Token(*token)
+        if check_tag(tag) is not None:          # cited by its tag, counted not at all
+            if not number:
+                return f"{book}/{escape(prefix)}_{escape(tag)}"
+            return f"{book}/{escape(prefix + number)}~{escape(tag)}"
         n = self._seen[(str(book), prefix, number)] = self._seen[(str(book), prefix, number)] + 1
         if not number:
             return f"{book}/{escape(prefix)}_{n}"
@@ -132,7 +163,7 @@ class Ids:
         """A record's id, counted as the next of its key."""
         return self.record_id(book_key(record_set, record), entry_token(record))
 
-    def document_id(self, book: BookKey, file: str | None = None) -> str:
+    def document_id(self, book: BookKey, file: str | None = None, tag: str | None = None) -> str:
         """A record set's id: its book's, `~k` from the second set of the book on. A book that states no year
         (a village's cards) takes the year of its file's directory (`file`, as the records JSON writes it:
         `1941/…py`), so a set is counted among the sets of its year alone, and an export of some of the years
@@ -141,6 +172,8 @@ class Ids:
         # The file first: a caller that names none may hand a book it knows only by its id (verso-app's `_BookOf`).
         if name and _YEAR_DIRECTORY.fullmatch(directory) and book.year is None:
             book = replace(book, year=int(directory))
+        if check_tag(tag) is not None:          # a set that states its tag counts nothing
+            return f"{book}~{escape(tag)}"
         n = self._books[str(book)] = self._books[str(book)] + 1
         return str(book) + ("" if n == 1 else f"~{n}")
 
@@ -206,7 +239,7 @@ class ParsedId:
     year: int | None
     kind: str
     token: str | None
-    repeat: int | None
+    repeat: str | None          # a counted repeat's number (`"2"`) or a record's tag (`"февр"`)
     persona: str | None
 
 
@@ -226,7 +259,7 @@ def parse(id_: str) -> ParsedId:
     token = repeat = None
     if token_seg is not None:
         raw, _, k = token_seg.partition("~")
-        token, repeat = unescape(raw), (int(k) if k else None)
+        token, repeat = unescape(raw), (unescape(k) if k else None)
     return ParsedId(scheme, unescape(village), unescape(shelfmark), unescape(part) or None, year,
                     unescape(kind or ""), token, repeat, persona)
 

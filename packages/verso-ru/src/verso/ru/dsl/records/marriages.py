@@ -9,6 +9,7 @@ from verso.ru.domain.record_defaults import apply_parish_to_clergy
 from verso.ru.dsl.records.reviewed import resolve_reviewed
 from verso.ru.naming import derive_patronymic, feminize_surname, get_gender_from_name
 from verso.ru.relationship import Relationship, Relative, gender_from_relationship
+from verso.core.records.ids import check_tag
 from verso.core.written import captures_written, shadow
 
 if TYPE_CHECKING:
@@ -65,8 +66,12 @@ class Marriage:
             marriage_date: EventDate | None = None,
             groom_birth_date: EventDate | None = None,
             bride_birth_date: EventDate | None = None,
+            tag: str | None = None,
     ):
         self.record_num = record_num
+        # The record's own mark among the repeats of its number in its book (`r1`'s `m1~февр`), None for the
+        # first of them and for a number the book does not repeat (`verso.core.records.ids`).
+        self.tag = check_tag(tag)
         # `None` is «not stated»: `page()` and then the record set fill it,
         # so a whole лист can be held (`verso.ru.dsl.records.reviewed`).
         self.reviewed = reviewed
@@ -289,6 +294,7 @@ class MarriageRecords:
             records: list[Marriage],
             reviewed: bool = True,
             civil: bool = False,
+            tag: str | None = None,
     ):
         self.archive = archive
         self.fund = fund
@@ -312,6 +318,8 @@ class MarriageRecords:
                 raise ValueError(
                     f"Marriage record #{record.record_num}: marriage_date= names an earlier wedding a civil act "
                     f"registers; a parish book's own date is the wedding (civil=True on the record set?)")
+        # The set's own mark among the sets of its book (`r1`'s `<book>~<tag>`), None for the first.
+        self.tag = check_tag(tag)
 
     def export(self, exporter: RecordsExporter) -> str:
         return exporter.export(self)
@@ -353,6 +361,7 @@ def marriage(
         marriage_date: EventDate | None = None,
         groom_birth_date: EventDate | None = None,
         bride_birth_date: EventDate | None = None,
+        tag: str | None = None,
 ) -> Marriage:
     return Marriage(
         record_num,
@@ -389,6 +398,7 @@ def marriage(
         marriage_date=marriage_date,
         groom_birth_date=groom_birth_date,
         bride_birth_date=bride_birth_date,
+        tag=tag,
     )
 
 
@@ -405,13 +415,14 @@ def marriage_records(
         defaults: RecordDefaults | None = None,
         reviewed: bool = True,
         civil: bool = False,
+        tag: str | None = None,
 ) -> MarriageRecords:
     for record in records:
         if defaults is not None:
             defaults.apply_to_marriage(record)
         apply_parish_to_clergy(record, village)
     return MarriageRecords(archive, fund, inventory, case, village, church, year, list(records),
-                           reviewed=reviewed, civil=civil)
+                           reviewed=reviewed, civil=civil, tag=tag)
 
 
 def marriage_month(month: Month | None, *records: Marriage) -> list[Marriage]:

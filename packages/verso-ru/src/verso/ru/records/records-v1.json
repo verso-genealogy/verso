@@ -842,6 +842,12 @@
       "null"
      ]
     },
+    "tag": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
     "inventory": {
      "type": [
       "string",
@@ -940,6 +946,12 @@
     "number": {
      "type": [
       "integer",
+      "string",
+      "null"
+     ]
+    },
+    "tag": {
+     "type": [
       "string",
       "null"
      ]
@@ -1244,6 +1256,12 @@
       "null"
      ]
     },
+    "tag": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
     "birth": {
      "type": "object",
      "properties": {
@@ -1365,6 +1383,12 @@
     "number": {
      "type": [
       "integer",
+      "string",
+      "null"
+     ]
+    },
+    "tag": {
+     "type": [
       "string",
       "null"
      ]
@@ -1741,6 +1765,12 @@
       }
      ]
     },
+    "tag": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
     "archive": {
      "type": [
       "string",
@@ -1830,6 +1860,12 @@
     "number": {
      "type": [
       "integer",
+      "string",
+      "null"
+     ]
+    },
+    "tag": {
+     "type": [
       "string",
       "null"
      ]
@@ -2196,6 +2232,12 @@
       "null"
      ]
     },
+    "tag": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
     "archive": {
      "type": [
       "string",
@@ -2314,6 +2356,12 @@
     "number": {
      "type": [
       "integer",
+      "string",
+      "null"
+     ]
+    },
+    "tag": {
+     "type": [
       "string",
       "null"
      ]
@@ -2626,6 +2674,12 @@
       "null"
      ]
     },
+    "tag": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
     "context": {
      "type": "array",
      "items": {
@@ -2686,6 +2740,12 @@
     "number": {
      "type": [
       "integer",
+      "string",
+      "null"
+     ]
+    },
+    "tag": {
+     "type": [
       "string",
       "null"
      ]
@@ -3350,6 +3410,12 @@
       "null"
      ]
     },
+    "tag": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
     "case": {
      "type": [
       "string",
@@ -3439,6 +3505,12 @@
       "string",
       "null"
      ]
+    },
+    "tag": {
+     "type": [
+      "string",
+      "null"
+     ]
     }
    },
    "additionalProperties": false
@@ -3481,6 +3553,12 @@
       "null"
      ]
     },
+    "tag": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
     "context": {
      "type": "array",
      "items": {
@@ -3511,6 +3589,12 @@
     "number": {
      "type": [
       "integer",
+      "null"
+     ]
+    },
+    "tag": {
+     "type": [
+      "string",
       "null"
      ]
     },
@@ -3689,6 +3773,12 @@
       "null"
      ]
     },
+    "tag": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
     "rank": {
      "type": [
       "string",
@@ -3864,6 +3954,12 @@
     "index": {
      "type": [
       "integer",
+      "null"
+     ]
+    },
+    "tag": {
+     "type": [
+      "string",
       "null"
      ]
     },
@@ -4102,6 +4198,12 @@
       "boolean",
       "null"
      ]
+    },
+    "tag": {
+     "type": [
+      "string",
+      "null"
+     ]
     }
    },
    "additionalProperties": false
@@ -4160,6 +4262,12 @@
     "civil": {
      "type": [
       "boolean",
+      "null"
+     ]
+    },
+    "tag": {
+     "type": [
+      "string",
       "null"
      ]
     }
@@ -4232,6 +4340,12 @@
       "boolean",
       "null"
      ]
+    },
+    "tag": {
+     "type": [
+      "string",
+      "null"
+     ]
     }
    },
    "additionalProperties": false
@@ -4290,6 +4404,12 @@
     "civil": {
      "type": [
       "boolean",
+      "null"
+     ]
+    },
+    "tag": {
+     "type": [
+      "string",
       "null"
      ]
     }
@@ -4362,6 +4482,12 @@
       "boolean",
       "null"
      ]
+    },
+    "tag": {
+     "type": [
+      "string",
+      "null"
+     ]
     }
    },
    "additionalProperties": false
@@ -4420,6 +4546,12 @@
     "civil": {
      "type": [
       "boolean",
+      "null"
+     ]
+    },
+    "tag": {
+     "type": [
+      "string",
       "null"
      ]
     }
@@ -4486,6 +4618,12 @@
       "boolean",
       "null"
      ]
+    },
+    "tag": {
+     "type": [
+      "string",
+      "null"
+     ]
     }
    },
    "additionalProperties": false
@@ -4538,6 +4676,12 @@
     "reviewed": {
      "type": [
       "boolean",
+      "null"
+     ]
+    },
+    "tag": {
+     "type": [
+      "string",
       "null"
      ]
     }
@@ -4711,6 +4855,12 @@
       "boolean",
       "null"
      ]
+    },
+    "tag": {
+     "type": [
+      "string",
+      "null"
+     ]
     }
    },
    "additionalProperties": false
@@ -4751,6 +4901,12 @@
     "year": {
      "type": [
       "integer",
+      "null"
+     ]
+    },
+    "tag": {
+     "type": [
+      "string",
       "null"
      ]
     },
@@ -5007,6 +5163,12 @@
       "boolean",
       "null"
      ]
+    },
+    "tag": {
+     "type": [
+      "string",
+      "null"
+     ]
     }
    },
    "additionalProperties": false
@@ -5047,6 +5209,12 @@
     "year": {
      "type": [
       "integer",
+      "null"
+     ]
+    },
+    "tag": {
+     "type": [
+      "string",
       "null"
      ]
     },
@@ -5154,6 +5322,12 @@
       "string",
       "null"
      ]
+    },
+    "tag": {
+     "type": [
+      "string",
+      "null"
+     ]
     }
    },
    "additionalProperties": false
@@ -5162,6 +5336,12 @@
    "type": "object",
    "properties": {
     "village": {
+     "type": [
+      "string",
+      "null"
+     ]
+    },
+    "tag": {
      "type": [
       "string",
       "null"
