@@ -35,6 +35,7 @@ import sys
 from pathlib import Path
 from verso.ru.consolidation.plan import plan_paths
 from verso.core.tools import ToolNotFound, tool
+from verso.core.targets.geni import address
 
 
 
@@ -66,7 +67,7 @@ def changed_documents(plan_path):
         if not tf_id:
             continue
         out.append({
-            "name": rc["address"].split(".", 1)[1],
+            "name": address.change_name(rc),
             "tf_id": tf_id,
             "text": after.get("text"),
             "projects": after.get("projects"),

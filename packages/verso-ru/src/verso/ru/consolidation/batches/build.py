@@ -16,12 +16,14 @@ from collections import defaultdict
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+from verso.core.targets.geni import address
 from verso.ru.consolidation.plan import plan_paths
 
 BATCH_SIZE = 50
 
 DIFF_RE = re.compile(
-    r"^  # (geni_(?:profile|document|union)\.[\w-]+) will be (?:updated in-place|created|destroyed)\n"
+    rf"^  # (geni_(?:profile|document|union)\.{address.NAME_PATTERN}) will be "
+    r"(?:updated in-place|created|destroyed)\n"
     r"(.*?)^    \}\n",
     re.DOTALL | re.MULTILINE,
 )

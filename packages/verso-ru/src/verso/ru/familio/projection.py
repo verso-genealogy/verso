@@ -377,9 +377,13 @@ def parse_sources(
 def _is_local_res_name(ref: str | None) -> bool:
     """True for a plain local resource res_name. False for empty refs and for
     the external forms a union may carry — `data.geni_profile.*` data sources
-    and raw `profile-NNNN` Geni ids — which can never be local kin."""
+    and raw `profile-NNNN` Geni ids — which can never be local kin. A record's id
+    (`r1:…`, a `for_each` key) is local whatever its segments spell: one may hold
+    «profile-» (`verso.core.targets.geni.address`)."""
     if not ref:
         return False
+    if ref.startswith("r1:"):
+        return True
     return not ref.startswith("data.geni_profile.") and "profile-" not in ref
 
 

@@ -14,7 +14,7 @@ instead and counts nothing: `m1~февр`, `m_a`; so a group of repeats whose fi
 each its own tag holds every id when a record that states its own is inserted (В3) — one inserted untagged takes
 the first place's id if it stands first, and the record that stood there is counted `~2`: the record put in states
 the tag (REP001 says so). A tag is named once in a group: a second is refused (FormatError). A tag is short text: none of `%`, `/`, `~`, `;`,
-a space, not all digits (a count's `~2` is never a tag's), in NFC. A segment escapes `%`, `/`, `~` and `;`.
+a space, not all digits (a count's `~2` is never a tag's), in NFC. A segment is in NFC and escapes `%`, `/`, `~` and `;`.
 
 So an id moves when the reading of a number, a sex, a shelfmark or a book's year is
 corrected, and never on a corrected name. What is counted rather than cited moves with
@@ -57,6 +57,9 @@ _ESCAPES = (("%", "%25"), ("/", "%2F"), ("~", "%7E"), (";", "%3B"))
 
 
 def escape(segment: str) -> str:
+    """A segment of an id: in NFC (Terraform reads its addresses' keys so, `verso.core.targets.geni.address`), with
+    `%`, `/`, `~` and `;` escaped."""
+    segment = unicodedata.normalize("NFC", segment)
     for raw, escaped in _ESCAPES:
         segment = segment.replace(raw, escaped)
     return segment

@@ -62,6 +62,7 @@ from verso.ru.pipeline.facts import consolidated_facts, unpublished_kinds
 from verso.core.tools import tool
 from verso.ru.facts.labels import record_number
 from verso.ru.messages import t
+from verso.core.targets.geni import address
 
 if TYPE_CHECKING:
     from verso.core.targets.geni.date import GeniDate
@@ -286,9 +287,12 @@ def state_compare(village_dir: Path) -> Callable[[list[str]], str | None]:
         state = json.loads(out.stdout)
         for res in state.get("resources", []):
             if res.get("type") == "geni_profile":
-                guid = res.get("instances", [{}])[0].get("attributes", {}).get("guid")
-                if guid:
-                    guids[res["name"]] = guid
+                # A label's first instance, or each key of a `for_each` block (`each`, `verso.core.targets.geni.address`).
+                instances = res.get("instances") or [{}]
+                for inst in instances if res.get("each") else instances[:1]:
+                    guid = inst.get("attributes", {}).get("guid")
+                    if guid:
+                        guids[address.instance_name(res, inst)] = guid
     except Exception:
         guids = {}
 

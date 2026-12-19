@@ -109,8 +109,19 @@ jobs:
         if: env.CODE == 'true'
         run: make lint
 
+      # The addresses' test reads Terraform itself (tests/core/test_geni_address.py `test_terraform_roundtrip`): here
+      # it never skips. The wrapper is off, so `terraform show -json` prints JSON alone.
+      - name: Set up Terraform
+        if: env.CODE == 'true'
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: "1.17.2"
+          terraform_wrapper: false
+
       - name: Tests
         if: env.CODE == 'true'
+        env:
+          VERSO_REQUIRE_TERRAFORM: "1"
         run: make test
 
       - name: Core alone

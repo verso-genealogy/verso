@@ -15,7 +15,7 @@ from verso.ru.consolidation import document_sync
 
 
 def _plan(path: Path, *ids: str) -> Path:
-    changes = [{"type": "geni_document", "address": f"geni_document.doc_{i}",
+    changes = [{"type": "geni_document", "address": f"geni_document.doc_{i}", "name": f"doc_{i}",
                 "change": {"actions": ["update"], "before": {"id": i}, "after": {"id": i, "text": f"текст {i}\n",
                                                                                  "projects": ["p"]}}}
                for i in ids]

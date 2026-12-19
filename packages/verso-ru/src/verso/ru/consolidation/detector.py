@@ -17,6 +17,7 @@ from typing import Any
 
 from verso.ru.consolidation.fold_writer import bare_persons, folds_village, report, village_map, write_folds
 from verso.ru.consolidation.plan import export_command, plan_paths
+from verso.core.targets.geni import address
 
 
 _TRACKED_TYPES = ("geni_profile", "geni_union", "geni_document")
@@ -28,11 +29,10 @@ _TRACKED_TYPES = ("geni_profile", "geni_union", "geni_document")
 # refused to touch that village and worked nowhere but Горюхино.
 _PROFILES_DICT_RE = re.compile(r"profiles_to_consolidate\s*(?::[^=\n]+)?=\s*{")
 
-def _resource_name(address: str) -> str:
-    """Extract the bare resource name from a TF address like
-    `geni_profile.foo` → `foo`. Module-prefixed addresses are not used in
-    this project, so a single split is enough."""
-    return address.split(".", 1)[1] if "." in address else address
+def _resource_name(text: str) -> str:
+    """The bare resource name of a TF address: `geni_profile.foo` → `foo`, `geni_profile.p["k"]` → `k`
+    (`verso.core.targets.geni.address`); anything else as the first dot leaves it (a bare name as it is)."""
+    return address.loose_name(text)
 
 
 def _effective_id(change: dict[str, Any]) -> str | None:
@@ -56,7 +56,7 @@ def collect_profile_ids(plan: dict[str, Any]) -> dict[str, list[str]]:
         pid = _effective_id(rc.get("change") or {})
         if not pid:
             continue
-        name = _resource_name(rc["address"])
+        name = address.change_name(rc)
         if name not in id_to_names[pid]:
             id_to_names[pid].append(name)
     return id_to_names
@@ -76,7 +76,7 @@ def collect_destroy_and_update_addresses(
             continue
         change = rc.get("change") or {}
         actions = change.get("actions") or []
-        addr = f"{rtype}.{_resource_name(rc['address'])}"
+        addr = f"{rtype}.{address.change_name(rc)}"
         if actions == ["delete"]:
             rid = (change.get("before") or {}).get("id")
             if rid and addr not in removed[rid]:
@@ -811,7 +811,7 @@ def collect_union_id_groups(plan: dict[str, Any]):
             continue
         change = rc.get("change") or {}
         actions = change.get("actions") or []
-        name = _resource_name(rc["address"])
+        name = address.change_name(rc)
         if actions == ["create"]:
             after = change.get("after") or {}
             meta[name] = _union_meta(after)
@@ -1005,7 +1005,7 @@ def collect_document_changes(plan: dict[str, Any]) -> list[tuple[str, list[str]]
         after = change.get("after") or {}
         fields = [f for f in ("text", "projects") if before.get(f) != after.get(f)]
         if fields:
-            out.append((_resource_name(rc["address"]), fields))
+            out.append((address.change_name(rc), fields))
     return out
 
 

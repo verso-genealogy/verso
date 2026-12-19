@@ -217,7 +217,8 @@ cited by it instead and counts nothing — `m1~февр`, `m_a`; a set that stat
 repeats whose first record states no tag and each other its own keeps every id when a record put into it states its
 own tag; one put in untagged before the first would take the first's id, so the record put in is the one to tag.
 A tag is named once in a group: a second is refused.
-A tag is short text with no `%`, `/`, `~`, `;` or space, and not all digits. `r1` versions the rule, not the
+A tag is short text with no `%`, `/`, `~`, `;` or space, and not all digits. Each segment is in NFC: a Terraform
+address keyed by the id reads its key so. `r1` versions the rule, not the
 schema. The facts layer names its personas by the same ids, and the review page takes one as a
 link.
 
