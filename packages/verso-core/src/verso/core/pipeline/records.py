@@ -52,7 +52,7 @@ from verso.core.records.decode import decode_file
 from verso.core.records.encode import FormatError, encode_namespace
 from verso.core.records.ids import Ids, entry_token, walk
 from verso.core.records.notes import place_notes
-from verso.core import plugins
+from verso.core import corpus_data, plugins
 from verso.core import i18n
 from verso.core.i18n import Message
 from verso.core.messages import t
@@ -129,7 +129,7 @@ def export_village(village_dir: str | Path, out_root: str | Path, *, cache: bool
             raise ExportError(t("records_export.not_an_export", target=target))
     target.mkdir(parents=True, exist_ok=True)
     skipped: list[tuple[Path, Exception]] = []
-    ids = Ids()
+    ids = Ids(roles_by_sex=corpus_data.village(village_dir).r1_tags)
     exported = Exported()
     sources: dict[str, str] = {}
     namespaces: list[Mapping[str, object]] = []

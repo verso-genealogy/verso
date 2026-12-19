@@ -212,7 +212,10 @@ year and takes its file's (`r1:<village>/card/1941/cards`), so it is counted amo
 an export of some of a village's years numbers it as the whole village's does. What `r1` promises is a record's
 id; a document's id names a set within an export.
 A corrected name moves no id; a corrected number, sex or shelfmark does. `~k` and `_k` are counted
-in export order (years, files by name, records in file order). `r1` versions the rule, not the
+in export order (years, files by name, records in file order). A record that states a tag (`tag="февр"`) is
+cited by it instead and counts nothing — `m1~февр`, `m_a`; a set that states one is `<book>~<tag>`. So a group of
+repeats whose first record states no tag and each other its own keeps every id when a record is inserted into it.
+A tag is short text with no `%`, `/`, `~`, `;` or space, and not all digits. `r1` versions the rule, not the
 schema. The facts layer names its personas by the same ids, and the review page takes one as a
 link.
 

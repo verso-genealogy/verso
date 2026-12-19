@@ -243,11 +243,11 @@ class VillageMap:
 def village_map(village: Path) -> VillageMap:
     """The village translated as `verso folds-check --translate` translates it, read for its res_names."""
     from verso.core.folds.index import persona_slots
-    from verso.core.records.ids import RecordIds, persona_id, records_of
+    from verso.core.records.ids import RecordIds, records_of
     from verso.ru.folds.rules import implies, slug_of
     from verso.ru.pipeline.translate import translate_village
 
-    ids = RecordIds()
+    ids = RecordIds.for_village(village)
     gen, _ = translate_village(village, ids=ids)
     out = VillageMap()
     for _, record_set in gen.fed_sources:
@@ -264,7 +264,7 @@ def village_map(village: Path) -> VillageMap:
                 minted = gen.profile_minted_for(who)
                 if minted is None:
                     continue
-                pid = persona_id(record_id, role, slot)
+                pid = ids.persona(record, role, slot)
                 out.personas.setdefault(minted, []).append(pid)
                 out.minted[pid] = minted
                 out.slug[pid] = slug_of(record, role, slot, who)

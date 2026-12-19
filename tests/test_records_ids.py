@@ -287,10 +287,10 @@ def test_a_tag_on_every_kind_of_record():
     cards = external_source_records(
         "Маниловка", wwi_record(person("Иванъ"), source_url="https://gwar.mil.ru/heroes/chelovek_plen10000001/"),
         wwi_record(person("Петръ"), source_url="https://gwar.mil.ru/heroes/chelovek_plen10000001/", tag="b"))
+    from verso.core.records.ids import records_of
     for rs in (deaths, roll, names, cards):
         ids = Ids()
-        got = [ids.of(rs, r) for r in rs.records] if hasattr(rs, "records") and not hasattr(rs, "households") \
-            else [ids.of(rs, r) for r in (getattr(rs, "households", None) or rs.entries)]
+        got = [ids.of(rs, r) for r in records_of(rs)]
         assert not got[0].endswith("~b") and got[1] == got[0] + "~b", got
 
 
@@ -325,3 +325,60 @@ def test_a_tag_is_written_in_the_records_json_and_replays():
     assert second["id"] == "r1:Маниловка/47-9-755/1842/birth/m1~февр"
     assert first_difference(ns, decode_file(data)) is None
     assert first_difference(ns, replay_file(data)) is None
+
+
+# A godparent's role by sex (В10): a village that writes `[records] r1_tags = true` names a godparent `godfather`,
+# `godmother`, the second of one sex `godfather2`; by the sex `gender=` states, else by the slot's (1 and 3 a man,
+# 2 and 4 a woman) — never by the names' dictionary. A village that does not names them by the slot, as before.
+
+def _godparent_ids(*godparents, by_sex: bool = True) -> list[str]:
+    from verso.core.records.ids import RecordIds
+    slots = {f"god_parent{i}": gp for i, gp in enumerate(godparents, start=1) if gp is not None}
+    rs = _births(birth(3, Gender.MALE, 3, 4, child=person("Иванъ"), **slots))
+    ids = RecordIds(roles_by_sex=by_sex)
+    ids.walk({"births": rs})
+    record = rs.records[0]
+    return [ids.persona(record, "godparent", int(attr[-1])) for attr in slots]
+
+
+def test_godparent_roles_by_sex():
+    k = "r1:Маниловка/47-9-755/1842/birth/m3"
+    assert _godparent_ids(person("Марья", gender=Gender.FEMALE)) == [f"{k}/godmother"]
+    assert _godparent_ids(person("Марья")) == [f"{k}/godfather"]          # the slot's sex, not the name's
+    assert _godparent_ids(person("Петръ"), person("Марья")) == [f"{k}/godfather", f"{k}/godmother"]
+    assert _godparent_ids(person("Анна", gender=Gender.FEMALE), person("Марья")) == [
+        f"{k}/godmother", f"{k}/godmother2"]
+    assert _godparent_ids(person("Петръ"), None, person("Савва")) == [f"{k}/godfather", f"{k}/godfather2"]
+
+
+def test_godparent_role_ignores_lexicon(monkeypatch: pytest.MonkeyPatch):
+    before = _godparent_ids(person("Марья"), person("Петръ"))
+    import verso.ru.dsl.records.births as births
+    def female(_name: object) -> Gender:
+        return Gender.FEMALE
+    monkeypatch.setattr(births, "get_gender_from_name", female)
+    assert _godparent_ids(person("Марья"), person("Петръ")) == before
+
+
+def test_godparent_roles_by_slot_where_the_village_does_not_say():
+    k = "r1:Маниловка/47-9-755/1842/birth/m3"
+    assert _godparent_ids(person("Анна", gender=Gender.FEMALE), person("Марья"), by_sex=False) == [
+        f"{k}/godparent1", f"{k}/godparent2"]
+
+
+def test_the_village_switch_names_the_roles(tmp_path):
+    from verso.core.records.ids import RecordIds
+    (tmp_path / "village.toml").write_text("schema = 1\n\n[records]\nr1_tags = true\n", encoding="utf-8")
+    assert RecordIds.for_village(tmp_path).roles_by_sex is True
+    assert RecordIds.for_village(tmp_path / "nowhere").roles_by_sex is False
+
+
+def test_the_records_json_names_a_godmother_by_her_sex_and_keeps_her_slot():
+    from verso.core.records.encode import encode_namespace
+    rs = _births(birth(3, Gender.MALE, 3, 4, child=person("Иванъ"), god_parent1=person("Петръ"),
+                       god_parent2=person("Марья")))
+    doc: Any = encode_namespace({"births": rs}, village="Маниловка", file="1842/f.py", sha256="0" * 64,
+                                ids=Ids(roles_by_sex=True))
+    personas = {p["id"].rsplit("/", 1)[1]: p for p in doc["documents"][0]["pages"][0]["records"][0]["persons"]}
+    assert (personas["godmother"]["role"], personas["godmother"]["slot"]) == ("godparent", 2)
+    assert set(personas) == {"child", "godfather", "godmother"}

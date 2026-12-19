@@ -225,6 +225,7 @@ expected_strings = "ожидался список строк"
 expected_string = "ожидалась строка"
 expected_string_values = "ожидались строки"
 expected_integer = "ожидалось целое число"
+expected_boolean = "ожидалось true или false"
 schema_newer = "{path}: schema {schema} новее кода ({newest}) — обновите код"
 
 [tools]

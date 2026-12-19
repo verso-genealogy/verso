@@ -146,7 +146,7 @@ def load(village_dir: Path, kind: str = "birth") -> AssertionSet:
     from verso.ru.dsl.records.deaths import DeathRecords
     from verso.ru.dsl.records.marriages import MarriageRecords
 
-    ids = RecordIds()
+    ids = RecordIds.for_village(village_dir)
     village = village_dir.name
     if kind == "birth":
         return AssertionSet(facts_from_births(

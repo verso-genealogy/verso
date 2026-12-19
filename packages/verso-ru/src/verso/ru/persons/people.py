@@ -165,13 +165,15 @@ def _sightings(records: list[Any], clues: Mapping[int, Clue], *,
     return out
 
 
-def sightings_of(namespace: Mapping[str, Any], *, village: str, year: int, file: str) -> list[Sighting]:
+def sightings_of(namespace: Mapping[str, Any], *, village: str, year: int, file: str,
+                 roles_by_sex: bool = False) -> list[Sighting]:
     """What one loaded DSL file gives the people index: each person its records
     name, and what each appearance says of a life — read by the facts layer,
     the records still under review included (`drafts`): a sweep's people are
     offered while it is being read. Its personas are named by their records-JSON
     ids, a repeated number counted within this file (`RecordIds`). `file` — the
-    file as the index keys a record (its path from the corpus's root)."""
+    file as the index keys a record (its path from the corpus's root). `roles_by_sex` — the village names its
+    godparents by sex (`[records] r1_tags`, `RecordIds`)."""
     from verso.core.ratchet import runtime_records
     from verso.ru.dsl.kinds import KINDS
     from verso.ru.facts.extract.common import SlotIndex
@@ -186,7 +188,7 @@ def sightings_of(namespace: Mapping[str, Any], *, village: str, year: int, file:
     offered = tuple(kind.set_type for kind in KINDS if kind.translated)
     books = list({id(v): (Path(file).name, v) for v in namespace.values() if isinstance(v, offered)}.values())
     slots = SlotIndex()
-    ids = RecordIds()
+    ids = RecordIds(roles_by_sex=roles_by_sex)
     ids.walk(namespace)
     facts = AssertionSet(assertions_of(books, village=village, slots=slots, drafts=True, ids=ids))
     # Of every kind read, the people of records not yet checked: an external source's card is no ratcheted record.

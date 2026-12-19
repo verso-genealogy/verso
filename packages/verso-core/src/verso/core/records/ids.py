@@ -89,7 +89,7 @@ class Token(NamedTuple):
 _TAG_FORBIDDEN = re.compile(r"[%/~;\s]")
 
 
-def check_tag(tag: str | None) -> str | None:
+def check_tag(tag: object) -> str | None:
     """A record's or a set's tag as its id takes it, or FormatError: short text without `%`, `/`, `~`, `;` or a
     space, not all digits (a counted repeat's `~2`), in NFC. None is no tag."""
     if tag is None:
@@ -142,15 +142,27 @@ def document_tag(record_set: Any) -> str | None:
 
 
 class Ids:
-    """The ids of one village: counts each key in the order asked, so a repeat takes `~k`."""
+    """The ids of one village: counts each key in the order asked, so a repeat takes `~k`.
 
-    def __init__(self) -> None:
+    `roles_by_sex` names a persona as the plugin's citation names its role where the village says so
+    (`[records] r1_tags` of its village.toml: a godparent `godfather`, `godmother`), else by its slot
+    (`godparent1`); the records JSON's `role` and `slot` stay the slot's either way."""
+
+    def __init__(self, *, roles_by_sex: bool = False) -> None:
         self._seen: Counter[tuple[str, str, str]] = Counter()
         self._books: Counter[str] = Counter()
+        self.roles_by_sex = roles_by_sex
+
+    def persona(self, record: Any, record_id: str, role: str, slot: int | None) -> str:
+        """A persona's id: the record's with its role (`persona_id`), named by sex where the village says so."""
+        if self.roles_by_sex:
+            role, slot = persona_role(record, role, slot)
+        return persona_id(record_id, role, slot)
 
     def record_id(self, book: BookKey, token: tuple[str, str] | Token) -> str:
-        prefix, number, tag = Token(*token)
-        if check_tag(tag) is not None:          # cited by its tag, counted not at all
+        prefix, number, stated = token if isinstance(token, Token) else Token(*token)
+        tag = check_tag(stated)
+        if tag is not None:                     # cited by its tag, counted not at all
             if not number:
                 return f"{book}/{escape(prefix)}_{escape(tag)}"
             return f"{book}/{escape(prefix + number)}~{escape(tag)}"
@@ -172,8 +184,9 @@ class Ids:
         # The file first: a caller that names none may hand a book it knows only by its id (verso-app's `_BookOf`).
         if name and _YEAR_DIRECTORY.fullmatch(directory) and book.year is None:
             book = replace(book, year=int(directory))
-        if check_tag(tag) is not None:          # a set that states its tag counts nothing
-            return f"{book}~{escape(tag)}"
+        stated = check_tag(tag)
+        if stated is not None:                  # a set that states its tag counts nothing
+            return f"{book}~{escape(stated)}"
         n = self._books[str(book)] = self._books[str(book)] + 1
         return str(book) + ("" if n == 1 else f"~{n}")
 
@@ -207,9 +220,24 @@ class RecordIds:
     move when a draft is read. Fewer files walked (one file, as Verso reads) count their
     repeats among themselves alone."""
 
-    def __init__(self) -> None:
-        self._ids = Ids()
+    def __init__(self, *, roles_by_sex: bool = False) -> None:
+        self._ids = Ids(roles_by_sex=roles_by_sex)
         self._of: dict[int, tuple[object, str]] = {}
+
+    @classmethod
+    def for_village(cls, village_dir: Any) -> RecordIds:
+        """The ids of the village at `village_dir`, its personas named as its village.toml says (`[records]
+        r1_tags`); a directory without one names them by the slot."""
+        from verso.core.corpus_data import village
+        return cls(roles_by_sex=village(village_dir).r1_tags)
+
+    @property
+    def roles_by_sex(self) -> bool:
+        return self._ids.roles_by_sex
+
+    def persona(self, record: object, role: str, slot: int | None) -> str:
+        """The id of a persona of a counted record: its id with the persona's role (`Ids.persona`)."""
+        return self._ids.persona(record, self(record), role, slot)
 
     def walk(self, namespace: Mapping[str, object]) -> None:
         """Count one DSL file's records (`walk`), after those walked before."""
@@ -228,6 +256,14 @@ class RecordIds:
 
 def persona_id(record_id: str, role: str, slot: int | None) -> str:
     return f"{record_id}/{role}{'' if slot is None else slot}"
+
+
+def persona_role(record: Any, role: str, slot: int | None) -> tuple[str, int | None]:
+    """A persona's role and number as its id spells them where the village names roles by sex: the plugin's
+    citation (`Citation.persona_role`; a plugin without the method, and a role it does not rename, keep the
+    slot's)."""
+    ask = getattr(_cite(), "persona_role", None)
+    return ask(record, role, slot) if ask is not None else (role, slot)
 
 
 @dataclass(frozen=True)

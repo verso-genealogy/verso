@@ -41,7 +41,7 @@ def findings(village: Path, *, translate: bool = False) -> tuple[list[FoldError]
         return [], list(layer.warnings)
     from verso.ru.pipeline.translate import translate_village
     from verso.ru.targets.geni.legacy_config import geni_layer_findings
-    ids = RecordIds()
+    ids = RecordIds.for_village(village)
     gen, _ = translate_village(village, ids=ids)
     return geni_layer_findings(village, gen, ids), list(layer.warnings)
 

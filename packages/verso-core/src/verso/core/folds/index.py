@@ -16,7 +16,7 @@ from typing import Any
 
 from verso.core import plugins, ratchet
 from verso.core.records.fields import PERSON, ListOf, role_of, vocabulary
-from verso.core.records.ids import RecordIds, persona_id, walk
+from verso.core.records.ids import RecordIds, walk
 from verso.core.targets.geni.held import ON_GENI
 
 
@@ -138,6 +138,6 @@ def build_index(namespaces: Iterable[Mapping[str, object]] | Mapping[Any, Mappin
             records[record_id] = RecordEntry(admitted=ok, implies=MappingProxyType(dict(imply(record))) if imply
                                              else MappingProxyType({}))
             for role, slot, who in persona_slots(record):
-                personas[persona_id(record_id, role, slot)] = Entry(
+                personas[ids.persona(record, role, slot)] = Entry(
                     slug=slug(record, role, slot, who) or "", admitted=ok, person=bool(person(record, role, slot)))
     return IdIndex(personas, records)
