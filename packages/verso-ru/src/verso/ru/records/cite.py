@@ -95,7 +95,7 @@ _GODPARENT_ROLE = {"MALE": "godfather", "FEMALE": "godmother"}
 # A godparent's sex where `gender=` states none: the slot's (`god_parent1` a man, `god_parent2` a woman, the
 # third and the fourth so again) — what the books write in that order. Never the names' dictionary: a corrected
 # reading of it would move an id (В10).
-_SLOT_SEX = {1: "MALE", 2: "FEMALE", 3: "MALE", 4: "FEMALE"}
+SLOT_SEX = {1: "MALE", 2: "FEMALE", 3: "MALE", 4: "FEMALE"}
 
 
 def stated_sex(person: Any) -> str | None:
@@ -107,7 +107,7 @@ def stated_sex(person: Any) -> str | None:
 
 def godparent_sex(record: Any, slot: int) -> str:
     """A godparent's sex as its id takes it: the stated one (`gender=`), else the slot's."""
-    return stated_sex(getattr(record, f"god_parent{slot}")) or _SLOT_SEX[slot]
+    return stated_sex(getattr(record, f"god_parent{slot}")) or SLOT_SEX[slot]
 
 
 def godparent_roles(record: Any) -> dict[int, str]:
@@ -115,7 +115,7 @@ def godparent_roles(record: Any) -> dict[int, str]:
     (in the order of the slots)."""
     seen: dict[str, int] = {}
     out: dict[int, str] = {}
-    for slot in sorted(_SLOT_SEX):
+    for slot in sorted(SLOT_SEX):
         if getattr(record, f"god_parent{slot}", None) is None:
             continue
         role = _GODPARENT_ROLE[godparent_sex(record, slot)]

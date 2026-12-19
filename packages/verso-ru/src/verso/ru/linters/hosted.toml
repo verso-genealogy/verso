@@ -782,6 +782,30 @@ scope = "layer"
 needs = ["names"]
 note = "a transliteration rule whose Latin holds a character outside the Latin letters, the apostrophe, the space and the hyphen (advice for ru-v1)"
 
+[REP001]
+class = "source"
+severity = "refuse"
+scope = "source"
+note = "a repeat of a book's number (one sex, one number, or none) with no tag, where the village says `[records] r1_tags`: the records JSON holds the ids the tags make, and a file read alone is the source's to check"
+
+[REP002]
+class = "source"
+severity = "refuse"
+scope = "source"
+note = "one tag twice in a group of repeats, where the village says `[records] r1_tags`"
+
+[REP003]
+class = "source"
+severity = "refuse"
+scope = "source"
+note = "two record sets of one book in a file, neither tagged or with one tag, where the village says `[records] r1_tags`"
+
+[REP004]
+class = "source"
+severity = "refuse"
+scope = "source"
+note = "a godparent whose name reads as of the other sex than the slot's, with no `gender=`, where the village says `[records] r1_tags`: the id takes the slot's sex"
+
 [NTE001]
 class = "source"
 severity = "refuse"

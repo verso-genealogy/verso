@@ -864,6 +864,26 @@ kwarg, a figure never transcribed):
 
 Hard from birth (0 findings on the whole corpus).
 
+## `repeats` — REP001–REP004
+
+A record's id (rule r1) is its book, its sex and its number; a book that gives a number twice cites each repeat by
+the tag it states (`tag=`), else by its count (`~2`), which moves when a record is put in before it — and with it the
+Terraform address keyed by the id. On only where the village says `[records] r1_tags = true` (village.toml), which
+`verso r1-rekey --write` sets after it has written every tag and every godparent's sex: so the check starts at zero
+and a village not yet rekeyed is quiet.
+
+- **REP001**: a group (one book, one sex, one number; the records with no number a group of their own) holds more
+  than one record without a tag — said at the second and after. The sets of one book share one numbering: a set's
+  own tag names the set, not its records.
+- **REP002**: one tag twice in a group.
+- **REP003**: two record sets of one book in a file, neither tagged or with one tag (their document ids).
+- **REP004**: a godparent the names' dictionary reads as of the other sex than the slot's (`god_parent1` a man,
+  `god_parent2` a woman), with no `gender=`. Where the village names godparents by sex the id takes the stated sex,
+  else the slot's — never the dictionary's, so a corrected reading of a name moves no id. The quick fix writes it.
+
+Hard from birth. A file is read alone: the repeats of one book across files, a divorce's and a card's, are
+`r1-rekey`'s to see (it reads the whole village by its records, as the export counts them).
+
 ## `divorces` — DVC001
 
 A divorce's `marriage_date=` written as text. The library reads a date as an `EventDate`; DSL v1 still takes the
