@@ -161,3 +161,18 @@ def test_loose_name_reads_what_the_readers_read_before_the_keys():
     assert address.loose_name("geni_profile._x") == "_x"
     assert address.loose_name("data.geni_profile.x") == "geni_profile.x"
     assert address.loose_name("bare") == "bare"
+
+
+def test_a_label_with_a_combining_mark_reads_whole():
+    # `generate_res_name("Ива́н")` keeps the stress mark; HCL takes it in an identifier.
+    label = "_1850_iván_a"
+    assert address.name(f"geni_profile.{label}") == label
+    assert re.fullmatch(address.ADDRESS_PATTERN, f"geni_profile.{label}")
+
+
+def test_change_name_reads_a_module_or_count_entry_as_before():
+    module = {"address": "module.m.geni_profile.x", "module_address": "module.m", "mode": "managed",
+              "type": "geni_profile", "name": "x"}
+    counted = {"address": "geni_profile.x[0]", "mode": "managed", "type": "geni_profile", "name": "x", "index": 0}
+    assert address.change_name(module) == "m.geni_profile.x"
+    assert address.change_name(counted) == "x[0]"

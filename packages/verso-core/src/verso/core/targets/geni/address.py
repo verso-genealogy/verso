@@ -30,9 +30,10 @@ __all__ = ["ADDRESS_PATTERN", "KIND_LABEL", "NAME_PATTERN", "Address", "absorbed
 #: The label of a kind's one `for_each` block.
 KIND_LABEL: Mapping[str, str] = {"geni_profile": "p", "geni_union": "u", "geni_document": "d"}
 
-# An HCL identifier: a letter of any script or `_` first, then letters, digits, `_` and `-` (a res_name keeps a
-# letter of the books: `Іоаннъ` → `іoann`, a number `12а`).
-_IDENT = r"[^\W\d][\w-]*"
+# An HCL identifier: a letter of any script or `_` first, then letters, digits, `_`, `-` and the marks that join a
+# letter (a res_name keeps a letter of the books: `Іоаннъ` → `іoann`, a number `12а`, a stress `Ива́н` → `iván`).
+# Python's `\w` has no combining marks, so the run takes any character beyond ASCII that is no space.
+_IDENT = r"[^\W\d](?:[\w-]|[^\x00-\x7f\s])*"
 _LABEL = re.compile(rf"(?P<rtype>{_IDENT})\.(?P<label>{_IDENT})")
 _KEYED = re.compile(rf'(?P<rtype>{_IDENT})\.(?P<label>{_IDENT})\[(?P<key>"(?:[^"\\]|\\.)*")\]')
 # The escapes a key is read back from: `render`'s (`\\`, `\"`, `$${`, `%%{`) and those Terraform prints in a plan's
@@ -178,7 +179,10 @@ def change_name(change: Mapping[str, Any]) -> str:
         return loose_name(str(change["address"]))
     if change.get("mode") == "data":
         return str(change["name"])
-    return name_of(from_change(change))
+    try:
+        return name_of(from_change(change))
+    except ValueError:                          # a module's resource, a `count` index: as before the keys
+        return loose_name(str(change["address"]))
 
 
 def instance_name(resource: Mapping[str, Any], instance: Mapping[str, Any]) -> str:

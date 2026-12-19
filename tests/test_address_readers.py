@@ -215,3 +215,9 @@ def test_batches_build_finds_a_diff_whose_key_holds_a_quote():
     keyed = address.render("geni_profile", 'r1:x/m1/"y"')
     text = f"  # {keyed} will be created\n  + resource \"geni_profile\" \"p\" {{\n      x = 1\n    }}\n"
     assert list(build.diffs_by_address(text)) == [keyed]
+
+
+def test_generate_tf_reads_a_moved_block_of_labels_with_a_combining_mark():
+    from verso.ru.cli import generate_tf
+    text = "moved {\n  from = geni_profile._1850_iván_a\n  to   = geni_profile._1850_iván\n}\n"
+    assert generate_tf._previous_keepers(text) == {"_1850_iván": "_1850_iván_a"}
