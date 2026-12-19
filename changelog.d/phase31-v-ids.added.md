@@ -7,9 +7,13 @@
   `slot` stay the slot's. `RecordIds.for_village`, `RecordIds.persona`, `Ids.persona` name a persona so.
 - `verso r1-rekey --village DIR [--write]`: the tags a village's repeats take (a book numbered by the month by
   the month, `февр`; else the letters, `b`, `c`), the `gender=` of every godparent the record holds as of the
-  other sex than the slot's, and the map of every id that moves (`old_id<TAB>new_id`, on stdout). `--write`
-  writes the DSL by its calls, the mentions of `persons/*.py` and `[records] r1_tags = true`; a file it cannot
-  match call for call, or one that does not load, refuses the village and nothing is written.
+  other sex than the slot's, a letter for the second record set of a book and after, and the map of every id
+  that moves (`old_id<TAB>new_id`, on stdout). `--write` writes the DSL by its calls, the mentions of
+  `persons/*.py`, the review ratchet's lines on the edited records' new fingerprints (a record on Geni stays on
+  it) and `[records] r1_tags = true`; a file it cannot match call for call, one that does not load, or a tag
+  named twice refuses the village and nothing is written.
+- A tag named twice in a group (of records, or of a book's sets) is refused by the ids (`FormatError`), and so is
+  a tag with an invisible character (U+200B, U+00AD).
 - Linter `repeats`, hard, on only where the village says `[records] r1_tags = true`: REP001 a repeat of a number
   with no tag, REP002 one tag twice in a group, REP003 two record sets of one book without their own tags,
   REP004 a godparent the names' dictionary reads as of the other sex than the slot's, with no `gender=` (a
