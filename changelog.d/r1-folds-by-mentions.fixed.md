@@ -7,3 +7,5 @@
   they are checked against the records, rather than fold it into the first.
 - A fold by mentions translated again says a skipped DSL file once, and keeps a config given to
   `translate_village(config=…)`.
+- A keeper that is not the id of one of the person's mentions, in a village with no `legacy` left, is said to be
+  that, not "not among legacy".

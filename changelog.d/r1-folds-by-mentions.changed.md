@@ -12,5 +12,13 @@
   mentions (a string reaching a record the person does not mention, a mention no string reaches).
 - Once `legacy` is gone, `_moved_consolidated_profiles.tf` takes a fold's sources from the person's mentions the
   translation gives a profile, in the person's order. `keeper` is a mention's id, refused unless it is one of those
-  mentions, and by default the first of them. A person with a `geni(…)` entry none of whose mentions the
-  translation gives a profile is an error. FKN001 and `verso merge-plan`, which do not translate, find no fold there.
+  mentions; a `moved=True` fold of two profiles or more that writes none is refused (`verso generate-tf`, `verso
+  folds-check --translate`), since the first mention need not be the profile the `legacy` order kept. A person with
+  a `geni(…)` entry none of whose mentions the translation gives a profile is an error. A mention no record of the
+  village holds is refused by every command that translates the village. `verso merge-plan`, which does not
+  translate, refuses such a village; FKN001 says once that it did not check it.
+- In that mode a `geni(…)` entry of a person with mentions and no `legacy`, beside entries that write it, is refused
+  wherever the folds are read (every command that translates, `verso folds-check`), naming both groups: the village
+  folds by its strings or by its mentions, never by both.
+- `verso r1-migrate` refuses, before it writes anything, a village whose keyed tree `verso generate-tf` would
+  refuse for its folds (a `legacy` string folding a head stub with no `implied(…)`, a mixed village).
