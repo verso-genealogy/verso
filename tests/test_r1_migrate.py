@@ -565,10 +565,10 @@ def test_a_state_already_keyed_is_refused_as_migrated(tmp_path: Path, capsys: py
         capsys.readouterr()
         assert _run(v, keyed, tmp_path) == 1
     err = capsys.readouterr().err
-    # A pinned profile ends at its own resource, a label: the keyed instances are counted.
-    keyed = [new for _, new in rows if new.startswith(('geni_profile.p[', 'geni_union.u[', 'geni_document.d['))]
-    assert 0 < len(keyed) < len(rows)
-    assert str(r1_migrate.t("cli.r1_migrate.already", count=len(keyed))) in err
+    # A pinned profile ends at its own resource, `geni_profile.pinned_<hash>`: a form of the keyed tree too.
+    pinned = [new for _, new in rows if new.startswith("geni_profile.pinned_")]
+    assert pinned
+    assert str(r1_migrate.t("cli.r1_migrate.already", count=len(rows))) in err
     assert str(r1_migrate.t("cli.r1_migrate.class.chain")) not in err
 
 
@@ -625,3 +625,29 @@ def test_a_union_of_two_records_by_coincidence_is_to_be_pinned_by_hand(tmp_path:
         assert _run(v, _state([]), tmp_path) == 1
     err = capsys.readouterr().err
     assert "union_keys.tsv" in err and ("by hand" in err or "вручную" in err)
+
+
+@pytest.mark.parametrize("lost", [r1_migrate.REVERSE_FILE, r1_migrate.MAP_FILE])
+def test_a_migration_written_by_half_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str], lost: str):
+    # The batch back cannot be rebuilt once the res_name config is gone, and the map without it (or it without the
+    # map) is no migration to run again over: one refusal, the files left as they are.
+    with _zamanilovka(tmp_path) as v:
+        state = _settled(v)
+        assert _run(v, state, tmp_path, "--write") == 0
+        (_geni_dir(v) / lost).unlink()
+        written = {p.relative_to(v).as_posix(): p.read_bytes() for p in v.rglob("*") if p.is_file()}
+        capsys.readouterr()
+        assert _run(v, state, tmp_path, "--write") == 1
+        assert {p.relative_to(v).as_posix(): p.read_bytes() for p in v.rglob("*") if p.is_file()} == written
+        migration = r1_migrate.migrate(v, state)
+    assert [r.kind for r in migration.refusals] == ["half_written"]
+    assert lost in capsys.readouterr().err
+
+
+def test_a_state_keyed_by_pinned_profiles_alone_is_refused_as_migrated(tmp_path: Path):
+    # `geni_profile.pinned_<hash>` is a form of the keyed tree alone.
+    with _zamanilovka(tmp_path) as v:
+        labels = [a for a in _labels(v) if a != _FOMA]
+        migration = r1_migrate.migrate(v, _state([*labels, address.pinned("foma_lukich_brjukvin")]))
+    assert [r.kind for r in migration.refusals] == ["already"]
+    assert migration.refusals[0].text == str(r1_migrate.t("cli.r1_migrate.already", count=1))

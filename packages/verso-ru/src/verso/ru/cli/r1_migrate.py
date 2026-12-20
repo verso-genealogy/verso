@@ -20,8 +20,8 @@ the translation has no pair for, a module's resource among them; two state addre
 `removed` of a state address (its plan would `forget` it: apply it first); a translation that cannot be keyed (a union
 two records share by a coincidence of labels: its pin in `union_keys.tsv` is written by hand) or does not load; a
 `_moved_*.tf` block it cannot read (a module's); a `managed.tf` that cannot be keyed; a pin of `union_keys.tsv` that
-names a key other than the migration's for a union it moves; a migration already written whose map differs from this
-one's. The keeper-pin warnings of the folds (`verso generate-tf`'s) are said beside.
+names a key other than the migration's for a union it moves; a migration written by half (`r1-map.tsv` without the
+batch back, or the batch back without it); a migration already written whose map differs from this one's. The keeper-pin warnings of the folds (`verso generate-tf`'s) are said beside.
 
 It prints the map, `old address<TAB>new address`, one a line, on stdout. With `--write` it writes, in
 `<village>/terraform/geni/`:
@@ -38,7 +38,7 @@ It prints the map, `old address<TAB>new address`, one a line, on stdout. With `-
 - `managed.tf`, keyed; and `[geni] addresses = "r1"` in village.toml.
 
 Run again over the same state, it writes the same bytes; over the state after the batch is applied (keyed), it refuses:
-the village is migrated. Then `verso generate-tf` writes the keyed tree, and the plan, `-refresh=false`,
+the village is migrated (a `geni_profile.pinned_<hash>` is the keyed tree's too). Then `verso generate-tf` writes the keyed tree, and the plan, `-refresh=false`,
 is to be moves alone (`verso verify-plan --moves-only`).
 
 Exit codes: 0 — done, 1 — refused.
@@ -74,7 +74,7 @@ _UNION_KEYS_FILE = "union_keys.tsv"
 _GENERATED_MOVED = ("_moved_consolidated_profiles.tf", "_moved_pinned_profiles.tf")
 #: The classes of a refusal, in the order they are listed.
 KINDS = ("already", "load", "keys", "config", "unpaired", "pending_removed", "two_into_one", "managed", "chain",
-         "pin_conflict", "map_changed")
+         "pin_conflict", "half_written", "map_changed")
 
 _MOVED_BLOCK = re.compile(rf"\bmoved\s*\{{\s*from\s*=\s*(?P<frm>{address.ADDRESS_PATTERN})\s*"
                           rf"to\s*=\s*(?P<to>{address.ADDRESS_PATTERN})\s*\}}")
@@ -154,7 +154,8 @@ def _config_blocks(geni_dir: Path, *, ours: bool) -> tuple[list[tuple[str, str]]
 def _state_addresses(state: Mapping[str, Any]) -> tuple[list[str], list[Refusal]]:
     """Every managed instance of the state, as written; what is no managed resource of the root module (a module's: the
     state names it by `module`) refused, and a state already keyed — any instance of `geni_profile.p`, `geni_union.u`,
-    `geni_document.d` — refused as migrated."""
+    `geni_document.d`, or of a profile held under its old address (`geni_profile.pinned_<hash>`, a form of the keyed
+    tree alone) — refused as migrated."""
     out: list[str] = []
     refused: list[Refusal] = []
     keyed = 0
@@ -171,7 +172,7 @@ def _state_addresses(state: Mapping[str, Any]) -> tuple[list[str], list[Refusal]
                                  if p)
                 refused.append(Refusal("unpaired", str(t("cli.r1_migrate.unpaired", address=where))))
                 continue
-            if found.key is not None and address.KIND_LABEL.get(found.rtype) == found.label:
+            if (found.key is not None and address.KIND_LABEL.get(found.rtype) == found.label) or found.form == "pinned":
                 keyed += 1
             out.append(_written(found))
     if keyed:
@@ -346,9 +347,13 @@ def migrate(village: Path, state: Mapping[str, Any]) -> Migration:
                 at = after[at]
                 seen.add(at)
             out.rows.append((old, at))
-        written = geni_dir / MAP_FILE
-        if written.is_file() or (geni_dir / REVERSE_FILE).is_file():
-            # The batch back is the first write's, against the config it removed: a map of its own cannot be written.
+        written, reverse = geni_dir / MAP_FILE, geni_dir / REVERSE_FILE
+        if written.is_file() != reverse.is_file():
+            # The batch back is the first write's, against the res_name config it removed: rebuilt it cannot be.
+            lost = reverse if written.is_file() else written
+            out.refusals.append(Refusal("half_written", str(t("cli.r1_migrate.half_written", path=lost))))
+        elif written.is_file():
+            # A map of its own cannot be written beside that batch back.
             out.refusals += _map_changed(written, out.rows)
         else:
             back, _, _ = _config_blocks(geni_dir, ours=False)
@@ -413,6 +418,7 @@ def _title(kind: str) -> str:
     titles = {"already": t("cli.r1_migrate.class.already"), "load": t("cli.r1_migrate.class.load"),
               "keys": t("cli.r1_migrate.class.keys"), "config": t("cli.r1_migrate.class.config"),
               "map_changed": t("cli.r1_migrate.class.map_changed"),
+              "half_written": t("cli.r1_migrate.class.half_written"),
               "unpaired": t("cli.r1_migrate.class.unpaired"),
               "pending_removed": t("cli.r1_migrate.class.pending_removed"),
               "two_into_one": t("cli.r1_migrate.class.two_into_one"), "managed": t("cli.r1_migrate.class.managed"),
