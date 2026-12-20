@@ -24,7 +24,9 @@ rename writes `moved { from = geni_profile.p["OLD"] to = geni_profile.p["NEW"] }
 again the same; a person keyed by a persona (no entry) moves no key and gets no `moved`. Refused, exit 1, nothing
 written: a res_name village (the id is a label there, its unions' too), OLD no person or NEW taken or no id, a fold
 pending (`moved=True`), a pinned profile (`lifecycle_ignore_changes`), the migration's batch pending (`_moved_r1.tf`),
-`familio_kin.py` or `terraform/familio/` naming OLD, a `moved` that cannot be chained.
+`familio_kin.py` or `terraform/familio/` naming OLD, NEW's key the `from` of a pending `moved` of a `_moved_*.tf` (a
+rename or a forget not yet applied: declared again, Terraform refuses the plan — apply it and prune it, `verso
+stale-moved --prune`, first), a `moved` that cannot be chained.
 """
 from __future__ import annotations
 
@@ -43,6 +45,7 @@ from verso.core.folds.model import FoldError, Implied, Mention, Site
 from verso.core.pipeline.folds import village_index
 from verso.core.targets.geni import address
 from verso.core.targets.geni.layer import GENI_FILE, read_geni_layer
+from verso.ru.targets.geni import batches
 from verso.ru.targets.geni.person_ids import PERSON_IDS_FILE
 from verso.ru.targets.geni.person_ids import render as render_person_ids
 from verso.ru.messages import t
@@ -243,6 +246,10 @@ def plan_rename(village: Path, old: str, new: str) -> Rename:
         sites += [Site(str(path.relative_to(village)), line) for line in lines]
     chained = held
     if keyed:
+        for path, frm, to in batches.moves(geni_dir):   # NEW declared where a pending moved leaves: Terraform refuses
+            if frm.rtype == "geni_profile" and frm.key == new:
+                raise Refused(t("folds.cli.person_left", address=_written(frm), to=_written(to),
+                                path=path.relative_to(village).as_posix()))
         fixed = [m for path in sorted(geni_dir.glob("_moved_*.tf")) if path.name != PERSON_IDS_FILE
                  for m in _moves(path.read_text(encoding="utf-8"))]
         try:

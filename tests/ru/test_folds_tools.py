@@ -221,6 +221,7 @@ def test_person_rename_r1_chains_a_second_rename(tmp_path: Path):
     ("familio", f"{AGAFIJA}={CHERNILKINA}", "familio_kin.py"),
     ("conflict", f"{AGAFIJA}={CHERNILKINA}", "не сцепить"),
     ("pinned", f"{AGAFIJA}={CHERNILKINA}", "lifecycle_ignore_changes"),
+    ("left", f"{AGAFIJA}={CHERNILKINA}", "из него ведёт ожидающий moved"),
 ])
 def test_person_rename_refuses(tmp_path: Path, capsys: pytest.CaptureFixture[str], why: str, argument: str,
                               said: str):
@@ -239,6 +240,10 @@ def test_person_rename_refuses(tmp_path: Path, capsys: pytest.CaptureFixture[str
         elif why == "conflict":
             (geni_dir / "_moved_manual_profiles.tf").write_text(
                 'moved {\n  from = geni_profile.p["agafija_petrovna_brjukvina"]\n  to   = geni_profile.p["x"]\n}\n',
+                encoding="utf-8")
+        elif why == "left":                     # a rename of CHERNILKINA's pending: NEW its moved's from
+            (geni_dir / "_moved_person_ids.tf").write_text(
+                f'moved {{\n  from = geni_profile.p["{CHERNILKINA}"]\n  to   = geni_profile.p["agafija_ch"]\n}}\n',
                 encoding="utf-8")
         elif why == "pinned":
             _edit(v / "geni.py", '"_1850_03_04_agafija_petrovna_brjukvina_mk_births_7_mother"])',

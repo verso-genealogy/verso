@@ -128,7 +128,7 @@ def keyed(args: argparse.Namespace) -> int:
     lines = (Path(args.state_file).read_text(encoding="utf-8").splitlines() if args.state_file
              else smb.state_list(args.village))
     state = state_addresses(lines)
-    built, refused = keyed_tree(village)
+    built, refused = keyed_tree(village, declared=False)   # a block it prunes may lead out of a key declared again
     if built is None:
         print(t("stale_moved.no_tree", village=args.village), file=sys.stderr)
         for r in refused:

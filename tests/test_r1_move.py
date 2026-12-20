@@ -15,6 +15,7 @@ import pytest
 from tests.test_geni_foreach import _GENI, _zamanilovka
 from tests.test_r1_folds_by_mentions import _without_legacy
 from tests.test_r1_migrate import _PROVIDER, _TERRAFORM, _plan, _settle, _workdir
+from tests.test_r1_migrate import _state as _state_json
 from verso.core.targets.geni import address
 from verso.ru.cli import generate_tf, r1_move
 
@@ -39,14 +40,26 @@ def _no_fmt(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(generate_tf, "_terraform_fmt", unformatted)
 
 
+#: The state of each village `_keyed` made, as `terraform state pull` would print it once its tree was applied.
+_APPLIED: dict[Path, Path] = {}
+
+
 @contextmanager
 def _keyed(tmp_path: Path) -> Generator[Path]:
-    """Заманиловка keyed, folding by its mentions, its union of Фома and Агафья pinned, its tree written."""
+    """Заманиловка keyed, folding by its mentions, its union of Фома and Агафья pinned, its tree written — and applied
+    (`_APPLIED`: every instance it declares in the state)."""
     with _zamanilovka(tmp_path, _without_legacy(_GENI)) as v:
         (v / _PINS).parent.mkdir(parents=True, exist_ok=True)
         (v / _PINS).write_text(f"# pins\n{_PIN}", encoding="utf-8")
         assert generate_tf.main(["--village", str(v)]) == 0
+        _APPLIED[v] = _state_file(tmp_path / "applied.json", _instances(v))
         yield v
+
+
+def _state_file(path: Path, addresses: Iterable[str]) -> Path:
+    """`terraform state pull`'s JSON of one instance an address, written to `path`."""
+    path.write_text(json.dumps(_state_json(sorted(addresses)), ensure_ascii=False), encoding="utf-8")
+    return path
 
 
 def _edit(path: Path, old: str, new: str) -> None:
@@ -113,6 +126,11 @@ def _move(v: Path, *more: str) -> int:
     return r1_move.main(["--village", str(v), *more])
 
 
+def _write(v: Path, old: str, new: str, state: Path | None = None) -> int:
+    """`r1-move OLD NEW --write` over `state` (the tree `_keyed` applied, by default)."""
+    return _move(v, old, new, "--write", "--state", str(state or _APPLIED[v]))
+
+
 # --- r1-move ------------------------------------------------------------------------------------------------------
 
 def test_r1_move_renumbered_record(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
@@ -125,7 +143,7 @@ def test_r1_move_renumbered_record(tmp_path: Path, capsys: pytest.CaptureFixture
         assert _move(v, _M3, _M4) == 0
         assert not (v / _FIX).exists()                         # without --write: printed, nothing written
         printed = capsys.readouterr().out
-        assert _move(v, _M3, _M4, "--write") == 0
+        assert _write(v, _M3, _M4) == 0
         written = (v / _FIX).read_text(encoding="utf-8")
         moves = _moves(written)
         assert moves == sorted([
@@ -140,7 +158,7 @@ def test_r1_move_renumbered_record(tmp_path: Path, capsys: pytest.CaptureFixture
         assert "# Фома: жених 1849 года и отец 1850-го." in persons              # the notes kept
         assert (v / _PINS).read_text(encoding="utf-8") == f"# pins\n{_M4}#couple\t{_M4}#couple;{_BIRTHS}/m7#parents\n"
         after = _texts(v)
-        assert _move(v, _M3, _M4, "--write") == 0
+        assert _write(v, _M3, _M4) == 0
         assert _texts(v) == after
         instances = _instances(v)
         everything = _all_moves(v)
@@ -158,7 +176,7 @@ def test_r1_move_sex_correction(tmp_path: Path):
     with _keyed(tmp_path) as v:
         _edit(v / _BIRTHS_FILE, "birth(7, Gender.MALE, 4, 5,\n                       child=person(\"Савва\"),",
               "birth(7, Gender.FEMALE, 4, 5,\n                       child=person(\"Анна\"),")
-        assert _move(v, old, new, "--write") == 0
+        assert _write(v, old, new) == 0
         moves = _moves((v / _FIX).read_text(encoding="utf-8"))
         geni = (v / "geni.py").read_text(encoding="utf-8")
         persons = (v / _PERSONS).read_text(encoding="utf-8")
@@ -180,7 +198,7 @@ def test_r1_move_slot_shift(tmp_path: Path):
     with _keyed(tmp_path) as v:
         _edit(v / _MARRIAGES, "witness1=person(", "witness2=person(")
         persons = (v / _PERSONS).read_text(encoding="utf-8")
-        assert _move(v, f"{_M3}/witness1", f"{_M3}/witness2", "--write") == 0
+        assert _write(v, f"{_M3}/witness1", f"{_M3}/witness2") == 0
         moves = _moves((v / _FIX).read_text(encoding="utf-8"))
         assert (v / _PERSONS).read_text(encoding="utf-8") == persons
     assert moves == [(_p(f"{_M3}/witness1"), _p(f"{_M3}/witness2"))]
@@ -226,9 +244,107 @@ def test_r1_move_refuses(tmp_path: Path, capsys: pytest.CaptureFixture[str], why
             (geni_dir / "_moved_r1.tf").write_text(
                 f"moved {{\n  from = geni_document.x\n  to   = {_d(_M4)}\n}}\n", encoding="utf-8")
         before = _texts(v)
-        assert _move(v, old, new, "--write") == 1
+        assert _write(v, old, new) == 1
         assert said in capsys.readouterr().err
         assert _texts(v) == before
+
+
+def test_r1_move_write_needs_the_state(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """`--write` reads the state (`--state`, `terraform state pull`'s JSON): without it, refused, nothing written; a
+    state that cannot be read, the same."""
+    with _keyed(tmp_path) as v:
+        _renumber(v)
+        before = _texts(v)
+        assert _move(v, _M3, _M4, "--write") == 1
+        assert "--state" in capsys.readouterr().err
+        assert _move(v, _M3, _M4, "--write", "--state", str(tmp_path / "none.json")) == 1
+        assert "none.json" in capsys.readouterr().err
+        assert _texts(v) == before
+
+
+_M5 = f"{_BOOK}/5"
+_REC4 = """                    marriage(4, 22,
+                             groom=person("Тит", "Ерофеевъ", "Сундучковъ"), groom_age=24, groom_marriage_num=1,
+                             bride=person("Мавра", "Тихонова"), bride_age=20,
+                             witness1=person("Онисим", "Карпов", "Лапоткин"))),
+"""
+_SAVVA = 'witness1=person("Савва", "Кузьминъ", "Чернилкинъ")'
+
+
+def _with_record_4(v: Path) -> None:
+    """The book's marriage № 4 beside № 3 (its people invented as the book's)."""
+    _edit(v / _MARRIAGES, f"{_SAVVA})),\n", f"{_SAVVA}),\n{_REC4}")
+
+
+def _prune(v: Path, tmp_path: Path, addresses: Iterable[str]) -> None:
+    """`verso stale-moved --prune` over a state that holds `addresses`: the applied batches' blocks dropped."""
+    from verso.ru.cli import stale_moved
+    listed = tmp_path / "state.txt"
+    listed.write_text("".join(f"{a}\n" for a in sorted(addresses)), encoding="utf-8")
+    assert stale_moved.main(["--village", str(v), "--state-file", str(listed), "--prune"]) == 0
+
+
+def test_r1_move_refuses_a_shift(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """№ 3 and № 4 both applied, and the book read again: № 4 is № 5, № 3 is № 4. `r1-move 3 4` would move № 3's keys
+    into № 4's, which the state holds for № 4's people: Terraform would destroy № 3's, rebrand № 4's with its data and
+    create № 5's. Refused, nothing written, the recipe said: one record at a time, from the end whose new id is free —
+    № 4 → № 5, applied (its blocks pruned), then № 3 → № 4."""
+    with _keyed(tmp_path) as v:
+        _with_record_4(v)
+        applied = _instances(v)
+        assert _p(f"{_M4}/groom") in applied
+        state = _state_file(tmp_path / "both.json", applied)
+        _edit(v / _MARRIAGES, "marriage(4, 22,", "marriage(5, 22,")
+        _renumber(v)
+        before = _texts(v)
+        capsys.readouterr()
+        assert _write(v, _M3, _M4, state) == 1
+        err = capsys.readouterr().err
+        assert f'{_M4}"]: в стейте уже есть' in err and "по одной записи" in err
+        assert _texts(v) == before
+        # the recipe: № 4 → № 5 first (№ 3 as it was), applied; then № 3 → № 4
+        _edit(v / _MARRIAGES, "marriage(4, 20,", "marriage(3, 20,")
+        _edit(v / "geni.py", "agafija_petrovna_m4_1849", "agafija_petrovna_m3_1849")
+        assert _write(v, _M4, _M5, state) == 0
+        after_five = _instances(v)
+        _prune(v, tmp_path, after_five)
+        _renumber(v)
+        assert _write(v, _M3, _M4, _state_file(tmp_path / "five.json", after_five)) == 0
+        moves = _moves((v / _FIX).read_text(encoding="utf-8"))
+        instances = _instances(v)
+    assert (_p(f"{_M3}/witness1"), _p(f"{_M4}/witness1")) in moves
+    assert all(_M4 not in frm for frm, _ in moves)                # № 4 → № 5 applied, pruned
+    assert _follow(moves, _p(f"{_M3}/witness1")) in instances
+
+
+def test_r1_move_refuses_into_a_key_a_pending_moved_leaves(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """№ 4 struck (a duplicate) and its keys forgotten — and, before that is applied, № 3 found to be № 4: NEW's keys
+    are the `from` of the forget's pending blocks, which Terraform refuses (the moved object still exists). Refused,
+    the recipe said; the correction taken back, the forget applied and its blocks pruned, the move is taken."""
+    from verso.ru.cli import r1_forget
+    with _keyed(tmp_path) as v:
+        _with_record_4(v)
+        _instances(v)
+        _edit(v / _MARRIAGES, _REC4, "")
+        _edit(v / _MARRIAGES, f"{_SAVVA}),\n", f"{_SAVVA})),\n")
+        keys = [_M4, f"{_M4}/groom", f"{_M4}/bride", f"{_M4}/witness1", f"{_M4}#couple"]
+        assert r1_forget.main(["--village", str(v), *keys, "--write"]) == 0
+        forgotten = _instances(v)
+        _renumber(v)
+        before = _texts(v)
+        capsys.readouterr()
+        assert _write(v, _M3, _M4) == 1
+        err = capsys.readouterr().err
+        assert f'{_M4}"]: из него ведёт ожидающий moved' in err and "stale-moved --prune" in err
+        assert _texts(v) == before
+        _edit(v / _MARRIAGES, "marriage(4, 20,", "marriage(3, 20,")      # the correction taken back: applied, pruned
+        _edit(v / "geni.py", "agafija_petrovna_m4_1849", "agafija_petrovna_m3_1849")
+        _prune(v, tmp_path, forgotten)
+        _renumber(v)
+        assert _write(v, _M3, _M4) == 0
+        moves = _moves((v / _FIX).read_text(encoding="utf-8"))
+    assert (_p(f"{_M3}/witness1"), _p(f"{_M4}/witness1")) in moves
+    assert not any(frm == _p(f"{_M4}/witness1") for frm, _ in moves)
 
 
 # --- terraform ----------------------------------------------------------------------------------------------------
@@ -243,7 +359,7 @@ def test_r1_move_plans_no_destroy(tmp_path: Path):
         geni = v / "terraform" / "geni"
         state = _settle(_workdir(geni, tmp_path / "tf" / "before"))
         _renumber(v)
-        assert _move(v, _M3, _M4, "--write") == 0
+        assert _write(v, _M3, _M4) == 0
         assert generate_tf.main(["--village", str(v)]) == 0
         after = _workdir(geni, tmp_path / "tf" / "after")
         (after / "terraform.tfstate").write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")

@@ -2612,6 +2612,7 @@ person_pinned = "{old}: профиль лица держится по своем
 person_migration = "{path}: порция миграции ещё не применена: сначала примените её"
 person_familio = "{path} называет {old}: Familio зовёт профиль по id лица — сначала переименуйте там вручную"
 person_conflict = "moved не сцепить с блоками terraform/geni: {why}"
+person_left = "{address}: из него ведёт ожидающий moved из {path} (в {to}) — объявленный снова, адрес не пройдёт план Terraform: примените тот moved, запустите verso stale-moved --prune, потом переименуйте"
 
 [folds.writer]
 no_survivor = "{person}: ни одно упоминание свода не даёт профиля, который держит стейт — сведите вручную"
@@ -2798,6 +2799,7 @@ description = "Исправленный id записи или упоминан�
 help_village = "каталог села"
 help_old = "id, каким он был: записи (r1:…/<вид>/<номер>) или упоминания (…/<роль><слот>)"
 help_new = "id, который даёт исправленный DSL, того же уровня"
+help_state = "стейт села, как его печатает terraform state pull (JSON): нужен для --write"
 help_write = "записать: id в persons/*.py, geni.py и union_keys.tsv, moved в terraform/geni/_moved_r1_fix.tf"
 res_name = "{village}: ресурсы села помечены res_name, а не ключами id его записей ([geni] addresses = \"r1\")"
 form = "{id}: не id r1 записи или упоминания"
@@ -2807,6 +2809,10 @@ migration = "{path}: порция миграции не применена — �
 still = "{old} ещё есть в переводе: DSL не исправлен, или слот занял другой человек (такой сдвиг moved за один apply не перенесёт)"
 absent = "{new} нет в переводе: сначала исправьте DSL"
 two_into_one = "{to}: в него уже ведёт {other} — {frm} туда не перенести"
+state_needed = "--write нужен --state STATE.json (terraform state pull): в ключ, который стейт держит за другим ресурсом, ничего не переносится"
+no_state = "{path}: стейт не прочитать — {why}"
+held = "{to}: в стейте уже есть, за другим ресурсом, не {frm} — перенос туда уничтожил бы тот ресурс и отдал его место. Это сдвиг? Исправляйте и применяйте по одной записи, начиная с того конца, где новый id свободен (apply, verso stale-moved --prune, потом следующую)"
+from_held = "{address}: из него ведёт ожидающий moved из {path} (в {to}) — объявленный снова, адрес не пройдёт план Terraform: верните исправление, примените тот moved, запустите verso stale-moved --prune, потом исправьте снова и запустите эту команду"
 chain = "блоки moved не сцепить: {why}"
 line = "{site}: {rewrite}"
 planned = "блоков moved: {moves}; id переписано: {references} в файлах: {files}; union_keys.tsv переписан: {pins}"

@@ -14,3 +14,16 @@
   blocks — whose `from` is an address the tree declares again (a key forgotten and then taken back by a record's
   corrected id, a person renamed into an id a pending rename leaves): Terraform's own refusal («Moved object still
   exists»), said before the plan, the file and the address named.
+- `verso r1-move` reads the state: `--state STATE.json` (`terraform state pull`'s JSON, read as `verso r1-migrate`
+  reads it; `r1_migrate.held`), which `--write` needs. A key it would move into that the state already holds is
+  another resource's — moved there, the plan would destroy that one and give its place to the record moved — and is
+  refused, the recipe said: a shift (№ 4 read as № 5 and № 3 as № 4, both applied) is carried one record at a time,
+  from the end whose new id is free, each applied and its blocks pruned before the next. Before, `r1-move 3 4` was
+  taken there and wrote moves into № 4's live keys. A key of NEW, or one it would move into, that a pending `moved` of
+  a hand batch leads out of (a forget, another move not applied) is refused too: Terraform refuses the plan, the
+  moved object still existing. The docstring no longer says a shift is refused as OLD still in the translation.
+- `verso folds-repin --person OLD=NEW` refuses a NEW whose key a pending `moved` of a `_moved_*.tf` leads out of (a
+  rename B → C not yet applied, then A → B), which Terraform would refuse at the plan.
+- `verso stale-moved` reads a keyed tree whose hand batch leads out of an address it declares again (which
+  `verso generate-tf` now refuses), so that the applied block can be pruned; `r1_migrate.keyed_tree(declared=False)`,
+  `generate_tf.keyed_state_blocks(declared=False)`.

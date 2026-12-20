@@ -59,8 +59,8 @@ from verso.core.corpus_data import VILLAGE_SCHEMA, addresses_mode
 from verso.core.targets.geni import address
 from verso.ru.messages import t
 
-__all__ = ["MAP_FILE", "MOVED_FILE", "REVERSE_FILE", "KeyedTree", "Migration", "Refusal", "keyed_tree", "main", "migrate",
-           "pins", "render_batch", "switch_on", "write"]
+__all__ = ["MAP_FILE", "MOVED_FILE", "REVERSE_FILE", "KeyedTree", "Migration", "Refusal", "held", "keyed_tree", "main",
+           "migrate", "pins", "render_batch", "switch_on", "write"]
 
 #: The migration's batch, in `<village>/terraform/geni/`.
 MOVED_FILE = "_moved_r1.tf"
@@ -180,6 +180,21 @@ def _state_addresses(state: Mapping[str, Any]) -> tuple[list[str], list[Refusal]
     return out, refused
 
 
+def held(state: Mapping[str, Any]) -> set[str]:
+    """Every instance of a managed resource of the root module the state (`terraform state pull`'s JSON) holds, as
+    written (`geni_profile.p["<key>"]`, a label); a data source's, a module's, what is no address, none."""
+    out: set[str] = set()
+    for resource in state.get("resources") or []:
+        if resource.get("mode") == "data" or resource.get("module"):
+            continue
+        for instance in resource.get("instances") or []:
+            try:
+                out.add(_written(address.from_state(resource, instance)))
+            except ValueError:
+                continue
+    return out
+
+
 class _ManagedKeys:
     """The keys of a hand-written `managed.tf`'s unions (`<label>#managed`), the translation's for its references."""
 
@@ -255,11 +270,12 @@ class KeyedTree:
     warnings: list[str]
 
 
-def keyed_tree(village: Path, pins: Mapping[str, tuple[str, ...]] | None = None) -> tuple[KeyedTree | None,
-                                                                                           list[Refusal]]:
+def keyed_tree(village: Path, pins: Mapping[str, tuple[str, ...]] | None = None, *,
+               declared: bool = True) -> tuple[KeyedTree | None, list[Refusal]]:
     """The village's keyed tree, translated as `verso generate-tf` translates a keyed village (strict, its folds held
     to the translation), keyed with `pins` (None: its `union_keys.tsv`); None and the refusals (`load`, `keys`) where
-    it cannot be built."""
+    it cannot be built — a `moved` out of an address it declares among them, unless `declared` is False
+    (`generate_tf.keyed_state_blocks`)."""
     from verso.core.pipeline.config import village_config
     from verso.core.pipeline.folds import village_identity
     from verso.core.records.ids import RecordIds
@@ -287,7 +303,7 @@ def keyed_tree(village: Path, pins: Mapping[str, tuple[str, ...]] | None = None)
         previous = geni_dir / "_moved_consolidated_profiles.tf"
         folds, pinned, warnings = keyed_state_blocks(village_config(village), keys, tree, geni_dir,
                                                      previous.read_text(encoding="utf-8") if previous.is_file()
-                                                     else "")
+                                                     else "", declared=declared)
     except GenerationError as e:
         return None, [Refusal("keys", str(t("cli.r1_migrate.keys", why=str(e))))]
     generated: list[tuple[str, str]] = []

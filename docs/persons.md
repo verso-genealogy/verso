@@ -127,7 +127,9 @@ and chained after the other `_moved_*.tf`; a person keyed by a persona moves no 
 it writes the same. It refuses, exit 1, nothing written: a res_name village (there the id is the label of the
 profile and of its unions), an unknown OLD, a NEW that is taken or no id, a fold still pending (`moved=True`), a
 pinned profile (`lifecycle_ignore_changes`), a migration batch not yet applied (`_moved_r1.tf`), `familio_kin.py`
-or `terraform/familio/` naming OLD, and a `moved` that cannot be chained.
+or `terraform/familio/` naming OLD, NEW's key the `from` of a pending `moved` (a rename or a forget not applied:
+declared again, Terraform refuses the plan — apply it and `verso stale-moved --prune` first), and a `moved` that
+cannot be chained.
 
 ## In the editor: PRS001
 

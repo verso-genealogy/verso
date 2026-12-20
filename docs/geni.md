@@ -200,7 +200,8 @@ first, then:
 
 ```
 verso r1-move --village V OLD NEW            # print the moved blocks and the ids to rewrite, change nothing
-verso r1-move --village V OLD NEW --write    # rewrite, and write the moved blocks
+terraform -chdir=V/terraform/geni state pull > state.json
+verso r1-move --village V OLD NEW --write --state state.json    # rewrite, and write the moved blocks
 ```
 
 OLD and NEW are both a record's id or both a mention's. Every key that grew from NEW moves from the key OLD gave it:
@@ -209,9 +210,17 @@ persona a pending fold still names. A fold's profile is its person's id, which d
 in `persons/*.py` and `geni.py`, and every pin of `union_keys.tsv`, is rewritten (`#` notes kept); the blocks go into
 `terraform/geni/_moved_r1_fix.tf`, chained after the other `_moved_*.tf`. Run again, it writes the same bytes. A
 `geni_union` whose `union_names` spell the record's number is corrected by hand: they are labels. Refused, exit 1,
-nothing written: a village not keyed, ids of different levels, the migration's batch pending, OLD still in the DSL (or
-its slot taken by someone else: a shift one apply cannot carry), NEW not in it, a key another `moved` already leads
+nothing written: a village not keyed, ids of different levels, `--write` without `--state`, the migration's batch
+pending, OLD still in the DSL (or its slot taken by someone else), NEW not in it, a key the state holds, a key a
+pending `moved` leads out of, a key another `moved` already leads
 into, a `moved` that cannot be chained.
+
+`--write` reads the state (`terraform state pull`'s JSON) and never moves into a key it already holds: that key is
+another resource's, which the plan would destroy, its place taken by the record moved. That is a shift — № 4 read as
+№ 5 and № 3 as № 4, both applied: `r1-move 3 4` is refused. Carry it one record at a time, from the end whose new id is
+free: correct № 4 → № 5 alone, `r1-move`, apply, `verso stale-moved --prune`; then № 3 → № 4. A key of NEW that a
+pending `moved` of a hand batch still leads out of (a forget, another move not applied) is refused too — declared
+again, Terraform refuses the plan: take the correction back, apply the batch, prune it, correct again.
 
 A key gone from the translation — a record removed from the DSL, two unions folded into one — is let go of, its
 Geni resource kept:

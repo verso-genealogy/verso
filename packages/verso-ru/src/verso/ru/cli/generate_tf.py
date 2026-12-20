@@ -232,8 +232,8 @@ def _keyed_folds(gcn: Any, keys: Any, previous_content: str
     return moved, pairs, warnings
 
 
-def keyed_state_blocks(gcn: Any, keys: Any, tree: Any, output_dir: Path,
-                       previous: str = "") -> tuple[str | None, str, list[str]]:
+def keyed_state_blocks(gcn: Any, keys: Any, tree: Any, output_dir: Path, previous: str = "", *,
+                       declared: bool = True) -> tuple[str | None, str, list[str]]:
     """The state blocks of a keyed tree (`[geni] addresses = "r1"`) a full run writes: the folds'
     `_moved_consolidated_profiles.tf` (None for a village with no config) and `_moved_pinned_profiles.tf` (empty: none),
     every `moved` of the two chained (`foreach.chain_moved`: Terraform refuses two into one address) after those of the
@@ -241,7 +241,8 @@ def keyed_state_blocks(gcn: Any, keys: Any, tree: Any, output_dir: Path,
     which stay as written, and the keeper-pin warnings. `keys` and `tree` are the translation's (`GeniKeys`,
     `foreach.render_files`); `output_dir` holds the previous pins' file, `previous` the folds' previous file. A `moved`
     that cannot be chained after them (a fork, a cycle), a batch block of no managed resource, or any `moved` out of an
-    address the tree declares (Terraform's «moved object still exists», said before the plan) is a `GenerationError`."""
+    address the tree declares (Terraform's «moved object still exists», said before the plan; not with `declared`
+    False: `verso stale-moved` reads such a tree to prune the block once it is applied) is a `GenerationError`."""
     from verso.ru.cli.r1_migrate import _blocks
     from verso.ru.targets.geni.translator import foreach
     from verso.ru.targets.geni.translator.keys import GenerationError
@@ -267,9 +268,9 @@ def keyed_state_blocks(gcn: Any, keys: Any, tree: Any, output_dir: Path,
     for name, text in (("_moved_consolidated_profiles.tf", chained_folds), (foreach.PINNED_MOVED_FILE, pinned)):
         written += [(name, frm) for frm, _ in _blocks(text)[0]]
     from verso.ru.messages import t
-    declared = _declared(keys, tree)
+    held = _declared(keys, tree) if declared else set[str]()
     for name, frm in written:
-        if frm in declared:
+        if frm in held:
             raise GenerationError(str(t("geni.keys.moved_declared", path=name, address=frm)))
     return (chained_folds if folds is not None else None), pinned, warnings
 

@@ -14,8 +14,8 @@ import pytest
 from tests.test_geni_foreach import _GENI, _zamanilovka
 from tests.test_r1_folds_by_mentions import _without_legacy
 from tests.test_r1_migrate import _PROVIDER, _TERRAFORM, _plan, _settle, _workdir
-from tests.test_r1_move import (_BIRTHS, _BOOK, _FIX, _M3, _M4, _MARRIAGES, _d, _edit, _keyed, _move, _moves, _p,
-                                _texts, _u)
+from tests.test_r1_move import (_BIRTHS, _BOOK, _FIX, _M3, _M4, _MARRIAGES, _d, _edit, _keyed, _moves, _p, _texts, _u,
+                                _write)
 from tests.test_r1_move import _no_fmt  # noqa: F401 — the fixture, by its name
 from verso.core.targets.geni import address
 from verso.ru.cli import generate_tf, r1_forget
@@ -110,7 +110,7 @@ def test_r1_forget_beside_a_move(tmp_path: Path):
         _edit(v / _MARRIAGES, "witness1=person(", "witness2=person(")
         gone = f"{_BIRTHS}/m9/child"
         assert r1_forget.main(["--village", str(v), gone, "--write"]) == 0
-        assert _move(v, f"{_M3}/witness1", f"{_M3}/witness2", "--write") == 0
+        assert _write(v, f"{_M3}/witness1", f"{_M3}/witness2") == 0
         text = (v / _FIX).read_text(encoding="utf-8")
     assert (_p(f"{_M3}/witness1"), _p(f"{_M3}/witness2")) in _moves(text)
     assert (_p(gone), address.absorbed("geni_profile", gone)) in _moves(text)

@@ -1,7 +1,7 @@
 """r1-move: a corrected record's id, or a mention's, carries the keys that grew from it — in a village keyed by its
 records' ids (`[geni] addresses = "r1"`).
 
-    verso r1-move --village DIR OLD NEW [--write]
+    verso r1-move --village DIR OLD NEW [--state STATE.json] [--write]
 
 There a key never moves on a re-read name (that is an `update`), but it moves with its record's id: a corrected number,
 sex, shelfmark or book's year (`verso.core.records.ids`), or a mention's slot corrected. Without a `moved` the plan
@@ -19,15 +19,24 @@ geni_profile.p["<…OLD…>"] to = geni_profile.p["<…NEW…>"] }`, and so does
 name (the keeper or a source of a pending fold). A fold's profile is keyed by its person's id, which no record's id
 moves; a union folded from several keeps its pinned key, or takes the smallest of its sources' as they read now.
 
+`STATE.json` is the village's state as `terraform state pull` prints it (read as `verso r1-migrate` reads it), and
+`--write` needs it: a key the state already holds is the resource of another source, never moved into — moved there,
+that one would be destroyed and its place taken by the record moved. That is a shift: № 4 read as № 5 and № 3 as № 4,
+both applied, `r1-move 3 4` would move № 3 into № 4's keys. It is carried one record at a time, from the end whose new
+id is free: correct № 4 → № 5 alone, `r1-move`, apply, `verso stale-moved --prune`; then № 3 → № 4.
+
 Without `--write` it prints the blocks and the literals it would rewrite, and writes nothing. With it, the literals and
 the pins are rewritten and the blocks join `terraform/geni/_moved_r1_fix.tf` (sorted, the file's own kept): chained
 after every other `_moved_*.tf` and the keyed tree's state blocks (`foreach.chain_after`). Run again, it writes the same
 bytes. `verso r1-forget` writes into the same file.
 
 Refused, exit 1, nothing written: a village not keyed; OLD or NEW no id of a record or a mention, the two the same or
-of different levels; the migration's batch pending (`_moved_r1.tf`); a village whose keyed tree cannot be built; OLD
-still in the translation (the DSL is not corrected — or a slot another mention took, a shift this cannot carry in one
-apply); NEW not in it; a key another `moved` already leads into (two into one); a `moved` that cannot be chained.
+of different levels; `--write` with no `--state`, or one that cannot be read; the migration's batch pending
+(`_moved_r1.tf`); a village whose keyed tree cannot be built; OLD still in the translation (the DSL is not corrected,
+or another mention took its slot: the same shift, within a record); NEW not in it; a key it would move into that the
+state holds (a shift); a key of NEW, or one it would move into, that a pending `moved` of a hand batch leads out of (a
+forget or another move not yet applied: Terraform refuses the plan, the moved object still existing — take the
+correction back, apply it and prune it first); a key another `moved` already leads into (two into one); a `moved` that cannot be chained.
 
 Exit codes: 0 — done (or nothing to do), 1 — refused.
 """
@@ -223,8 +232,26 @@ def _pins(text: str, rename: Any) -> str:
     return "".join(out)
 
 
-def plan_move(village: Path, old: str, new: str) -> Fix:
-    """What `r1-move OLD NEW` would do (the module's docstring); `Refused` with why it would not."""
+def _held_out(village: Path, into: Any) -> None:
+    """`Refused` for an address `into` takes (NEW's, declared again) that a hand batch's pending `moved` leads out of:
+    Terraform refuses a plan whose moved object still exists."""
+    from verso.ru.cli.r1_migrate import _blocks
+    geni_dir = village / "terraform" / "geni"
+    for path in sorted(geni_dir.glob("_moved_*.tf")) if geni_dir.is_dir() else []:
+        if path.name in _GENERATED:
+            continue
+        moved, _, refused = _blocks(path.read_text(encoding="utf-8"), str(path))
+        if refused:
+            raise Refused(refused[0].text)
+        for frm, to in moved:
+            if into(frm):
+                raise Refused(t("cli.r1_move.from_held", address=frm, to=to,
+                                path=path.relative_to(village).as_posix()))
+
+
+def plan_move(village: Path, old: str, new: str, state: Collection[str] | None = None) -> Fix:
+    """What `r1-move OLD NEW` would do (the module's docstring) over a state holding `state` (its addresses as written;
+    None: not read, no such check); `Refused` with why it would not."""
     from verso.core.folds.load import fold_files
     from verso.core.targets.geni.layer import GENI_FILE
     from verso.core.pipeline.folds import village_index
@@ -266,6 +293,11 @@ def plan_move(village: Path, old: str, new: str) -> Fix:
             raise Refused(t("cli.r1_migrate.keys", why=str(error))) from None
         if after != before:
             fix.files[pins_path] = after
+
+    def grows(at: str) -> bool:                 # a key of NEW's: the DSL declares it again
+        key = address.parse(at).key
+        return key is not None and renamed(old, new, key) is not None
+    _held_out(village, grows)
     built = keyed(village, pins, {p: text for p, text in fix.files.items() if p != pins_path})
 
     def back(key: str) -> str:
@@ -288,6 +320,11 @@ def plan_move(village: Path, old: str, new: str) -> Fix:
         if at.rtype == "geni_profile" and at.key is not None and at.key not in declared and back(at.key) != at.key:
             added.add((address.render("geni_profile", back(at.key)), frm))
     fix.added = sorted(added)
+    held_fix = set(read_fix(village / "terraform" / "geni")[0])
+    for frm, to in fix.added:                   # a key the state holds for another resource is never moved into
+        if state is not None and to in state and (frm, to) not in held_fix:
+            raise Refused(t("cli.r1_move.held", to=to, frm=frm))
+    _held_out(village, {to for _, to in fix.added}.__contains__)
     fix.moves = chained(village, built, fix.added) if fix.added else read_fix(village / "terraform" / "geni")[0]
     fix.removed = read_fix(village / "terraform" / "geni")[1]
     return fix
@@ -301,16 +338,32 @@ def show(fix: Fix, rewrite: str) -> None:
         print(f"moved {{\n  from = {frm}\n  to   = {to}\n}}")
 
 
+def _state(path: Path | None, write: bool) -> set[str] | None:
+    """The addresses of the state `--state` names (`terraform state pull`'s JSON, `r1_migrate.held`); None without it,
+    `Refused` where `--write` has none or it cannot be read."""
+    import json
+    from verso.ru.cli.r1_migrate import held
+    if path is None:
+        if write:
+            raise Refused(t("cli.r1_move.state_needed"))
+        return None
+    try:
+        return held(json.loads(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError, AttributeError) as e:
+        raise Refused(t("cli.r1_move.no_state", path=path, why=str(e))) from None
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="verso r1-move", description=str(t("cli.r1_move.description")))
     ap.add_argument("--village", required=True, type=Path, help=str(t("cli.r1_move.help_village")))
     ap.add_argument("old", metavar="OLD", help=str(t("cli.r1_move.help_old")))
     ap.add_argument("new", metavar="NEW", help=str(t("cli.r1_move.help_new")))
+    ap.add_argument("--state", type=Path, help=str(t("cli.r1_move.help_state")))
     ap.add_argument("--write", action="store_true", help=str(t("cli.r1_move.help_write")))
     args = ap.parse_args(argv)
     village: Path = args.village
     try:
-        fix = plan_move(village, args.old, args.new)
+        fix = plan_move(village, args.old, args.new, _state(args.state, args.write))
     except Refused as why:
         print(t("cli.r1_move.refused", village=village, why=str(why)), file=sys.stderr)
         return 1
