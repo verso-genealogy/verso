@@ -193,6 +193,26 @@ def build_moved_consolidated_profiles_keyed(
     return "\n".join(out) + "\n", warnings
 
 
+def keyed_state_blocks(gcn: Any, keys: Any, tree: Any, output_dir: Path,
+                       previous: str = "") -> tuple[str | None, str, list[str]]:
+    """The state blocks of a keyed tree (`[geni] addresses = "r1"`) a full run writes: the folds'
+    `_moved_consolidated_profiles.tf` (None for a village with no config) and `_moved_pinned_profiles.tf` (empty: none),
+    every `moved` of the two chained (`foreach.chain_moved`: Terraform refuses two into one address), and the keeper-pin
+    warnings. `keys` and `tree` are the translation's (`GeniKeys`, `foreach.render_files`); `output_dir` holds the
+    previous pins' file, `previous` the folds' previous file."""
+    from verso.ru.targets.geni.translator import foreach
+    folds: str | None = None
+    warnings: list[str] = []
+    if gcn is not None:
+        folds, warnings = build_moved_consolidated_profiles_keyed(gcn, keys, previous)
+    previous_pins = output_dir / foreach.PINNED_MOVED_FILE
+    pinned = foreach.moved_pinned_tf(
+        tree.pinned, previous_pins.read_text(encoding="utf-8") if previous_pins.is_file() else "",
+        [key for _, rtype, _, key in keys.declared() if rtype == "geni_profile"])
+    chained_folds, pinned = foreach.chain_moved(folds or "", pinned)
+    return (chained_folds if folds is not None else None), pinned, warnings
+
+
 def strict_failure_hints(skipped: list[tuple[Path, Exception]]) -> list[str]:
     """Recipe lines for the `--strict` abort, keyed on why each file failed.
 
@@ -388,19 +408,10 @@ def main(argv: list[str] | None = None) -> int:
             outputs = tree.files
             # The state blocks are corpus-wide, written by a full run alone (as in the res_name mode).
             if not years:
-                if gcn is not None:
-                    moved_profiles_content, keeper_warnings = build_moved_consolidated_profiles_keyed(
-                        gcn, keys, prev_content)
-                    for w in keeper_warnings:
-                        print(f"warning: {w}", file=sys.stderr)
-                previous_pins = output_dir / foreach.PINNED_MOVED_FILE
-                pinned_moved = foreach.moved_pinned_tf(
-                    tree.pinned, previous_pins.read_text(encoding="utf-8") if previous_pins.is_file() else "",
-                    [key for _, rtype, _, key in keys.declared() if rtype == "geni_profile"])
-                # Every `moved` written, chained: two into one address are refused by Terraform.
-                folds_moved, pinned_moved = foreach.chain_moved(moved_profiles_content or "", pinned_moved)
-                if moved_profiles_content is not None:
-                    moved_profiles_content = folds_moved
+                moved_profiles_content, pinned_moved, keeper_warnings = keyed_state_blocks(
+                    gcn, keys, tree, output_dir, prev_content)
+                for w in keeper_warnings:
+                    print(f"warning: {w}", file=sys.stderr)
         except GenerationError as e:
             print(f"error: {e}", file=sys.stderr)
             return 2

@@ -155,8 +155,10 @@ class GeniKeys:
     """The keys of one finished translation's resources (`build`)."""
 
     def __init__(self, keyed: list[_Keyed], profiles: Mapping[int, tuple[object, str]],
-                 canonicals: Mapping[str, str], gen: Any, minted: Mapping[str, str] | None = None) -> None:
+                 canonicals: Mapping[str, str], gen: Any, minted: Mapping[str, str] | None = None,
+                 sources: Mapping[str, tuple[str, ...]] | None = None) -> None:
         self._keyed = keyed
+        self._sources = dict(sources or {})
         self._minted = dict(minted or {})
         self._profiles = profiles
         self._canonicals = canonicals
@@ -193,12 +195,14 @@ class GeniKeys:
             return f"{declarations[i].file}: {labels[i]}"
 
         keys: list[str] = [""] * len(declarations)
+        union_sources: dict[str, tuple[str, ...]] = {}
         for i, d in enumerate(declarations):
             try:
                 if d.rtype == "geni_profile":
                     keys[i] = _profile_key(d, ids, personas, reach, where(i))
                 elif d.rtype == "geni_union":
                     keys[i] = _union_key(d, ids, personas, pins, where(i), folds)
+                    union_sources[keys[i]] = tuple(_union_sources(d, ids, personas, where(i), folds))
                 elif d.rtype == "geni_document":
                     keys[i] = _document_key(d, ids, where(i), getattr(gen, "village_dir", None))
                 else:
@@ -236,7 +240,7 @@ class GeniKeys:
             label = gen.stub_minted_for(record)
             if label is not None:
                 mint(label, f"{record_id}/head")
-        return cls(keyed, profiles, canonicals, gen, minted)
+        return cls(keyed, profiles, canonicals, gen, minted, union_sources)
 
     def declared(self) -> list[tuple[str, str, str, str]]:
         """(file, type, label as written, key) of every declaration: files in sorted order, each in emission
@@ -265,6 +269,12 @@ class GeniKeys:
         folds it by an older spelling. The first appearance of a label minted twice. A label minted for none is a
         KeyError."""
         return self._minted[label]
+
+    def union_sources(self, key: str) -> tuple[str, ...]:
+        """The keys the sources of the union keyed `key` would take (`<record>#<kind>`, each once, in the union's
+        order): one for a union of one record, more for a fold of unions or a union `union_keys.tsv` pins. A key no
+        union holds is a KeyError."""
+        return self._sources[key]
 
     def legacy_name(self, rtype: str, key: str) -> str:
         """The label (as written) the key's resource has today: the map of the migration. A key nothing holds is a
@@ -358,6 +368,21 @@ _MEMBER = re.compile(r"member(\d+)")
 
 def _union_key(d: Declaration, ids: RecordIds, personas: Mapping[int, tuple[object, str]],
                pins: Mapping[str, str], where: str, folds: _FoldPartners | None = None) -> str:
+    keys = _union_sources(d, ids, personas, where, folds)
+    pinned = list(dict.fromkeys(pins[k] for k in keys if k in pins))
+    if len(pinned) > 1:
+        raise GenerationError(str(t("geni.keys.two_pins", where=where, first=pinned[0], second=pinned[1])))
+    if pinned:
+        return pinned[0]
+    if len(keys) > 1 and not d.canonical:
+        raise GenerationError(str(t("geni.keys.coincidence", where=where, sources=", ".join(keys),
+                                    line=";".join(keys))))
+    return min(keys, key=_natural)
+
+
+def _union_sources(d: Declaration, ids: RecordIds, personas: Mapping[int, tuple[object, str]], where: str,
+                   folds: _FoldPartners | None = None) -> list[str]:
+    """The keys a union's sources would take, each once, in its order."""
     sources: tuple[object, ...] = getattr(d.obj, "key_sources", ())
     if not sources:
         raise GenerationError(str(t("geni.keys.no_source", where=where)))
@@ -378,16 +403,7 @@ def _union_key(d: Declaration, ids: RecordIds, personas: Mapping[int, tuple[obje
         if folds is not None and d.canonical and kind.startswith("family-"):
             kind = folds.kind(record, d.obj, kind)
         keys.append(f"{record}#{kind}")
-    keys = list(dict.fromkeys(keys))
-    pinned = list(dict.fromkeys(pins[k] for k in keys if k in pins))
-    if len(pinned) > 1:
-        raise GenerationError(str(t("geni.keys.two_pins", where=where, first=pinned[0], second=pinned[1])))
-    if pinned:
-        return pinned[0]
-    if len(keys) > 1 and not d.canonical:
-        raise GenerationError(str(t("geni.keys.coincidence", where=where, sources=", ".join(keys),
-                                    line=";".join(keys))))
-    return min(keys, key=_natural)
+    return list(dict.fromkeys(keys))
 
 
 def _refuse_counted(gen: Any, ids: RecordIds, declarations: list[Declaration],
