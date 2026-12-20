@@ -370,7 +370,9 @@ def check_geni_layer(layer: GeniLayer, folds: Folds, gen: Any, personas: dict[st
 def _stubs_unimplied(folds: Folds, entries: dict[str, GeniEntry], owner: dict[str, str], gen: Any,
                      records: dict[str, Any]) -> list[FoldError]:
     """A household's head stub a person's legacy string folds, which the person does not name by `implied(…)`."""
-    from verso.ru.folds.rules import implies
+    from verso.core import plugins
+    rules = plugins.folds()
+    implies = rules.implies if rules is not None else None
     cons = gen.consolidation
     implied = {(p.id, m.record) for p in folds.persons for m in p.mentions
                if isinstance(m, Implied) and m.role == "head"}
@@ -381,7 +383,7 @@ def _stubs_unimplied(folds: Folds, entries: dict[str, GeniEntry], owner: dict[st
         person = owner.get(origin) if origin is not None else None
         if person is None or (person, record_id) in implied:
             continue
-        pin = implies(record).get("head", "")
+        pin = implies(record).get("head", "") if implies is not None else ""
         errors.append(FoldError(entries[person].site, t("folds.geni_check.stub_unimplied", legacy=origin,
                                                         id=person, implied=f'implied("{record_id}", "head", "{pin}")')))
     return errors
