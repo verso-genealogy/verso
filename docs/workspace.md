@@ -17,8 +17,9 @@ In this order:
    one's data.
 
 Where the search finds nothing — no `verso.toml` up to the top or the git boundary, `VERSO_WORKSPACE` unset — the
-names and the святцы answer from what the package ships alone (`verso names explain`, `verso svyatcy near`
-and `dates`, the functions of `verso.ru.naming`), and say so once on stderr; every other command is the error above.
+questions of the names and the святцы answer from what the package ships alone (`verso names explain`,
+`verso svyatcy near` and `dates`; in Python the functions of `verso.ru.naming` after
+`use_base_without_workspace()`), and say so once on stderr with why; every other command is the error above.
 A `VERSO_WORKSPACE` that names no workspace, and a `verso.toml` found that cannot be read, stay errors.
 
 `verso <command> --workspace DIR` sets the variable for that command. Set `VERSO_WORKSPACE` per

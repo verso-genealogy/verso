@@ -17,8 +17,9 @@ verso находит корпус через один модуль, `verso.core.
    `verso.toml` — это ошибка, так что вложенная копия репозитория никогда не читает данные внешней.
 
 Если поиск ничего не нашёл — `verso.toml` нет до самого верха или до границы git, `VERSO_WORKSPACE` не задан, —
-имена и святцы отвечают по одному тому, что идёт с пакетом (`verso names explain`, `verso svyatcy near` и `dates`,
-функции `verso.ru.naming`), и один раз говорят об этом в stderr; любая другая команда — та же ошибка. `VERSO_WORKSPACE`,
+вопросы об именах и святцах отвечают по одному тому, что идёт с пакетом (`verso names explain`, `verso svyatcy near`
+и `dates`; в Python — функции `verso.ru.naming` после `use_base_without_workspace()`), и один раз говорят об этом
+в stderr с причиной; любая другая команда — та же ошибка. `VERSO_WORKSPACE`,
 который не называет рабочего пространства, и найденный `verso.toml`, который не читается, остаются ошибками.
 
 `verso <command> --workspace DIR` задаёт переменную для этой команды. Задавайте `VERSO_WORKSPACE` для

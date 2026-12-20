@@ -162,20 +162,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == 'layer-diff':
         return _layer_diff(Path(args.from_legacy), args.base, Path(args.oracle), Path(args.out))
-    if args.command == 'explain':  # a question: with no workspace, the base alone answers it
-        found = workspace.current_or_none()
-    else:
-        try:
-            found = workspace.current()
-        except workspace.WorkspaceNotFound as error:  # it writes or checks a workspace's layers: there are none
-            print(t("cli.names.needs_workspace", command=args.command, error=str(error)), file=sys.stderr)
-            return 1
+    try:
+        ws = workspace.current()
+    except workspace.WorkspaceNotFound as error:
+        if args.command == 'explain':  # a question: with no workspace, the base alone answers it
+            return _explain(layers.base_only(str(error)), args.name, GENDERS[args.gender] if args.gender else None,
+                            args.gender is not None)
+        print(t("cli.names.needs_workspace", command=args.command, error=str(error)), file=sys.stderr)
+        return 1                    # it writes or checks a workspace's layers: there are none
     try:
         if args.command == 'explain':
-            return _explain(layers.sources_or_base(found), args.name,
-                            GENDERS[args.gender] if args.gender else None, args.gender is not None)
-        assert found is not None
-        ws = found
+            return _explain(layers.sources(ws), args.name, GENDERS[args.gender] if args.gender else None,
+                            args.gender is not None)
         if ws.names_layers is None:  # schema ≤ 5: the old names.csv
             if args.command != 'add':
                 print(t("cli.names.no_layers", config=ws.root / workspace.CONFIG, command=args.command), file=sys.stderr)

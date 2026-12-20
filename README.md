@@ -46,22 +46,25 @@ events, the landlords' statuses. See [the workspace](docs/workspace.md).
 
 The names and the святцы answer with no corpus at all. Where no `verso.toml` is found from the working directory up
 and `VERSO_WORKSPACE` is unset, they read the base names lexicon and the святцы table the package ships, say so once
-on stderr, and write nothing:
+on stderr, and write nothing (the command is `verso-core`'s, the plugin `verso-ru` beside it):
 
 ```sh
-uvx --python 3.14 --from verso-ru verso names explain Агафья
-uvx --python 3.14 --from verso-ru verso svyatcy near 1848-04-16 --gender F --like Агапія
-uvx --python 3.14 --from verso-ru verso svyatcy dates --gender F Агапия
+uvx --python 3.14 --from verso-core --with verso-ru verso names explain Агафья
+uvx --python 3.14 --from verso-core --with verso-ru verso svyatcy near 1848-04-16 --gender F --like Агапія
+uvx --python 3.14 --from verso-core --with verso-ru verso svyatcy dates --gender F Агапия
 ```
 
-In Python the functions of `verso.ru.naming` answer the same way: `canonicalize_name`, `canonicalize_patronymic`,
-`name_from_genitive`, `father_name_for_patronymic`, `derive_patronymic`, `genitive_given_name`, `feminize_surname`,
-`get_gender_from_name` and the rest. The base spells names in the modern orthography, so a pre-reform spelling goes
-through `modernize_orthography` first:
+In Python the functions of `verso.ru.naming` — `canonicalize_name`, `canonicalize_patronymic`, `name_from_genitive`,
+`father_name_for_patronymic`, `derive_patronymic`, `genitive_given_name`, `feminize_surname`, `get_gender_from_name`
+and the rest — answer the same way once `use_base_without_workspace()` is called (or inside
+`with base_without_workspace():`). Without it they need a workspace, as before: a corpus's script run from the wrong
+directory fails rather than answer without the corpus's names. The base spells names in the modern orthography, so a
+pre-reform spelling goes through `modernize_orthography` first:
 
 ```python
-from verso.ru.naming import canonicalize_name, modernize_orthography
+from verso.ru.naming import canonicalize_name, modernize_orthography, use_base_without_workspace
 
+use_base_without_workspace()                         # no corpus: the base alone
 canonicalize_name(modernize_orthography("Агафія"))   # 'Агафия'
 ```
 

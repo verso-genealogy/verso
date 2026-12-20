@@ -26,6 +26,7 @@ from time import monotonic
 
 from verso.core import workspace
 from verso.ru.gender import Gender
+from verso.ru.messages import t
 from verso.ru.naming import layers
 from verso.ru.naming.lexicon import IdentifiedSource, Lexicon, LayerSource, NameEntry, NameFacts, PatronymicEntry
 
@@ -41,11 +42,57 @@ def _trace(kind: str, key: str) -> None:
         _asked.add((kind, key))
 
 
-def _sources() -> list[LayerSource]:
+#: Whether a process with no workspace answers from the base alone (`base_without_workspace`): off unless asked, so a
+#: corpus's tool run from the wrong directory fails as it always did rather than answer without the corpus's layers.
+_base_without_workspace = False
+
+
+def _sources() -> tuple[list[LayerSource], bool]:
     """The workspace's layers, bottom to top (`LexiconNotConfigured` when it keeps none): a
-    workspace of schema ≤ 5 has one, its three old tables; one of schema 6 the base and its layers.
-    With no workspace to find, the base the package ships alone (`layers.base_only`)."""
-    return layers.sources_or_base(workspace.current_or_none())
+    workspace of schema ≤ 5 has one, its three old tables; one of schema 6 the base and its layers —
+    and whether they are the base alone of a process with no workspace (`base_without_workspace`)."""
+    try:
+        ws = workspace.current()
+    except workspace.WorkspaceNotFound as error:
+        if not _base_without_workspace:
+            raise workspace.WorkspaceNotFound(t("names_registry.no_workspace", error=str(error))) from None
+        return layers.base_only(str(error)), True
+    return layers.sources(ws), False
+
+
+def _still_base_only() -> bool:
+    """Whether a lexicon of the base alone may still answer: asked so, and still no workspace to find — a `verso.toml`
+    that appeared, a `chdir` into one, a `VERSO_WORKSPACE` set, and the workspace's own lexicon answers instead."""
+    if not _base_without_workspace:
+        return False
+    try:
+        return workspace.current_or_none() is None
+    except workspace.WorkspaceError:
+        return False
+
+
+@contextmanager
+def base_without_workspace() -> Generator[None]:
+    """Until the block ends, a process with no workspace (`verso.core.workspace.WorkspaceNotFound`) answers from the
+    names base the package ships, alone, said once on stderr — for a question that needs no corpus. A workspace found,
+    or one `VERSO_WORKSPACE` names, answers as ever; one that cannot be read is still its error."""
+    global _base_without_workspace
+    saved = _base_without_workspace
+    use_base_without_workspace(True)
+    try:
+        yield
+    finally:
+        use_base_without_workspace(saved)
+
+
+def use_base_without_workspace(enabled: bool = True) -> None:
+    """`base_without_workspace` for the rest of the process (`enabled=False` ends it): for a script or a notebook of a
+    researcher with no corpus, called once before the first name is asked."""
+    global _base_without_workspace
+    if enabled != _base_without_workspace:
+        _base_without_workspace = enabled
+        if _held_base_only:
+            _forget()
 
 
 #: How long a built lexicon is answered from before its sources' stamps are looked at again —
@@ -55,6 +102,8 @@ RECHECK_SECONDS = 1.0
 _held: Lexicon | None = None
 _held_sources: list[LayerSource] = []
 _held_stamps: tuple[str, ...] = ()
+#: Whether the lexicon held is the base alone of a process with no workspace (`_sources`).
+_held_base_only = False
 _next_check = 0.0
 #: Whether a lexicon is held — the review page's tests ask it after leaving a workspace.
 _names_table_loaded = False
@@ -68,9 +117,15 @@ def current_lexicon() -> Lexicon:
 
 
 def _refresh() -> Lexicon:
-    global _held, _held_sources, _held_stamps, _next_check, _names_table_loaded
+    global _held, _held_sources, _held_stamps, _held_base_only, _next_check, _names_table_loaded
     held = _held  # a local: another thread's `reload()` may forget the global meanwhile
-    sources = _held_sources if held is not None else _sources()
+    if held is not None and _held_base_only and not _still_base_only():
+        _forget()                      # a workspace to find now, or the base alone no longer asked for
+        held = None
+    if held is not None:
+        sources, base_only = _held_sources, _held_base_only
+    else:
+        sources, base_only = _sources()
     try:
         stamps = tuple(s.stamp() for s in sources)
     except Exception:
@@ -84,6 +139,7 @@ def _refresh() -> Lexicon:
         # of the build, and none of them is garbage.
         held = _built(sources, stamps)
         _held, _held_sources, _held_stamps, _names_table_loaded = held, sources, stamps, True
+        _held_base_only = base_only
     _next_check = monotonic() + RECHECK_SECONDS
     return held
 
@@ -147,8 +203,8 @@ def _built(sources: list[LayerSource], stamps: tuple[str, ...]) -> Lexicon:
 def _forget() -> None:
     """Forget the lexicon held, so the next lookup asks the sources again — the kept lexicons stay, and are asked
     for the same sources under the same stamps (a switch of workspace)."""
-    global _held, _held_sources, _held_stamps, _names_table_loaded
-    _held, _held_sources, _held_stamps, _names_table_loaded = None, [], (), False
+    global _held, _held_sources, _held_stamps, _held_base_only, _names_table_loaded
+    _held, _held_sources, _held_stamps, _held_base_only, _names_table_loaded = None, [], (), False, False
 
 
 def reload() -> None:
@@ -192,14 +248,14 @@ class _Held:
 def answering(lexicon: Lexicon) -> Generator[Lexicon]:
     """Every lookup answers from `lexicon` until the block ends, whatever the workspace holds — for a
     tool that asks two lexicons the same questions. The workspace's lexicon is back after the block."""
-    global _held, _held_sources, _held_stamps, _next_check, _names_table_loaded
-    saved = (_held, _held_sources, _held_stamps, _next_check, _names_table_loaded)
+    global _held, _held_sources, _held_stamps, _held_base_only, _next_check, _names_table_loaded
+    saved = (_held, _held_sources, _held_stamps, _held_base_only, _next_check, _names_table_loaded)
     _held, _held_sources, _held_stamps = lexicon, [_Held()], ("held",)  # type: ignore[list-item]
-    _next_check, _names_table_loaded = float("inf"), True
+    _held_base_only, _next_check, _names_table_loaded = False, float("inf"), True
     try:
         yield lexicon
     finally:
-        _held, _held_sources, _held_stamps, _next_check, _names_table_loaded = saved
+        _held, _held_sources, _held_stamps, _held_base_only, _next_check, _names_table_loaded = saved
 
 
 @contextmanager

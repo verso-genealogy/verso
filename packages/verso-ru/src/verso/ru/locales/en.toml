@@ -647,7 +647,7 @@ needs_schema_7 = "{config}: the rules are rows of the names layers from schema 7
 no_old_file = "{config}: the corpus holds no transliteration.toml to move"
 
 [names_layers]
-base_only = "no workspace ({config} neither here nor above, {env} unset): the names answer from the base «{base}» the package ships, alone"
+base_only = "{reason} — so the names answer from the base «{base}» the package ships, alone"
 unknown_base = "{config}: «names.base» — no base «{base}»: one of {known}, or false"
 no_directory = "the names layer «{layer}»: no directory {path}"
 legacy_layer = "the names layer «{layer}» is the old table ({path}): it is read as a layer until 0.2 — write it as names.tsv, forms.tsv and patronymics.tsv (verso names layer-diff)"
@@ -671,6 +671,7 @@ unresolved = "{count} questions no entry of the old tables settles — not a nam
 conflict = "two names the layer derives one key from, {index} «{key}» ({candidates}), and the old tables give no answer to pin: no layer is written"
 
 [names_registry]
+no_workspace = "{error} (in Python, with no corpus: verso.ru.naming.use_base_without_workspace() answers from the names base the package ships)"
 no_file = "no file {path}: check [names] dir in verso.toml"
 
 [names_table]

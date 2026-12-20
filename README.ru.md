@@ -45,22 +45,25 @@ pip install "verso-ru[xlsx,dsl-tools,sheets] @ git+https://github.com/verso-gene
 
 Имена и святцы отвечают и без корпуса. Если `verso.toml` нет ни в рабочем каталоге, ни выше, а `VERSO_WORKSPACE`
 не задан, они читают базовый словарь имён и таблицу святцев из пакета, один раз говорят об этом в stderr и ничего
-не пишут:
+не пишут (команда — из `verso-core`, плагин `verso-ru` рядом с ней):
 
 ```sh
-uvx --python 3.14 --from verso-ru verso names explain Агафья
-uvx --python 3.14 --from verso-ru verso svyatcy near 1848-04-16 --gender F --like Агапія
-uvx --python 3.14 --from verso-ru verso svyatcy dates --gender F Агапия
+uvx --python 3.14 --from verso-core --with verso-ru verso names explain Агафья
+uvx --python 3.14 --from verso-core --with verso-ru verso svyatcy near 1848-04-16 --gender F --like Агапія
+uvx --python 3.14 --from verso-core --with verso-ru verso svyatcy dates --gender F Агапия
 ```
 
-В Python так же отвечают функции `verso.ru.naming`: `canonicalize_name`, `canonicalize_patronymic`,
+В Python так же отвечают функции `verso.ru.naming` — `canonicalize_name`, `canonicalize_patronymic`,
 `name_from_genitive`, `father_name_for_patronymic`, `derive_patronymic`, `genitive_given_name`, `feminize_surname`,
-`get_gender_from_name` и остальные. База пишет имена в современной орфографии, поэтому дореформенное написание
-сначала проходит через `modernize_orthography`:
+`get_gender_from_name` и остальные, — после вызова `use_base_without_workspace()` (или внутри
+`with base_without_workspace():`). Без него им, как и раньше, нужно рабочее пространство: скрипт корпуса, запущенный
+не из того каталога, падает, а не отвечает без имён корпуса. База пишет имена в современной орфографии, поэтому
+дореформенное написание сначала проходит через `modernize_orthography`:
 
 ```python
-from verso.ru.naming import canonicalize_name, modernize_orthography
+from verso.ru.naming import canonicalize_name, modernize_orthography, use_base_without_workspace
 
+use_base_without_workspace()                         # no corpus: the base alone
 canonicalize_name(modernize_orthography("Агафія"))   # 'Агафия'
 ```
 

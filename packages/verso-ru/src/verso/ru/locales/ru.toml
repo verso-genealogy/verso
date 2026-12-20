@@ -450,7 +450,7 @@ needs_schema_7 = "{config}: правила — строки слоёв имён 
 no_old_file = "{config}: в корпусе нет transliteration.toml, переносить нечего"
 
 [names_layers]
-base_only = "нет рабочей области ({config} нет ни здесь, ни выше, {env} не задан): имена отвечают по одной базе «{base}», что идёт с пакетом"
+base_only = "{reason} — поэтому имена отвечают по одной базе «{base}», что идёт с пакетом"
 unknown_base = "{config}: «names.base» — нет базы «{base}»: одна из {known} или false"
 no_directory = "слой имён «{layer}»: нет каталога {path}"
 legacy_layer = "слой имён «{layer}» — старая таблица ({path}): она читается слоем до 0.2 — запишите её как names.tsv, forms.tsv и patronymics.tsv (verso names layer-diff)"
@@ -474,6 +474,7 @@ unresolved = "вопросов, которых не решает ни одна �
 conflict = "два имени слоя выводят один ключ, {index} «{key}» ({candidates}), а у старых таблиц нет ответа для закрепления: слой не записан"
 
 [names_registry]
+no_workspace = "{error} (в Python, без корпуса: verso.ru.naming.use_base_without_workspace() отвечает по базе имён, что идёт с пакетом)"
 no_file = "нет файла {path}: проверьте [names] dir в verso.toml"
 
 [names_table]

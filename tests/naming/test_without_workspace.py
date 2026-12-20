@@ -1,6 +1,9 @@
 """The names and the святцы with no workspace at all: no `verso.toml` from the working directory up, `VERSO_WORKSPACE`
-unset — a researcher with no corpus of their own. The lexicon is the base the package ships, alone (`layers.base_only`),
-said once on stderr; a workspace found always wins; what writes or reads a workspace's own layers or records refuses.
+unset — a researcher with no corpus of their own. Asked for (`verso names explain`, `verso svyatcy near` and `dates`,
+`naming.base_without_workspace`), the lexicon is the base the package ships, alone (`layers.base_only`), said once on
+stderr; not asked for, it is the error it always was, so a corpus's tool run from the wrong directory never answers
+without the corpus's layers. A workspace found always wins; what writes or reads a workspace's own layers or records
+refuses.
 
 Every directory here is written into tmp_path; the names asked are the base's, the surname invented.
 """
@@ -58,8 +61,9 @@ def outside(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
 
 
 def test_the_naming_functions_answer_from_the_base_alone(outside: Path, base_workspace: Path) -> None:
-    """With no workspace each function answers what a workspace holding the base alone answers — and names them."""
-    alone = _answers()
+    """Asked for, with no workspace each function answers what a workspace holding the base alone answers."""
+    with naming.base_without_workspace():
+        alone = _answers()
     assert alone["canonicalize_name"] == alone["canonicalize_name/old"] == "Агафия"
     assert alone["name_from_genitive"] == "Агапия"
     assert alone["father_name_for_patronymic"] == "Феодор"
@@ -71,38 +75,73 @@ def test_the_naming_functions_answer_from_the_base_alone(outside: Path, base_wor
 
 
 @pytest.mark.usefixtures("outside")
-def test_the_note_is_said_once_on_stderr(capsys: pytest.CaptureFixture[str]) -> None:
-    _answers()
-    names_registry.reload()                      # the lexicon built again: the note is not said again
-    _answers()
+def test_not_asked_for_it_is_the_error_it_was(capsys: pytest.CaptureFixture[str]) -> None:
+    """A corpus's tool (an importer, a fixer of DSL files) run where there is no workspace fails before it reads a name —
+    the error says how a Python caller with no corpus asks for the base."""
+    with pytest.raises(workspace.WorkspaceNotFound, match="use_base_without_workspace") as raised:
+        naming.canonicalize_name("Агафья")
+    assert "граница git" in str(raised.value)
+    with naming.base_without_workspace():
+        assert naming.canonicalize_name("Агафья") == "Агафия"
+    with pytest.raises(workspace.WorkspaceNotFound):     # the block over, the base alone is forgotten
+        naming.canonicalize_name("Агафья")
+    assert capsys.readouterr().err.count("«ru»") == 1         # said inside the block alone
+
+
+@pytest.mark.usefixtures("outside")
+def test_the_note_is_said_once_on_stderr_with_why(capsys: pytest.CaptureFixture[str]) -> None:
+    naming.use_base_without_workspace()
+    try:
+        _answers()
+        names_registry.reload()                  # the lexicon built again: the note is not said again
+        _answers()
+    finally:
+        naming.use_base_without_workspace(False)
     captured = capsys.readouterr()
     assert captured.out == ""
-    assert captured.err.count("нет рабочей области") == 1
-    assert "«ru»" in captured.err and workspace.ENV in captured.err
+    assert captured.err.count("«ru»") == 1
+    assert "граница git" in captured.err         # why no workspace was found: here, a repository with no verso.toml
+
+
+def _layer_of_one(root: Path) -> None:
+    (root / "names").mkdir()
+    (root / "names" / "names.tsv").write_text("sex\tname\tbases\tcanonical\tsource\tnote\nM\tЗюзей\t\t\ttest\t\n",
+                                              encoding="utf-8")
+    (root / "verso.toml").write_text('schema = 6\nplugins = ["ru"]\n[names]\nlayers = ["names"]\n', encoding="utf-8")
 
 
 def test_a_workspace_found_wins_and_says_nothing(outside: Path, capsys: pytest.CaptureFixture[str]) -> None:
     """A `verso.toml` in the working directory is the workspace, its layer answering over the base — no note."""
-    (outside / "names").mkdir()
-    (outside / "names" / "names.tsv").write_text("sex\tname\tbases\tcanonical\tsource\tnote\nM\tЗюзей\t\t\ttest\t\n",
-                                                 encoding="utf-8")
-    (outside / "verso.toml").write_text('schema = 6\nplugins = ["ru"]\n[names]\nlayers = ["names"]\n', encoding="utf-8")
-    assert naming.get_gender_from_name("Зюзей") == M
+    _layer_of_one(outside)
+    with naming.base_without_workspace():
+        assert naming.get_gender_from_name("Зюзей") == M
     assert workspace.current().root == outside.resolve()
     assert capsys.readouterr().err == ""
 
 
+def test_a_workspace_that_appears_replaces_the_base(outside: Path) -> None:
+    """The base alone is held only while there is still no workspace: one found later answers at the next look at the
+    sources, with no `reload()`."""
+    with naming.base_without_workspace():
+        assert naming.get_gender_from_name("Зюзей") is None
+        _layer_of_one(outside)
+        names_registry._next_check = 0.0         # the recheck's second, passed
+        assert naming.get_gender_from_name("Зюзей") == M
+
+
 def test_the_tests_workspace_says_nothing(capsys: pytest.CaptureFixture[str]) -> None:
-    """Inside a workspace the fallback is never reached: no note, the workspace's own layers."""
+    """Inside a workspace the base alone is never reached, asked for or not: no note, the workspace's own layers."""
     names_registry.reload()
-    _answers()
-    assert "нет рабочей области" not in capsys.readouterr().err
+    with naming.base_without_workspace():
+        _answers()
+    assert "«ru»" not in capsys.readouterr().err
     assert len(names_registry._held_sources) > 1             # the base and the tests' own layer above it
+    assert not names_registry._held_base_only
 
 
 def test_a_workspace_named_and_missing_is_still_an_error(outside: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(workspace.ENV, str(outside))          # VERSO_WORKSPACE names a directory without verso.toml
-    with pytest.raises(workspace.WorkspaceError, match=r"нет verso\.toml"):
+    with naming.base_without_workspace(), pytest.raises(workspace.WorkspaceError, match=r"нет verso\.toml"):
         naming.canonicalize_name("Агафья")
 
 
@@ -112,7 +151,7 @@ def test_explain_answers_from_the_base(base_workspace: Path, capsys: pytest.Capt
     alone = capsys.readouterr()
     assert 'canonicalize_name(Агафья, F) = "Агафия"' in alone.out
     assert "base: names.tsv Ж Агафья → Агафия" in alone.out
-    assert "нет рабочей области" in alone.err
+    assert "«ru»" in alone.err and "граница git" in alone.err
     with workspace.use(base_workspace):
         assert names_cli.main(["explain", "Агафья"]) == 0
     assert capsys.readouterr().out == alone.out              # the same lines a workspace of the base alone prints
@@ -151,4 +190,4 @@ def test_svyatcy_coverage_refuses(capsys: pytest.CaptureFixture[str]) -> None:
     assert svyatcy_cli.main(["coverage", "--village", "Зюзино"]) == 1
     err = capsys.readouterr().err
     assert "verso svyatcy coverage" in err and "рабочей области нет" in err
-    assert "нет рабочей области (" not in err                 # refused before the names are asked
+    assert "«ru»" not in err                                  # refused before the names are asked
