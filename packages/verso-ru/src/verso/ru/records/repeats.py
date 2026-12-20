@@ -42,6 +42,8 @@ from verso.ru.records.cite import SLOT_SEX, stated_sex
 # A month as a tag: its short Russian name, as a book numbered by the month is cited.
 MONTH_TAGS = {1: "янв", 2: "февр", 3: "март", 4: "апр", 5: "май", 6: "июнь",  # i18n: content
               7: "июль", 8: "авг", 9: "сент", 10: "окт", 11: "нояб", 12: "дек"}  # i18n: content
+
+
 def tag_letters(used: Container[str]) -> Iterator[str]:
     """The letters a group's repeats take, in order: `b` … `z`, then `aa`, `ab` … `zz`, `aaa` …, without end,
     passing over a tag the group holds already (`used`, read as each letter is taken)."""

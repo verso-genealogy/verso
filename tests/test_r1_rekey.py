@@ -190,6 +190,20 @@ def test_tags_past_z_take_two_letters(tmp_path: Path):
     assert (again.tags, again.set_tags, again.renames) == ([], [], {})
 
 
+def test_sets_past_z_take_two_letters(tmp_path: Path):
+    # A book written in 29 record sets: the sets after the first take b … z, then aa, ab, ac.
+    village = _village(tmp_path, f"    {_b(1, 3, 'Иванъ')},\n")
+    dsl = village / "1915" / "zn_births_1915.py"
+    more = "".join(f"zn_births_1915_{i} = birth_records(\n    {BOOK},\n    {_b(i, 4, 'Петръ')},\n)\n"
+                   for i in range(2, 30))
+    dsl.write_text(dsl.read_text(encoding="utf-8") + more, encoding="utf-8")
+    assert [s.tag for s in r1_rekey.plan(village).set_tags] == [*"bcdefghijklmnopqrstuvwxyz", "aa", "ab", "ac"]
+    assert r1_rekey.main(["--village", str(village), "--write"]) == 0
+    assert repeats.check_file_structured(dsl) == []
+    again = r1_rekey.plan(village)
+    assert (again.tags, again.set_tags, again.renames) == ([], [], {})
+
+
 def test_the_letters_past_z():
     from verso.ru.records.repeats import tag_letters
     seq = list(itertools.islice(tag_letters({"c", "ab"}), 30))
