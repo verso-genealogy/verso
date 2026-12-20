@@ -12,6 +12,25 @@ hand —
   `geni(…)` `additional_info`;
 - an applied fold's state blocks retired (`prune_moved`): `moved=` and `keeper=` taken off its `geni(…)` entry.
 
+A village addressed by its records' ids (`[geni] addresses = "r1"`) folds by its `legacy` strings while one stands, and
+the writer writes them there as above. A fold is named there as a plan of the village names its profiles, by their
+keys — a mention's id (`r1:…`), a household's implied head `<household>/head`, a person's id — or by res_names, and a
+key is read as the res_name its profile is minted with. Once no `legacy` string stands the village folds by its
+persons' mentions (`legacy_config.legacy_stands`), and the writer writes no `legacy`:
+
+- a new fold is its mentions and a `geni(…)` entry with `keeper=` and `moved=True`: the keeper is the id of the
+  survivor's mention — the profile the state holds that the fold keeps: the fold's key where it names one, else the
+  one profile of the person carried or of the fold; a new person's id is its survivor's name as the folds' ids are made
+  (`verso.ru.folds.rules.slug_of`, the slug of its mention), numbered where it is taken, never a res_name stripped;
+- a fold extended gets the mentions, `moved=True` where it is not pending, and keeps its keeper; where it has none and
+  is of two profiles or more after (a fold that `verso generate-tf` refuses without one), the keeper written is the
+  survivor the fold's key names, else of a pending fold its one profile, else (a fold applied: its profile is the
+  person's key) the first of its own mentions, whose profile the state no longer holds — its `moved` does nothing;
+- a person with no `geni(…)` entry keeps its id, which is no key of its profile there;
+- what cannot be decided — two profiles and no survivor named, none at all, a survivor with no name to make an id of
+  (a household's implied head), a person with a `geni(…)` entry absorbed (its profile is keyed by its id) — is a
+  note, never a guess.
+
 The edits are made in the files' text where `ast` finds the call, so every comment stays. Afterwards the folds are
 loaded again (what `verso folds-check` checks without `--translate`); if they do not load, the files are restored and
 the load errors returned. `verso folds-check --village <v> --translate` is still the check before a commit.
@@ -35,9 +54,12 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from verso.core.corpus_data import addresses_mode
 from verso.core.folds.model import FoldError, FoldErrors, Implied, Mention
+from verso.core.records.ids import ID_SCHEME
 from verso.core.targets.geni.layer import GENI_FILE
 from verso.ru.folds.text import file_of, q
+from verso.ru.messages import t
 
 PERSONS_DIR = "persons"
 PERSONS_MODULE = "verso.ru.dsl.persons"
@@ -291,6 +313,7 @@ class _Entry:
     keeper: str | None
     moved: bool
     options: bool          # anything a fold would lose: additional_info, override, places, adopt_external, lifecycle
+    adopt_external: bool = False
 
 
 @dataclass
@@ -322,7 +345,7 @@ def read_state(village: Path) -> _State:
         for e in layer.entries:
             entries[e.person] = _Entry(list(e.legacy), e.keeper, e.moved, bool(
                 e.additional_info or e.override is not None or e.places or e.adopt_external
-                or e.lifecycle_ignore_changes))
+                or e.lifecycle_ignore_changes), e.adopt_external)
     return _State(persons, entries, owner)
 
 
@@ -344,9 +367,10 @@ def person_src(key: str, mentions: Sequence[Mention | Implied]) -> str:
     return f"person({q(key)},\n" + ",\n".join(pad + _mention_src(m) for m in mentions) + ")"
 
 
-def geni_src(key: str, legacy: Sequence[str], options: Sequence[str] = ("moved=True",)) -> str:
+def geni_src(key: str, legacy: Sequence[str] | None, options: Sequence[str] = ("moved=True",)) -> str:
+    """A `geni(…)` entry: its `legacy` (None: none, a fold by mentions), then `options`."""
     pad = " " * len("geni(")
-    args = [f"legacy={_list_src(legacy, pad + ' ' * len('legacy='))}", *options]
+    args = [*([] if legacy is None else [f"legacy={_list_src(legacy, pad + ' ' * len('legacy='))}"]), *options]
     return f"geni({q(key)},\n" + ",\n".join(pad + a for a in args) + ")"
 
 
@@ -389,7 +413,8 @@ class _Files:
 
 
 def load_errors(village: Path) -> list[str]:
-    """The folds and the Geni layer loaded as `verso folds-check` loads them without `--translate`."""
+    """The folds and the Geni layer loaded as `verso folds-check` loads them without `--translate` (a keyed village's
+    as its translation reads them: neither by `legacy` and by mentions at once, no mention claimed twice)."""
     from verso.core.pipeline.folds import village_identity
     from verso.core.targets.geni.layer import load_geni_layer
     from verso.ru.targets.geni.legacy_config import build, fold_text
@@ -397,7 +422,8 @@ def load_errors(village: Path) -> list[str]:
         identity = village_identity(village)
         if (village / GENI_FILE).is_file():
             layer = load_geni_layer(village, identity.folds)
-            build(identity.folds, layer, fold_text(village, identity.folds, layer))
+            build(identity.folds, layer, fold_text(village, identity.folds, layer),
+                  by_mentions=addresses_mode(village) == "r1")
     except FoldErrors as error:
         return [str(e) for e in error.errors]
     except FoldError as error:
@@ -448,6 +474,44 @@ class _Writer:
         self.absorb = set(absorb)
         self.state = read_state(village)
         self.files = _Files(village)
+        # A keyed village reads a fold's keys as res_names; once no `legacy` stands it folds by the mentions.
+        self.keyed = addresses_mode(village) == "r1"
+        self.by_mentions = self.keyed and not any(e.legacy for e in self.state.entries.values())
+
+    # a keyed village's names
+    def res_of(self, name: str) -> str | None:
+        """The res_name a key's profile is minted with: a mention's id, a household's implied head (`<household>/head`);
+        None for what is no such key (a res_name, a person's id)."""
+        if not self.keyed or not name.startswith(f"{ID_SCHEME}:"):
+            return None
+        if name in self.vm.minted:
+            return self.vm.minted[name]
+        record, _, role = name.rpartition("/")
+        return self.vm.stub.get(record) if role == "head" else None
+
+    def profile_key(self, res_name: str) -> str:
+        """The key of the profile a res_name is minted as (`GeniKeys.minted_key`): its first persona's id, a household
+        head's `<household>/head`."""
+        personas = self.vm.personas.get(res_name)
+        return personas[0] if personas else f"{self.vm.heads[res_name][0][0]}/head"
+
+    def profiles(self, mentions: Iterable[Mention | Implied]) -> list[str]:
+        """The res_names of the profiles `mentions` are minted as, each once, in their order (dormant ones aside)."""
+        out: list[str] = []
+        for m in mentions:
+            name = self.vm.minted.get(m.id) if isinstance(m, Mention) else self.vm.stub.get(m.record)
+            if name is not None and name not in out:
+                out.append(name)
+        return out
+
+    def keeper(self, person: str, candidates: Sequence[str]) -> str:
+        """The keeper of a fold by mentions: the key of its one candidate profile (res_names); refused for none or two."""
+        if not candidates:
+            raise Refused(str(t("folds.writer.no_survivor", person=person)))
+        if len(candidates) > 1:
+            raise Refused(str(t("folds.writer.two_survivors", person=person,
+                                keys=", ".join(self.profile_key(c) for c in candidates))))
+        return self.profile_key(candidates[0])
 
     # what a res_name is
     def found(self, res_name: str) -> list[Mention | Implied]:
@@ -472,9 +536,16 @@ class _Writer:
         return sorted(out)
 
     def fresh(self, res_name: str) -> str:
-        """A new person id for a fold keyed by a record's res_name: the name without its date and record parts."""
-        base = _RECORD.sub("", _DATE.sub("", res_name)).strip("_")
-        if base in ("", "unknown"):          # a household head's stub names no one: its record part stays
+        """A new person id for a fold keyed by a record's res_name: the name without its date and record parts — in a
+        village folding by its mentions, the slug of the survivor's mention (`slug_of`: the folds' ids' rule)."""
+        if self.by_mentions:
+            personas = self.vm.personas.get(res_name) or []
+            base = self.vm.slug.get(personas[0], "") if personas else ""
+            if not base:                     # a household head's stub names no one
+                raise Refused(str(t("folds.writer.nameless", key=self.profile_key(res_name))))
+        else:
+            base = _RECORD.sub("", _DATE.sub("", res_name)).strip("_")
+        if not self.by_mentions and base in ("", "unknown"):   # a household head's stub names no one: its record part
             base = _DATE.sub("", res_name).strip("_") or res_name.strip("_")
         taken = (set(self.state.persons) | set(self.state.entries) | set(self.vm.personas) | set(self.vm.heads)
                  | self.reserved)
@@ -485,12 +556,15 @@ class _Writer:
 
     # one fold
     def fold(self, key: str, names: Iterable[str]) -> tuple[str, str]:
-        names = set(names)
+        key = self.res_of(key) or key
+        names = {self.res_of(n) or n for n in names}
         st = self.state
         target = key
+        survivor: str | None = None          # the res_name of the profile the fold keeps, where its key names one
         if key not in st.persons and self.vm.mints(key):
             # A record's res_name as the key — a survivor no fold names yet: its personas are the fold's, and a
             # person that holds them already is the one the fold extends.
+            survivor = key
             names.add(key)
             owners = {o for m in self.found(key) if (o := self.owner(m)) is not None}
             if len(owners) > 1:
@@ -519,6 +593,8 @@ class _Writer:
         for o in sorted(take):
             if st.persons[o].options or (o in st.entries and st.entries[o].options):
                 raise Refused(f"{o}: it has options a fold would lose — merge it by hand")
+            if self.by_mentions and o in st.entries:
+                raise Refused(str(t("folds.writer.absorbed_entry", person=o)))
             if o in st.entries:
                 legacy += st.entries[o].legacy
             else:
@@ -528,15 +604,16 @@ class _Writer:
         own: list[str] = []
         if target in st.entries:
             e = st.entries[target]
-            if target in e.legacy or target in legacy:
+            if not self.by_mentions and (target in e.legacy or target in legacy):
                 # Under moved=True its own name is the `moved` from itself (an error) or a `removed` of a resource
                 # still in the configuration (an error too).
                 raise Refused(f"{target} keeps its own res_name in its legacy, and Terraform refuses the state "
                               f"blocks moved=True gives it — fold it by hand under a new id")
-            return self._extend(target, legacy, new, take)
+            keeper = self._extended_keeper(target, survivor, new, take) if self.by_mentions else None
+            return self._extend(target, legacy, new, take, keeper)
         if target in st.persons:
             own = self.resources(target)
-            if target in own:
+            if target in own and not self.by_mentions:   # by mentions a person's id is no key of a record's profile
                 take.add(target)
                 target = self.fresh(target)
         elif target in names:
@@ -544,9 +621,34 @@ class _Writer:
             target = self.fresh(target)
         rest = sorted(s for s in legacy if s not in own)
         moved = [m for o in sorted(take) for m in st.persons[o].mentions]
+        keeper: str | None = None
+        if self.by_mentions:
+            if survivor is not None:
+                candidates = [survivor]
+            elif target in st.persons:
+                candidates = self.profiles(st.persons[target].mentions)     # the person carried keeps its profile
+            else:
+                candidates = self.profiles(new + moved)
+            keeper = self.keeper(target, candidates)
         if target in st.persons:
-            return self._carry(target, own + rest, new + moved, take)
-        return self._create(target, own + rest, new + moved, take)
+            return self._carry(target, own + rest, new + moved, take, keeper)
+        return self._create(target, own + rest, new + moved, take, keeper)
+
+    def _extended_keeper(self, target: str, survivor: str | None, new: list[Mention | Implied], take: set[str]
+                         ) -> str | None:
+        """The keeper a fold by mentions extended writes: none where it keeps one, or needs none (adopted, of one
+        profile after); else the survivor its key names, of a pending fold its one profile, of an applied fold (its
+        profile is the person's key) its first."""
+        st = self.state
+        e = st.entries[target]
+        old = self.profiles(st.persons[target].mentions)
+        after = self.profiles([*st.persons[target].mentions, *new, *(m for o in sorted(take)
+                                                                     for m in st.persons[o].mentions)])
+        if e.keeper is not None or e.adopt_external or len(after) < 2:
+            return None
+        if survivor is not None and survivor in old:
+            return self.profile_key(survivor)
+        return self.keeper(target, old if e.moved else old[:1])
 
     def _drop(self, take: set[str]) -> None:
         st = self.state
@@ -573,10 +675,12 @@ class _Writer:
         for m in mentions:
             self.state.owner[m.id if isinstance(m, Mention) else _head(m.record)] = key
 
-    def _extend(self, key: str, legacy: list[str], new: list[Mention | Implied], take: set[str]) -> tuple[str, str]:
-        """A person with a `geni(…)` entry: the mentions after its own, the res_names at the end of its legacy."""
+    def _extend(self, key: str, legacy: list[str], new: list[Mention | Implied], take: set[str],
+                keeper: str | None = None) -> tuple[str, str]:
+        """A person with a `geni(…)` entry: the mentions after its own, the res_names at the end of its legacy (by
+        mentions: none, and `keeper` where one is to be written)."""
         e = self.state.entries[key]
-        added = [s for s in legacy if s not in e.legacy]
+        added = [] if self.by_mentions else [s for s in legacy if s not in e.legacy]
         moved = [m for o in sorted(take) for m in self.state.persons[o].mentions]
         self._drop(take)
         self._mention_in(self.state.persons[key].file, key, new + moved)
@@ -586,21 +690,26 @@ class _Writer:
         if not e.moved:
             _, call = calls(text, "geni")[key]
             text = set_keyword(text, call, "moved", "True")
+        if keeper is not None:
+            _, call = calls(text, "geni")[key]
+            text = set_keyword(text, call, "keeper", q(keeper))
+            e.keeper = keeper
         self.files.set(GENI_FILE, text)
         e.legacy += added
         e.moved = True
         return key, "extended"
 
-    def _carry(self, key: str, legacy: list[str], mentions: list[Mention | Implied], take: set[str]
-               ) -> tuple[str, str]:
-        """A person with no `geni(…)` entry: the mentions after its own, and an entry naming its res_names."""
+    def _carry(self, key: str, legacy: list[str], mentions: list[Mention | Implied], take: set[str],
+               keeper: str | None = None) -> tuple[str, str]:
+        """A person with no `geni(…)` entry: the mentions after its own, and an entry naming its res_names (by
+        mentions: its keeper)."""
         self._drop(take)
         self._mention_in(self.state.persons[key].file, key, mentions)
-        self._geni(key, legacy)
+        self._geni(key, legacy, keeper)
         return key, "carried"
 
-    def _create(self, key: str, legacy: list[str], mentions: list[Mention | Implied], take: set[str]
-                ) -> tuple[str, str]:
+    def _create(self, key: str, legacy: list[str], mentions: list[Mention | Implied], take: set[str],
+                keeper: str | None = None) -> tuple[str, str]:
         self._drop(take)
         surnames = Counter(self.vm.surname.get(m.id, "") for m in mentions if isinstance(m, Mention))
         surnames.pop("", None)
@@ -613,16 +722,21 @@ class _Writer:
         self.state.persons[key] = _Person(rel, list(mentions), False)
         for m in mentions:
             self.state.owner[m.id if isinstance(m, Mention) else _head(m.record)] = key
-        self._geni(key, legacy)
+        self._geni(key, legacy, keeper)
         return key, "created"
 
-    def _geni(self, key: str, legacy: list[str]) -> None:
+    def _geni(self, key: str, legacy: list[str], keeper: str | None = None) -> None:
+        """A new `geni(…)` entry, `moved=True`: its `legacy`, or by mentions none and its `keeper`."""
         text = self.files.get(GENI_FILE)
         if not text.strip():
             text = f"# {self.village.name}: the Geni side of the folds — never published.\n"
-        text = append_statement(text, geni_src(key, legacy))
+        if self.by_mentions:
+            text = append_statement(text, geni_src(key, None, (f"keeper={q(keeper or '')}", "moved=True")))
+            legacy = []
+        else:
+            text = append_statement(text, geni_src(key, legacy))
         self.files.set(GENI_FILE, ensure_import(text, LAYER_MODULE, ["geni"]))
-        self.state.entries[key] = _Entry(list(legacy), None, True, False)
+        self.state.entries[key] = _Entry(list(legacy), keeper, True, False)
 
     def source(self, key: str) -> str:
         """The person's `person(…)` and `geni(…)` as they now read."""
@@ -641,10 +755,10 @@ class _Writer:
 
 def write_folds(village: Path, entries: Mapping[str, Iterable[str]], *, absorb: Collection[str] = (),
                 vmap: VillageMap | None = None) -> Written:
-    """Each entry's res_names folded into the person it names (see the module's text). `absorb` names persons with a
-    `geni(…)` entry whose mentions and legacy join the fold whole — the canonicals a Geni merge folded into
-    another. A fold the writer will not write is a note; the others are written all at once, or not at all when they
-    do not load."""
+    """Each entry's res_names (in a keyed village: keys too) folded into the person it names (see the module's text).
+    `absorb` names persons with a `geni(…)` entry whose mentions and legacy join the fold whole — the canonicals a Geni
+    merge folded into another. A fold the writer will not write is a note; the others are written all at once, or not
+    at all when they do not load."""
     writer = _Writer(village, vmap if vmap is not None else village_map(village), absorb, entries.keys())
     out = Written()
     for key, names in sorted(entries.items()):

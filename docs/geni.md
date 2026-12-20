@@ -330,7 +330,11 @@ duplicate's Geni id to its Terraform profile (from the state: `terraform state p
 the village's folds or its config, and prints, per conflict, the `geni profile compare` and
 `geni profile merge` to run and the fold to add. `--write`, after the merges on Geni, writes the folds
 that are certain (AUTO): into the village's `persons/` and `geni.py`, or into `generate_config_names.py`
-for a village that keeps one; it checks each merge happened first and refuses one that did not.
+for a village that keeps one; it checks each merge happened first and refuses one that did not. In a village
+keyed by its records' ids (`[geni] addresses = "r1"`) the state names a profile by its key, and a fold is written as
+the village folds: by `legacy` while a string stands, as above; once none does, as the person's mentions and a
+`geni(…)` entry with `moved=True` and a `keeper`, the id of the survivor's mention (a new person's id is made of its
+name), with no `legacy`. A fold whose survivor cannot be told is left to a person.
 `--config` is the config's path, a relative one taken from `--village`; on a village that writes its folds the
 default names no file, and the folds are read and written, as they are for a `generate_config_names.py.legacy`
 named there (on such a village the `.legacy` is never written). A fold between two persons the village already

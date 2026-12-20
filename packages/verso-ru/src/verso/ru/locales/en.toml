@@ -2497,6 +2497,12 @@ person_migration = "{path}: the migration's batch is pending: apply it first"
 person_familio = "{path} names {old}: Familio labels a profile by the person's id — rename it there by hand first"
 person_conflict = "the moved cannot be chained with those of terraform/geni: {why}"
 
+[folds.writer]
+no_survivor = "{person}: no mention of the fold gives a profile the state holds — fold it by hand"
+two_survivors = "{person}: which profile survives is not said ({keys}) — name the survivor's key as the fold's, or write keeper= by hand"
+nameless = "{key}: the survivor names no one, and a person's id is made of its name — fold it by hand"
+absorbed_entry = "{person}: its profile is keyed by its id, which the fold would lose — fold it by hand, then verso r1-forget {person}"
+
 [folds.migrate]
 description = "Write a village's consolidation config as person folds: persons/*.py and geni.py."
 help_check = "hold the folds to the old config (generate_config_names.py.legacy) instead of writing them"

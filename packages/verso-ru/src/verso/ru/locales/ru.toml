@@ -2612,6 +2612,12 @@ person_migration = "{path}: порция миграции ещё не приме
 person_familio = "{path} называет {old}: Familio зовёт профиль по id лица — сначала переименуйте там вручную"
 person_conflict = "moved не сцепить с блоками terraform/geni: {why}"
 
+[folds.writer]
+no_survivor = "{person}: ни одно упоминание свода не даёт профиля, который держит стейт — сведите вручную"
+two_survivors = "{person}: не сказано, какой профиль остаётся ({keys}) — назовите ключ выжившего ключом свода или впишите keeper= вручную"
+nameless = "{key}: выживший безымянен, а id лица делается из имени — сведите вручную"
+absorbed_entry = "{person}: ключ его профиля — его id, и свод его потерял бы — сведите вручную, затем verso r1-forget {person}"
+
 [folds.migrate]
 description = "Переписать сводный конфиг села в своды лиц: persons/*.py и geni.py."
 help_check = "сверить своды со старым конфигом (generate_config_names.py.legacy), ничего не писать"
