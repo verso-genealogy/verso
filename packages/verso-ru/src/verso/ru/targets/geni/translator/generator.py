@@ -35,6 +35,7 @@ from verso.ru.targets.geni.translator.census_resolvers import _age_to_years, _bi
 from verso.ru.targets.geni.translator.member_birth import member_birth as derive_member_birth, withheld_member_birth
 from verso.ru.targets.geni.translator.comments import _comment_for_unions, _mk_doc_name_line, _name_in_document, _names_in_mk, _shallow_person_without_patr
 from verso.ru.targets.geni.translator.consolidation import Consolidation
+from verso.ru.targets.geni.translator.provenance import Declaration, DocumentOf, HeadOf, UnionSource
 from verso.ru.targets.geni.translator.res_names import _build_subfamily_union_res_name, _location, generate_res_name_2, location_label
 from verso.ru.targets.geni.translator.resources import CONSOLIDATED_PROFILES_CHUNK, GENDER_TF, _document_resource, _event
 from verso.ru.targets.geni.translator.sorting import _chronological_key, _month_num
@@ -179,6 +180,10 @@ class TerraformGenerator:
         # `'Неелов' in location` appended `data.geni_project.neelovo.id`.
         self.extra_project_rules = extra_project_rules or {}
         self._outputs: dict[str, str] = defaultdict(str)
+        # Every `resource` block written into `_outputs`, by file, in the order written (`declarations`): what
+        # the resources' keys are computed from (`keys.GeniKeys`). Additive like `_minted_for_person`: no byte of
+        # `_outputs` depends on it.
+        self._declared: dict[str, list[Declaration]] = defaultdict(list)
         # Domain-object registries: every profile/union emitted DIRECTLY (i.e.
         # not diverted into the consolidated bucket) is also retained here as
         # its `GeniProfile` / `GeniUnion` object, keyed by res_name. This lets
@@ -447,6 +452,7 @@ class TerraformGenerator:
             return
         self._profile_registry[profile.res_name] = profile
         self._outputs[filename] += profile.to_terraform()
+        self._declared[filename].append(Declaration(filename, "geni_profile", profile.res_name, profile))
 
     def _apply_profile_overrides(self) -> None:
         """Apply per-target `override` hints to consolidated profiles.
@@ -1112,15 +1118,21 @@ class TerraformGenerator:
                     foster_children=(set(prev.foster_children)
                                      | set(union.foster_children)),
                     origin=prev.origin or union.origin,
+                    key_sources=prev.key_sources + union.key_sources,
                 )
                 self._outputs[filename] = self._outputs[filename].replace(
                     prev.to_terraform(), merged.to_terraform(), 1,
                 )
+                # The merged union keeps the slot of the one it replaces.
+                self._declared[filename] = [
+                    Declaration(d.file, d.rtype, d.label, merged) if d.obj is prev else d
+                    for d in self._declared[filename]]
                 self._union_registry[union.res_name] = merged
                 return
             self._union_registry[union.res_name] = union
             self._union_files[union.res_name] = filename
             self._outputs[filename] += union.to_terraform()
+            self._declared[filename].append(Declaration(filename, "geni_union", union.res_name, union))
             return
         self._add_to_consolidated_unions(union)
 
@@ -1772,17 +1784,24 @@ class TerraformGenerator:
             self._outputs[filename] = "".join(
                 render_profile_with_header(p) for p in chunk
             )
+            self._declared[filename] = [Declaration(filename, "geni_profile", p.res_name, p, canonical=True)
+                                        for p in chunk]
 
         if self._consolidated_unions:
             # Emit unions in translator-natural insertion order.
             chunks: list[str] = []
+            declared: list[Declaration] = []
             for u in self._consolidated_unions.values():
                 merged = self._consolidated_unions_sources.get(
                     u.res_name, [u],
                 )
                 chunks.append(_comment_for_unions(merged))
                 chunks.append(u.to_terraform())
+                # The canonical's sources are those of every union folded into it, as their snapshots hold them.
+                u.key_sources = tuple(dict.fromkeys(s for m in merged for s in m.key_sources))
+                declared.append(Declaration("consolidated_unions.tf", "geni_union", u.res_name, u, canonical=True))
             self._outputs["consolidated_unions.tf"] = "".join(chunks)
+            self._declared["consolidated_unions.tf"] = declared
 
         self._uniquify_resource_headers()
 
@@ -1822,6 +1841,12 @@ class TerraformGenerator:
 
         for filename in sorted(self._outputs):
             self._outputs[filename] = header_re.sub(_rename, self._outputs[filename])
+
+    def declarations(self) -> list[Declaration]:
+        """Every `resource` block of the output, as written: files in sorted order, each in the order its blocks
+        stand — the order the module's labels are made unique in (`_uniquify_resource_headers`). Meaningful after
+        `finalize()`."""
+        return [d for filename in sorted(self._declared) for d in self._declared[filename]]
 
     def profile_minted_for(self, person: object) -> str | None:
         """The res_name this run minted for one DSL appearance, else None.
@@ -1973,7 +1998,7 @@ class TerraformGenerator:
         about = inject_section_date_marker(about, year, month, day)
         if about and p not in self._section_for_person:
             self._section_for_person[p] = about
-        return GeniProfile(
+        profile = GeniProfile(
             res_name=res_name,
             gender=GENDER_TF.get(gender_override or p.gender, ""),
             first_name=first_name,
@@ -1991,6 +2016,8 @@ class TerraformGenerator:
             occupation=occupation if occupation is not None else getattr(p, "occupation", None),
             source_date_error=source_date_error,
         )
+        profile.minted_for = p
+        return profile
 
     def _emit_relatives(self, filename, record_relatives, *, year, month, day,
                         document_name, record_number,
@@ -2267,6 +2294,7 @@ class TerraformGenerator:
                 raw = f"{father_part} {mother_part} {b.record_num} {year}"
                 union_res_name = generate_res_name(raw.strip().replace("  ", " "))
                 union = GeniUnion(
+                    key_sources=(UnionSource(b, "parents"),),
                     origin=UnionOrigin.BIRTH,
                     res_name=union_res_name,
                     partner_1=self.consolidation.move_to_new_name(father.res_name) if father else None,
@@ -2418,6 +2446,7 @@ class TerraformGenerator:
                     _Relationship.HUSBAND, _Relationship.WIFE,
                 )
                 gprel_union = GeniUnion(
+                    key_sources=(UnionSource(b, mention=rel.person),),
                     res_name=gprel_union_res_name,
                     partner_1=self.consolidation.move_to_new_name(rel_profile.res_name),
                     partner_2=(self.consolidation.move_to_new_name(target.res_name)
@@ -2556,6 +2585,7 @@ class TerraformGenerator:
             if notes:
                 text_lines.append(f"Пометки: {notes}")
             text = "\n".join(f"        {line}" if line else line for line in text_lines)
+            self._declared[filename].append(Declaration(filename, "geni_document", doc_res_name, DocumentOf(b)))
             self._outputs[filename] += _document_resource(
                 res_name=doc_res_name,
                 title=f"{_book_title(records)} {records.village} {doc_title_year}: {event_kind} {child.first_name}",
@@ -2791,6 +2821,7 @@ class TerraformGenerator:
                 # "имя невесты не указано в записи".
                 if groom is not None and bride is not None:
                     union = GeniUnion(
+                        key_sources=(UnionSource(m, "couple"),),
                         origin=UnionOrigin.MARRIAGE,
                         res_name=union_res_name,
                         partner_1=self.consolidation.move_to_new_name(groom.res_name),
@@ -2845,6 +2876,7 @@ class TerraformGenerator:
                     " ".join(gf_parts).strip().replace("  ", " "),
                 )
                 gf_union = GeniUnion(
+                    key_sources=(UnionSource(m, "groom_parents"),),
                     res_name=gf_union_res_name,
                     partner_1=self.consolidation.move_to_new_name(groom_father_profile.res_name),
                     children={self.consolidation.move_to_new_name(groom.res_name)},
@@ -2888,6 +2920,7 @@ class TerraformGenerator:
                     " ".join(bf_parts).strip().replace("  ", " "),
                 )
                 bf_union = GeniUnion(
+                    key_sources=(UnionSource(m, "bride_parents"),),
                     res_name=bf_union_res_name,
                     partner_1=self.consolidation.move_to_new_name(bride_father_profile.res_name),
                     children={self.consolidation.move_to_new_name(bride.res_name)},
@@ -2929,6 +2962,7 @@ class TerraformGenerator:
                     " ".join(bh_parts).strip().replace("  ", " "),
                 )
                 bh_union = GeniUnion(
+                    key_sources=(UnionSource(m, mention=bride_prior_husband_rel.person),),
                     res_name=bh_union_res_name,
                     partner_1=self.consolidation.move_to_new_name(bride_prior_husband_profile.res_name),
                     partner_2=self.consolidation.move_to_new_name(bride.res_name),
@@ -3078,6 +3112,7 @@ class TerraformGenerator:
                 parts.extend([str(m.record_num), str(year)])
                 is_spouse = rel.relationship in (Relationship.HUSBAND, Relationship.WIFE)
                 wrel_union = GeniUnion(
+                    key_sources=(UnionSource(m, mention=rel.person),),
                     res_name=generate_res_name(" ".join(parts).strip().replace("  ", " ")),
                     partner_1=self.consolidation.move_to_new_name(rel_profile.res_name),
                     partner_2=(self.consolidation.move_to_new_name(target.res_name)
@@ -3246,6 +3281,7 @@ class TerraformGenerator:
                 if rp is not None:
                     doc_profiles.append(rp.res_name)
 
+            self._declared[filename].append(Declaration(filename, "geni_document", doc_res_name, DocumentOf(m)))
             self._outputs[filename] += _document_resource(
                 res_name=doc_res_name,
                 title=f"{_book_title(records)} {parish_village} {year}: брак {title_ru}",
@@ -3545,6 +3581,7 @@ class TerraformGenerator:
                 # descent.
                 deceased_ref = self.consolidation.move_to_new_name(deceased.res_name)
                 union = GeniUnion(
+                    key_sources=(UnionSource(d, "deceased_relative"),),
                     origin=UnionOrigin.DEATH,
                     res_name=union_res_name,
                     partner_1=self.consolidation.move_to_new_name(relative_profile.res_name),
@@ -3665,6 +3702,7 @@ class TerraformGenerator:
                 if wp is not None:
                     doc_profiles.append(wp.res_name)
 
+            self._declared[filename].append(Declaration(filename, "geni_document", doc_res_name, DocumentOf(d)))
             self._outputs[filename] += _document_resource(
                 res_name=doc_res_name,
                 title=f"{_book_title(records)} {records.village} {year}: смерть {deceased_fio}",
@@ -3952,6 +3990,8 @@ class TerraformGenerator:
                         if r.citation.source_url:
                             extra.append(f"Онлайн-просмотр: {r.citation.source_url}")
                         desc = "\n".join(f"        {ln}" if ln else ln for ln in extra)
+                    self._declared[filename].append(
+                        Declaration(filename, "geni_document", rn, DocumentOf(r, scan=n + 1)))
                     self._outputs[filename] += _document_resource(
                         res_name=rn, title=title, description=desc, text="",
                         date_day=day, date_month=month, date_year=year,
@@ -3962,6 +4002,7 @@ class TerraformGenerator:
                         file=sf, file_name=sf.rsplit("/", 1)[-1],
                     )
             else:
+                self._declared[filename].append(Declaration(filename, "geni_document", doc_res_name, DocumentOf(r)))
                 self._outputs[filename] += _document_resource(
                     res_name=doc_res_name,
                     title=f"{r.citation.catalog}: {fio}",
@@ -4103,6 +4144,8 @@ class TerraformGenerator:
             f"{records.document_type} {village} {year} {records.district or ''}".strip()
         )
         doc_projects = self._projects_for_location(village)
+        self._declared[filename].append(
+            Declaration(filename, "geni_document", doc_res_name, DocumentOf(records, of_set=True)))
         if records.scan_file:
             self._outputs[filename] += _document_resource(
                 res_name=doc_res_name,
@@ -4210,6 +4253,7 @@ class TerraformGenerator:
             if not fp_res:
                 continue
             union = GeniUnion(
+                key_sources=(UnionSource(h, f"family-{fp}"),),
                 origin=UnionOrigin.ROLL,
                 res_name=fp_res,
                 partner_1=self.consolidation.move_to_new_name(fp_profile.res_name),
@@ -4639,6 +4683,7 @@ class TerraformGenerator:
                     stub_children.add(self.consolidation.move_to_new_name(cp.res_name))
                 if stub_children:
                     stub_union = GeniUnion(
+                        key_sources=(UnionSource(h, "head_of_family"),),
                         origin=UnionOrigin.ROLL_ANCESTOR,
                         res_name=f"head_of_family_{display_id}_{year}",
                         partner_1=self.consolidation.move_to_new_name(
@@ -4679,6 +4724,7 @@ class TerraformGenerator:
                     fr_profile.res_name,
                 )
                 fr_union = GeniUnion(
+                    key_sources=(UnionSource(h, f"father-{fr_member.number}"),),
                     origin=UnionOrigin.ROLL,
                     res_name=fr_res_name,
                     partner_1=fr_target,
@@ -4795,6 +4841,7 @@ class TerraformGenerator:
                 if not ap_kid_res:
                     continue
                 ap_union = GeniUnion(
+                    key_sources=(UnionSource(h, f"family-{ap.number}"),),
                     origin=UnionOrigin.ROLL,
                     res_name=ap_res,
                     partner_1=self.consolidation.move_to_new_name(
@@ -4858,6 +4905,7 @@ class TerraformGenerator:
                 if sec_res is None:
                     continue
                 sec_union = GeniUnion(
+                    key_sources=(UnionSource(h, f"family-{husband_m_sec.number}"),),
                     origin=UnionOrigin.ROLL,
                     res_name=sec_res,
                     partner_1=self.consolidation.move_to_new_name(
@@ -4905,6 +4953,7 @@ class TerraformGenerator:
                         ho_foster, _ho_foster_orig = self._foster_children_for(
                             h, member_profiles, head_member.number,
                             head_member.number)
+                        ho_head_num = head_member.number
                         ho_orig: list[str] = []
                         # Eligible HEAD-children roles: direct children
                         # (SON/DAUGHTER/STEPSON/STEPDAUGHTER) and step-
@@ -5091,6 +5140,7 @@ class TerraformGenerator:
                             )
                         if ho_children or ho_foster:
                             ho_union = GeniUnion(
+                                key_sources=(UnionSource(h, f"family-{ho_head_num}"),),
                                 origin=UnionOrigin.ROLL,
                                 res_name=head_only_res,
                                 partner_1=self.consolidation.move_to_new_name(
@@ -5218,6 +5268,7 @@ class TerraformGenerator:
                         h, member_profiles, pnum,
                         head_member.number if head_member is not None else pnum)
                     p_union = GeniUnion(
+                        key_sources=(UnionSource(h, f"family-{pnum}"),),
                         origin=UnionOrigin.ROLL,
                         res_name=p_res,
                         partner_1=self.consolidation.move_to_new_name(
@@ -5338,6 +5389,7 @@ class TerraformGenerator:
                         h, member_profiles, sub_head.number,
                         head_member.number if head_member is not None else sub_head.number)
                     sub_union = GeniUnion(
+                        key_sources=(UnionSource(h, f"family-{sub_head.number}"),),
                         origin=UnionOrigin.ROLL,
                         res_name=sub_res,
                         partner_1=self.consolidation.move_to_new_name(
@@ -5445,6 +5497,7 @@ class TerraformGenerator:
                             )
                             partner_2_orig.append(spouse_profile.res_name)
                 p_union = GeniUnion(
+                    key_sources=(UnionSource(h, f"family-{pnum}"),),
                     origin=UnionOrigin.ROLL,
                     res_name=p_res,
                     partner_1=self.consolidation.move_to_new_name(
@@ -5493,9 +5546,12 @@ class TerraformGenerator:
             short_form = _build_subfamily_union_res_name(
                 head_member, year=year,
             )
+            # The key's kind is built from the members the label is built from: the head alone, or he and his wife.
             if short_form:
                 union_res_name = short_form
+                union_kind = f"family-{head_member.number}"
             else:
+                union_kind = f"family-{head_member.number}-{wife_member.number}"
                 assert head_member.person is not None  # a member always has its person
                 head_first = head_member.person.name_modern or ""
                 head_mid = head_member.person.patr_modern or ""
@@ -5617,6 +5673,7 @@ class TerraformGenerator:
                 h, member_profiles, head_member.number, head_member.number)
 
             union = GeniUnion(
+                key_sources=(UnionSource(h, union_kind),),
                 origin=UnionOrigin.ROLL,
                 res_name=union_res_name,
                 partner_1=self.consolidation.move_to_new_name(head_profile.res_name),
@@ -5704,6 +5761,7 @@ class TerraformGenerator:
                 sw_m = sec_wife_member.person.patr_modern or ""
                 sw_l = sec_wife_member.person.last_name_modern or ""
                 sec_union = GeniUnion(
+                    key_sources=(UnionSource(h, f"family-{head_member.number}-{sec_wife_num}"),),
                     origin=UnionOrigin.ROLL,
                     res_name=generate_res_name(
                         f"{hf} {hm} {hl} and "
@@ -5804,6 +5862,7 @@ class TerraformGenerator:
                     h, member_profiles, sub_head.number,
                     head_member.number if head_member is not None else sub_head.number)
                 sub_union = GeniUnion(
+                    key_sources=(UnionSource(h, f"family-{sub_head.number}"),),
                     origin=UnionOrigin.ROLL,
                     res_name=sub_res,
                     partner_1=self.consolidation.move_to_new_name(
@@ -5894,6 +5953,7 @@ class TerraformGenerator:
                         self.consolidation.move_to_new_name(cp.res_name)
                     )
                 sub_union = GeniUnion(
+                    key_sources=(UnionSource(h, f"family-{sub_head.number}"),),
                     origin=UnionOrigin.ROLL,
                     res_name=sub_res,
                     partner_1=self.consolidation.move_to_new_name(
@@ -5971,6 +6031,7 @@ class TerraformGenerator:
                     h, member_profiles, parent_num,
                     head_member.number if head_member is not None else parent_num)
                 lone_union = GeniUnion(
+                    key_sources=(UnionSource(h, f"family-{parent_num}"),),
                     origin=UnionOrigin.ROLL,
                     res_name=lone_res,
                     partner_1=self.consolidation.move_to_new_name(
@@ -6188,6 +6249,7 @@ class TerraformGenerator:
             out.append(f'  projects = [{", ".join(projects)}]')
         out.append('}\n')
         self._outputs[filename] += "\n".join(out) + "\n"
+        self._declared[filename].append(Declaration(filename, "geni_document", doc_res_name, DocumentOf(household)))
 
     @staticmethod
     def _build_godparent_about(gp_person, village, year, names_in_mk, comment) -> str:
@@ -6609,6 +6671,7 @@ class TerraformGenerator:
                 f"семья {h_index}, глава семьи (явно не указан)"
             ),
         )
+        stub.minted_for = HeadOf(household)
         self._emit_profile(filename, stub)
         self._stub_for_household.setdefault(id(household), (household, stub_res_name))
         return stub_res_name

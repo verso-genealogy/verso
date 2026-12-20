@@ -227,6 +227,7 @@ expected_string = "ожидалась строка"
 expected_string_values = "ожидались строки"
 expected_integer = "ожидалось целое число"
 expected_boolean = "ожидалось true или false"
+expected_addresses = "ожидалось \"res_name\" или \"r1\""
 schema_newer = "{path}: schema {schema} новее кода ({newest}) — обновите код"
 
 [tools]

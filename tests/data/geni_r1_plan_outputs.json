@@ -1,0 +1,402 @@
+{
+ "format_version": "1.2",
+ "terraform_version": "1.17.2",
+ "resource_changes": [
+  {
+   "address": "geni_document.d[\"r1:Обломовка/21-4-61/1849/marriage/8\"]",
+   "mode": "managed",
+   "type": "geni_document",
+   "name": "d",
+   "index": "r1:Обломовка/21-4-61/1849/marriage/8",
+   "provider_name": "registry.terraform.io/dmalch/genealogy",
+   "change": {
+    "actions": [
+     "no-op"
+    ],
+    "before": {
+     "content_type": "image/jpeg",
+     "created_at": "t",
+     "date": {
+      "circa": null,
+      "day": 16,
+      "month": 1,
+      "year": 1849
+     },
+     "description": "Метрическая книга Обломовка 1849: брак Захария Трофимович Лежебокин и Анисия Ильинична Ворчунова\nАрхив: ГА Глуповской области\nФонд: 21\nОпись: 4\nДело: 61\nЛист:\n№ записи: 8\n",
+     "file": null,
+     "file_name": null,
+     "id": "fake-1",
+     "labels": [
+      "Marriage"
+     ],
+     "location": {
+      "city": "деревня Обломовка",
+      "country": "Россия",
+      "county": "Неспешинский уезд",
+      "latitude": null,
+      "longitude": null,
+      "place_name": null,
+      "state": "Неурожайская губерния",
+      "street_address1": null,
+      "street_address2": null,
+      "street_address3": null
+     },
+     "profiles": [
+      "fake-18",
+      "fake-19",
+      "fake-23",
+      "fake-24",
+      "fake-25"
+     ],
+     "projects": null,
+     "source_url": null,
+     "text": "Метрическая книга 1849: брак Захария Трофимович Лежебокин и Анисия Ильинична Ворчунова\nАрхив: ГА Глуповской области\nФонд: 21\nОпись: 4\nДело: 61\nЛист:\n№ записи: 8\n\nДата венчания: 16.1.1849\nЖених: Захария Трофимович Лежебокин 24\nНевеста: Анисия Ильинична Ворчунова 26\nСвидетель 1: Михей Андреевич Сонин\nСвидетель 2: Пелагия Ивановна Сонина\n\nКомментарий: Имена в МК: Захар Трофимов Лежебокин; Анисья Ильина Ворчунова; Михей Андреев Сонин; Пелагея Ивановна Сонина; Трофим Лукин Лежебокин; Илья Петров Ворчунов; Кузьма Фомин Небывалов; Фома Ильич Сонин\n",
+     "title": "Метрическая книга Обломовка 1849: брак Захария Трофимович Лежебокин и Анисия Ильинична Ворчунова"
+    },
+    "after": {
+     "content_type": "image/jpeg",
+     "created_at": "t",
+     "date": {
+      "circa": null,
+      "day": 16,
+      "month": 1,
+      "year": 1849
+     },
+     "description": "Метрическая книга Обломовка 1849: брак Захария Трофимович Лежебокин и Анисия Ильинична Ворчунова\nАрхив: ГА Глуповской области\nФонд: 21\nОпись: 4\nДело: 61\nЛист:\n№ записи: 8\n",
+     "file": null,
+     "file_name": null,
+     "id": "fake-1",
+     "labels": [
+      "Marriage"
+     ],
+     "location": {
+      "city": "деревня Обломовка",
+      "country": "Россия",
+      "county": "Неспешинский уезд",
+      "latitude": null,
+      "longitude": null,
+      "place_name": null,
+      "state": "Неурожайская губерния",
+      "street_address1": null,
+      "street_address2": null,
+      "street_address3": null
+     },
+     "profiles": [
+      "fake-18",
+      "fake-19",
+      "fake-23",
+      "fake-24",
+      "fake-25"
+     ],
+     "projects": null,
+     "source_url": null,
+     "text": "Метрическая книга 1849: брак Захария Трофимович Лежебокин и Анисия Ильинична Ворчунова\nАрхив: ГА Глуповской области\nФонд: 21\nОпись: 4\nДело: 61\nЛист:\n№ записи: 8\n\nДата венчания: 16.1.1849\nЖених: Захария Трофимович Лежебокин 24\nНевеста: Анисия Ильинична Ворчунова 26\nСвидетель 1: Михей Андреевич Сонин\nСвидетель 2: Пелагия Ивановна Сонина\n\nКомментарий: Имена в МК: Захар Трофимов Лежебокин; Анисья Ильина Ворчунова; Михей Андреев Сонин; Пелагея Ивановна Сонина; Трофим Лукин Лежебокин; Илья Петров Ворчунов; Кузьма Фомин Небывалов; Фома Ильич Сонин\n",
+     "title": "Метрическая книга Обломовка 1849: брак Захария Трофимович Лежебокин и Анисия Ильинична Ворчунова"
+    },
+    "after_unknown": {},
+    "before_sensitive": {
+     "date": {},
+     "labels": [
+      false
+     ],
+     "location": {},
+     "profiles": [
+      false,
+      false,
+      false,
+      false,
+      false
+     ]
+    },
+    "after_sensitive": {
+     "date": {},
+     "labels": [
+      false
+     ],
+     "location": {},
+     "profiles": [
+      false,
+      false,
+      false,
+      false,
+      false
+     ]
+    }
+   }
+  },
+  {
+   "address": "geni_profile.p[\"r1:Обломовка/21-4-61/1849/marriage/8/bride\"]",
+   "mode": "managed",
+   "type": "geni_profile",
+   "name": "p",
+   "index": "r1:Обломовка/21-4-61/1849/marriage/8/bride",
+   "provider_name": "registry.terraform.io/dmalch/genealogy",
+   "change": {
+    "actions": [
+     "no-op"
+    ],
+    "before": {
+     "about": {
+      "ru": "<strong>МК Обломовка 1849:</strong> невеста\nВозраст: 26 лет\nКомментарий из МК:\n>Имена в МК: Захар Трофимов Лежебокин; Анисья Ильина Ворчунова; Михей Андреев Сонин; Пелагея Ивановна Сонина; Трофим Лукин Лежебокин; Илья Петров Ворчунов; Кузьма Фомин Небывалов; Фома Ильич Сонин"
+     },
+     "alive": false,
+     "baptism": null,
+     "birth": {
+      "date": {
+       "circa": true,
+       "day": null,
+       "end_circa": null,
+       "end_day": null,
+       "end_month": null,
+       "end_year": null,
+       "month": null,
+       "range": null,
+       "year": 1823
+      },
+      "description": null,
+      "location": null,
+      "name": null
+     },
+     "burial": null,
+     "cause_of_death": null,
+     "created_at": "t",
+     "current_residence": null,
+     "death": {
+      "date": {
+       "circa": null,
+       "day": 16,
+       "end_circa": null,
+       "end_day": null,
+       "end_month": null,
+       "end_year": null,
+       "month": 1,
+       "range": "after",
+       "year": 1849
+      },
+      "description": null,
+      "location": null,
+      "name": null
+     },
+     "deleted": false,
+     "gender": "female",
+     "guid": "g",
+     "id": "fake-18",
+     "merged_into": null,
+     "names": {
+      "en-US": {
+       "birth_last_name": "Vorchunova",
+       "display_name": null,
+       "first_name": "Anisija",
+       "last_name": "Lezhebokina",
+       "middle_name": "Il'inichna",
+       "nicknames": null
+      },
+      "ru": {
+       "birth_last_name": "Ворчунова",
+       "display_name": null,
+       "first_name": "Анисия",
+       "last_name": "Лежебокина",
+       "middle_name": "Ильинична",
+       "nicknames": null
+      }
+     },
+     "occupation": null,
+     "projects": null,
+     "public": true,
+     "suffix": null,
+     "title": null,
+     "unions": []
+    },
+    "after": {
+     "about": {
+      "ru": "<strong>МК Обломовка 1849:</strong> невеста\nВозраст: 26 лет\nКомментарий из МК:\n>Имена в МК: Захар Трофимов Лежебокин; Анисья Ильина Ворчунова; Михей Андреев Сонин; Пелагея Ивановна Сонина; Трофим Лукин Лежебокин; Илья Петров Ворчунов; Кузьма Фомин Небывалов; Фома Ильич Сонин"
+     },
+     "alive": false,
+     "baptism": null,
+     "birth": {
+      "date": {
+       "circa": true,
+       "day": null,
+       "end_circa": null,
+       "end_day": null,
+       "end_month": null,
+       "end_year": null,
+       "month": null,
+       "range": null,
+       "year": 1823
+      },
+      "description": null,
+      "location": null,
+      "name": null
+     },
+     "burial": null,
+     "cause_of_death": null,
+     "created_at": "t",
+     "current_residence": null,
+     "death": {
+      "date": {
+       "circa": null,
+       "day": 16,
+       "end_circa": null,
+       "end_day": null,
+       "end_month": null,
+       "end_year": null,
+       "month": 1,
+       "range": "after",
+       "year": 1849
+      },
+      "description": null,
+      "location": null,
+      "name": null
+     },
+     "deleted": false,
+     "gender": "female",
+     "guid": "g",
+     "id": "fake-18",
+     "merged_into": null,
+     "names": {
+      "en-US": {
+       "birth_last_name": "Vorchunova",
+       "display_name": null,
+       "first_name": "Anisija",
+       "last_name": "Lezhebokina",
+       "middle_name": "Il'inichna",
+       "nicknames": null
+      },
+      "ru": {
+       "birth_last_name": "Ворчунова",
+       "display_name": null,
+       "first_name": "Анисия",
+       "last_name": "Лежебокина",
+       "middle_name": "Ильинична",
+       "nicknames": null
+      }
+     },
+     "occupation": null,
+     "projects": null,
+     "public": true,
+     "suffix": null,
+     "title": null,
+     "unions": []
+    },
+    "after_unknown": {},
+    "before_sensitive": {
+     "about": {},
+     "birth": {
+      "date": {}
+     },
+     "death": {
+      "date": {}
+     },
+     "names": {
+      "en-US": {},
+      "ru": {}
+     },
+     "unions": []
+    },
+    "after_sensitive": {
+     "about": {},
+     "birth": {
+      "date": {}
+     },
+     "death": {
+      "date": {}
+     },
+     "names": {
+      "en-US": {},
+      "ru": {}
+     },
+     "unions": []
+    }
+   }
+  },
+  {
+   "address": "geni_union.u[\"r1:Обломовка/21-4-61/1849/marriage/8#bride_parents\"]",
+   "mode": "managed",
+   "type": "geni_union",
+   "name": "u",
+   "index": "r1:Обломовка/21-4-61/1849/marriage/8#bride_parents",
+   "provider_name": "registry.terraform.io/dmalch/genealogy",
+   "change": {
+    "actions": [
+     "no-op"
+    ],
+    "before": {
+     "adopted_children": null,
+     "children": [
+      "fake-18"
+     ],
+     "divorce": null,
+     "foster_children": null,
+     "id": "fake-91",
+     "marriage": null,
+     "partners": [
+      "fake-21"
+     ]
+    },
+    "after": {
+     "adopted_children": null,
+     "children": [
+      "fake-18"
+     ],
+     "divorce": null,
+     "foster_children": null,
+     "id": "fake-91",
+     "marriage": null,
+     "partners": [
+      "fake-21"
+     ]
+    },
+    "after_unknown": {},
+    "before_sensitive": {
+     "children": [
+      false
+     ],
+     "partners": [
+      false
+     ]
+    },
+    "after_sensitive": {
+     "children": [
+      false
+     ],
+     "partners": [
+      false
+     ]
+    }
+   }
+  }
+ ],
+ "output_changes": {
+  "geni_document_keys_once": {
+   "actions": [
+    "create"
+   ],
+   "before": null,
+   "after": true,
+   "after_unknown": false,
+   "before_sensitive": false,
+   "after_sensitive": false
+  },
+  "geni_profile_keys_once": {
+   "actions": [
+    "create"
+   ],
+   "before": null,
+   "after": true,
+   "after_unknown": false,
+   "before_sensitive": false,
+   "after_sensitive": false
+  },
+  "geni_union_keys_once": {
+   "actions": [
+    "create"
+   ],
+   "before": null,
+   "after": true,
+   "after_unknown": false,
+   "before_sensitive": false,
+   "after_sensitive": false
+  }
+ }
+}

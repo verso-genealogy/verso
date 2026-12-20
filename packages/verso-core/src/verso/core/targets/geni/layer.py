@@ -24,7 +24,7 @@ from pathlib import Path
 
 from verso.core import places
 from verso.core.folds.load import collecting, collector, run_file, site
-from verso.core.folds.model import FoldError, FoldErrors, Folds, Site
+from verso.core.folds.model import FoldError, FoldErrors, Folds, Mention, Site
 from verso.core.messages import t
 from verso.core.targets.geni.profile import GeniProfile
 from verso.core.targets.geni.union import GeniUnion
@@ -198,11 +198,14 @@ def read_geni_layer(village_dir: Path) -> tuple[GeniLayer, list[FoldError]]:
     return GeniLayer(entries, unions, path.read_text(encoding="utf-8")), errors
 
 
-def check_layer(layer: GeniLayer, folds: Folds) -> tuple[list[FoldError], list[str]]:
+def check_layer(layer: GeniLayer, folds: Folds, *, keyed: bool = False) -> tuple[list[FoldError], list[str]]:
     """The layer against the folds: each entry names a person of the folds, once; a keeper is one of its legacy
-    strings; no legacy string sits in two entries; no union key twice. A union name in two folds is a warning."""
+    strings — or, in a village addressed by its records' ids (`keyed`), the id of one of the person's mentions; no
+    legacy string sits in two entries; no union key twice. A union name in two folds is a warning."""
     errors: list[FoldError] = []
     persons = {p.id for p in folds.persons}
+    mentioned = {p.id: {m.id if isinstance(m, Mention) else f"{m.record}/{m.role}" for m in p.mentions}
+                 for p in folds.persons}
     seen: dict[str, Site | None] = {}
     strings: dict[str, str] = {}
     for e in layer.entries:
@@ -211,7 +214,8 @@ def check_layer(layer: GeniLayer, folds: Folds) -> tuple[list[FoldError], list[s
         if e.person in seen:
             errors.append(FoldError(e.site, t("geni_layer.twice", id=e.person, site=seen[e.person])))
         seen.setdefault(e.person, e.site)
-        if e.keeper is not None and e.keeper not in e.legacy:
+        if e.keeper is not None and e.keeper not in e.legacy and not (
+                keyed and e.keeper in mentioned.get(e.person, ())):
             errors.append(FoldError(e.site, t("geni_layer.keeper", keeper=e.keeper)))
         for s in e.legacy:
             if s in strings and strings[s] != e.person:
@@ -233,8 +237,9 @@ def check_layer(layer: GeniLayer, folds: Folds) -> tuple[list[FoldError], list[s
 
 def load_geni_layer(village_dir: Path, folds: Folds) -> GeniLayer:
     """A village's `geni.py`, checked against its folds; `FoldErrors` holds every error."""
+    from verso.core.corpus_data import addresses_mode
     layer, errors = read_geni_layer(village_dir)
-    more, warnings = check_layer(layer, folds)
+    more, warnings = check_layer(layer, folds, keyed=addresses_mode(village_dir) == "r1")
     errors += more
     if errors:
         raise FoldErrors(errors)

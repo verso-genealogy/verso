@@ -247,6 +247,16 @@ class RecordIds:
     def __init__(self, *, roles_by_sex: bool = False) -> None:
         self._ids = Ids(roles_by_sex=roles_by_sex)
         self._of: dict[int, tuple[object, str]] = {}
+        # The record sets walked, in the export's order, with the file each was read from: a set's id
+        # (`document`) is counted from them when first asked.
+        self._sets: list[tuple[object, str | None]] = []
+        self._names: dict[int, str] = {}         # a set → the name its file binds it to first
+        self._documents: dict[int, tuple[object, str]] | None = None
+        self._uncounted: dict[str, object] = {}  # a book's uncounted set id → the set that holds it
+        self._first: dict[tuple[str, str, str], object] = {}    # a record's key → its first untagged record
+        self._counted: list[tuple[object, object]] = []         # (a counted record, the first of its key)
+        self._walked: dict[str | None, list[tuple[object, object]]] = {}   # a file → its (set, record), walked
+        self._file_of: dict[int, str | None] = {}                           # a record → the file it was walked from
 
     @classmethod
     def for_village(cls, village_dir: Any) -> RecordIds:
@@ -263,10 +273,76 @@ class RecordIds:
         """The id of a persona of a counted record: its id with the persona's role (`Ids.persona`)."""
         return self._ids.persona(record, self(record), role, slot)
 
-    def walk(self, namespace: Mapping[str, object]) -> None:
-        """Count one DSL file's records (`walk`), after those walked before."""
+    def walk(self, namespace: Mapping[str, object], file: str | None = None) -> None:
+        """Count one DSL file's records (`walk`), after those walked before; `file` is the file's path in its
+        village as the records JSON writes it (`1941/…py`), which a set's id may need (`document`)."""
+        seen: set[int] = set()
+        for name, value in namespace.items():     # the export's documents: every set, an alias once
+            if plugins.kind_of(value) is not None and id(value) not in seen:
+                seen.add(id(value))
+                self._sets.append((value, file))
+                self._names.setdefault(id(value), name)
+        self._documents = None
+        walked = self._walked.setdefault(file, [])
         for record_set, record in walk(namespace):
             self._of[id(record)] = (record, self._ids.of(record_set, record))
+            walked.append((record_set, record))
+            self._file_of[id(record)] = file
+            if entry_tag(record) is None:
+                prefix, number = entry_token(record)
+                first = self._first.setdefault((str(book_key(record_set, record)), prefix, number), record)
+                if first is not record:
+                    self._counted.append((record, first))
+
+    def document(self, record_set: object) -> str:
+        """The id of a record set walked, as the records JSON names its document (`Ids.document_id`): counted among
+        the sets of its book in the order walked. A set this walk did not see is a KeyError."""
+        return self._document(record_set)[1]
+
+    def _document(self, record_set: object) -> tuple[object, str]:
+        if self._documents is None:
+            ids = Ids()
+            self._documents = {id(s): (s, ids.document_id(book_key(s), file, document_tag(s)))
+                               for s, file in self._sets}
+            self._uncounted = {}
+            for s, _file in self._sets:
+                if document_tag(s) is None:
+                    self._uncounted.setdefault(self._documents[id(s)][1], s)
+        held = self._documents.get(id(record_set))
+        if held is None or held[0] is not record_set:
+            raise KeyError(str(t("records.ids.not_counted", cls=type(record_set).__name__)))
+        return held
+
+    def counted_after(self, record_set: object) -> object | None:
+        """The set whose id a set's counted id (`~k`: an untagged set of a book after its first) was counted after:
+        the book's first untagged set, which holds the book's id; None for a tagged set and the first. A set this
+        walk did not see is a KeyError."""
+        _, id_ = self._document(record_set)
+        if document_tag(record_set) is not None:
+            return None
+        first = self._uncounted.get(id_.rpartition("~")[0]) if "~" in id_ else None
+        return first if first is not record_set else None
+
+    def counted(self) -> list[tuple[object, object]]:
+        """Every record walked whose id is counted — an untagged record after the first of its key (`~k`, a
+        numberless record's `_k`, k ≥ 2), which moves when a record of its key is inserted before it — with the
+        record that holds the first of its key, in the order walked."""
+        return list(self._counted)
+
+    def walked(self, record: object) -> tuple[str | None, list[tuple[object, object]]]:
+        """The file a record was walked from (as `walk` was given it) and every (set, record) of that file, in the
+        order walked; (None, []) for a record not walked."""
+        held = self._of.get(id(record))
+        if held is None or held[0] is not record or id(record) not in self._file_of:
+            return None, []
+        file = self._file_of[id(record)]
+        return file, list(self._walked[file])
+
+    def site(self, record_set: object) -> tuple[str | None, str | None]:
+        """Where a walked set is written: its file in its village (as `walk` was given it) and the name the file binds
+        it to; (None, None) for a set this walk did not see."""
+        file = next((f for s, f in self._sets if s is record_set), None)
+        return file, self._names.get(id(record_set))
 
     def __call__(self, record: object) -> str:
         held = self._of.get(id(record))
