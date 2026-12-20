@@ -433,3 +433,48 @@ def test_normalize_sort_of_a_missing_config_is_refused(tmp_path: Path, monkeypat
     with pytest.raises(SystemExit) as exit_:
         cp.main()
     assert exit_.value.code == f"{missing}: no such config: nothing to sort"
+
+
+_KEYED = '{"resource_changes": [%s]}' % ", ".join(
+    '{"address": "geni_profile.p[\\"%s\\"]", "mode": "managed", "type": "geni_profile", "name": "p", '
+    '"index": "%s", "change": {"actions": ["update"], "before": {"id": "profile-1"}, "after": {"id": "profile-1"}}}'
+    % (k, k) for k in ("r1:Обломовка/99-9-999/1872/birth/19/godfather", "r1:Обломовка/99-9-999/1872/birth/20/father"))
+
+
+def test_detector_refuses_r1(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """A village keyed by its records' ids: the detector would write keys into a fold's res_names and print blocks and
+    `state mv` of res_name addresses. It refuses, exit 1, before it reads the plan, and names what does its work."""
+    village = tmp_path / "Обломовка"
+    village.mkdir()
+    (village / "village.toml").write_text('schema = 1\n[geni]\naddresses = "r1"\n', encoding="utf-8")
+    (village / "generate_config_names.py").write_text("profiles_to_consolidate = {}\n", encoding="utf-8")
+    (village / "_plan.json").write_text(_KEYED, encoding="utf-8")
+    before = (village / "generate_config_names.py").read_text(encoding="utf-8")
+    monkeypatch.chdir(village)
+    monkeypatch.setattr(sys, "argv", ["detector", "--write"])
+    assert cp.main() == 1
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert "tree-conflicts" in captured.err and "generate-tf" in captured.err
+    assert (village / "generate_config_names.py").read_text(encoding="utf-8") == before
+
+
+def test_detector_refuses_r1_by_its_config_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Run from elsewhere, the village is the one `--config` stands in."""
+    village = tmp_path / "Обломовка"
+    village.mkdir()
+    (village / "village.toml").write_text('schema = 1\n[geni]\naddresses = "r1"\n', encoding="utf-8")
+    (village / "_plan.json").write_text(_KEYED, encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert cp.main(["--config", str(village / "generate_config_names.py"), "--plan", str(village / "_plan.json")]) == 1
+
+
+def test_detector_on_a_res_name_village_reads_the_plan(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                       capsys: pytest.CaptureFixture[str]) -> None:
+    village = tmp_path / "Обломовка"
+    village.mkdir()
+    (village / "generate_config_names.py").write_text("profiles_to_consolidate = {}\n", encoding="utf-8")
+    (village / "_plan.json").write_text('{"resource_changes": []}', encoding="utf-8")
+    monkeypatch.chdir(village)
+    assert cp.main([]) is None
+    assert "No duplicate profiles found" in capsys.readouterr().out

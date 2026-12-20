@@ -5,19 +5,27 @@ consolidation entries for `generate_config_names.py`.
 Reads the structured JSON plan (`_plan.json`, produced by
 `terraform -chdir=terraform/geni show -json .plan > _plan.json`, from the village's directory). The legacy text-regex parser is gone; everything
 now walks `resource_changes` directly.
+
+A village keyed by its records' ids (`[geni] addresses = "r1"`) is refused, exit 1, before the plan is read: its
+plan names keys, and what this writes and prints is res_names — a fold's names, `geni_union.<label>` blocks,
+`state mv`. Its folds are written by `verso tree-conflicts --write` (or by hand), the state blocks of its folds and
+unions by `verso generate-tf`. `--normalize-sort` reads no plan and sorts the config's res_names in either mode.
 """
 
 import argparse
 import json
 import re
+import sys
 from collections import defaultdict
 from difflib import get_close_matches
 from pathlib import Path
 from typing import Any
 
+from verso.core.corpus_data import addresses_mode
 from verso.ru.consolidation.fold_writer import bare_persons, folds_village, report, village_map, write_folds
 from verso.ru.consolidation.plan import export_command, plan_paths
 from verso.core.targets.geni import address
+from verso.ru.messages import t
 
 
 _TRACKED_TYPES = ("geni_profile", "geni_union", "geni_document")
@@ -1042,7 +1050,16 @@ def _load_consolidate_config(config_path: str):
     return load_config(Path(config_path))
 
 
-def main():
+def _keyed_village(*paths: str) -> Path | None:
+    """The village a config or a plan stands in (its directory) when it is keyed by its records' ids."""
+    for path in paths:
+        village = Path(path).resolve().parent
+        if addresses_mode(village) == "r1":
+            return village
+    return None
+
+
+def main(argv: list[str] | None = None) -> int | None:
     parser = argparse.ArgumentParser(description="Analyze terraform plan and consolidate duplicate Geni profiles.")
     parser.add_argument(
         "--plan",
@@ -1069,7 +1086,7 @@ def main():
         ),
     )
 
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     fold_dir = folds_village(args.config)
 
     if args.normalize_sort:
@@ -1078,7 +1095,12 @@ def main():
         if not Path(args.config).is_file():
             raise SystemExit(f"{args.config}: no such config: nothing to sort")
         normalize_sort_profile_names(args.config)
-        return
+        return None
+
+    keyed = _keyed_village(args.config, args.plan)
+    if keyed is not None:
+        print(t("r1_refused.detector", village=keyed), file=sys.stderr)
+        return 1
 
     try:
         profiles_to_consolidate = _load_consolidate_config(args.config).profiles_to_consolidate
@@ -1158,7 +1180,8 @@ def main():
         print(f"Error: {e}")
         import traceback
         traceback.print_exc()
+    return None
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

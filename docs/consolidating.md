@@ -174,7 +174,10 @@ These read the saved plan, `_plan.json` ([the plan](geni.md#the-plan)).
   `moved` and `removed` blocks for the unions that collapse with them, the documents that would be
   replaced, and the `terraform state mv` / `rm` lines. `--write` adds the entries to the config and deletes
   the entries of persons folded into another. It exits 0 whatever it found. Run it on a refreshed plan,
-  after the merge.
+  after the merge. A village keyed by its records' ids (`[geni] addresses = "r1"`) it refuses, exit 1: its
+  plan names keys, and the detector writes res_names. There a fold is written by
+  `verso tree-conflicts --write` or by hand, and `verso generate-tf` writes the `moved` and `removed` of
+  folds and unions.
 - `verso triage-unions --village Степанчиково` — each union the plan deletes or replaces: `husk` (no
   partners, no children — safe), `live-couple` (partners — prefer a `moved`), `live-children` (children — a
   `moved` or `removed { destroy = false }` is needed); and an update that changes both the partners and the

@@ -2658,3 +2658,4 @@ pin_conflict = "pins of union_keys.tsv that name another key"
 [r1_refused]
 moved_blocks = "{village}: addressed by its records' ids ([geni] addresses = \"r1\"), it has no renames to pair — a re-read name is an update of its key; a corrected record number, sex, shelfmark or year is verso r1-move, a shift between slots is caught by verso verify-plan"
 canonicalize_legacy_tf = "{village}: addressed by its records' ids ([geni] addresses = \"r1\"), it has no res_names to canonicalize — a key does not move with a re-read name"
+detector = "{village}: addressed by its records' ids ([geni] addresses = \"r1\"), its plan names keys, and the detector writes and prints res_names — a fold is written by verso tree-conflicts --write or by hand (persons/*.py, geni.py), the moved and removed of folds and unions by verso generate-tf, a document's text by verso document-sync; verso verify-plan is the gate"

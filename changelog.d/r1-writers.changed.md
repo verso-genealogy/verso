@@ -10,3 +10,8 @@
   entries and the corpus (the translation's res_names) are res_names in both modes. A key (`r1:…`) is neither asked
   about nor offered — `stale_stubs.suggest` returns None for one and skips one in its corpus, rather than reading its
   segments as a res_name's record marker.
+- `verso detector` refuses a village keyed by its records' ids (the directory of `--config` or of `--plan`), exit 1,
+  before it reads the plan: a keyed plan names keys, and the detector writes them into a fold's res_names and prints
+  `geni_union.<label>` blocks and `terraform state mv` of labels. There a fold is written by `verso tree-conflicts
+  --write` or by hand, and the state blocks of folds and unions by `verso generate-tf`. `--normalize-sort` reads no
+  plan and works as before. `detector.main` takes `argv` and returns its exit code.
