@@ -12,11 +12,15 @@
   `managed.tf` moves to `geni_union.u["<label>#managed"]` and `managed.tf` is written as
   `locals { geni_union_managed = { … } }`, its references keyed. Every `moved` is chained with those `verso
   generate-tf` writes for the keyed tree (the folds', the pinned profiles'). Refused, exit 1, each class listed: a
-  state address with no pair, two into one, a pending `removed` of a state address, a tree that cannot be keyed or
-  does not load, a `managed.tf` that cannot be keyed, a pin naming another key. It prints the map; `--write` writes
-  `terraform/geni/_moved_r1.tf` (sorted), removes the other `_moved_*.tf`, writes `r1-map.tsv` and
-  `_moved_r1_reverse.tf.off` (the batch back, chained with the config it reverses to), sets
-  `[geni] addresses = "r1"`, and writes the same bytes run again.
+  state already keyed (the village is migrated), a state address with no pair (a module's resource among them), two
+  into one, a pending `removed` of a state address, a block of `_moved_*.tf` it cannot read (a module's), a tree that
+  cannot be keyed (a union two records share by a coincidence of labels: pinned in `union_keys.tsv` by hand) or does
+  not load, a `managed.tf` that cannot be keyed, a pin naming another key, and a migration already written whose map
+  differs from this one's (the batch back is the first write's, against the config it removed). The folds'
+  keeper-pin warnings are said beside. It prints the map; `--write` writes `terraform/geni/_moved_r1.tf` (sorted),
+  removes the other `_moved_*.tf`, writes `r1-map.tsv` and `_moved_r1_reverse.tf.off` (the batch back, chained with
+  the config it reverses to), sets `[geni] addresses = "r1"`, and writes the same bytes run again over the same
+  state.
 - `verso r1-migrate --write` pins in `terraform/geni/union_keys.tsv` every union built from more than one source (a
   fold of unions, a union pinned) to the key its `moved` points to — at the migration, before its apply, rather than
   after the first apply as the keys' design first had it — so that a source of a smaller key joining it later moves no

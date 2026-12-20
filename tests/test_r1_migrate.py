@@ -534,3 +534,94 @@ def test_the_migration_plans_moves_alone_and_back(tmp_path: Path, capsys: pytest
     assert {c["previous_address"] for c in plan["resource_changes"] if c.get("previous_address")} == \
         set(rows.values())
     assert check_plan(plan, moves_only=True) == []
+
+
+# --- a migration already written, a state already keyed, what the command does not read ------------------------
+
+_CHILD = "geni_profile._1850_03_04_savva_fomich_brjukvin_mk_births_7_child"
+
+
+def test_a_second_write_whose_map_differs_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    # The batch back is written against the res_name config, which the first write removed: a second run that would
+    # move more (or else) than the map written cannot write its way back, so it is refused, the files left as they are.
+    with _zamanilovka(tmp_path) as v:
+        labels = _labels(v)
+        assert _CHILD in labels
+        assert _run(v, _state([a for a in labels if a != _CHILD]), tmp_path, "--write") == 0
+        written = {p.relative_to(v).as_posix(): p.read_bytes() for p in v.rglob("*") if p.is_file()}
+        capsys.readouterr()
+        assert _run(v, _state(labels), tmp_path, "--write") == 1
+        assert {p.relative_to(v).as_posix(): p.read_bytes() for p in v.rglob("*") if p.is_file()} == written
+    err = capsys.readouterr().err
+    assert _CHILD in err and r1_migrate.MAP_FILE in err
+
+
+def test_a_state_already_keyed_is_refused_as_migrated(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    with _zamanilovka(tmp_path, _PIN) as v:
+        assert _run(v, _settled(v), tmp_path, "--write") == 0
+        rows = [line.split("\t") for line in capsys.readouterr().out.splitlines()]
+        assert generate_tf.main(["--village", str(v)]) == 0
+        keyed = _state([new for _, new in rows])
+        capsys.readouterr()
+        assert _run(v, keyed, tmp_path) == 1
+    err = capsys.readouterr().err
+    # A pinned profile ends at its own resource, a label: the keyed instances are counted.
+    keyed = [new for _, new in rows if new.startswith(('geni_profile.p[', 'geni_union.u[', 'geni_document.d['))]
+    assert 0 < len(keyed) < len(rows)
+    assert str(r1_migrate.t("cli.r1_migrate.already", count=len(keyed))) in err
+    assert str(r1_migrate.t("cli.r1_migrate.class.chain")) not in err
+
+
+def test_a_resource_of_a_module_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    with _zamanilovka(tmp_path) as v:
+        state = _settled(v)
+        for resource in state["resources"]:
+            if resource["name"] == "agafija_petrovna_brjukvina":
+                resource["module"] = "module.old"
+        migration = r1_migrate.migrate(v, state)
+    assert [r.kind for r in migration.refusals] == ["unpaired"]
+    assert "module.old" in migration.refusals[0].text
+    assert not any("agafija_petrovna_brjukvina" in old for old, _ in migration.rows)
+
+
+def test_a_block_of_a_module_in_the_config_is_refused_not_raised(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    with _zamanilovka(tmp_path) as v:
+        (_geni_dir(v) / "_moved_manual_profiles.tf").write_text(
+            "removed {\n  from = module.old\n  lifecycle {\n    destroy = false\n  }\n}\n", encoding="utf-8")
+        assert _run(v, _settled(v), tmp_path) == 1
+    err = capsys.readouterr().err
+    assert "_moved_manual_profiles.tf" in err and "module.old" in err
+
+
+def test_the_keeper_pin_warnings_are_said(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    # The fold's keeper changed since the migration was written: the keyed tree's generator warns, and so does the
+    # command, beside its refusal.
+    keeper = '     keeper="_1850_03_04_foma_lukich_brjukvin_mk_births_7_father",\n'
+    assert keeper in _GENI
+    with _zamanilovka(tmp_path) as v:
+        state = _written_state(tmp_path, _settled(v))
+        assert r1_migrate.main(["--village", str(v), "--state", str(state), "--write"]) == 0
+        assert generate_tf.main(["--village", str(v)]) == 0
+        (v / "geni.py").write_text(_GENI.replace(keeper, ""), encoding="utf-8")
+        capsys.readouterr()
+        # The fold's moved would now come from the groom, and the canonical go where the keeper's persona is released.
+        assert r1_migrate.main(["--village", str(v), "--state", str(state)]) == 1
+    err = capsys.readouterr().err
+    assert "keeper-pin" in err
+    assert str(r1_migrate.t("cli.r1_migrate.pending_removed", address=_FOMA)) in err
+
+
+def _written_state(tmp_path: Path, state: dict[str, Any]) -> Path:
+    path = tmp_path / "state.json"
+    path.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+    return path
+
+
+def test_a_union_of_two_records_by_coincidence_is_to_be_pinned_by_hand(tmp_path: Path,
+                                                                     capsys: pytest.CaptureFixture[str]):
+    from tests.test_geni_keys import _oblomovka
+    with _oblomovka(tmp_path) as v:
+        (v / "terraform" / "geni" / "union_keys.tsv").unlink()
+        assert _run(v, _state([]), tmp_path) == 1
+    err = capsys.readouterr().err
+    assert "union_keys.tsv" in err and ("by hand" in err or "вручную" in err)

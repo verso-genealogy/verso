@@ -278,8 +278,11 @@ and its settings, `<village>/village.toml`, read from the village's own director
   `moved` (`terraform/geni/_moved_r1.tf`, every resource of the state followed along the config's pending `moved` to
   its key, chained with those `verso generate-tf` writes), the map (`r1-map.tsv`), the batch back
   (`_moved_r1_reverse.tf.off`), the unions of several sources pinned in `union_keys.tsv`, `managed.tf` keyed, and the
-  switch; a state address it has no pair for, two moving into one, a pending `removed` of one refuse it (exit 1). The
-  plan after it is to be moves alone: `verso verify-plan --moves-only`;
+  switch; a state address it has no pair for (a module's among them), two moving into one, a pending `removed` of one,
+  a block of `_moved_*.tf` it cannot read, a state already keyed (the village is migrated), and a run after a write
+  whose map differs from `r1-map.tsv` (the batch back is the first write's) refuse it (exit 1). A union two records
+  share by a coincidence of labels is pinned in `union_keys.tsv` by hand. The plan after it is to be moves alone:
+  `verso verify-plan --moves-only`;
 - `[export]` — `derived_persons`, the targets that emit the persons a fold derives without a record writing
   them (a household's head the roll leaves out): `["geni", "familio"]` when not written — the core's;
 - `[records]` — `r1_tags = true`: the village's repeated numbers state their tags (`tag=`) and its godparents are

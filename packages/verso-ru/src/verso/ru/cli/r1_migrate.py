@@ -15,10 +15,13 @@ Every `moved` it writes is chained with those the keyed tree's generator writes 
 profiles' — `foreach.chain`): Terraform refuses two `moved` into one address, so one that would share its target with
 the generator's points at the generator's source (a fold's canonical → its keeper's persona → the person).
 
-Refused, exit 1, nothing written, each class listed: a state address the translation has no pair for; two state
-addresses that move to one; a pending `removed` of a state address (its plan would `forget` it: apply it first); a
-translation that cannot be keyed or does not load; a `managed.tf` that cannot be keyed; a pin of `union_keys.tsv` that
-names a key other than the migration's for a union it moves.
+Refused, exit 1, nothing written, each class listed: a state already keyed (the village is migrated); a state address
+the translation has no pair for, a module's resource among them; two state addresses that move to one; a pending
+`removed` of a state address (its plan would `forget` it: apply it first); a translation that cannot be keyed (a union
+two records share by a coincidence of labels: its pin in `union_keys.tsv` is written by hand) or does not load; a
+`_moved_*.tf` block it cannot read (a module's); a `managed.tf` that cannot be keyed; a pin of `union_keys.tsv` that
+names a key other than the migration's for a union it moves; a migration already written whose map differs from this
+one's. The keeper-pin warnings of the folds (`verso generate-tf`'s) are said beside.
 
 It prints the map, `old address<TAB>new address`, one a line, on stdout. With `--write` it writes, in
 `<village>/terraform/geni/`:
@@ -27,13 +30,15 @@ It prints the map, `old address<TAB>new address`, one a line, on stdout. With `-
   its own for the keyed tree; in a village already keyed it keeps them);
 - `r1-map.tsv`, the map; `_moved_r1_reverse.tf.off`, the batch back — the keyed state's addresses to the labels,
   chained with the config's `moved` it reverses to: renamed `.tf` beside the config's commit reverted, it carries the
-  state back. A reverse already written is kept: the config it reverses to is that commit's;
+  state back. Written once: the config it reverses to is gone with the first write, so a run after it whose map
+  differs from `r1-map.tsv` is refused, and one whose map is the same keeps it;
 - `union_keys.tsv`: every union built from more than one source (a fold of unions, a union pinned) pinned to the key
   its `moved` points to, `<key><TAB><source>;<source>…`, so that a source joining it later moves no key; a union a line
   already pins is left as it is, lines already there are kept;
 - `managed.tf`, keyed; and `[geni] addresses = "r1"` in village.toml.
 
-Run again, it writes the same bytes. Then `verso generate-tf` writes the keyed tree, and the plan, `-refresh=false`,
+Run again over the same state, it writes the same bytes; over the state after the batch is applied (keyed), it refuses:
+the village is migrated. Then `verso generate-tf` writes the keyed tree, and the plan, `-refresh=false`,
 is to be moves alone (`verso verify-plan --moves-only`).
 
 Exit codes: 0 — done, 1 — refused.
@@ -68,7 +73,8 @@ _UNION_KEYS_FILE = "union_keys.tsv"
 #: The files the keyed tree's generator writes its state blocks to: a village already keyed keeps them.
 _GENERATED_MOVED = ("_moved_consolidated_profiles.tf", "_moved_pinned_profiles.tf")
 #: The classes of a refusal, in the order they are listed.
-KINDS = ("load", "keys", "unpaired", "pending_removed", "two_into_one", "managed", "chain", "pin_conflict")
+KINDS = ("already", "load", "keys", "config", "unpaired", "pending_removed", "two_into_one", "managed", "chain",
+         "pin_conflict", "map_changed")
 
 _MOVED_BLOCK = re.compile(rf"\bmoved\s*\{{\s*from\s*=\s*(?P<frm>{address.ADDRESS_PATTERN})\s*"
                           rf"to\s*=\s*(?P<to>{address.ADDRESS_PATTERN})\s*\}}")
@@ -99,6 +105,7 @@ class Migration:
     managed: str | None = None
     union_keys: str | None = None
     refusals: list[Refusal] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
 
 
 def _written(a: address.Address) -> str:
@@ -110,41 +117,65 @@ def _normal(text: str) -> str:
     return _written(address.parse(text))
 
 
-def _blocks(text: str) -> tuple[list[tuple[str, str]], list[str]]:
-    """The `moved` (from, to) and the `removed` (from) of a file's text, its comments aside, addresses as `_written`."""
+def _blocks(text: str, where: str = "") -> tuple[list[tuple[str, str]], list[str], list[Refusal]]:
+    """The `moved` (from, to) and the `removed` (from) of a file's text, its comments aside, addresses as `_written`; a
+    block of what is no managed resource of the root module (a module's, a data source's) refused."""
     text = _COMMENT.sub("", text)
-    moved = [(_normal(m["frm"]), _normal(m["to"])) for m in _MOVED_BLOCK.finditer(text)]
-    removed = [_normal(m["frm"]) for m in _REMOVED_BLOCK.finditer(text)]
-    return moved, removed
+    moved: list[tuple[str, str]] = []
+    removed: list[str] = []
+    refused: list[Refusal] = []
+    for m in [*_MOVED_BLOCK.finditer(text), *_REMOVED_BLOCK.finditer(text)]:
+        try:
+            if "to" in m.groupdict():
+                moved.append((_normal(m["frm"]), _normal(m["to"])))
+            else:
+                removed.append(_normal(m["frm"]))
+        except ValueError:
+            refused.append(Refusal("config", str(t("cli.r1_migrate.config", path=where,
+                                                   block=" ".join(m.group(0).split())))))
+    return moved, removed, refused
 
 
-def _config_blocks(geni_dir: Path, *, ours: bool) -> tuple[list[tuple[str, str]], list[str]]:
+def _config_blocks(geni_dir: Path, *, ours: bool) -> tuple[list[tuple[str, str]], list[str], list[Refusal]]:
     """The `moved` and `removed` of the config's `_moved_*.tf` (with the batch, `ours`, or without it)."""
     moved: list[tuple[str, str]] = []
     removed: list[str] = []
+    refused: list[Refusal] = []
     for path in sorted(geni_dir.glob("_moved_*.tf")) if geni_dir.is_dir() else []:
         if path.name == MOVED_FILE and not ours:
             continue
-        more, gone = _blocks(path.read_text(encoding="utf-8"))
+        more, gone, wrong = _blocks(path.read_text(encoding="utf-8"), str(path))
         moved += more
         removed += gone
-    return moved, removed
+        refused += wrong
+    return moved, removed, refused
 
 
 def _state_addresses(state: Mapping[str, Any]) -> tuple[list[str], list[Refusal]]:
-    """Every managed instance of the state, as written; what is no managed resource of the root module refused."""
+    """Every managed instance of the state, as written; what is no managed resource of the root module (a module's: the
+    state names it by `module`) refused, and a state already keyed — any instance of `geni_profile.p`, `geni_union.u`,
+    `geni_document.d` — refused as migrated."""
     out: list[str] = []
     refused: list[Refusal] = []
+    keyed = 0
     for resource in state.get("resources") or []:
         if resource.get("mode") == "data":
             continue
         for instance in resource.get("instances") or []:
             try:
-                out.append(_written(address.from_state(resource, instance)))
+                if resource.get("module"):
+                    raise ValueError(resource["module"])
+                found = address.from_state(resource, instance)
             except ValueError:
                 where = ".".join(str(p) for p in (resource.get("module"), resource.get("type"), resource.get("name"))
                                  if p)
                 refused.append(Refusal("unpaired", str(t("cli.r1_migrate.unpaired", address=where))))
+                continue
+            if found.key is not None and address.KIND_LABEL.get(found.rtype) == found.label:
+                keyed += 1
+            out.append(_written(found))
+    if keyed:
+        return out, [Refusal("already", str(t("cli.r1_migrate.already", count=keyed)))]
     return out, refused
 
 
@@ -232,15 +263,16 @@ def migrate(village: Path, state: Mapping[str, Any]) -> Migration:
         keys = GeniKeys.build(gen, ids, village_identity(village), existing)
         tree = foreach.render_files(dict(gen.iter_outputs()).items(), keys)
         previous = geni_dir / "_moved_consolidated_profiles.tf"
-        folds, pinned, _ = keyed_state_blocks(village_config(village), keys, tree, geni_dir,
-                                              previous.read_text(encoding="utf-8") if previous.is_file() else "")
+        folds, pinned, out.warnings = keyed_state_blocks(village_config(village), keys, tree, geni_dir,
+                                                         previous.read_text(encoding="utf-8") if previous.is_file()
+                                                         else "")
     except GenerationError as e:
         out.refusals.append(Refusal("keys", str(t("cli.r1_migrate.keys", why=str(e)))))
         return out
     generated: list[tuple[str, str]] = []
     generated_removed: list[str] = []
     for text in (folds or "", pinned):
-        more, gone = _blocks(text)
+        more, gone, _ = _blocks(text)
         generated += more
         generated_removed += gone
 
@@ -251,8 +283,12 @@ def migrate(village: Path, state: Mapping[str, Any]) -> Migration:
     own = {address.pinned(key): key for key in tree.pinned}
 
     state_addresses, refused = _state_addresses(state)
+    if any(r.kind == "already" for r in refused):
+        out.refusals = refused
+        return out
     out.refusals += refused
-    config, config_removed = _config_blocks(geni_dir, ours=True)
+    config, config_removed, refused = _config_blocks(geni_dir, ours=True)
+    out.refusals += refused
     follow = {frm: to for frm, to in [*config, *generated]}
     removed = {*config_removed, *generated_removed}
 
@@ -310,12 +346,26 @@ def migrate(village: Path, state: Mapping[str, Any]) -> Migration:
                 at = after[at]
                 seen.add(at)
             out.rows.append((old, at))
-        if not (geni_dir / REVERSE_FILE).is_file():
-            back, _ = _config_blocks(geni_dir, ours=False)
+        written = geni_dir / MAP_FILE
+        if written.is_file() or (geni_dir / REVERSE_FILE).is_file():
+            # The batch back is the first write's, against the config it removed: a map of its own cannot be written.
+            out.refusals += _map_changed(written, out.rows)
+        else:
+            back, _, _ = _config_blocks(geni_dir, ours=False)
             out.reverse = sorted(foreach.chain_after(back, [(new, old) for old, new in out.rows]))
     except GenerationError as e:
         out.refusals.append(Refusal("chain", str(t("cli.r1_migrate.chain", why=str(e)))))
     return out
+
+
+def _map_changed(written: Path, rows: list[tuple[str, str]]) -> list[Refusal]:
+    """The rows by which this map differs from the one written (`r1-map.tsv`; none written: every row)."""
+    before = dict(line.split("\t", 1) for line in written.read_text(encoding="utf-8").splitlines()
+                  if "\t" in line) if written.is_file() else {}
+    now = dict(rows)
+    return [Refusal("map_changed", str(t("cli.r1_migrate.map_changed", path=written, address=old,
+                                         written=before.get(old, "—"), now=now.get(old, "—"))))
+            for old in sorted(set(before) | set(now)) if before.get(old) != now.get(old)]
 
 
 def _moved_tf(header: str, moves: Iterable[tuple[str, str]]) -> str:
@@ -360,7 +410,9 @@ def write(village: Path, migration: Migration) -> None:
 
 def _title(kind: str) -> str:
     """The heading of a class of refusals."""
-    titles = {"load": t("cli.r1_migrate.class.load"), "keys": t("cli.r1_migrate.class.keys"),
+    titles = {"already": t("cli.r1_migrate.class.already"), "load": t("cli.r1_migrate.class.load"),
+              "keys": t("cli.r1_migrate.class.keys"), "config": t("cli.r1_migrate.class.config"),
+              "map_changed": t("cli.r1_migrate.class.map_changed"),
               "unpaired": t("cli.r1_migrate.class.unpaired"),
               "pending_removed": t("cli.r1_migrate.class.pending_removed"),
               "two_into_one": t("cli.r1_migrate.class.two_into_one"), "managed": t("cli.r1_migrate.class.managed"),
@@ -381,6 +433,8 @@ def main(argv: list[str] | None = None) -> int:
         print(t("cli.r1_migrate.no_state", path=args.state, why=str(e)), file=sys.stderr)
         return 1
     migration = migrate(village, state)
+    for warning in migration.warnings:
+        print(t("cli.r1_migrate.warning", warning=warning), file=sys.stderr)
     if migration.refusals:
         by_kind: dict[str, list[str]] = defaultdict(list)
         for refusal in migration.refusals:
