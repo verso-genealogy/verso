@@ -185,8 +185,16 @@ def _single(raw: object) -> frozenset[str]:
 
 
 def _form(raw: object) -> str:
-    """`form = "…"` — the word, stripped; "" for anything that is no string."""
-    return raw.strip() if isinstance(raw, str) else ""
+    """`form = "…"` — the word, stripped; "" when there is none. A value of another kind is carried as TOML wrote it
+    (`form = 1838` is "1838", `form = true` "true"), so the plugin refuses a slip as it refuses a word it does not
+    know, rather than the stanza falling silent."""
+    if raw is None:
+        return ""
+    if isinstance(raw, str):
+        return raw.strip()
+    if isinstance(raw, bool):
+        return "true" if raw else "false"
+    return str(raw)
 
 
 def _scan_folio(raw: object) -> tuple[int, str] | None:

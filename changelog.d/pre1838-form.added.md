@@ -6,3 +6,8 @@
   and a word that is no form is refused with the forms there are. A stanza without `form` cuts as before.
   In Python: `Stanza.form`, `stanza.form_for`, `zoom.FORMS`, `zoom.DEFAULT_FORM`, `zoom.columns_of`, a `form`
   argument to `column_window`, `resolve` and `rows.count_window`, and `cli.add_form_flag`, `cli.form_of`.
+- `zoom --col` now names every form's columns (`baptism`, `couple`, `confession`, `burial` beside the usual
+  ones) in its help and its choices; a column of another form than the album's is refused by the presets, exit 1,
+  with the album's form's columns, where argparse used to refuse it with exit 2.
+- A stanza's `form` of another kind than a string (`form = true`) is carried as written and refused as a word the
+  presets do not know, rather than read as none.

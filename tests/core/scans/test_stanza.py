@@ -46,8 +46,10 @@ def test_zoom_takes_the_albums_enhance_from_the_village_file(tmp_path: Path):
 def test_the_form_is_carried_as_written_and_anything_but_a_word_is_none():
     # The core knows no printed form: it carries the word for the plugin, which knows it or refuses it.
     assert parse('[album."a"]\nform = " toy-form "\n').albums["a"].form == "toy-form"
-    for body in ("form = 1838", "form = true", 'form = ["x"]', ""):
-        assert parse(f'[album."a"]\n{body}\n').albums["a"].form == ""
+    assert parse('[album."a"]\n').albums["a"].form == ""
+    # A value of another kind is carried as written, for the plugin to refuse — not dropped, which would fall silent.
+    for body, word in (("form = 1838", "1838"), ("form = true", "true"), ('form = ["x"]', "['x']")):
+        assert parse(f'[album."a"]\n{body}\n').albums["a"].form == word
 
 
 def test_the_form_is_asked_of_the_albums_copy_then_of_the_village_file(tmp_path: Path):

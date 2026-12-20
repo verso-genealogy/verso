@@ -32,7 +32,7 @@ from verso.ru.proofsheet.album import album_candidates, album_dirs, durable_albu
 from verso.ru.proofsheet.records import PART, RecordIndex, RecordRef
 from verso.ru.scans.album import find, read_album
 from verso.ru.scans.folio import FRAME_PREFIX, VERSO_SUFFIX, Page
-from verso.ru.scans.zoom import COLUMNS, DEFAULT_TOP, FORMS, columns_of, row_band
+from verso.ru.scans.zoom import COLUMNS, DEFAULT_FORM, DEFAULT_TOP, FORMS, columns_of, row_band
 
 __all__ = ["SCALES", "Context", "CropPlan", "plan"]
 
@@ -544,22 +544,25 @@ class _Planner:
         if isinstance(part, bool) or not isinstance(part, int) or part not in COLUMNS:
             raise self.refuse("C1", f"{where}.part", t("proofsheet.plan.bad_part", part=repr(part),
                                                        parts=", ".join(map(str, sorted(COLUMNS)))))
-        if not isinstance(col, str) or not any(col in parts[part] for parts in FORMS.values()):
+        # The columns are the presets of the book's printed form, as the village's stanza declares it (`form`): read
+        # before the album is looked up, without refusing, so an album with none is refused as it always was.
+        given = p.get("album")
+        named = given if isinstance(given, str) and given else self.spec.album
+        declared = durable_album(self.ctx.stanzas, named) if named else None
+        form = declared.form if declared is not None else ""
+        forms = FORMS.get(form or DEFAULT_FORM)
+        words = forms[part] if forms is not None else {w for parts in FORMS.values() for w in parts[part]}
+        if not isinstance(col, str) or col not in words:
             raise self.refuse("C1", f"{where}.col", t("proofsheet.plan.bad_column", col=repr(col), part=part,
-                                                      columns=", ".join(sorted(COLUMNS[part]))))
+                                                      columns=", ".join(sorted(words))))
         if "album" in p and not (isinstance(p["album"], str) and p["album"]):
             raise self.bad_value(where, "album", p["album"])
         album = self.album(self.title(crop, None, where), where)
-        # The columns are the presets of the book's printed form, as the village's stanza declares it (`form`).
-        form = album.geometry.form if album.geometry is not None else ""
         try:
             columns = columns_of(form)[part]
         except ValueError:
             raise self.refuse("C3", where, t("proofsheet.plan.unknown_form", album=album.title, form=repr(form),
                                              forms=", ".join(sorted(FORMS)))) from None
-        if col not in columns:
-            raise self.refuse("C1", f"{where}.col", t("proofsheet.plan.bad_column", col=repr(col), part=part,
-                                                      columns=", ".join(sorted(columns))))
         folio = self.leaf_of(crop, None, album, where)
         x0, x1 = columns[col]
         return [self.made(crop, where, album, (folio,), box=Box(x0, album.top, x1, album.bottom), source="column")]

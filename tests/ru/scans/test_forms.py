@@ -142,3 +142,12 @@ def test_another_programs_namespace_without_form_takes_the_stanzas_word(album: P
     args = argparse.Namespace(layout=None, village=None)
     read_path, title, stanzas = stanza.for_album(album)
     assert form_of(args, album, read_path=read_path, title=title, album=stanzas.album(TITLE)) == "pre1838"
+
+
+def test_rows_find_the_records_by_the_forms_count_column(album: Path, tmp_path: Path,
+                                                        capsys: pytest.CaptureFixture[str]):
+    assert main(["scans", "rows", str(album), "--part", "1", "--folio", "1", "--top", "0.12",
+                 "--out", str(tmp_path / "r.jpg")]) == 0
+    said = capsys.readouterr().out
+    assert (tmp_path / "r.jpg").is_file()
+    assert "л. 1, ч.1: 4 mark(s) in the счётъ column" in said, said

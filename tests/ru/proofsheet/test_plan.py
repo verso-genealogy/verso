@@ -461,3 +461,13 @@ def test_a_form_no_preset_knows_is_refused_with_the_forms(tmp_path: Path):
     plans, refusals, _ = plan(_column_crop("dates"), ctx_of(world))
     assert plans == [] and codes(refusals) == [("C3", "q1.crop[1]")]
     assert "1838, pre1838" in str(refusals[0].message)
+
+
+def test_a_column_of_no_form_of_the_album_is_refused_before_the_album_is_looked_up(tmp_path: Path):
+    # As before forms: a word the album's form lacks is C1 at the crop's `col`, whether or not the album is known.
+    world = sob_world(tmp_path)
+    spec = spec_of('[[question.crop]]\nkind = "column"\nalbum = "Нет такого 1900"\nfolio = "2"\npart = 1\n'
+                   'col = "baptism"\ncaption = "c"\n')
+    plans, refusals, _ = plan(spec, ctx_of(world))
+    assert plans == [] and codes(refusals) == [("C1", "q1.crop[1].col")]
+    assert str(refusals[0].message).endswith(", ".join(sorted(COLUMNS[1])))
