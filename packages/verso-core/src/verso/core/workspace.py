@@ -75,6 +75,12 @@ class WorkspaceError(Exception):
     """No workspace, or one this code cannot read."""
 
 
+class WorkspaceNotFound(WorkspaceError):
+    """No `verso.toml` from the working directory up, and `VERSO_WORKSPACE` unset: nowhere a workspace was asked
+    for — not one that is there and cannot be read, nor one `VERSO_WORKSPACE` names. A command that can answer
+    from what a plugin ships (its names base) asks `current_or_none()` and goes on without one."""
+
+
 class LexiconNotConfigured(WorkspaceError):
     """The workspace names no names tables."""
 
@@ -277,9 +283,9 @@ def find(start: Path) -> Path:
         if (here / CONFIG).is_file():
             return here
         if (here / ".git").exists():
-            raise WorkspaceError(t("workspace.not_found_git", here=here, config=CONFIG, env=ENV))
+            raise WorkspaceNotFound(t("workspace.not_found_git", here=here, config=CONFIG, env=ENV))
         if here.parent == here:
-            raise WorkspaceError(t("workspace.not_found", start=start, env=ENV))
+            raise WorkspaceNotFound(t("workspace.not_found", start=start, env=ENV))
         here = here.parent
 
 
@@ -334,6 +340,16 @@ def current() -> Workspace:
     if _found is None:
         _found = _discover()
     return _found
+
+
+def current_or_none() -> Workspace | None:
+    """The workspace this process works in, or None when there is none to find (`WorkspaceNotFound`): for what can
+    answer without one, from what a plugin ships. A workspace found always wins; one that is found and cannot be read,
+    or one `VERSO_WORKSPACE` names that is not there, is still the `WorkspaceError` `current()` raises."""
+    try:
+        return current()
+    except WorkspaceNotFound:
+        return None
 
 
 @contextmanager

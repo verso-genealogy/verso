@@ -9,7 +9,8 @@ from verso.ru.naming.gender_inference import (
 from verso.ru.naming.genitive import (
     genitive_given_name, genitive_patronymic, genitive_person_name)
 from verso.ru.naming.names_registry import (
-    _find_name_in_table, father_name_for_patronymic, matching_base, find_old_patronymic_by_modern, genitive_from_name, name_from_genitive)
+    _find_name_in_table, base_without_workspace, father_name_for_patronymic, matching_base, find_old_patronymic_by_modern,
+    genitive_from_name, name_from_genitive, use_base_without_workspace)
 from verso.ru.naming.orthography import (
     canonicalize_name, canonicalize_patronymic, modernize_orthography)
 from verso.ru.naming.patronymics import (
@@ -19,6 +20,7 @@ from verso.ru.naming.validation import validate_first_name, validate_old_patrony
 
 __all__ = [
     "_find_name_in_table",
+    "base_without_workspace",
     "canonicalize_name",
     "canonicalize_patronymic",
     "degenitivize_patronymic",
@@ -38,6 +40,7 @@ __all__ = [
     "matching_base",
     "modernize_orthography",
     "name_from_genitive",
+    "use_base_without_workspace",
     "validate_first_name",
     "validate_old_patronymic",
 ]

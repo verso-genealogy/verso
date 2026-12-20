@@ -14,8 +14,8 @@ import pytest
 
 from verso.core import workspace
 from verso.core.workspace import (
-    ENV, SCHEMA, LexiconNotConfigured, NamesLayers, WorkspaceError, child_env, current, find, load, main, on_change,
-    pin, use)
+    ENV, SCHEMA, LexiconNotConfigured, NamesLayers, WorkspaceError, WorkspaceNotFound, child_env, current,
+    current_or_none, find, load, main, on_change, pin, use)
 
 
 def write(root: Path, text: str) -> Path:
@@ -120,6 +120,39 @@ def test_a_repository_holding_its_config_is_found_at_its_root(tmp_path: Path) ->
 def test_nothing_up_to_the_top_is_an_error(tmp_path: Path) -> None:
     with pytest.raises(WorkspaceError, match="рабочая область не найдена"):
         find(tmp_path)
+
+
+def test_a_search_that_finds_nothing_is_workspace_not_found(tmp_path: Path) -> None:
+    """Both ends of a search that finds no verso.toml — the top of the disk, a git boundary — are `WorkspaceNotFound`,
+    a `WorkspaceError` as before: what can answer without a workspace tells them from a workspace it cannot read."""
+    with pytest.raises(WorkspaceNotFound):
+        find(tmp_path)
+    (tmp_path / "repo" / ".git").mkdir(parents=True)
+    with pytest.raises(WorkspaceNotFound):
+        find(tmp_path / "repo")
+    assert issubclass(WorkspaceNotFound, WorkspaceError)
+
+
+def test_current_or_none_is_none_only_where_there_is_none(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    here = tmp_path / "outside"
+    (here / ".git").mkdir(parents=True)               # an outside researcher's own repository, no verso.toml
+    monkeypatch.chdir(here)
+    monkeypatch.delenv(ENV, raising=False)
+    assert current_or_none() is None
+    found = write(tmp_path / "data", "schema = 6\n")
+    monkeypatch.setenv(ENV, str(found))               # a workspace found always wins
+    assert current_or_none() == current()
+    assert current_or_none().root == found.resolve()  # type: ignore[union-attr]
+    pin(None)
+    monkeypatch.setenv(ENV, str(here))                # one VERSO_WORKSPACE names and that is not there: still an error
+    with pytest.raises(WorkspaceError, match=r"нет verso\.toml") as named:
+        current_or_none()
+    assert not isinstance(named.value, WorkspaceNotFound)
+    monkeypatch.delenv(ENV)
+    write(here, "schema = 99\n")                      # one found and not to be read: still an error
+    with pytest.raises(WorkspaceError) as broken:
+        current_or_none()
+    assert not isinstance(broken.value, WorkspaceNotFound)
 
 
 def test_the_environment_wins_over_the_cwd(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

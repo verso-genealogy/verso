@@ -24,12 +24,14 @@ from collections.abc import Sequence
 from difflib import SequenceMatcher
 from pathlib import Path
 
+from verso.core import workspace
 from verso.ru.church_calendar.church_slavonic import modern_name, parse_alphabet
 from verso.ru.church_calendar.julian import is_valid
 from verso.ru.church_calendar.svyatcy import (
     COLUMNS, DATA, Near, format_dates, load_svyatcy)
 from verso.ru.gender import Gender
 from verso.ru.messages import t
+from verso.ru.naming import names_registry
 
 UPSTREAM = "https://github.com/slavonic/cu-md-sandbox"
 UPSTREAM_FILE = "Trebnik1906/chapters/27alf_names.md"
@@ -126,6 +128,11 @@ def _coverage(args: argparse.Namespace) -> int:
     from verso.ru.cli.facts import load
     from verso.ru.facts.model import NameClaim
 
+    try:  # a village's records: a workspace's, never the base alone
+        workspace.current()
+    except workspace.WorkspaceNotFound as error:
+        print(t("cli.svyatcy.needs_workspace", error=str(error)), file=sys.stderr)
+        return 1
     svyatcy = load_svyatcy()
     facts = load(Path(args.village), "birth").believed()
     names: Counter[tuple[str, Gender]] = Counter()
@@ -169,6 +176,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     handlers = {"near": _near, "dates": _dates, "coverage": _coverage, "import": _import}
+    if args.command in ("near", "dates"):  # a question of the table and the names: with no workspace, the base alone
+        with names_registry.base_without_workspace():
+            return handlers[args.command](args)
     return handlers[args.command](args)
 
 

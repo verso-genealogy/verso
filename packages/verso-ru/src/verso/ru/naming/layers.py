@@ -13,6 +13,12 @@ this plugin's:
 
 `writable` marks the layer a name is added to.
 
+With no workspace at all (`verso.core.workspace.WorkspaceNotFound`: no `verso.toml` from the working directory up,
+`VERSO_WORKSPACE` unset) the lexicon may be the base alone (`base_only`), for what asks for it — `verso names explain`,
+`verso svyatcy near` and `dates`, a caller of `names_registry.base_without_workspace` — never by default: a corpus's
+tool run from the wrong directory still fails rather than answer without the corpus's layers. Nothing is writable
+then, and the process says so once on stderr, with why no workspace was found.
+
 A layer need not be a directory: a host that keeps its names elsewhere (a server's rows) hands the library the layer
 as a `LayerSource` for the time it works in a workspace (`provided`) — `verso.toml` names the layer's directory as for
 any layer, and the source stands in its place, the directory neither read nor needed.
@@ -20,6 +26,8 @@ any layer, and the source stands in its place, the directory neither read nor ne
 from __future__ import annotations
 
 import hashlib
+import sys
+import threading
 import warnings
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
@@ -83,6 +91,23 @@ def base_of(ws: workspace.Workspace, name: str) -> Callable[[], FilesLayer]:
         raise workspace.WorkspaceError(t("names_layers.unknown_base", config=ws.root / workspace.CONFIG, base=name,
                                          known=", ".join(sorted(BASES))))
     return factory
+
+
+#: Whether the process has said it answers from the base alone (`base_only`): once is enough.
+_said_base_only = False
+_said_lock = threading.Lock()
+
+
+def base_only(reason: str) -> list[LayerSource]:
+    """The sources of a process with no workspace: the base `[names] base` names by default, alone and not writable —
+    said once on stderr with `reason` (why no workspace was found), so a reader expecting a corpus's names learns that
+    none were read."""
+    global _said_base_only
+    with _said_lock:
+        say, _said_base_only = not _said_base_only, True
+    if say:
+        print(t("names_layers.base_only", reason=reason, base=workspace.DEFAULT_NAMES_BASE), file=sys.stderr)
+    return [BASES[workspace.DEFAULT_NAMES_BASE]()]
 
 
 def sources(ws: workspace.Workspace) -> list[LayerSource]:

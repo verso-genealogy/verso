@@ -78,7 +78,7 @@ from verso.ru.naming import layer_diff, layers, names_registry, oracle, usage
 from verso.ru.naming.layer_files import FilesLayer, LayerFileError
 from verso.ru.naming.layers import BASES, LEGACY_FILES
 from verso.ru.naming.legacy import compile_legacy
-from verso.ru.naming.lexicon import FormsEntry, Layer, Lexicon, LexiconConflict, NameEntry
+from verso.ru.naming.lexicon import FormsEntry, Layer, LayerSource, Lexicon, LexiconConflict, NameEntry
 from verso.ru.naming.names_table import COLUMNS, _v, build_row, place, splice
 
 #: The sex a `--gender` names: the letters of names.csv's «Пол», and `-` for the entry of a name with no sex.
@@ -162,10 +162,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == 'layer-diff':
         return _layer_diff(Path(args.from_legacy), args.base, Path(args.oracle), Path(args.out))
-    ws = workspace.current()
+    try:
+        ws = workspace.current()
+    except workspace.WorkspaceNotFound as error:
+        if args.command == 'explain':  # a question: with no workspace, the base alone answers it
+            return _explain(layers.base_only(str(error)), args.name, GENDERS[args.gender] if args.gender else None,
+                            args.gender is not None)
+        print(t("cli.names.needs_workspace", command=args.command, error=str(error)), file=sys.stderr)
+        return 1                    # it writes or checks a workspace's layers: there are none
     try:
         if args.command == 'explain':
-            return _explain(ws, args.name, GENDERS[args.gender] if args.gender else None, args.gender is not None)
+            return _explain(layers.sources(ws), args.name, GENDERS[args.gender] if args.gender else None,
+                            args.gender is not None)
         if ws.names_layers is None:  # schema ≤ 5: the old names.csv
             if args.command != 'add':
                 print(t("cli.names.no_layers", config=ws.root / workspace.CONFIG, command=args.command), file=sys.stderr)
@@ -402,10 +410,10 @@ _COLUMN: dict[str, dict[Gender | None, str]] = {'genitive_given_name': {None: 'g
            'derive_old_patronymic': {Gender.MALE: 'old_patronymic_m', Gender.FEMALE: 'old_patronymic_f'}}
 
 
-def _explain(ws: workspace.Workspace, name: str, sex: Gender | None, sexed: bool) -> int:
-    """`explain`: each function's answer for `name`, and the entry of which layer gave it."""
+def _explain(sources: list[LayerSource], name: str, sex: Gender | None, sexed: bool) -> int:
+    """`explain`: each function's answer for `name`, and the entry of which layer of `sources` gave it."""
     names_registry.reload()
-    loaded = [source.load() for source in layers.sources(ws)]
+    loaded = [source.load() for source in sources]
     lexicon = Lexicon.of(loaded)
     facts = lexicon.by_name.get(name)
     held = [g for g, entry in ((Gender.MALE, facts and facts.male), (Gender.FEMALE, facts and facts.female)) if entry]

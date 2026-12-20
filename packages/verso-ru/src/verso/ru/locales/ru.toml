@@ -450,6 +450,7 @@ needs_schema_7 = "{config}: правила — строки слоёв имён 
 no_old_file = "{config}: в корпусе нет transliteration.toml, переносить нечего"
 
 [names_layers]
+base_only = "{reason} — поэтому имена отвечают по одной базе «{base}», что идёт с пакетом"
 unknown_base = "{config}: «names.base» — нет базы «{base}»: одна из {known} или false"
 no_directory = "слой имён «{layer}»: нет каталога {path}"
 legacy_layer = "слой имён «{layer}» — старая таблица ({path}): она читается слоем до 0.2 — запишите её как names.tsv, forms.tsv и patronymics.tsv (verso names layer-diff)"
@@ -1183,6 +1184,7 @@ show_rule = "{word}: {role} ({profile} даёт {gives}) → {result}, прав�
 check_summary = "слои: {layers}; жёстких находок {hard}, советов {advice}"
 
 [cli.names]
+needs_workspace = "verso names {command} читает или пишет слои имён рабочей области, а её нет: {error}"
 layer_diff_help = "записать наименьший слой над базой, отвечающий на вопросы оракула как старые таблицы"
 layer_diff_description = """Записать наименьший слой имён над базой, который отвечает на каждый вопрос оракула так же, как старые таблицы каталога DIR (names.csv, names_ignore.csv, patronymics_ignore.csv).
 
@@ -1293,6 +1295,7 @@ written = "{path}"
 both_now = "{py}: корпус теперь держит статусы дважды — удалите statuses.py или statuses.toml"
 
 [cli.svyatcy]
+needs_workspace = "verso svyatcy coverage читает записи деревни, а рабочей области нет: {error}"
 no_such_day = "{text}: такого дня нет в юлианском календаре"
 table_not_on_disk = "svyatcy import: таблица пакета не на диске — укажите --out"
 written = { one = "{out}: {count} строка", few = "{out}: {count} строки", many = "{out}: {count} строк", other = "{out}: {count} строки" }

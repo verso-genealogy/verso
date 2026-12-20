@@ -647,6 +647,7 @@ needs_schema_7 = "{config}: the rules are rows of the names layers from schema 7
 no_old_file = "{config}: the corpus holds no transliteration.toml to move"
 
 [names_layers]
+base_only = "{reason} — so the names answer from the base «{base}» the package ships, alone"
 unknown_base = "{config}: «names.base» — no base «{base}»: one of {known}, or false"
 no_directory = "the names layer «{layer}»: no directory {path}"
 legacy_layer = "the names layer «{layer}» is the old table ({path}): it is read as a layer until 0.2 — write it as names.tsv, forms.tsv and patronymics.tsv (verso names layer-diff)"
@@ -1377,6 +1378,7 @@ show_rule = "{word}: {role} ({profile} gives {gives}) → {result}, the rule of 
 check_summary = "layers: {layers}; hard findings {hard}, advice {advice}"
 
 [cli.names]
+needs_workspace = "verso names {command} reads or writes a workspace's names layers, and there is none: {error}"
 layer_diff_help = "write the smallest layer over a base that answers an oracle's questions as the old tables do"
 layer_diff_description = """Write the smallest names layer over a base that answers every question of an oracle as the old tables of DIR (names.csv, names_ignore.csv, patronymics_ignore.csv) answer it.
 
@@ -1487,6 +1489,7 @@ written = "{path}"
 both_now = "{py}: the corpus now holds the statuses twice — remove statuses.py or statuses.toml"
 
 [cli.svyatcy]
+needs_workspace = "verso svyatcy coverage reads a village's records, and there is no workspace: {error}"
 no_such_day = "{text}: no such day in the Julian calendar"
 table_not_on_disk = "svyatcy import: the package's table is not on disk — give --out"
 written = { one = "{out}: {count} row", other = "{out}: {count} rows" }
