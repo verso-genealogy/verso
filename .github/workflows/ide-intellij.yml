@@ -23,19 +23,19 @@ jobs:
   build:
     name: Build & test (Gradle, Kotlin)
     runs-on: ubuntu-latest
+    # Read only: this job runs Gradle, the build's plugins and the PyCharm builds verifyPlugin downloads.
+    # The one write the workflow needs, the check run of the test report, is `report`'s (SEC-2-1).
     permissions:
       contents: read
-      checks: write
-      pull-requests: write
     defaults:
       run:
         working-directory: ide/intellij-dsllint
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Validate Gradle wrapper
-        uses: gradle/actions/wrapper-validation@v6
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb  # v6.5.0
 
       # The build IDE plus the two PyCharm builds verifyPlugin downloads fill
       # the runner's disk: on 2026-09-28 the Gradle cache save failed with "No
@@ -50,13 +50,13 @@ jobs:
           df -h /
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
         with:
           distribution: temurin
           java-version: '21'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb  # v6.5.0
         with:
           build-root-directory: ide/intellij-dsllint
 
@@ -68,18 +68,47 @@ jobs:
       - name: Verify plugin
         run: ./gradlew verifyPlugin --stacktrace
 
-      - name: Publish Test Results
-        uses: EnricoMi/publish-unit-test-result-action@v2
+      # Published by `report`: this job holds no write.
+      - name: Upload the test report
         if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          files: ide/intellij-dsllint/build/test-results/test/**/*.xml
-          check_name: Kotlin Test Results
-          comment_mode: off
+          name: kotlin-test-results
+          path: ide/intellij-dsllint/build/test-results/test/**/*.xml
+          if-no-files-found: ignore
+          retention-days: 3
 
       - name: Upload plugin artifact
         if: success()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: intellij-dsllint-plugin
           path: ide/intellij-dsllint/build/distributions/*.zip
           if-no-files-found: error
+
+  report:
+    name: Publish the test report
+    needs: build
+    # Whenever the build ran, green or red; not when it was cancelled or skipped.
+    if: ${{ !cancelled() && (needs.build.result == 'success' || needs.build.result == 'failure') }}
+    runs-on: ubuntu-latest
+    # The check run is the only write. No pull-requests: write: comment_mode is off, so the action posts
+    # no comment. Nothing of the repository is checked out or run here.
+    permissions:
+      checks: write
+      contents: read
+    steps:
+      - name: Download the test report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        continue-on-error: true
+        with:
+          name: kotlin-test-results
+          path: junit
+
+      - name: Publish Test Results
+        uses: EnricoMi/publish-unit-test-result-action@da5b7be67623cd59bbbd1a0ce4f022050a55605f  # v2.26.0
+        if: hashFiles('junit/**/*.xml') != ''
+        with:
+          files: junit/**/*.xml
+          check_name: Kotlin Test Results
+          comment_mode: off
