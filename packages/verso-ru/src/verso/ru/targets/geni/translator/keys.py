@@ -1,7 +1,8 @@
 """The key of every Geni resource a translation declares, from the records' ids (rule r1): what a village whose
 village.toml says `[geni] addresses = "r1"` addresses its resources by (`geni_profile.p["<key>"]`). Computed after
 `finalize()` from what the translator recorded beside the HCL (`provenance`); `foreach` writes the tree by them. The
-translation itself is the one of today — its labels, its folds by `legacy`, its unions merged by label.
+translation itself is the one of today — its labels, its unions merged by label — but for its folds, which in a keyed
+village are its persons' mentions (`Consolidation.mentions`), not `legacy`.
 
 A profile's key is a person's id only for a fold's canonical — the profile a fold with a `geni(…)` entry builds, with a
 label of its own in the consolidated shards: the id of the one person whose mentions reach it. Every other profile keeps
@@ -161,6 +162,7 @@ class GeniKeys:
         self._sources = dict(sources or {})
         self._minted = dict(minted or {})
         self._profiles = profiles
+        self._produced: frozenset[str] | None = None
         self._canonicals = canonicals
         self._gen = gen
         self._ref: dict[tuple[str, str], str] = {}
@@ -269,6 +271,13 @@ class GeniKeys:
         folds it by an older spelling. The first appearance of a label minted twice. A label minted for none is a
         KeyError."""
         return self._minted[label]
+
+    def produced(self, key: str) -> bool:
+        """Whether a profile was minted for one appearance under the key `key` (a persona's id, a household's
+        implied head `<household>/head`), folded or not: a mention the translation gave a profile."""
+        if self._produced is None:
+            self._produced = frozenset(self._minted.values())
+        return key in self._produced
 
     def union_sources(self, key: str) -> tuple[str, ...]:
         """The keys the sources of the union keyed `key` would take (`<record>#<kind>`, each once, in the union's

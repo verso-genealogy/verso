@@ -7,7 +7,8 @@ in two persons, `different` names no one person twice) and, where the village ha
 (`geni.py`: each entry a person of the folds, a keeper among its legacy strings) and the consolidation structures
 the adapter rebuilds from them. `--translate` also translates the village and holds the Geni layer to it: every
 legacy string and union name folds something, and the strings reach exactly the persons' mentions (today's
-CST001/CST002). A public repository of a village, which holds no `geni.py`, runs it without `--translate`.
+CST001/CST002); in a village addressed by its records' ids, which folds by the mentions, the legacy strings are not
+held, and a person with an entry has a mention the translation gives a profile. A public repository of a village, which holds no `geni.py`, runs it without `--translate`.
 Exit 0 when clean, 1 with a finding.
 """
 from __future__ import annotations

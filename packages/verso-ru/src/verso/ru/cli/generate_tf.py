@@ -19,7 +19,7 @@ from verso.ru import corpus_data
 from verso.core.corpus_data import addresses_mode
 from verso.core.pipeline.config import consolidation_state_blocks, has_folds, village_config
 from verso.core.records.ids import RecordIds
-from verso.ru.pipeline.translate import feed_all_records, make_consolidation
+from verso.ru.pipeline.translate import feed_all_records, make_consolidation, settle
 from verso.core.targets.geni.fmt import terraform_fmt
 from verso.core.targets.geni import address
 
@@ -120,7 +120,10 @@ def build_moved_consolidated_profiles_keyed(
 
     A fold's source — a res_name of its legacy, or written as the id of the person's mention — is the key its
     profile had before the fold (`GeniKeys.minted_key`: the persona's id), the canonical the person's id (the key
-    of its declaration). Per fold with `moved`:
+    of its declaration). A fold by mentions (an entry that lists its person's `mentions`) has for sources the mentions
+    the translation gave a profile, in the person's order, whatever its legacy says; its keeper, written as a
+    mention's id (or, while legacy stands, a res_name of it), is one of them, the first by default. Per fold with
+    `moved`:
       * normal target -> `moved { from = geni_profile.p["<keeper>"] to = geni_profile.p["<person>"] }`, and every
         other source the pair `moved { from = geni_profile.p["<source>"] to = geni_profile.absorbed_<12 hex> }` +
         `removed { from = geni_profile.absorbed_<12 hex> lifecycle { destroy = false } }`: Terraform refuses a
@@ -157,7 +160,11 @@ def build_moved_consolidated_profiles_keyed(
     for canonical, entry in getattr(gcn, "profiles_to_consolidate", {}).items():
         if not isinstance(entry, dict) or not entry.get("generate_moved_block"):
             continue
-        names = [source(n) for n in entry.get("profile_names") or []]
+        by_mentions = "mentions" in entry
+        if by_mentions:
+            names = [m for m in entry["mentions"] if keys.produced(m)]
+        else:
+            names = [source(n) for n in entry.get("profile_names") or []]
         if not names:
             continue
         if entry.get("adopt_external"):
@@ -165,6 +172,8 @@ def build_moved_consolidated_profiles_keyed(
             continue
         explicit_keeper = entry.get("keeper")
         keeper = source(explicit_keeper) if explicit_keeper else names[0]
+        if by_mentions and keeper not in names:
+            raise GenerationError(str(t("geni.keys.keeper_not_folded", person=canonical, keeper=explicit_keeper)))
         target = person(canonical)
         if keeper != target:
             moved.append((keeper, target))
@@ -346,20 +355,28 @@ def main(argv: list[str] | None = None) -> int:
         consolidation = make_consolidation(gcn)
 
     settings = corpus_data.village(village_dir)
-    gen = TerraformGenerator(
-        village_dir=str(village_dir),
-        consolidation=consolidation,
-        projects=list(settings.projects),
-        extra_project_rules=dict(settings.project_rules),
-        prev_revision=settings.prev_revision,
-    )
+
+    def generator(consolidation: Any) -> Any:
+        return TerraformGenerator(
+            village_dir=str(village_dir),
+            consolidation=consolidation,
+            projects=list(settings.projects),
+            extra_project_rules=dict(settings.project_rules),
+            prev_revision=settings.prev_revision,
+        )
+    from verso.ru.targets.geni.translator.keys import GenerationError
+    gen = generator(consolidation)
     skipped: list[tuple[Path, Exception]] = []
     ids = RecordIds.for_village(village_dir)
     # In r1 mode a year run translates the whole village as the full run does — its ids, keys and references are the
     # full run's (a card's book states no year; a year's unions and folds reach profiles of other years) — and writes
     # its years' files alone, the files a res_name year run writes (`written_now`), and resources.tf.
     translated_years = [] if addresses_mode(village_dir) == "r1" else years
-    feed_all_records(gen, village_dir, translated_years, skipped, ids=ids)
+    try:
+        feed_all_records(gen, village_dir, translated_years, skipped, ids=ids)
+    except GenerationError as e:                # a fold by mentions (r1) that cannot be made
+        print(f"error: {e}", file=sys.stderr)
+        return 2
 
     # Strict guard: a file that failed to import contributed no records, so
     # the consolidated_*.tf would be written WITHOUT them — a silent data
@@ -378,7 +395,23 @@ def main(argv: list[str] | None = None) -> int:
             print(line, file=sys.stderr)
         return 2
 
-    gen.finalize()
+    try:
+        gen.finalize()
+    except GenerationError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    # A fold by mentions (r1) asked a res_name before it was minted: translated again with the move list it completed
+    # (`settle`), which answers every lookup from the start.
+    again = settle(gen, village_dir)
+    if again is not None:
+        gen, skipped, ids = generator(again), [], RecordIds.for_village(village_dir)
+        try:
+            feed_all_records(gen, village_dir, translated_years, skipped, ids=ids)
+            gen.finalize()
+            gen.consolidation.check_known()
+        except GenerationError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
 
     # A village whose folds are `persons/` and `geni.py`: the Geni layer agrees with the translation — every legacy
     # string and union name folds something, and the strings reach exactly the persons' mentions — before anything

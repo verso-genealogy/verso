@@ -33,14 +33,17 @@ def _ignore_event_date(profile, event_name: str):
     return event.date if event is not None else None
 
 
-def make_consolidation(gcn):
+def make_consolidation(gcn, *, known: dict[str, str] | None = None):
     """Build a `Consolidation` from a village's `generate_config_names` module.
 
     Extracts the per-target preference / override / additional_info / ignore
     hints from `profiles_to_consolidate` plus the three move lists. Shared by
     the geni and familio generation entry points so both observe identical
     consolidation behaviour (the familio projection keys on the SAME canonical
-    res_names the geni consolidation produces)."""
+    res_names the geni consolidation produces).
+
+    A village addressed by its records' ids folds by its persons' mentions (`gcn.fold_mentions`,
+    `Consolidation.mentions`); `known`, the move list a first translation of them completed (`settle`)."""
     from verso.ru.targets.geni.translator import Consolidation
 
     profile_preferences: dict[str, Any] = {}
@@ -95,10 +98,18 @@ def make_consolidation(gcn):
                 }
                 for p in ignores
             ]
-    merged_move_list = dict(gcn.profile_move_list)
-    for stub, target in profile_move_from_names.items():
-        merged_move_list.setdefault(stub, target)
+    mentions = getattr(gcn, "fold_mentions", None)
+    if mentions is not None:
+        # A village addressed by its records' ids: its folds are its persons' mentions, the move list the
+        # translation's own (`Consolidation.mentions`); `legacy` folds nothing.
+        merged_move_list: dict[str, Any] = {}
+    else:
+        merged_move_list = dict(gcn.profile_move_list)
+        for stub, target in profile_move_from_names.items():
+            merged_move_list.setdefault(stub, target)
     return Consolidation(
+        mentions=dict(mentions) if mentions is not None else None,
+        known=known if mentions is not None else None,
         profile_move_list=merged_move_list,
         union_move_list_v2=dict(getattr(gcn, "union_move_list_v2", {})),
         unions_to_consolidate=dict(getattr(gcn, "unions_to_consolidate", {})),
@@ -108,6 +119,17 @@ def make_consolidation(gcn):
         profile_lifecycle_ignores=profile_lifecycle_ignores,
         profile_ignores=profile_ignores,
     )
+
+
+def settle(gen, village_dir):
+    """The consolidation a fold by mentions is translated again with, or None: a first translation a lookup asked a
+    res_name of before the appearance it folds was minted (`Consolidation.late`) answered it otherwise than its
+    finished move list does, and the second, made with that list (`known`), answers as it from the start. Its config
+    is read again: a translation mutates objects of the config it was made with (an override's events)."""
+    c = gen.consolidation
+    if not c.by_mentions or c.known is not None or not c.late:
+        return None
+    return make_consolidation(village_config(Path(village_dir)), known=dict(c.profile_move_list))
 
 
 def feed_all_records(gen, village_dir, years: list[int] | None,
@@ -123,6 +145,8 @@ def feed_all_records(gen, village_dir, years: list[int] | None,
     `untranslated` takes the record sets the translator does not read (a
     divorce) as (source file, record set), fed to nothing."""
     beside: list[tuple[Path, str, object]] = []
+    if gen.consolidation.by_mentions and ids is None:
+        ids = RecordIds.for_village(village_dir)    # a fold by mentions claims its personas by their ids
     for dsl_path, _, records in discover_records(
             str(village_dir), year=years or None, skipped=skipped,
             admit_all_unreviewed=admit_all_unreviewed, seen=seen, ids=ids,
@@ -134,6 +158,7 @@ def feed_all_records(gen, village_dir, years: list[int] | None,
         if dsl_path.name.startswith("other_"):
             records._other_parish = True  # type: ignore[attr-defined]  # dynamic routing flag
         gen.fed_sources.append((dsl_path.name, records))
+        gen.consolidation.claim_records(records, ids)
         if isinstance(records, BirthRecords):
             gen.add_birth_records(records)
         elif isinstance(records, MarriageRecords):
@@ -195,21 +220,36 @@ def translate_village(village_dir, years: list[int] | None = None, *,
     if gcn is not None:
         consolidation = make_consolidation(gcn)
     settings = corpus_data.village(village_dir)
-    gen = TerraformGenerator(
-        village_dir=str(village_dir),
-        consolidation=consolidation,
-        projects=list(settings.projects),
-        extra_project_rules=dict(settings.project_rules),
-        prev_revision=settings.prev_revision,
-    )
-    skipped: list[tuple[Path, Exception]] = []
-    feed_all_records(gen, village_dir, years, skipped,
-                     admit_all_unreviewed=admit_all_unreviewed, seen=seen, ids=ids,
-                     untranslated=untranslated)
-    if strict and skipped:
-        raise RuntimeError(
-            f"{len(skipped)} DSL file(s) skipped due to import failure: "
-            + ", ".join(str(p) for p, _ in skipped)
+
+    def once(consolidation):
+        gen = TerraformGenerator(
+            village_dir=str(village_dir),
+            consolidation=consolidation,
+            projects=list(settings.projects),
+            extra_project_rules=dict(settings.project_rules),
+            prev_revision=settings.prev_revision,
         )
-    gen.finalize()
+        skipped: list[tuple[Path, Exception]] = []
+        feed_all_records(gen, village_dir, years, skipped,
+                         admit_all_unreviewed=admit_all_unreviewed, seen=seen, ids=ids,
+                         untranslated=untranslated)
+        if strict and skipped:
+            raise RuntimeError(
+                f"{len(skipped)} DSL file(s) skipped due to import failure: "
+                + ", ".join(str(p) for p, _ in skipped)
+            )
+        gen.finalize()
+        return gen, skipped
+
+    gen, skipped = once(consolidation)
+    again = settle(gen, village_dir) if gcn is not None else None
+    if again is not None:
+        # A fold by mentions made again (`settle`): the caller's lists and ids are of the records walked now.
+        for held in (seen, untranslated):
+            if held is not None:
+                held.clear()
+        if ids is not None:
+            ids.reset()
+        gen, skipped = once(again)
+        gen.consolidation.check_known()
     return gen, skipped

@@ -2555,6 +2555,10 @@ attribute = "{where}: «{attribute}», которое ключевой {rtype} �
 counted_list = "{first} и {second}: два набора одной книги без метки, ключ второго {key} — по счёту и сдвинется, когда набор вставят раньше; tag= ставит новый набор книги, а тот, что держал ключ, остаётся без метки"
 counted_record = "ключи ресурсов строятся на id записей по счёту и сдвинутся, когда запись того же номера вставят раньше; tag= ставит новая запись группы (REP001; «verso r1-rekey --write» пишет все метки):\n{records}"
 counted_record_one = "{site}: {id}, по счёту после {first} ({first_id})"
+fold_shared = "{res_name}: это res_name и упоминания, которое сводит {person}, и упоминания вне сводов — свод по упоминаниям их не различит"
+fold_two_persons = "{res_name}: это res_name упоминаний двух лиц, {first} и {second}"
+fold_unsettled = "{res_name}: повторный перевод сводов по упоминаниям не даёт его для {person}, как первый"
+keeper_not_folded = "{person}: keeper {keeper} — не из упоминаний, которым перевод даёт профиль"
 
 [folds.geni_check]
 unreached = "{mention}: его профиль {res_name} сводит «{found}», а не legacy этой персоны"
@@ -2563,6 +2567,7 @@ dead_legacy = "legacy {legacy}: такого профиля не даёт ни �
 dead_union = "союз {name}: такого союза не даёт ни одна запись"
 no_profile = "{name}: такого профиля в переводе нет"
 uncarried = "лицо {id}: нет записи geni(…), а упоминания дают несколько профилей ({names}): на Geni они останутся раздельно"
+no_mention_produced = "лицо {id}: перевод не даёт профиля ни одному его упоминанию"
 
 [folds.cli]
 help_village = "каталог села"

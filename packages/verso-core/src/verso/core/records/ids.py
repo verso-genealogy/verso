@@ -269,6 +269,11 @@ class RecordIds:
     def roles_by_sex(self) -> bool:
         return self._ids.roles_by_sex
 
+    def reset(self) -> None:
+        """Forget every record walked, as a new `RecordIds` of the same naming: a translation made again walks its
+        files again (new records of the same files), and counts them from the start."""
+        self.__init__(roles_by_sex=self.roles_by_sex)
+
     def persona(self, record: object, role: str, slot: int | None) -> str:
         """The id of a persona of a counted record: its id with the persona's role (`Ids.persona`)."""
         return self._ids.persona(record, self(record), role, slot)

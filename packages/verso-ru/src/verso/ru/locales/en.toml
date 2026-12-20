@@ -2440,6 +2440,10 @@ attribute = "{where}: «{attribute}», which a keyed {rtype} does not read"
 counted_list = "{first} and {second}: two sets of one book with no tag, the second's key {key} counted — it moves when a set is inserted before; the set new to the book states tag=, the one that held the key stays untagged"
 counted_record = "records whose ids are counted key resources, and move when a record of their number is inserted before them; the record new to its group states tag= (REP001; «verso r1-rekey --write» writes every tag):\n{records}"
 counted_record_one = "{site}: {id}, counted after {first} ({first_id})"
+fold_shared = "{res_name}: the res_name of an appearance {person} folds and of one no person folds — a fold by mentions cannot tell them apart"
+fold_two_persons = "{res_name}: the res_name of appearances of two persons, {first} and {second}"
+fold_unsettled = "{res_name}: the second translation of the folds by mentions does not mint it for {person}, as the first did"
+keeper_not_folded = "{person}: keeper {keeper} is none of its mentions the translation gives a profile"
 
 [folds.geni_check]
 unreached = "{mention}: its profile {res_name} is folded by «{found}», not by this person's legacy"
@@ -2448,6 +2452,7 @@ dead_legacy = "legacy {legacy}: no record gives this profile"
 dead_union = "union name {name}: no record gives this union"
 no_profile = "{name}: no such profile in the translation"
 uncarried = "person {id}: no geni(…) entry, and its mentions make several profiles ({names}): Geni would keep them apart"
+no_mention_produced = "person {id}: the translation gives none of its mentions a profile"
 
 [folds.cli]
 help_village = "the village's directory"

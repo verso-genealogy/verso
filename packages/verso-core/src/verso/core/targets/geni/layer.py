@@ -1,8 +1,9 @@
 """The Geni target layer of a village's folds: `<village>/geni.py`, never published.
 
 What only Geni needs of a fold lives here, beside the neutral `persons/*.py`: the res_names a person's profiles
-were addressed by (`legacy`, verbatim, until the addresses move to the person ids), which of them keeps its
-profile (`keeper`), the state blocks (`moved`, `adopt_external`), `lifecycle_ignore_changes`, the raw
+were addressed by (`legacy`, verbatim, until the addresses move to the person ids — a village addressed by its
+records' ids folds by the person's mentions, and its legacy folds nothing), which of them keeps its
+profile (`keeper`; there, the id of a mention), the state blocks (`moved`, `adopt_external`), `lifecycle_ignore_changes`, the raw
 `GeniProfile`s of the fields only Geni reads (`override=`'s `about`, `additional_info=`'s `projects` and
 `about`), and the union folds (`geni_union`). A plugin's adapter rebuilds today's consolidation structures from
 this layer and the persons' options (ru: `verso.ru.targets.geni.legacy_config`).
