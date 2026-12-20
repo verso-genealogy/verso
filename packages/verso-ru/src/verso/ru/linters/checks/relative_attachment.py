@@ -83,9 +83,10 @@ class Subject(NamedTuple):
 
 def late_by_construction(verb: str, relationship: str, subject: Subject) -> bool:
     """A spouse a record names who cannot be living: in a marriage, the bride's husband and the groom's wife — the
-    party's living spouse is the other party, and the translator makes such a husband the widow's late one. A widow
-    may name several (the owner's ruling, 2026-12-20), so RLA004 counts none of them; one living husband or wife a
-    person has stays the rule everywhere else."""
+    party's living spouse is the other party. A widow may name several (the owner's ruling, 2026-12-20), so RLA004
+    counts none of them; one living husband or wife a person has stays the rule everywhere else, and a page that reads
+    ui-v1.json's `single` makes the same exception. The translator wires only the first late husband to the bride
+    (a husband+wife union) and none of the groom's late wives: a later one goes to Geni as a profile with no edge."""
     return verb == "marriage" and (relationship, subject.kwarg) in (("HUSBAND", "bride"), ("WIFE", "groom"))
 
 
