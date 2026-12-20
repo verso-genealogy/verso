@@ -43,8 +43,9 @@ def _trace(kind: str, key: str) -> None:
 
 def _sources() -> list[LayerSource]:
     """The workspace's layers, bottom to top (`LexiconNotConfigured` when it keeps none): a
-    workspace of schema ≤ 5 has one, its three old tables; one of schema 6 the base and its layers."""
-    return layers.sources(workspace.current())
+    workspace of schema ≤ 5 has one, its three old tables; one of schema 6 the base and its layers.
+    With no workspace to find, the base the package ships alone (`layers.base_only`)."""
+    return layers.sources_or_base(workspace.current_or_none())
 
 
 #: How long a built lexicon is answered from before its sources' stamps are looked at again —

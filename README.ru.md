@@ -41,6 +41,33 @@ pip install "verso-ru[xlsx,dsl-tools,sheets] @ git+https://github.com/verso-gene
 слой имён поверх базового и его данные: места, владельцы, события хронологии, статусы помещиков.
 См. [рабочее пространство](docs/workspace.ru.md).
 
+## Без рабочего пространства
+
+Имена и святцы отвечают и без корпуса. Если `verso.toml` нет ни в рабочем каталоге, ни выше, а `VERSO_WORKSPACE`
+не задан, они читают базовый словарь имён и таблицу святцев из пакета, один раз говорят об этом в stderr и ничего
+не пишут:
+
+```sh
+uvx --python 3.14 --from verso-ru verso names explain Агафья
+uvx --python 3.14 --from verso-ru verso svyatcy near 1848-04-16 --gender F --like Агапія
+uvx --python 3.14 --from verso-ru verso svyatcy dates --gender F Агапия
+```
+
+В Python так же отвечают функции `verso.ru.naming`: `canonicalize_name`, `canonicalize_patronymic`,
+`name_from_genitive`, `father_name_for_patronymic`, `derive_patronymic`, `genitive_given_name`, `feminize_surname`,
+`get_gender_from_name` и остальные. База пишет имена в современной орфографии, поэтому дореформенное написание
+сначала проходит через `modernize_orthography`:
+
+```python
+from verso.ru.naming import canonicalize_name, modernize_orthography
+
+canonicalize_name(modernize_orthography("Агафія"))   # 'Агафия'
+```
+
+Найденное рабочее пространство или то, что названо в `VERSO_WORKSPACE`, всегда главнее. Тому, что читает или пишет
+собственные слои или записи корпуса, оно по-прежнему нужно, и без него команда так и скажет: `verso names add`,
+`remove`, `pin`, `unpin`, `check`, `verso svyatcy coverage`.
+
 ## Быстрый старт
 
 В `examples/` лежит целое игрушечное рабочее пространство — одно выдуманное село, его слой имён поверх

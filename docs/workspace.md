@@ -16,6 +16,11 @@ In this order:
    `.git` and no `verso.toml` is an error, so a checkout nested in another never reads the outer
    one's data.
 
+Where the search finds nothing — no `verso.toml` up to the top or the git boundary, `VERSO_WORKSPACE` unset — the
+names and the святцы answer from what the package ships alone (`verso names explain`, `verso svyatcy near`
+and `dates`, the functions of `verso.ru.naming`), and say so once on stderr; every other command is the error above.
+A `VERSO_WORKSPACE` that names no workspace, and a `verso.toml` found that cannot be read, stay errors.
+
 `verso <command> --workspace DIR` sets the variable for that command. Set `VERSO_WORKSPACE` per
 command, never `export` it: it wins over the working directory. `verso workspace root` and
 `verso workspace villages` print what was found.
