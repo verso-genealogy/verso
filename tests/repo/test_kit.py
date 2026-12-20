@@ -50,6 +50,15 @@ def test_a_workflow_filtered_by_paths_watches_its_own_file():
             assert named == {f".github/workflows/{path.name}"}, path.name
 
 
+def test_every_workflow_pins_its_actions_by_commit():
+    # SEC-2-1: a moved tag would run another action's code with the job's token. Dependabot moves a
+    # commit pin and its tag comment together.
+    for path in sorted(CI.parent.glob("*.yml")):
+        lines = [line for line in path.read_text(encoding="utf-8").splitlines() if re.match(r"\s*(- )?uses:", line)]
+        for line in lines:
+            assert re.search(r"uses: [\w.-]+/[\w./-]+@[0-9a-f]{40}  # v\d+(\.\d+)*$", line), (path.name, line)
+
+
 def test_each_distribution_marks_itself_typed():
     """PEP 561: a py.typed beside each distribution's package, shipped by its package-data — or a
     strict type checker reading the installed library asks for stubs (a corpus's pyright did)."""
