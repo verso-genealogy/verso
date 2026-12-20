@@ -373,7 +373,8 @@ for a village that keeps one; it checks each merge happened first and refuses on
 keyed by its records' ids (`[geni] addresses = "r1"`) the state names a profile by its key, and a fold is written as
 the village folds: by `legacy` while a string stands, as above; once none does, as the person's mentions and a
 `geni(…)` entry with `moved=True` and a `keeper`, the id of the survivor's mention (a new person's id is made of its
-name), with no `legacy`. A fold whose survivor cannot be told is left to a person.
+name, and is never a profile's key the state holds — a person struck while its profile lives —, nor one a pending
+`moved` leads out of), with no `legacy`. A fold whose survivor cannot be told is left to a person.
 `--config` is the config's path, a relative one taken from `--village`; on a village that writes its folds the
 default names no file, and the folds are read and written, as they are for a `generate_config_names.py.legacy`
 named there (on such a village the `.legacy` is never written). A fold between two persons the village already

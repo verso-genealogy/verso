@@ -648,6 +648,10 @@ class TestNextSteps(unittest.TestCase):
 
 # --- `--write` prints the steps after what it wrote -----------------------------------------------------------
 
+#: What each stubbed `write_folds` was given for the keys the state holds.
+_HELD: list[set[str] | None] = []
+
+
 def _write_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, folds: Written | None,
                village_arg: str = "Old Village") -> str:
     """`tree-conflicts --village <village> --write` with Geni, the state and the writers stubbed out; its stdout."""
@@ -677,7 +681,8 @@ def _write_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, folds: Writte
     def folds_village(_config: Path) -> Path | None:
         return village_dir if folds is not None else None
 
-    def write_folds(_village: Path, _folds: dict[str, list[str]]) -> Written | None:
+    def write_folds(_village: Path, _folds: dict[str, list[str]], *, held: set[str] | None = None) -> Written | None:
+        _HELD.append(held)
         return folds
 
     def write_new_entries_to_file(_entries: dict[str, dict[str, Any]], _path: str) -> None:
@@ -705,6 +710,14 @@ def test_write_of_the_folds_goes_on_after_the_fold_report(tmp_path: Path, monkey
     assert out.index("Then, after `folds-check --translate`", report) > report
     assert out.endswith(next_steps(Path("Old Village"), Path("Old Village/generate_config_names.py"),
                                    folds=True) + "\n")
+
+
+def test_write_of_the_folds_gives_the_writer_the_keys_the_state_holds(tmp_path: Path,
+                                                                     monkeypatch: pytest.MonkeyPatch) -> None:
+    """The profiles `terraform state pull` holds go to the fold writer: a keyed village's new person id takes none."""
+    _HELD.clear()
+    _write_run(tmp_path, monkeypatch, folds=Written(files=["geni.py"], status={"ivan_petrovich": "extended"}))
+    assert _HELD == [{"_1850_a_mk_births_1_child"}]
 
 
 def test_write_of_no_fold_names_no_steps(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

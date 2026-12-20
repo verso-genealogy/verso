@@ -59,7 +59,7 @@ from verso.core.corpus_data import VILLAGE_SCHEMA, addresses_mode
 from verso.core.targets.geni import address
 from verso.ru.messages import t
 
-__all__ = ["MAP_FILE", "MOVED_FILE", "REVERSE_FILE", "KeyedTree", "Migration", "Refusal", "held", "keyed_tree", "main",
+__all__ = ["MAP_FILE", "MOVED_FILE", "REVERSE_FILE", "KeyedTree", "Migration", "Refusal", "keyed_tree", "main",
            "migrate", "pins", "render_batch", "switch_on", "write"]
 
 #: The migration's batch, in `<village>/terraform/geni/`.
@@ -178,21 +178,6 @@ def _state_addresses(state: Mapping[str, Any]) -> tuple[list[str], list[Refusal]
     if keyed:
         return out, [Refusal("already", str(t("cli.r1_migrate.already", count=keyed)))]
     return out, refused
-
-
-def held(state: Mapping[str, Any]) -> set[str]:
-    """Every instance of a managed resource of the root module the state (`terraform state pull`'s JSON) holds, as
-    written (`geni_profile.p["<key>"]`, a label); a data source's, a module's, what is no address, none."""
-    out: set[str] = set()
-    for resource in state.get("resources") or []:
-        if resource.get("mode") == "data" or resource.get("module"):
-            continue
-        for instance in resource.get("instances") or []:
-            try:
-                out.add(_written(address.from_state(resource, instance)))
-            except ValueError:
-                continue
-    return out
 
 
 class _ManagedKeys:

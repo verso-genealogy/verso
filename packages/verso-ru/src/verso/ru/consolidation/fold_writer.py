@@ -21,8 +21,11 @@ persons' mentions (`legacy_config.legacy_stands`), and the writer writes no `leg
 - a new fold is its mentions and a `geni(…)` entry with `keeper=` and `moved=True`: the keeper is the id of the
   survivor's mention — the profile the state holds that the fold keeps: the fold's key where it names one, else the
   one profile of the person carried or of the fold; a new person's id is its survivor's name as the folds' ids are made
-  (`verso.ru.folds.rules.slug_of`, the slug of its mention), numbered where it is taken — by a person, or as the key a
-  pending `moved` of `terraform/geni/_moved_*.tf` leads out of (a rename not applied) —, never a res_name stripped;
+  (`verso.ru.folds.rules.slug_of`, the slug of its mention), numbered where it is taken — by a person, as the key a
+  pending `moved` of `terraform/geni/_moved_*.tf` leads out of (a rename not applied), or as a profile's key the state
+  holds (a person struck while its profile lives: `write_folds(held=)`, which `tree-conflicts --write` reads from
+  `terraform state pull`; a caller with no state: the keys the tree on disk declares, `foreach.keys_declared`, which
+  miss a person struck after the tree was last generated) —, never a res_name stripped;
 - a fold extended gets the mentions, `moved=True` where it is not pending, and keeps its keeper; where it has none and
   is of two profiles or more after (a fold that `verso generate-tf` refuses without one), the keeper written is the
   survivor the fold's key names, else of a pending fold its one profile, else (a fold applied: its profile is the
@@ -61,6 +64,7 @@ from verso.core.records.ids import ID_SCHEME
 from verso.core.targets.geni.layer import GENI_FILE
 from verso.ru.folds.text import file_of, q
 from verso.ru.targets.geni.batches import left_keys
+from verso.ru.targets.geni.translator.foreach import keys_declared
 from verso.ru.messages import t
 
 PERSONS_DIR = "persons"
@@ -468,8 +472,8 @@ _RECORD = re.compile(r"_(?:mk_[a-z]+|rs|ir|ext_[a-z]+|list)_\d.*$")
 
 
 class _Writer:
-    def __init__(self, village: Path, vmap: VillageMap, absorb: Collection[str], reserved: Collection[str] = ()
-                 ) -> None:
+    def __init__(self, village: Path, vmap: VillageMap, absorb: Collection[str], reserved: Collection[str] = (),
+                 held: Collection[str] | None = None) -> None:
         self.reserved = set(reserved)   # the batch's keys: another fold of the batch may take any of them
         self.village = village
         self.vm = vmap
@@ -481,6 +485,10 @@ class _Writer:
         self.by_mentions = self.keyed and not any(e.legacy for e in self.state.entries.values())
         # The keys a pending `moved` leads out of: a person's id declared again there, Terraform refuses the plan.
         self.left = left_keys(village / "terraform" / "geni") if self.keyed else set[str]()
+        # The profiles' keys the state holds (`held`, its caller's), else those the tree on disk declares: a person
+        # struck whose profile is live — declared again by a new person of its id, it would take that one's data.
+        if self.keyed:
+            self.left |= set(held) if held is not None else keys_declared(village / "terraform" / "geni")
 
     # a keyed village's names
     def res_of(self, name: str) -> str | None:
@@ -758,12 +766,14 @@ class _Writer:
 
 
 def write_folds(village: Path, entries: Mapping[str, Iterable[str]], *, absorb: Collection[str] = (),
-                vmap: VillageMap | None = None) -> Written:
+                vmap: VillageMap | None = None, held: Collection[str] | None = None) -> Written:
     """Each entry's res_names (in a keyed village: keys too) folded into the person it names (see the module's text).
     `absorb` names persons with a `geni(…)` entry whose mentions and legacy join the fold whole — the canonicals a Geni
-    merge folded into another. A fold the writer will not write is a note; the others are written all at once, or not
-    at all when they do not load."""
-    writer = _Writer(village, vmap if vmap is not None else village_map(village), absorb, entries.keys())
+    merge folded into another. `held`: the profiles' keys the state holds (`tree-conflicts` reads them from `terraform
+    state pull`), which a keyed village's new person id never takes; None: those the tree on disk declares stand for
+    them. A fold the writer will not write is a note; the others are written all at once, or not at all when they do
+    not load."""
+    writer = _Writer(village, vmap if vmap is not None else village_map(village), absorb, entries.keys(), held)
     out = Written()
     for key, names in sorted(entries.items()):
         try:

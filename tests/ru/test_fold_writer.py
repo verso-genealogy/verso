@@ -302,7 +302,7 @@ def test_tree_conflicts_writes_the_folds_it_read_by_a_legacy_config(tmp_path: Pa
         assert not exclude_absorbed  # no report, so no merge left to verify
         return {"foma_lukich_brjukvin": {"profile_names": [CHILD], "generate_moved_block": True}}
 
-    def write_folds(village_dir: Path, entries: dict[str, list[str]]) -> Written:
+    def write_folds(village_dir: Path, entries: dict[str, list[str]], *, held: set[str] | None = None) -> Written:  # noqa: ARG001
         seen.update(village=village_dir, entries=entries)
         return Written()
 
@@ -619,6 +619,26 @@ def test_fold_writer_r1_fresh_is_no_key_a_pending_moved_leaves(tmp_path: Path) -
             encoding="utf-8")
         writer = fw._Writer(v, vm, ())  # pyright: ignore[reportPrivateUsage]
         assert writer.fresh(res_name) == "marfa_ivanovna_3"         # a comment names no key
+
+
+def test_fold_writer_r1_fresh_is_no_key_the_state_holds(tmp_path: Path) -> None:
+    """A person struck from the folds while its profile lives (`p["marfa_ivanovna"]` still in the state, never
+    forgotten): a new person of its id would take that live profile and give it another's data. The keys the state
+    holds (`held`, the caller's) are taken; a caller with none, the keys the tree on disk declares stand for them."""
+    res_name = "_1850_03_04_marfa_ivanovna_brjukvina_mk_births_9_god_parent_2"
+    vm = fw.VillageMap(personas={res_name: ["r1:Заманиловка/12-3-46/1850/birth/m9/godparent2"]},
+                       slug={"r1:Заманиловка/12-3-46/1850/birth/m9/godparent2": "marfa_ivanovna"})
+    with village(tmp_path) as v:
+        _r1(v, legacy=False)
+        geni_dir = v / "terraform" / "geni"
+        geni_dir.mkdir(parents=True, exist_ok=True)
+        (geni_dir / "mk_1850_birth.tf").write_text(
+            'locals {\n  geni_profile_mk_1850_birth = {\n    "marfa_ivanovna" = {\n      first_name = "Марфа"\n    }\n  }\n}\n',
+            encoding="utf-8")
+        writer = fw._Writer  # pyright: ignore[reportPrivateUsage]
+        assert writer(v, vm, ()).fresh(res_name) == "marfa_ivanovna_2"              # the tree on disk
+        assert writer(v, vm, (), held={"marfa_ivanovna_2"}).fresh(res_name) == "marfa_ivanovna"   # the state's
+        assert writer(v, vm, (), held={"marfa_ivanovna", "marfa_ivanovna_2"}).fresh(res_name) == "marfa_ivanovna_3"
 
 
 def test_fold_writer_r1_legacy_standing_is_as_a_res_name_villages(tmp_path: Path) -> None:

@@ -115,7 +115,8 @@ update of the profile, not a new id.
 
 ```bash
 verso folds-repin --village V --person OLD=NEW          # list, change nothing
-verso folds-repin --village V --person OLD=NEW --yes    # rewrite, and write the moved
+terraform -chdir=V/terraform/geni state pull > state.json
+verso folds-repin --village V --person OLD=NEW --state state.json --yes    # rewrite, and write the moved
 ```
 
 It lists every string literal of `persons/*.py` and `geni.py` that is the id — `person()`, `different()`,
@@ -124,7 +125,10 @@ references and stay. NEW is checked as the loader checks an id (a word, no other
 anything is written. With `--yes` it rewrites them and, for a person with a `geni()` entry, writes
 `moved { from = geni_profile.p["OLD"] to = geni_profile.p["NEW"] }` into `terraform/geni/_moved_person_ids.tf`, sorted
 and chained after the other `_moved_*.tf`; a person keyed by a persona moves no key and gets no `moved`. Run again,
-it writes the same. It refuses, exit 1, nothing written: a res_name village (there the id is the label of the
+it writes the same. `--yes` needs `--state` (`terraform state pull`'s JSON): a NEW whose key the state holds — a
+person struck from the folds whose profile is still live, never forgotten — would give that live profile OLD's
+data. It refuses, exit 1, nothing written: `--yes` without `--state`, a NEW whose key the state holds, a res_name
+village (there the id is the label of the
 profile and of its unions), an unknown OLD, a NEW that is taken or no id, a fold still pending (`moved=True`), a
 pinned profile (`lifecycle_ignore_changes`), a migration batch not yet applied (`_moved_r1.tf`), `familio_kin.py`
 or `terraform/familio/` naming OLD, NEW's key the `from` of a pending `moved` (a rename or a forget not applied:

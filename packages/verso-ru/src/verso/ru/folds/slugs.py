@@ -3,7 +3,7 @@ person's id renamed.
 
     verso folds-repin --village Горюхино          # list «было → стало», change nothing
     verso folds-repin --village Горюхино --yes    # rewrite exactly the listed slugs
-    verso folds-repin --village Горюхино --person OLD=NEW [--yes]
+    verso folds-repin --village Горюхино --person OLD=NEW [--state STATE.json] [--yes]
 
 A slug guards its mention's id: when a corrected reading renames a folded persona, the load refuses the fold with
 «метка устарела». This lists each such slug — the file and line, the id, the slug written and the slug the record
@@ -21,8 +21,10 @@ pin, which guard the records' reading, are not. NEW is checked as the folds' loa
 holding it) before anything is written. A person with a `geni(…)` entry (not `adopt_external`) moves its key, and the
 rename writes `moved { from = geni_profile.p["OLD"] to = geni_profile.p["NEW"] }` into
 `terraform/geni/_moved_person_ids.tf`, sorted, chained after the other `_moved_*.tf` (`foreach.chain_after`), written
-again the same; a person keyed by a persona (no entry) moves no key and gets no `moved`. Refused, exit 1, nothing
-written: a res_name village (the id is a label there, its unions' too), OLD no person or NEW taken or no id, a fold
+again the same; a person keyed by a persona (no entry) moves no key and gets no `moved`. `--yes` needs `--state
+STATE.json` (`terraform state pull`'s JSON): a NEW whose key the state holds — a person struck from the folds whose
+profile is still live, never forgotten — is refused, for the rename would give that live profile OLD's data. Refused,
+exit 1, nothing written: `--yes` with no `--state`, or one that cannot be read, a NEW whose key the state holds, a res_name village (the id is a label there, its unions' too), OLD no person or NEW taken or no id, a fold
 pending (`moved=True`), a pinned profile (`lifecycle_ignore_changes`), the migration's batch pending (`_moved_r1.tf`),
 `familio_kin.py` or `terraform/familio/` naming OLD, NEW's key the `from` of a pending `moved` of a `_moved_*.tf` (a
 rename or a forget not yet applied: declared again, Terraform refuses the plan — apply it and prune it, `verso
@@ -34,6 +36,7 @@ import argparse
 import dataclasses
 import re
 import sys
+from collections.abc import Collection
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -206,8 +209,9 @@ def _familio(village: Path, old: str) -> Path | None:
     return None
 
 
-def plan_rename(village: Path, old: str, new: str) -> Rename:
-    """What `--person OLD=NEW` would do (the module's docstring); `Refused` with why it would not."""
+def plan_rename(village: Path, old: str, new: str, state: Collection[str] | None = None) -> Rename:
+    """What `--person OLD=NEW` would do (the module's docstring) over a state holding `state` (its addresses as
+    written; None: not read, no such check); `Refused` with why it would not."""
     from verso.ru.targets.geni.translator import foreach
     from verso.ru.targets.geni.translator.keys import GenerationError
     if addresses_mode(village) != "r1":
@@ -245,6 +249,8 @@ def plan_rename(village: Path, old: str, new: str) -> Rename:
         lines, _ = _person_literals(path, old, None)
         sites += [Site(str(path.relative_to(village)), line) for line in lines]
     chained = held
+    if keyed and state is not None and move[1] in state:     # a live profile there: renamed into, it is rebranded
+        raise Refused(t("folds.cli.person_held", address=move[1], new=new))
     if keyed:
         for path, frm, to in batches.moves(geni_dir):   # NEW declared where a pending moved leaves: Terraform refuses
             if frm.rtype == "geni_profile" and frm.key == new:
@@ -275,13 +281,20 @@ def write_rename(village: Path, rename: Rename) -> int:
     return changed
 
 
-def _person(village: Path, value: str, yes: bool) -> int:
+def _person(village: Path, value: str, yes: bool, state_file: Path | None) -> int:
+    from verso.ru.targets.geni import state
     old, sep, new = value.partition("=")
     if not sep or not old or not new:
         print(t("folds.cli.person_form", value=value), file=sys.stderr)
         return 1
     try:
-        rename = plan_rename(village, old, new)
+        if state_file is None and yes:
+            raise Refused(t("folds.cli.person_state_needed"))
+        try:
+            held = None if state_file is None else state.read(state_file)
+        except (OSError, ValueError) as e:
+            raise Refused(t("folds.cli.person_no_state", path=state_file, why=str(e))) from None
+        rename = plan_rename(village, old, new, held)
     except Refused as why:
         print(why, file=sys.stderr)
         return 1
@@ -307,10 +320,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--village", required=True, help=str(t("folds.cli.help_village")))
     ap.add_argument("--yes", action="store_true", help=str(t("folds.cli.help_yes")))
     ap.add_argument("--person", metavar="OLD=NEW", help=str(t("folds.cli.help_person")))
+    ap.add_argument("--state", type=Path, metavar="STATE.json", help=str(t("folds.cli.help_state")))
     args = ap.parse_args(argv)
     village = Path(args.village)
     if args.person is not None:
-        return _person(village, args.person, args.yes)
+        return _person(village, args.person, args.yes, args.state)
     found = stale_slugs(village)
     for s in found:
         shown = s.id if s.role is None else f"{s.id} {s.role}"

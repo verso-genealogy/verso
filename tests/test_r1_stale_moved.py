@@ -262,8 +262,9 @@ def test_prune_r1_keeps_two_renames_the_state_reaches(tmp_path: Path):
     with _moving(tmp_path) as v:
         state = _pending(v)
         assert _p("ignatij_brjukvin") in state
-        assert slugs.main(["--village", str(v), "--person", "ignatij_brjukvin=ignatij_brjukvin_st", "--yes"]) == 0
-        assert slugs.main(["--village", str(v), "--person", "ignatij_brjukvin_st=ignatij_brjukvin_old", "--yes"]) == 0
+        written = str(_state_json(tmp_path / "pending.json", state))
+        for rename in ("ignatij_brjukvin=ignatij_brjukvin_st", "ignatij_brjukvin_st=ignatij_brjukvin_old"):
+            assert slugs.main(["--village", str(v), "--person", rename, "--state", written, "--yes"]) == 0
         before = _moves((v / _PERSON_IDS_FILE).read_text(encoding="utf-8"))
         assert len(before) == 2
         assert _run(v, _state(tmp_path, sorted(state)), "--prune") == 0

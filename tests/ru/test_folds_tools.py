@@ -1,7 +1,9 @@
 """The folds' tools: `verso folds-check`, `folds-repin`, `folds-index` (the cache) and the editor's rule PRS001."""
 from __future__ import annotations
 
+import json
 import os
+from collections.abc import Iterable
 from pathlib import Path
 
 import pytest
@@ -126,6 +128,14 @@ def _keyed(v: Path) -> None:
     (v / PERSONS).write_text(text.replace("Residence, implied", "Residence, different, implied"), encoding="utf-8")
 
 
+def _rename(v: Path, argument: str, held: Iterable[str] = ()) -> int:
+    """`folds-repin --person OLD=NEW --yes` over a state that holds `held` (addresses as written) beside the village."""
+    from tests.test_r1_migrate import _state
+    path = v.parent / "state.json"
+    path.write_text(json.dumps(_state(sorted(held), data=False), ensure_ascii=False), encoding="utf-8")
+    return slugs.main(["--village", str(v), "--person", argument, "--state", str(path), "--yes"])
+
+
 def _texts(v: Path) -> dict[str, str]:
     return {str(p.relative_to(v)): p.read_text(encoding="utf-8") for p in sorted(v.rglob("*"))
             if p.is_file() and p.suffix in (".py", ".tf", ".toml", ".tsv")}
@@ -152,7 +162,7 @@ def test_person_rename_r1_writes_moved(tmp_path: Path, capsys: pytest.CaptureFix
     with village(tmp_path) as v:
         _keyed(v)
         persons_before = (v / PERSONS).read_text(encoding="utf-8")
-        assert slugs.main(["--village", str(v), "--person", f"{AGAFIJA}={CHERNILKINA}", "--yes"]) == 0
+        assert _rename(v, f"{AGAFIJA}={CHERNILKINA}") == 0
         out = capsys.readouterr().out
         persons = (v / PERSONS).read_text(encoding="utf-8")
         geni = (v / "geni.py").read_text(encoding="utf-8")
@@ -168,7 +178,7 @@ def test_person_rename_r1_writes_moved(tmp_path: Path, capsys: pytest.CaptureFix
         assert check.main(["--village", str(v)]) == 0
         after = _texts(v)
         # Run again: the rename is done, nothing moves.
-        assert slugs.main(["--village", str(v), "--person", f"{AGAFIJA}={CHERNILKINA}", "--yes"]) == 0
+        assert _rename(v, f"{AGAFIJA}={CHERNILKINA}") == 0
         assert _texts(v) == after
 
 
@@ -180,7 +190,7 @@ def test_person_rename_r1_of_a_person_keyed_by_its_persona_writes_no_moved(tmp_p
         _keyed(v)
         _edit(v / "geni.py", 'geni("ignatij_brjukvin", legacy=["_1850_00_00_unknown_rs_4_not_recorded_head_of_family"])\n',
               "")
-        assert slugs.main(["--village", str(v), "--person", "ignatij_brjukvin=ignatij_nilov_otec", "--yes"]) == 0
+        assert _rename(v, "ignatij_brjukvin=ignatij_nilov_otec") == 0
         out = capsys.readouterr().out
         persons = (v / PERSONS).read_text(encoding="utf-8")
         assert 'person("ignatij_nilov_otec",' in persons and '"ignatij_brjukvin"' not in persons
@@ -201,8 +211,8 @@ def test_person_rename_r1_of_a_stale_slug_moves_no_key(tmp_path: Path):
 def test_person_rename_r1_chains_a_second_rename(tmp_path: Path):
     with village(tmp_path) as v:
         _keyed(v)
-        assert slugs.main(["--village", str(v), "--person", f"{AGAFIJA}={CHERNILKINA}", "--yes"]) == 0
-        assert slugs.main(["--village", str(v), "--person", f"{CHERNILKINA}=agafija_chernilkina", "--yes"]) == 0
+        assert _rename(v, f"{AGAFIJA}={CHERNILKINA}") == 0
+        assert _rename(v, f"{CHERNILKINA}=agafija_chernilkina") == 0
         tf = (v / PERSON_IDS).read_text(encoding="utf-8")
         assert _MOVED in tf
         assert ('moved {\n  from = geni_profile.p["agafija_petrovna_chernilkina"]\n'
@@ -222,6 +232,8 @@ def test_person_rename_r1_chains_a_second_rename(tmp_path: Path):
     ("conflict", f"{AGAFIJA}={CHERNILKINA}", "не сцепить"),
     ("pinned", f"{AGAFIJA}={CHERNILKINA}", "lifecycle_ignore_changes"),
     ("left", f"{AGAFIJA}={CHERNILKINA}", "из него ведёт ожидающий moved"),
+    ("held", f"{AGAFIJA}={CHERNILKINA}", "он есть в стейте"),
+    ("no_state", f"{AGAFIJA}={CHERNILKINA}", "--state"),
 ])
 def test_person_rename_refuses(tmp_path: Path, capsys: pytest.CaptureFixture[str], why: str, argument: str,
                               said: str):
@@ -250,6 +262,9 @@ def test_person_rename_refuses(tmp_path: Path, capsys: pytest.CaptureFixture[str
                   '"_1850_03_04_agafija_petrovna_brjukvina_mk_births_7_mother"], '
                   'lifecycle_ignore_changes=["projects"])')
         before = _texts(v)
-        assert slugs.main(["--village", str(v), "--person", argument, "--yes"]) == 1
+        if why == "no_state":
+            assert slugs.main(["--village", str(v), "--person", argument, "--yes"]) == 1
+        else:
+            assert _rename(v, argument, [f'geni_profile.p["{CHERNILKINA}"]'] if why == "held" else ()) == 1
         assert said in capsys.readouterr().err
         assert _texts(v) == before

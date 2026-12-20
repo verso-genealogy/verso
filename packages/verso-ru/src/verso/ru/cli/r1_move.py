@@ -319,9 +319,10 @@ def plan_move(village: Path, old: str, new: str, state: Collection[str] | None =
     fix.added = sorted(added)
     held_fix = set(read_fix(village / "terraform" / "geni")[0])
     for frm, to in fix.added:                   # a key the state holds for another resource is never moved into
-        if state is not None and to in state:   # one written already: applied, or written over an outdated state
-            raise Refused(t("cli.r1_move.held_written" if (frm, to) in held_fix else "cli.r1_move.held", to=to,
-                            frm=frm))
+        if state is not None and to in state and (frm, to) in held_fix:  # applied since, or written over an old state
+            raise Refused(t("cli.r1_move.held_written", to=to, frm=frm))
+        if state is not None and to in state:
+            raise Refused(t("cli.r1_move.held", to=to, frm=frm))
     _held_out(village, {to for _, to in fix.added}.__contains__)
     fix.moves = chained(village, built, fix.added) if fix.added else read_fix(village / "terraform" / "geni")[0]
     fix.removed = read_fix(village / "terraform" / "geni")[1]
@@ -337,17 +338,16 @@ def show(fix: Fix, rewrite: str) -> None:
 
 
 def _state(path: Path | None, write: bool) -> set[str] | None:
-    """The addresses of the state `--state` names (`terraform state pull`'s JSON, `r1_migrate.held`); None without it,
-    `Refused` where `--write` has none or it cannot be read."""
-    import json
-    from verso.ru.cli.r1_migrate import held
+    """The addresses of the state `--state` names (`terraform state pull`'s JSON, `verso.ru.targets.geni.state`); None
+    without it, `Refused` where `--write` has none or it cannot be read."""
+    from verso.ru.targets.geni import state
     if path is None:
         if write:
             raise Refused(t("cli.r1_move.state_needed"))
         return None
     try:
-        return held(json.loads(path.read_text(encoding="utf-8")))
-    except (OSError, ValueError, AttributeError) as e:
+        return state.read(path)
+    except (OSError, ValueError) as e:
         raise Refused(t("cli.r1_move.no_state", path=path, why=str(e))) from None
 
 

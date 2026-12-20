@@ -15,7 +15,7 @@
   corrected id, a person renamed into an id a pending rename leaves): Terraform's own refusal («Moved object still
   exists»), said before the plan, the file and the address named.
 - `verso r1-move` reads the state: `--state STATE.json` (`terraform state pull`'s JSON, read as `verso r1-migrate`
-  reads it; `r1_migrate.held`), which `--write` needs. A key it would move into that the state already holds is
+  reads it; `verso.ru.targets.geni.state`), which `--write` needs. A key it would move into that the state already holds is
   another resource's — moved there, the plan would destroy that one and give its place to the record moved — and is
   refused, the recipe said: a shift (№ 4 read as № 5 and № 3 as № 4, both applied) is carried one record at a time,
   from the end whose new id is free, each applied and its blocks pruned before the next. Before, `r1-move 3 4` was
@@ -43,3 +43,11 @@
   («Ambiguous move statements»), and the chain redirected one of them silently.
 - `verso r1-move` holds a block it wrote already to the state too: run again over a state that holds its target (the
   block applied since, or written over a state out of date), it is refused, the block named as written already.
+- `verso folds-repin --person OLD=NEW` reads the state: `--state STATE.json` (`terraform state pull`'s JSON), which
+  `--yes` needs, and a NEW whose key the state holds is refused — a person struck from `persons/*.py` and `geni.py`
+  while its profile still lives, never forgotten: renamed into, the live profile would take OLD's data, where the plan
+  showed a destroy before. `verso.ru.targets.geni.state` (`held`, `read`) is the reader `verso r1-move` shares.
+- The fold writer of a keyed village takes no new person id that is a profile's key the state holds:
+  `write_folds(held=)`, which `verso tree-conflicts --write` gives from the `terraform state pull` it reads already.
+  A caller with no state — or a tree-conflicts whose state pull failed — falls back to the keys the tree on disk
+  declares (`foreach.keys_declared`), which miss a person struck after the tree was last generated.

@@ -114,7 +114,8 @@ geni("foma_lukich_brjukvin",
 
 ```bash
 verso folds-repin --village V --person OLD=NEW          # перечислить, ничего не менять
-verso folds-repin --village V --person OLD=NEW --yes    # переписать и записать moved
+terraform -chdir=V/terraform/geni state pull > state.json
+verso folds-repin --village V --person OLD=NEW --state state.json --yes    # переписать и записать moved
 ```
 
 Команда перечисляет каждый строковый литерал `persons/*.py` и `geni.py`, равный id, — `person()`, `different()`,
@@ -123,7 +124,9 @@ verso folds-repin --village V --person OLD=NEW --yes    # переписать �
 записи. С `--yes` она переписывает их и для лица с записью `geni()` пишет
 `moved { from = geni_profile.p["OLD"] to = geni_profile.p["NEW"] }` в `terraform/geni/_moved_person_ids.tf`,
 отсортированно и сцепив с остальными `_moved_*.tf`; у лица, чей ключ — id упоминания, ни один ключ не меняется, и
-`moved` не пишется. Повторный запуск пишет то же самое. Отказ, код 1, ничего не записано: село на res_name (там id —
+`moved` не пишется. Повторный запуск пишет то же самое. `--yes` нужен `--state` (JSON `terraform state pull`): NEW, чей ключ есть в
+стейте, — лицо, убранное из сводов, чей профиль ещё жив и не отпущен, — отдал бы этому живому профилю данные OLD.
+Отказ, код 1, ничего не записано: `--yes` без `--state`, NEW, чей ключ есть в стейте, село на res_name (там id —
 имя профиля и его союзов), неизвестный OLD, занятый или негодный NEW, ещё не применённый свод (`moved=True`),
 закреплённый профиль (`lifecycle_ignore_changes`), не применённая порция миграции (`_moved_r1.tf`),
 `familio_kin.py` или `terraform/familio/`, называющие OLD, ключ NEW, из которого ведёт ожидающий `moved`
