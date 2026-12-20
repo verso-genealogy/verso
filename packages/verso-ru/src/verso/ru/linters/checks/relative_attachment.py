@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""RLA001–RLA003 — AST linter for how a ``relative()`` attaches to its subject
+"""RLA001–RLA004 — AST linter for how a ``relative()`` attaches to its subject
 inside a birth / marriage / death record.
 
 `relationship_ref` names the person a relative hangs off ("жених", "невеста",
@@ -9,17 +9,23 @@ inside a birth / marriage / death record.
   translator never resolves, so the relative is emitted as an edge-less profile
   (**RLA001**);
 * the ref attaches, but the two people disagree about the kinship they claim —
-  a patronymic or surname that cannot both be right (**RLA002–RLA003**).
+  a patronymic or surname that cannot both be right (**RLA002–RLA003**);
+* two relatives claim a relation one person has only one of — two fathers of the
+  groom, two husbands of a godmother (**RLA004**, hard: `check_file_hard`). Which
+  relations are single is ui-v1.json's `single`, the fact the review page reads too.
 
 Run:
     python3 -m verso.ru.linters.checks.relative_attachment FILE [FILE...]
 """
 
 import ast
+import json
 import re
 import sys
+from functools import cache
+from importlib.resources import files
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from verso.ru.gender import Gender
 from verso.ru.naming import (
@@ -48,6 +54,21 @@ WITNESS_REF = re.compile(r"^поручитель №(\d+)$")  # i18n: content �
 _PATRONYMIC_SUFFIX = re.compile(r"(ович|евич|ьич|инична|ична|овна|евна|ич|на)$")  # i18n: content — the reference words and endings the DSL writes
 
 
+@cache
+def single_relationships() -> frozenset[str]:
+    """The relations one person has at most one of, as `Relationship` names (`FATHER`): ui-v1.json's `single`
+    (`ui-hints.toml`), the one fact this check and the review page both read."""
+    schema = json.loads(files("verso.ru.records").joinpath("ui-v1.json").read_text(encoding="utf-8"))
+    return frozenset(m["code"].upper() for m in schema["enums"]["relationship"] if m.get("single"))
+
+
+def said_repeated(relationship: str, ref: str | None) -> dict[str, Any]:
+    """RLA004's message: the relation repeated, and whose — a burial's relative is the deceased's."""
+    if not ref:
+        return says("RLA004", "repeated_deceased", relationship=relationship)
+    return says("RLA004", "repeated", relationship=relationship, ref=ref)
+
+
 def patronymic_stem(patronymic: str) -> str:
     return _PATRONYMIC_SUFFIX.sub("", patronymic)
 
@@ -63,6 +84,12 @@ class Subject(NamedTuple):
     kwarg: str
     gender_fallback: str | None
     wired: bool
+
+
+def whose(subject: Subject | None, ref: str | None) -> tuple[str, str]:
+    """Who a relative is a relative of, as RLA004 compares two: the slot the reference settles on where it settles
+    (an unnumbered «восприемница» and «восприемника №2» are one godmother), else the reference as written."""
+    return ("slot", subject.kwarg) if subject is not None else ("ref", ref or "")
 
 
 def _anchor(issue: dict[str, object], node: ast.expr | None,
@@ -300,6 +327,55 @@ def _collect(tree: ast.AST, lines: list[str]) -> list[dict[str, object]]:
     return issues
 
 
+def _collect_repeated(tree: ast.AST, lines: list[str]) -> list[dict[str, object]]:
+    """RLA004: a second relative of one relation, of the single ones, to the same person — the first stands, each
+    later one is the finding, pinned to its relation."""
+    single = single_relationships()
+    issues: list[dict[str, object]] = []
+    for node in shared_ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        verb = _RECORD_VERB.get(_call_func_name(node) or "")
+        if verb is None:
+            continue
+        for record in shared_ast.walk(node):
+            if not (isinstance(record, ast.Call) and _call_func_name(record) == verb):
+                continue
+            seen: set[tuple[str, tuple[str, str]]] = set()
+            for rel in _relatives_of(record):
+                relationship_node = _person_arg(rel, 1, "relationship")
+                kinship = _attr_name(relationship_node)
+                if kinship not in single:
+                    continue
+                ref = _string_literal(_person_arg(rel, 2, "relationship_ref"))
+                key = (kinship, whose(_subject_of(record, verb, ref), ref))
+                if key in seen:
+                    issues.append(_anchor({"level": "error", **said_repeated(kinship, ref)},
+                                          relationship_node, lines, rel))
+                seen.add(key)
+    issues.sort(key=in_order)
+    return issues
+
+
+def check_file_hard_structured(path: Path) -> list[dict[str, object]]:
+    """RLA004, the hard half: a relation repeated for one person."""
+    src = Path(path).read_text(encoding="utf-8")
+    try:
+        tree = shared_ast.parse(src)
+    except SyntaxError as e:
+        return [as_dict(issue("SYN001", "detail", e.lineno or 1, level="error", detail=e.msg))]
+    return _collect_repeated(tree, src.splitlines())
+
+
+def check_file_hard(path: Path) -> list[str]:
+    src = Path(path).read_text(encoding="utf-8")
+    try:
+        tree = shared_ast.parse(src)
+    except SyntaxError as e:
+        return [line_text(path, issue("SYN002", "detail", e.lineno or 1, level="error", detail=e.msg))]
+    return [f"{path}:{i['line']}: {i['message']}" for i in _collect_repeated(tree, src.splitlines())]
+
+
 def check_file_structured(path: Path) -> list[dict[str, object]]:
     src = Path(path).read_text(encoding="utf-8")
     try:
@@ -325,6 +401,7 @@ def main() -> int:
     errors: list[str] = []
     for arg in sys.argv[1:]:
         errors.extend(check_file(Path(arg)))
+        errors.extend(check_file_hard(Path(arg)))
     for e in errors:
         print(e)
     return 1 if errors else 0

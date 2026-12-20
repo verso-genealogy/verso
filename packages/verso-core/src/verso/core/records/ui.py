@@ -9,7 +9,7 @@ the plugin's hints (`Plugin.ui`, a TOML file of its package; the Russian books' 
     {"schema": "ui-v1", "records": "records-v1", "package": <the catalog the labels are keys of>,
      "kinds":  {<record kind>: {"label", "fields", "slots", "groups", "events", "draft", "rules"}},
      "persona": {"fields"},  # a person's fields, wherever a person stands
-     "enums":  {<enum>: [{"code", "label", "gender"}]},
+     "enums":  {<enum>: [{"code", "label", "gender", "single"?}]},
      "books":  {<record set>: {"label", "fields", "fills", "flags", "presets", "queue"}}}
 
 A field's `type` is the vocabulary's, never the hints': `str` → `text`, `int` → `integer`, `bool`
@@ -121,6 +121,7 @@ FORMAT = (
     "min_husband_age", "max_wife_older", "of_role", "previous", "departure_year", "departure_reason", "comment",
     "group", "days", "when", "stand_down", "stand_down_before", "day_from", "day_to", "book", "women", "gender_of",
     "offer", "not_in",                                               # whom a «+» offers a field
+    "single",                                                        # a relation one person has one of
     "text", "integer", "boolean", "age", *FLAGS,
 )
 
@@ -582,6 +583,9 @@ class _Build:
             prefix = hint.get("label")
             forms: Sequence[str] = hint.get("forms", ())
             genders: Mapping[str, str] = hint.get("gender", {})
+            # A relation one person has at most one of (a father, a wife): every member of an enum that names some says
+            # whether it is one (`single`), and a record's two people of one relation to one person contradict it.
+            single: Sequence[str] | None = hint.get("single")
             members: list[dict[str, Any]] = []
             for cls in classes:
                 for m in cls:
@@ -591,7 +595,12 @@ class _Build:
                     if gender is not None and gender not in GENDERS:
                         raise UiError(t("records.ui.unknown_gender", kind=name, path=member_code, gender=gender))
                     member: dict[str, Any] = {"code": member_code, **self.labelled(base, forms), "gender": gender}
+                    if single is not None:
+                        member["single"] = member_code in single
                     members.append(member)
+            for member_code in single or ():
+                if not any(m["code"] == member_code for m in members):
+                    raise UiError(t("records.ui.unknown_member", enum=name, code=member_code))
             out[name] = members
         return out
 

@@ -563,6 +563,13 @@ scope = "record"
 needs = ["names"]
 note = "a child's surname differs from the FATHER relative's"
 
+[RLA004]
+class = "written"
+severity = "refuse"
+scope = "record"
+needs = ["names"]
+note = "a second relative of a relation one person has one of (ui-v1.json's single: father, mother, husband, wife) to the same person"
+
 [RVR001]
 class = "derived"
 severity = "warn"

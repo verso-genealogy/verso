@@ -3588,6 +3588,13 @@
      "message": "синтаксическая ошибка: '(' was never closed"
     }
    ],
+   "relative_attachment_hard": [
+    {
+     "level": "error",
+     "line": 1,
+     "message": "синтаксическая ошибка: '(' was never closed"
+    }
+   ],
    "residence_title": [
     {
      "level": "error",
@@ -3668,6 +3675,13 @@
     ]
    ],
    "relative_attachment": [
+    [
+     "level",
+     "line",
+     "message"
+    ]
+   ],
+   "relative_attachment_hard": [
     [
      "level",
      "line",
@@ -3758,6 +3772,9 @@
     "<file>:1: синтаксическая ошибка: '(' was never closed"
    ],
    "relative_attachment": [
+    "<file>:1: ошибка разбора: '(' was never closed"
+   ],
+   "relative_attachment_hard": [
     "<file>:1: ошибка разбора: '(' was never closed"
    ],
    "residence_title": [
@@ -12805,6 +12822,13 @@
      "message": "синтаксическая ошибка: invalid syntax"
     }
    ],
+   "relative_attachment_hard": [
+    {
+     "level": "error",
+     "line": 1,
+     "message": "синтаксическая ошибка: invalid syntax"
+    }
+   ],
    "residence_title": [
     {
      "level": "error",
@@ -12885,6 +12909,13 @@
     ]
    ],
    "relative_attachment": [
+    [
+     "level",
+     "line",
+     "message"
+    ]
+   ],
+   "relative_attachment_hard": [
     [
      "level",
      "line",
@@ -12975,6 +13006,9 @@
     "<file>:1: синтаксическая ошибка: invalid syntax"
    ],
    "relative_attachment": [
+    "<file>:1: ошибка разбора: invalid syntax"
+   ],
+   "relative_attachment_hard": [
     "<file>:1: ошибка разбора: invalid syntax"
    ],
    "residence_title": [

@@ -176,6 +176,17 @@ def test_the_page_s_tables_are_in_the_hints():
     assert schema["enums"]["census_role"][0] == {"code": "head", "label": "ui.enum.census_role.head", "gender": None}
 
 
+def test_one_person_has_one_father_mother_husband_and_wife():
+    """The owner's choice (2026-12-20): the in-laws, the step- and foster relations and the children stay many; the
+    linter's RLA004 reads the same members."""
+    from verso.ru.linters.checks.relative_attachment import single_relationships
+    members = _schema()["enums"]["relationship"]
+    single = {m["code"] for m in members if m["single"]}
+    assert single == {"father", "mother", "husband", "wife"}
+    assert single_relationships() == {code.upper() for code in single}
+    assert all("single" not in m for m in _schema()["enums"]["census_role"])
+
+
 def _fields(node: object) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     if isinstance(node, dict):

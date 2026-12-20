@@ -207,6 +207,7 @@ unknown_gender = "{kind}: {path} — нет такого пола {gender}"
 not_a_catalog = "{kind}: {path} — значения из каталога бывают только у текстового поля"
 quick_not_here = "{kind}: {path} — добавление в один клик бывает только у поля самой записи"
 unplaced_enum = "{enum}: перечисление без подписей в подсказках"
+unknown_member = "{enum}: {code} — нет такого значения"
 written = "схема записана → {target}"
 stale = "{file} устарела: python -m verso.core.records.ui --write"
 

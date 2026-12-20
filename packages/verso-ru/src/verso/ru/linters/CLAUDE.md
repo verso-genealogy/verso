@@ -334,7 +334,7 @@ checked: a deed's births and deaths of one year in two files, one flagged and on
 check reads one file, and ZGS003 flags the unflagged one anyway. A death registered before it
 happened stays DBD001's, worded «registration … precedes death» when the book is civil.
 
-## `relative_attachment` — RLA001–RLA003
+## `relative_attachment` — RLA001–RLA004
 
 How a `relative()` attaches to the subject its `relationship_ref` names. Advisory: no
 finding is a mechanical fix.
@@ -357,7 +357,8 @@ NOT checked, and deliberately so: **spouse** surnames. A HUSBAND/WIFE relative w
 does not feminize to their partner's looks like an error but is the norm — these books
 routinely record a married woman under her MAIDEN surname (a widow named with her father's
 surname beside her late husband; two sisters of one family in one birth, one of them married).
-Both corpus findings of the RLA004 that briefly existed were that convention, so the
+Both corpus findings of the spouse-surname check that briefly existed (it was called RLA004 then,
+before the public history; the code names another rule now, below) were that convention, so the
 check was removed rather than baselined. Do not re-add it without a rule that separates a
 maiden name from a wrong one.
 
@@ -370,6 +371,17 @@ silenced by it: whether a ref resolves is our modelling, not the scribe's.
 A surname missing on ONE side is silent in RLA003 — that is derivation territory
 (`Death.__init__` already fills the deceased's from a FATHER/HUSBAND relative;
 marriages and births do not yet), not a contradiction between two stated readings.
+
+**RLA004** (`relative_attachment_hard`, hard from birth): two relatives of one relation that a person has
+only one of, to the same person — two fathers of the groom, two husbands of the second godmother, two
+husbands of the deceased. Which relations are single is `single` of `[enums.relationship]` in
+`records/ui-hints.toml`, written into `ui-v1.json` (`"single": true` on its members), and read from there by
+the check, its on_json rule and the review page: father, mother, husband and wife (the owner's choice; the
+in-laws and the step- and foster relations stay multiple). The first relative stands, each later one is the
+finding. «Whose» is the slot the reference settles on where it settles (an unnumbered «восприемница» and
+«восприемника №2» are one godmother), else the reference as written. The corpus held 0 when it came: the
+translator wires a marriage's first father and leaves a second without an edge, and gives a birth's
+godparent two parents' unions.
 
 ## `census_redundancy` — CRD001
 

@@ -161,9 +161,15 @@ class Linter:
 # relationship edge, 41 of them the unnumbered «восприемница» that the
 # relationship_ref ALLOWLIST blesses but generator.py only ever matches as
 # «восприемника №N». Rewriting those would emit ~41 new gprel_union resources —
-# a real apply, not a lint fix. RLA002-RLA004 (7) each need a human reading of
+# a real apply, not a lint fix. RLA002-RLA003 (7, with the spouse-surname check
+# retired before the public history) each need a human reading of
 # the scan: which of two contradictory readings is wrong, or whether the
 # kinship itself is mis-modelled (a «приведенная дочь» wants STEP_FATHER).
+# relative_attachment_hard (RLA004) is hard from birth (2026-12-20): two relatives
+# of one relation that a person has one of (ui-v1.json's `single`: father, mother,
+# husband, wife) to the same person. The corpus held 0 when it came, and a second
+# father is a slip, never a reading: the translator wires the first and leaves the
+# second without an edge (marriages) or gives the child two parents' unions (births).
 # deaths_burial_date (DBD001/DBD002) is hard from birth, like VSR001: the eight
 # burials-before-death `verso facts --check date-order` found were fixed (six) or
 # declared `source_date_error=` (two), so it gates at zero and
@@ -238,6 +244,7 @@ LINTERS: tuple[Linter, ...] = (
     Linter("name_orthography", check_name_orthography.check_file_structured, check_name_orthography.check_file, advisory=True),
     Linter("military_status", check_military_status.check_file_structured, check_military_status.check_file, advisory=True),
     Linter("relative_attachment", check_relative_attachment.check_file_structured, check_relative_attachment.check_file, advisory=True),
+    Linter("relative_attachment_hard", check_relative_attachment.check_file_hard_structured, check_relative_attachment.check_file_hard),
     Linter("reviewed_redundancy", check_reviewed_redundancy.check_file_structured, check_reviewed_redundancy.check_file, advisory=True),
     Linter("retractions", check_retractions.check_file_structured, check_retractions.check_file),
     Linter("witness_side", check_witness_side.check_file_structured, check_witness_side.check_file),

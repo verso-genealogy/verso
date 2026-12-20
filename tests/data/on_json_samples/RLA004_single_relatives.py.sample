@@ -1,0 +1,37 @@
+# Invented: relatives of a relation one person has one of (RLA004): two fathers of the groom, two husbands of one
+# godmother named by two references, two husbands of the deceased — and what stands: a father of each party, of each
+# surety, two mothers-in-law, two sons, the same relation in another record.
+from verso.ru.dsl import Gender, Month, Relationship, birth, birth_records, death, death_records, marriage, marriage_records, person, relative
+
+births = birth_records(
+    "ГА Глуповской области", "10", "4", "4047", "Маниловка", "Церковь", 1851,
+    birth(1, Gender.MALE, 3, 5, child=person("Лука"), father=person("Ѳома", "Лукинъ", "Примеровъ"),
+          god_parent1=person("Сергій", "Косьминъ", "Опискинъ"), god_parent2=person("Анфиса"),
+          relatives=[relative(person("Петр", "Ѳомичъ"), Relationship.HUSBAND, "восприемника №2"),
+                     relative(person("Иван", "Ѳомичъ"), Relationship.HUSBAND, "восприемница")]),
+    birth(2, Gender.FEMALE, 4, 6, child=person("Марія"), father=person("Ѳома", "Лукинъ", "Примеровъ"),
+          mother=person("Анфиса"), god_parent1=person("Сергій"), god_parent2=person("Марія"),
+          relatives=[relative(person("Петр", "Ѳомичъ"), Relationship.HUSBAND, "восприемника №2"),
+                     relative(person("Лука", "Ѳомичъ"), Relationship.FATHER, "мать")]))
+
+marriages = marriage_records(
+    "ГА Глуповской области", "10", "4", "4048", "Маниловка", "Церковь", 1852,
+    marriage(1, 7, Month.FEBRUARY, groom=person("Лука", "Ѳомичъ", "Примеровъ"), bride=person("Марія", "Ивановна"),
+             witness1=person("Петр", "Ивановъ"), witness2=person("Иван", "Петровъ"),
+             relatives=[relative(person("Ѳома", "Ильинъ", "Примеровъ"), Relationship.FATHER, "жених"),
+                        relative(person("Иван", "Петровъ"), Relationship.FATHER, "невеста"),
+                        relative(person("Сергій", "Петровъ"), Relationship.FATHER, "поручитель №1"),
+                        relative(person("Илья", "Петровъ"), Relationship.FATHER, "поручитель №2"),
+                        relative(person("Анфиса"), Relationship.MOTHER_IN_LAW, "невеста"),
+                        relative(person("Анна"), Relationship.MOTHER_IN_LAW, "невеста"),
+                        relative(person("Ѳеодоръ", "Ильинъ", "Примеровъ"), Relationship.FATHER, "жених")]),
+    marriage(2, 9, Month.FEBRUARY, groom=person("Иван", "Ѳомичъ", "Примеровъ"), bride=person("Анна", "Ильина"),
+             relatives=[relative(person("Ѳома", "Ильинъ", "Примеровъ"), Relationship.FATHER, "жених"),
+                        relative(person("Илья"), Relationship.SON, "жених"),
+                        relative(person("Петр"), Relationship.SON, "жених")]))
+
+deaths = death_records(
+    "ГА Глуповской области", "10", "4", "4049", "Маниловка", "Церковь", 1853,
+    death(1, Gender.FEMALE, 3, 4, deceased=person("Анфиса", "Петрова", "Примерова"), age=60,
+          relatives=[relative(person("Лука", "Ѳомичъ", "Примеровъ"), Relationship.HUSBAND),
+                     relative(person("Иван", "Ѳомичъ", "Примеровъ"), Relationship.HUSBAND)]))

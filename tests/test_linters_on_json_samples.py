@@ -53,7 +53,7 @@ SAMPLE_DIRS = (DATA / "linter_samples", DATA / "on_json_samples")
 Key = tuple[str, str, str, str | None]
 
 # A ratchet: how many samples load today. Raise it when samples are added, never lower it.
-LOADED = 158
+LOADED = 159
 # DVC001's sample writes a divorce's marriage as text on purpose: the warning DSL v1 gives for it is expected here.
 pytestmark = pytest.mark.filterwarnings(r"ignore:divorce\(marriage_date=:DeprecationWarning")
 
@@ -416,11 +416,11 @@ def test_samples_agree_in_another_dictionary(code: str, dictionaries: dict[str, 
 # Семен lost (Фомин, Фомич, Семенов). DVC001's sample adds one comparison each to the three that lose or turn over
 # Иван or Анна (2026-11-24): its replay needs the names. ZGS006's sample adds five to each (2026-11-24), MIL001's five more (2026-11-26), NOR001's eleven more (2026-12-03).
 SKIPPED: dict[str, tuple[int, int]] = {
-    "without Лука, Фома, Анфиса": (0, 230),
-    "without Иван, Петр, Анна": (0, 456),
-    "Иван, Анна turned over": (0, 375),
-    "Мария, Петр, Лука turned over": (0, 344),
-    "Фома, Анфиса turned over, Семен lost": (0, 182),
+    "without Лука, Фома, Анфиса": (0, 237),
+    "without Иван, Петр, Анна": (0, 463),
+    "Иван, Анна turned over": (0, 382),
+    "Мария, Петр, Лука turned over": (0, 351),
+    "Фома, Анфиса turned over, Семен lost": (0, 189),
 }
 
 

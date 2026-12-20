@@ -49,6 +49,19 @@ def test_a_field_type_is_the_vocabulary_s():
     assert note["slots"] == [{"role": "who", "label": "ui.slot.who", "gender": "of_record"}]
 
 
+def test_an_enum_may_say_which_of_its_members_one_has_one_of():
+    hints = _hints()
+    assert "single" not in build_ui(TOY_VOCABULARY, hints)["enums"]["sex"][0]   # none named: the key is not written
+    hints["enums"]["sex"]["single"] = ["female"]
+    sex = build_ui(TOY_VOCABULARY, hints)["enums"]["sex"]
+    assert [(m["code"], m["single"]) for m in sex] == [("male", False), ("female", True)]
+    hints["enums"]["sex"]["single"] = ["female", "neuter"]
+    with pytest.raises(UiError) as caught:
+        build_ui(TOY_VOCABULARY, hints)
+    assert caught.value.key == "records.ui.unknown_member"
+    assert dict(caught.value.params) == {"enum": "sex", "code": "neuter"}
+
+
 def test_a_catalog_field_is_typed_by_its_scalar():
     from verso.core.records.fields import Field, Scalar, Vocabulary
 

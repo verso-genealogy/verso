@@ -1,0 +1,9 @@
+- RLA004 (`relative_attachment_hard`, hard): a record's second relative of a relation one person has only one of, to
+  the same person — two fathers of the groom, two husbands of one godmother, two husbands of the deceased. The first
+  stands, each later one is the finding; an unnumbered «восприемница» and «восприемника №2» are one godmother. The
+  rule runs on records JSON too (`on_json`) and refuses a hosted write. A corpus that holds such a record fails
+  `dsllint` until one of the two is corrected; the corpus this release was measured on holds none.
+- `ui-v1.json`: an enumeration's members carry `single` where the plugin's hints name the members one person has one
+  of (`single` of `[enums.<name>]`; a member the enumeration lacks is refused, `records.ui.unknown_member`).
+  `relationship` names father, mother, husband and wife; the in-laws, the step- and foster relations and the
+  children stay many. RLA004 and the review page read this one fact.
