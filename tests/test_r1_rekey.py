@@ -3,6 +3,7 @@ ids that move (`verso.ru.records.repeats`, `verso.ru.cli.r1_rekey`). The village
 invented."""
 from __future__ import annotations
 
+import itertools
 from pathlib import Path
 
 import pytest
@@ -169,6 +170,31 @@ def test_a_listed_record_stays_on_geni(tmp_path: Path):
     assert 'tag="февр"' in dsl.read_text(encoding="utf-8")
     assert admitted() == ["Петръ"]
     assert (village / LIST_FILE).read_text(encoding="utf-8").startswith("# listed\n")
+
+
+def _nb(day: int, name: str) -> str:
+    return f"birth(None, Gender.MALE, {day}, {day}, child=person({name!r}))"
+
+
+def test_tags_past_z_take_two_letters(tmp_path: Path):
+    # A group past 25 repeats: the letters go on as aa, ab, …, passing over a tag the group holds already.
+    names = ["Иванъ", "Петръ", "Савва", "Фома", "Лука", "Кузьма"]
+    body = "".join(f"    *birth_month(Month.MAY, {_nb(1 + i % 28, names[i % 6])}),\n" for i in range(33))
+    body += f"    *birth_month(Month.JUNE, {_nb(2, 'Фома').removesuffix(')')}, tag=\"ab\")),\n"
+    village = _village(tmp_path, body)
+    tags = [t.tag for t in r1_rekey.plan(village).tags]
+    assert tags == [*"bcdefghijklmnopqrstuvwxyz", "aa", "ac", "ad", "ae", "af", "ag", "ah"]
+    assert r1_rekey.main(["--village", str(village), "--write"]) == 0
+    assert repeats.check_file_structured(village / "1915" / "zn_births_1915.py") == []
+    again = r1_rekey.plan(village)
+    assert (again.tags, again.set_tags, again.renames) == ([], [], {})
+
+
+def test_the_letters_past_z():
+    from verso.ru.records.repeats import tag_letters
+    seq = list(itertools.islice(tag_letters({"c", "ab"}), 30))
+    assert seq[:3] == ["b", "d", "e"] and seq[23:30] == ["z", "aa", "ac", "ad", "ae", "af", "ag"]
+    assert list(itertools.islice(tag_letters(set()), 24 + 26 * 26, 26 + 26 * 26)) == ["zz", "aaa"]
 
 
 def test_a_second_set_of_one_book_is_tagged(tmp_path: Path):

@@ -4,7 +4,8 @@
 A book that repeats a number cites each repeat by its tag (`verso.core.records.ids`): the first of a group — the
 records of one book, one sex, one number, in the export's order — states none and keeps its id, each other its own.
 Where every record of a group stands in a month of its own (a book numbered anew each month), a repeat's tag is its
-month (`февр`, `март`); otherwise the letters in order (`b`, `c`, …), passing over a tag the group holds already.
+month (`февр`, `март`); otherwise the letters in order (`b`, `c`, … `z`, then `aa`, `ab`, …), passing over a tag the
+group holds already.
 The records without a number are a group of their own book and sex, tagged alike. A book written in two record sets
 names its documents alike: the second set and after state a letter (`tag="b"` on the set), which names the document
 and not its records — the records of one book share one numbering whatever set holds them.
@@ -18,8 +19,10 @@ that sex written, so the godmother in a godfather's slot is named `godmother`.
 """
 from __future__ import annotations
 
+import itertools
+import string
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Container, Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -39,7 +42,14 @@ from verso.ru.records.cite import SLOT_SEX, stated_sex
 # A month as a tag: its short Russian name, as a book numbered by the month is cited.
 MONTH_TAGS = {1: "янв", 2: "февр", 3: "март", 4: "апр", 5: "май", 6: "июнь",  # i18n: content
               7: "июль", 8: "авг", 9: "сент", 10: "окт", 11: "нояб", 12: "дек"}  # i18n: content
-LETTERS = "bcdefghijklmnopqrstuvwxyz"
+def tag_letters(used: Container[str]) -> Iterator[str]:
+    """The letters a group's repeats take, in order: `b` … `z`, then `aa`, `ab` … `zz`, `aaa` …, without end,
+    passing over a tag the group holds already (`used`, read as each letter is taken)."""
+    for size in itertools.count(1):
+        for letters in itertools.product(string.ascii_lowercase, repeat=size):
+            letter = "".join(letters)
+            if letter != "a" and letter not in used:
+                yield letter
 
 
 @dataclass(frozen=True)
@@ -113,7 +123,7 @@ def plan_tags(walked: Iterable[tuple[Path, Any, Any]]) -> list[Tag]:
         used = {r.tag for _, r in members if getattr(r, "tag", None) is not None}
         months = [month_of(r) for _, r in members]
         monthly = None not in months and len(set(months)) == len(months)
-        letters = (letter for letter in LETTERS if letter not in used)
+        letters = tag_letters(used)
         for file, record in untagged[1:]:
             month = month_of(record)
             tag = MONTH_TAGS[month] if monthly and month is not None and MONTH_TAGS[month] not in used else None
@@ -139,7 +149,7 @@ def plan_set_tags(village: Path, sets: Iterable[tuple[Path, Any]]) -> list[SetTa
         if len(untagged) < 2:
             continue
         used = {document_tag(s) for _, s in members} - {None}
-        letters = (letter for letter in LETTERS if letter not in used)
+        letters = tag_letters(used)
         out.extend(SetTag(file, record_set, next(letters)) for file, record_set in untagged[1:])
     return out
 
