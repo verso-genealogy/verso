@@ -21,6 +21,11 @@ those apart, so anything ambiguous is printed, never written.
 
 Pure and network-free (reads the plan JSON only), like verify_plan.
 
+A village addressed by its records' ids (`[geni] addresses = "r1"`) is refused, exit 1, before any plan is read: a
+re-read name is an `update` of its key, there is no rename to pair; a corrected record number, sex, shelfmark or year
+is the r1-move command's, and a shift of people between a record's slots is caught by `verso verify-plan`
+(identity_shift).
+
 Usage:
   python3 -m verso.ru.consolidation.moved_blocks --village Маниловка
   python3 -m verso.ru.consolidation.moved_blocks --village Маниловка --dry-run
@@ -36,8 +41,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from verso.ru.consolidation.plan import plan_command, plan_paths
+from verso.core.corpus_data import addresses_mode
 from verso.core.targets.geni import address
+from verso.ru.consolidation.plan import plan_command, plan_paths
+from verso.ru.messages import t
 
 # The tool OWNS this file and rewrites it wholesale. It must never touch
 # `_moved_renames.tf` (a hand-maintained rename audit trail in Горюхино) or
@@ -287,6 +294,9 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     paths = plan_paths(args.village)
+    if addresses_mode(paths.village_dir) == "r1":
+        print(t("r1_refused.moved_blocks", village=paths.village_dir), file=sys.stderr)
+        return 1
     plan = (json.loads(Path(args.plan).read_text(encoding="utf-8"))
             if args.plan else paths.load_json())
 

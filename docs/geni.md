@@ -186,6 +186,12 @@ sorts the pairs:
 Without `--dry-run` it writes the AUTO blocks; plan again and the deletes should be gone. It exits 0
 whatever it found: read the REVIEW and UNPAIRED lists.
 
+A village keyed by its records' ids (`[geni] addresses = "r1"`) has no renames: a re-read name is an
+`update` of its key. `verso moved-blocks` refuses it (exit 1, no plan read); a corrected record number,
+sex, shelfmark or year is `verso r1-move`, and people moved between a record's slots are caught by
+`verso verify-plan` (`identity_shift`). `verso canonicalize-legacy-tf`, which pairs by res_name too,
+refuses it as well.
+
 ## Folds that have landed
 
 A config entry with `generate_moved_block: True` writes a `moved` from its keeper to the person's

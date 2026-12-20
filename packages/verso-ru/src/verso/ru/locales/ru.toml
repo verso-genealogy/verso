@@ -2769,3 +2769,7 @@ two_into_one = "два адреса стейта в один"
 managed = "managed.tf"
 chain = "блоки moved, не выстраивающиеся в цепочку"
 pin_conflict = "пины union_keys.tsv, называющие другой ключ"
+
+[r1_refused]
+moved_blocks = "{village}: адреса села — id записей ([geni] addresses = \"r1\"), переименований больше нет — перечитанное имя меняет профиль на месте (update); исправленный номер, пол, шифр или год записи — verso r1-move, сдвиг людей по местам ловит verso verify-plan"
+canonicalize_legacy_tf = "{village}: адреса села — id записей ([geni] addresses = \"r1\"), res_name приводить не к чему — ключ не меняется, когда имя перечитано"
