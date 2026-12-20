@@ -43,7 +43,10 @@ def findings(village: Path, *, translate: bool = False) -> tuple[list[FoldError]
     from verso.ru.pipeline.translate import translate_village
     from verso.ru.targets.geni.legacy_config import geni_layer_findings
     ids = RecordIds.for_village(village)
-    gen, _ = translate_village(village, ids=ids)
+    try:
+        gen, _ = translate_village(village, ids=ids)
+    except FoldError as error:                  # a fold by mentions the translation cannot make (`FoldRefused`)
+        return [error], list(layer.warnings)
     return geni_layer_findings(village, gen, ids), list(layer.warnings)
 
 

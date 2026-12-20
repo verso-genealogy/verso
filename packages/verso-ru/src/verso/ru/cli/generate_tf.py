@@ -17,6 +17,7 @@ from typing import Any
 
 from verso.ru import corpus_data
 from verso.core.corpus_data import addresses_mode
+from verso.core.folds.model import FoldError, FoldErrors
 from verso.core.pipeline.config import consolidation_state_blocks, has_folds, village_config
 from verso.core.records.ids import RecordIds
 from verso.ru.pipeline.translate import feed_all_records, make_consolidation, settle
@@ -285,6 +286,15 @@ def strict_failure_hints(skipped: list[tuple[Path, Exception]]) -> list[str]:
     return hints
 
 
+def _fold_errors(village_dir: Path, *errors: FoldError) -> int:
+    """The folds' errors (a `FoldErrors` by each of its own), each `error: <path>:<line>: <message>` on stderr: exit 2."""
+    for error in errors:
+        for one in error.errors if isinstance(error, FoldErrors) else (error,):
+            print(f"error: {village_dir / str(one.site.path) if one.site else village_dir}"
+                  f"{':' + str(one.site.line) if one.site else ''}: {one.message}", file=sys.stderr)
+    return 2
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--village", required=True)
@@ -360,7 +370,10 @@ def main(argv: list[str] | None = None) -> int:
     prev_content = ""
     pinned_moved = ""
     gcn_module: Any = None
-    gcn = village_config(village_dir)
+    try:
+        gcn = village_config(village_dir)
+    except FoldError as error:
+        return _fold_errors(village_dir, error)
     if gcn is not None:
         gcn_module = gcn
         prev_moved = output_dir / "_moved_consolidated_profiles.tf"
@@ -425,7 +438,7 @@ def main(argv: list[str] | None = None) -> int:
     if again is not None:
         gen, skipped, ids = generator(again), [], RecordIds.for_village(village_dir)
         try:
-            feed_all_records(gen, village_dir, translated_years, skipped, ids=ids)
+            feed_all_records(gen, village_dir, translated_years, skipped, ids=ids, warn=False)
             gen.finalize()
             gen.consolidation.check_known()
         except GenerationError as e:
@@ -439,10 +452,7 @@ def main(argv: list[str] | None = None) -> int:
         from verso.ru.targets.geni.legacy_config import geni_layer_findings
         findings = geni_layer_findings(village_dir, gen, ids)
         if findings:
-            for finding in findings:
-                print(f"error: {village_dir / str(finding.site.path) if finding.site else village_dir}"
-                      f"{':' + str(finding.site.line) if finding.site else ''}: {finding.message}", file=sys.stderr)
-            return 2
+            return _fold_errors(village_dir, *findings)
 
     # A village addressed by its records' ids (`[geni] addresses = "r1"`): every resource takes its key and is one
     # instance of its type's `for_each` block (`translator/foreach.py`), or nothing is written. A `--year` run keys
@@ -467,6 +477,8 @@ def main(argv: list[str] | None = None) -> int:
         except GenerationError as e:
             print(f"error: {e}", file=sys.stderr)
             return 2
+        except FoldError as error:              # the folds against the records (`village_identity`)
+            return _fold_errors(village_dir, error)
 
     # Surface any field value the consolidation merge silently dropped. Warn
     # by default (CI stays green); `--fail-on-conflicts` turns it into a

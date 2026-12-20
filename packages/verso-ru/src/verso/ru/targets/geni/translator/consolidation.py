@@ -6,7 +6,7 @@ if TYPE_CHECKING:
 from verso.core.folds.index import persona_slots
 from verso.core.records.ids import records_of
 from verso.ru.messages import t
-from verso.ru.targets.geni.translator.keys import GenerationError
+from verso.ru.targets.geni.translator.keys import FoldRefused
 from verso.ru.targets.geni.translator.res_names import _strip_last_name_token
 
 
@@ -35,7 +35,7 @@ class Consolidation:
     record's personas (`claim_records`), the generator names each appearance's res_name as it mints it
     (`minted`), and a claimed appearance's res_name folds into its person — by that string alone, no spelling
     alias, no surname token stripped. A res_name minted for a folded and an unfolded appearance alike, or for two
-    persons' appearances, is refused (`GenerationError`).
+    persons' appearances, is refused (`FoldRefused`).
 
     A lookup answers what the move list holds when it is asked. A res_name asked before the appearance it folds
     was minted (a union fold's `undocumented_children` naming a later record) was answered «not folded», which a
@@ -239,7 +239,7 @@ class Consolidation:
 
     def minted(self, appearance: object, res_name: str) -> None:
         """A fold by mentions: the generator minted `res_name` for `appearance`. A claimed one's res_name joins
-        the move list, to its person (one a lookup already missed is noted `late`); refused (`GenerationError`)
+        the move list, to its person (one a lookup already missed is noted `late`); refused (`FoldRefused`)
         where an appearance of the other kind, or another person's, holds it — and, made again (`known`), where it
         is not what the first translation minted. Nothing in a fold by `profile_move_list`."""
         if self.mentions is None:
@@ -248,18 +248,18 @@ class Consolidation:
         folded = self.profile_move_list.get(res_name)
         if held is None or held[0] is not appearance:
             if folded is not None:
-                raise GenerationError(str(t("geni.keys.fold_shared", res_name=res_name, person=folded)))
+                raise FoldRefused(str(t("geni.keys.fold_shared", res_name=res_name, person=folded)))
             self._unfolded.add(res_name)
             return
         person = held[1]
         if folded is not None and folded != person:
-            raise GenerationError(str(t("geni.keys.fold_two_persons", res_name=res_name, first=folded,
+            raise FoldRefused(str(t("geni.keys.fold_two_persons", res_name=res_name, first=folded,
                                         second=person)))
         if res_name in self._unfolded:
-            raise GenerationError(str(t("geni.keys.fold_shared", res_name=res_name, person=person)))
+            raise FoldRefused(str(t("geni.keys.fold_shared", res_name=res_name, person=person)))
         if self.known is not None:
             if folded is None:
-                raise GenerationError(str(t("geni.keys.fold_unsettled", res_name=res_name, person=person)))
+                raise FoldRefused(str(t("geni.keys.fold_unsettled", res_name=res_name, person=person)))
             self._minted_known.add(res_name)
             return
         if res_name in self._asked:
@@ -269,11 +269,11 @@ class Consolidation:
 
     def check_known(self) -> None:
         """A fold by mentions made again (`known`), after its translation: every res_name of the first one was
-        minted again, for its person — refused (`GenerationError`) otherwise."""
+        minted again, for its person — refused (`FoldRefused`) otherwise."""
         if self.known is None:
             return
         for res_name in sorted(set(self.known) - self._minted_known):
-            raise GenerationError(str(t("geni.keys.fold_unsettled", res_name=res_name, person=self.known[res_name])))
+            raise FoldRefused(str(t("geni.keys.fold_unsettled", res_name=res_name, person=self.known[res_name])))
 
     def _match(self, res_name: str) -> tuple[str, str] | None:
         """(the move-list key `res_name` matched, its consolidated target), or

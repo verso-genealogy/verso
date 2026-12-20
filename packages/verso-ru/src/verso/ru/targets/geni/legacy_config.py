@@ -157,13 +157,32 @@ def mention_key(m: Mention | Implied) -> str:
     return m.id if isinstance(m, Mention) else f"{m.record}/{m.role}"
 
 
+def _claimed_twice(folds: Folds) -> list[FoldError]:
+    """A mention two persons claim, as the folds' check against the records says it (`check_folds`): a fold by
+    mentions read without that check (a translation's) gives it to neither."""
+    errors: list[FoldError] = []
+    owner: dict[str, tuple[Person, Any]] = {}
+    for person in folds.persons:
+        for m in person.mentions:
+            key = mention_key(m)
+            if key in owner:
+                first, where = owner[key]
+                shown = m.id if isinstance(m, Mention) else f"{m.record} {m.role}"
+                errors.append(FoldError(m.site, t("folds.adapter.mention_twice", id=shown, person=first.id,
+                                                  site=where)))
+            else:
+                owner[key] = (person, m.site)
+    return errors
+
+
 def build(folds: Folds, layer: GeniLayer, text: str = "", *, by_mentions: bool = False) -> SimpleNamespace:
     """The namespace a reader of `generate_config_names.py` reads, from the folds and the layer.
 
     `by_mentions` (a village addressed by its records' ids, `[geni] addresses = "r1"`): each entry also lists its
     person's mentions (`mentions`, the keys of their profiles, in the person's order), and `fold_mentions` maps every
     such key to its person — what the translator folds by (`Consolidation.mentions`); `legacy`, still read where a
-    reader of today's names reads it, folds nothing. Without it `fold_mentions` is None."""
+    reader of today's names reads it, folds nothing. A mention two persons claim is refused (`FoldErrors`). Without it
+    `fold_mentions` is None."""
     persons = {p.id: p for p in folds.persons}
     carried = {e.person for e in layer.entries}
     errors = [FoldError(p.site, t("folds.adapter.unread_options", id=p.id)) for p in folds.persons
@@ -174,12 +193,15 @@ def build(folds: Folds, layer: GeniLayer, text: str = "", *, by_mentions: bool =
     profile_move_list = {name: key for key, entry in profiles.items() for name in entry["profile_names"]}
     fold_mentions: dict[str, str] | None = None
     if by_mentions:
+        errors = _claimed_twice(folds)
+        if errors:
+            raise FoldErrors(errors)
         fold_mentions = {}
         for key, entry in profiles.items():
             person = persons.get(key)
             entry["mentions"] = [mention_key(m) for m in person.mentions] if person is not None else []
             for m in entry["mentions"]:
-                fold_mentions.setdefault(m, key)
+                fold_mentions[m] = key
     unions = {u.key: _union_entry(u) for u in layer.unions}
     union_move_list_v2 = {name: key for key, entry in unions.items() for name in entry.get("union_names", [])}
     return SimpleNamespace(profiles_to_consolidate=profiles, unions_to_consolidate=unions,

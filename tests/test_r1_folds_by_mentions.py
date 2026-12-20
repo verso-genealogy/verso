@@ -153,26 +153,35 @@ def test_by_mentions_a_res_name_asked_before_it_is_minted_is_settled_by_a_second
         again.minted(who, "a_1851")                         # minted otherwise than the first time
 
 
+_MEMBER = "r1:Заманиловка/12-3-47/1850/household/4/member1"
+
+
+def _a_child_minted_later(v: Path) -> str:
+    """A union fold's `undocumented_children` naming the res_name of household 4's member 1, whom a person
+    `nil_ignatevich_x` folds: the union is built before the roll mints it. The `geni.py` written, returned."""
+    labels, slugs = _minted(v)
+    label = labels[_MEMBER]
+    persons = v / "persons" / "brjukvin.py"
+    persons.write_text(persons.read_text(encoding="utf-8").replace(
+        "from verso.ru.dsl.persons import Death,", "from verso.ru.dsl.persons import Burial, Date, Death,") +
+        f'\nperson("nil_ignatevich_x", mention("{_MEMBER}", "{slugs[_MEMBER]}"),\n'
+        '       fixed=[Burial(Date(1870, month=5, day=2))], known=[Known(Burial(place="Заманиловка"))])\n',
+        encoding="utf-8")
+    geni = _GENI.replace('union_names=["foma_lukich_brjukvin_and_agafija_petrovna_m3_1849",',
+                         f'undocumented_children=["{label}"],\n           '
+                         'union_names=["foma_lukich_brjukvin_and_agafija_petrovna_m3_1849",') + \
+        f'\ngeni("nil_ignatevich_x", legacy=["{label}"])\n'
+    (v / "geni.py").write_text(geni, encoding="utf-8")
+    return geni
+
+
 @pytest.mark.usefixtures("no_fmt")
 def test_r1_a_union_folds_child_minted_later_is_its_fold(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     """A union fold's `undocumented_children` naming a res_name a later record mints, folded by a person: the fold
     is asked of it before it is minted, and the tree is the one a move list known in advance makes — the child is
     the person's profile, with `legacy` and without."""
-    member = "r1:Заманиловка/12-3-47/1850/household/4/member1"
     with _zamanilovka(tmp_path) as v:
-        labels, slugs = _minted(v)
-        label = labels[member]
-        persons = v / "persons" / "brjukvin.py"
-        persons.write_text(persons.read_text(encoding="utf-8").replace(
-            "from verso.ru.dsl.persons import Death,", "from verso.ru.dsl.persons import Burial, Date, Death,") +
-            f'\nperson("nil_ignatevich_x", mention("{member}", "{slugs[member]}"),\n'
-            '       fixed=[Burial(Date(1870, month=5, day=2))], known=[Known(Burial(place="Заманиловка"))])\n',
-            encoding="utf-8")
-        geni = _GENI.replace('union_names=["foma_lukich_brjukvin_and_agafija_petrovna_m3_1849",',
-                             f'undocumented_children=["{label}"],\n           '
-                             'union_names=["foma_lukich_brjukvin_and_agafija_petrovna_m3_1849",') + \
-            f'\ngeni("nil_ignatevich_x", legacy=["{label}"])\n'
-        (v / "geni.py").write_text(geni, encoding="utf-8")
+        geni = _a_child_minted_later(v)
         (v / "village.toml").unlink()
         (v / "geni.py").write_text(geni, encoding="utf-8")
         assert _generate(v, tmp_path / "res_name") == 0
@@ -185,7 +194,7 @@ def test_r1_a_union_folds_child_minted_later_is_its_fold(tmp_path: Path, capsys:
         assert capsys.readouterr().err == said
     assert _tree(tmp_path / "legacy") == _tree(tmp_path / "mentions")
     unions = (tmp_path / "mentions" / "consolidated_unions.tf").read_text(encoding="utf-8")
-    assert '"nil_ignatevich_x"' in unions and member not in unions
+    assert '"nil_ignatevich_x"' in unions and _MEMBER not in unions
 
 
 def test_by_mentions_refuses_a_res_name_of_a_folded_and_an_unfolded_appearance():
@@ -289,3 +298,109 @@ def test_r1_migrate_and_generate_tf_write_one_folds_file(tmp_path: Path, geni: s
         assert _generate(v, tmp_path / "out") == 0
     assert before is not None and "moved" in before
     assert (tmp_path / "out" / _MOVED_FILE).read_text(encoding="utf-8") == before
+
+
+def _a_second_roll(v: Path) -> None:
+    """A second roll of the year, numbered apart, whose household 4 has an implied head no person names: its stub
+    takes the res_name the first roll's does, which `ignatij_brjukvin` folds — a fold by mentions refuses it."""
+    src = (v / "1850" / "zamanilovka_census_1850.py").read_text(encoding="utf-8")
+    copy = src.replace('"47"', '"48"').replace("zamanilovka_census_1850 =", "zamanilovka_census_1850_b =") \
+        .replace('"Нилъ"', '"Лука"').replace('"Фома"', '"Савва"')
+    assert copy.count("zamanilovka_census_1850_b =") == 1 and '"48"' in copy
+    (v / "1850" / "zamanilovka_census_1850_b.py").write_text(copy, encoding="utf-8")
+
+
+_SHARED = "_1850_00_00_unknown_rs_4_not_recorded_head_of_family: это res_name и упоминания, которое сводит " \
+          "ignatij_brjukvin, и упоминания вне сводов"
+
+
+def test_folds_check_translate_says_a_fold_it_cannot_make(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """`verso folds-check --translate`: a fold by mentions the translation refuses is a finding — said, exit 1."""
+    from verso.ru.folds.check import main as folds_check
+    with _zamanilovka(tmp_path) as v:
+        _a_second_roll(v)
+        assert folds_check(["--village", str(v), "--translate"]) == 1
+    assert _SHARED in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("command", [["generate-timeline"], ["facts"], ["date-order"]])
+def test_a_fold_refused_out_of_a_command_is_said(tmp_path: Path, capsys: pytest.CaptureFixture[str],
+                                                 command: list[str]):
+    """Any `verso <command>` that translates a village: a fold by mentions the translation refuses is said in the
+    catalog's words, not a traceback; exit non-zero."""
+    from verso.core.cli import main as verso
+    with _zamanilovka(tmp_path) as v:
+        _a_second_roll(v)
+        assert verso([command[0], *command[1:], "--village", str(v)]) != 0
+    err = capsys.readouterr().err
+    assert _SHARED in err and "Traceback" not in err
+
+
+def _a_mention_in_two_persons(v: Path, *, entry: bool) -> None:
+    """A second person, `foma_vtoroj`, who mentions Фома's groom too (with a `geni(…)` entry of its own when
+    `entry`)."""
+    persons = v / "persons" / "brjukvin.py"
+    persons.write_text(persons.read_text(encoding="utf-8") +
+                       f'\nperson("foma_vtoroj", mention("{_GROOM}", "foma_lukich_brjukvin"))\n', encoding="utf-8")
+    if entry:
+        geni = v / "geni.py"
+        geni.write_text(geni.read_text(encoding="utf-8") + '\ngeni("foma_vtoroj")\n', encoding="utf-8")
+
+
+@pytest.mark.usefixtures("no_fmt")
+@pytest.mark.parametrize("entry", [True, False], ids=["entry", "no-entry"])
+def test_r1_generate_tf_says_a_mention_in_two_persons(tmp_path: Path, capsys: pytest.CaptureFixture[str],
+                                                      entry: bool):
+    """`verso generate-tf`: a mention two persons claim is the folds' error, said with its site — exit 2."""
+    with _zamanilovka(tmp_path) as v:
+        _a_mention_in_two_persons(v, entry=entry)
+        assert _generate(v, tmp_path / "out") == 2
+    err = capsys.readouterr().err
+    assert f"persons/brjukvin.py:" in err and f"{_GROOM} уже в персоне foma_lukich_brjukvin" in err
+
+
+@pytest.mark.parametrize("entry", [True, False], ids=["entry", "no-entry"])
+def test_by_mentions_a_mention_in_two_persons_folds_neither(tmp_path: Path, entry: bool):
+    """A reader that never loads the identity (the translation of `verso facts`, of `verso timeline`): the folds
+    by mentions refuse a mention two persons claim, as the identity does, rather than give it to the first."""
+    from verso.core.folds.model import FoldErrors
+    from verso.core.pipeline.config import village_config
+    with _zamanilovka(tmp_path) as v:
+        _a_mention_in_two_persons(v, entry=entry)
+        with pytest.raises(FoldErrors, match="уже в персоне foma_lukich_brjukvin"):
+            village_config(v)
+
+
+@pytest.mark.usefixtures("no_fmt")
+def test_r1_a_second_translation_says_nothing_twice(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """A fold by mentions translated again (`settle`): a file the walk skips is said once, as one translation says
+    it — by `verso generate-tf` and by every reader that calls `translate_village`."""
+    with _zamanilovka(tmp_path) as v:
+        broken = v / "1850" / "zamanilovka_broken_1850.py"
+        broken.write_text("raise ValueError('сломано')\n", encoding="utf-8")
+        assert _generate(v, tmp_path / "once") == 0
+        said = capsys.readouterr().err.count("warning: skipping")
+        assert said >= 1
+        broken.unlink()
+        _a_child_minted_later(v)
+        broken.write_text("raise ValueError('сломано')\n", encoding="utf-8")
+        capsys.readouterr()
+        assert _generate(v, tmp_path / "out") == 0
+        assert capsys.readouterr().err.count("warning: skipping") == said
+        gen, skipped = translate_village(v)
+        assert gen.consolidation.known is not None and len(skipped) == 1
+        assert capsys.readouterr().err.count("warning: skipping") == 1
+
+
+def test_by_mentions_a_second_translation_keeps_the_config_given(tmp_path: Path):
+    """`translate_village(config=…)` of a fold by mentions translated again: the second translation is the given
+    config's too, not the village's own read again."""
+    from verso.core.pipeline.config import village_config
+    from verso.core.targets.geni import GeniProfile
+    with _zamanilovka(tmp_path) as v:
+        _a_child_minted_later(v)
+        config = village_config(v)
+        config.profiles_to_consolidate[_PERSON]["override"] = GeniProfile(about="Из другого списка.")
+        gen, _ = translate_village(v, config=config)
+    assert gen.consolidation.known is not None
+    assert "Из другого списка." in (gen.canonical_profiles()[_PERSON].about or "")

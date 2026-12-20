@@ -2529,6 +2529,7 @@ unread = "{mode}: {field} — его не читает ни одна цель"
 [folds.adapter]
 unread_options = "{id}: свойства без geni(…) — их не читает ни одна цель"
 place_target = "places: {event}: принять его могут {count} событий known=/fixed= лица, а нужно одно без места"
+mention_twice = "{id} уже в персоне {person} ({site})"
 
 [geni.keys]
 minted_twice = "одно упоминание дало два профиля: {first} и {second}"

@@ -67,7 +67,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from verso.core.folds.index import persona_slots
-from verso.core.folds.model import Mention
+from verso.core.folds.model import FoldError, Mention
 from verso.core.records.ids import RecordIds, records_of
 from verso.ru.messages import t
 from verso.ru.targets.geni.translator.provenance import Declaration, DocumentOf, HeadOf, UnionSource
@@ -82,6 +82,15 @@ _NONE: Mapping[str, tuple[str, ...]] = MappingProxyType({})
 
 class GenerationError(Exception):
     """A translation whose resources cannot all be keyed; the message says which."""
+
+
+class FoldRefused(GenerationError, FoldError):
+    """A fold by mentions the translation cannot make (`Consolidation.minted`): a `GenerationError` to the producers
+    that key a translation, and a `FoldError` with no site to every other reader — `verso <command>` says it, as it
+    says the folds that do not load."""
+
+    def __init__(self, message: object) -> None:
+        FoldError.__init__(self, None, message)
 
 
 @dataclass(frozen=True)

@@ -2414,6 +2414,7 @@ unread = "{mode}: {field} — no target reads it"
 [folds.adapter]
 unread_options = "{id}: options with no geni(…) — no target reads them"
 place_target = "places: {event}: {count} events of the person's known=/fixed= could take it, not one with no place"
+mention_twice = "{id} is already in person {person} ({site})"
 
 [geni.keys]
 minted_twice = "one appearance minted two profiles: {first} and {second}"
