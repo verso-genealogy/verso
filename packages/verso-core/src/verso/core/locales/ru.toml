@@ -208,6 +208,7 @@ not_a_catalog = "{kind}: {path} — значения из каталога бы�
 quick_not_here = "{kind}: {path} — добавление в один клик бывает только у поля самой записи"
 unplaced_enum = "{enum}: перечисление без подписей в подсказках"
 unknown_member = "{enum}: {code} — нет такого значения"
+bad_single = "{enum}: single — список значений перечисления"
 written = "схема записана → {target}"
 stale = "{file} устарела: python -m verso.core.records.ui --write"
 

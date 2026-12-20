@@ -60,6 +60,15 @@ def test_an_enum_may_say_which_of_its_members_one_has_one_of():
         build_ui(TOY_VOCABULARY, hints)
     assert caught.value.key == "records.ui.unknown_member"
     assert dict(caught.value.params) == {"enum": "sex", "code": "neuter"}
+    for wrong in ("female", True, ["female", 1]):     # a word is no list: «male» is in «female»
+        hints["enums"]["sex"]["single"] = wrong
+        with pytest.raises(UiError) as caught:
+            build_ui(TOY_VOCABULARY, hints)
+        assert caught.value.key == "records.ui.bad_single"
+    hints["enums"]["sex"]["single"] = ["female", "female"]
+    with pytest.raises(UiError) as caught:
+        build_ui(TOY_VOCABULARY, hints)
+    assert caught.value.key == "records.ui.repeated"
 
 
 def test_a_catalog_field_is_typed_by_its_scalar():

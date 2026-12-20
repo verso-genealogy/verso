@@ -34,7 +34,7 @@ from verso.ru.linters.checks.divorces import said as said_dvc001
 from verso.ru.linters.checks.marital_status import KNOWN_MARITAL
 from verso.ru.linters.checks.names import CYRILLIC_NAME_RE
 from verso.ru.linters.checks.relative_attachment import (
-    GODPARENT_REF, WITNESS_REF, Subject, said_repeated, single_relationships, whose)
+    GODPARENT_REF, WITNESS_REF, Subject, said_repeated, single_relationships)
 from verso.ru.linters.checks.retractions import NOT_RECORDED
 from verso.ru.domain.military_status import classify
 from verso.ru.linters.checks.status_orthography import FIELDS, HONORIFIC, PRE_REFORM, catalog, modern_spelling
@@ -229,7 +229,7 @@ def subject_of(view: FileView, verb: str, slots: Mapping[tuple[str, int | None],
         if ref == "невеста":  # i18n: content — the reference words the DSL writes
             return Subject("bride", _FEMALE, True)
         if witness := WITNESS_REF.match(ref):
-            return Subject(f"witness{witness.group(1)}", None, True) if ("witness", int(witness.group(1))) in slots \
+            return Subject(f"witness{int(witness.group(1))}", None, True) if ("witness", int(witness.group(1))) in slots \
                 else None
         return None
     if verb == "birth":
@@ -282,24 +282,27 @@ def rla001(view: FileView) -> Iterator[Finding]:
 
 def rla004(view: FileView) -> Iterator[Finding]:
     """Two relatives of a birth, a marriage or a death of one relation of the single ones (ui-v1.json's `single`)
-    to the same person (`relative_attachment._collect_repeated`): each after the first."""
+    to the same person — the slot both references settle on (`relative_attachment._collect_repeated`): each after
+    the first."""
     single = single_relationships()
     for _, record in view.records():
         verb = record["kind"]
         if verb not in _REF_RECORDS:
             continue
         slots = {(p["role"], p.get("slot")): p for p in personas(record)}
-        seen: set[tuple[str, tuple[str, str]]] = set()
+        seen: set[tuple[str, str]] = set()
         for persona in personas(record, "relative"):
             link = view.written("relative", persona["link"])
             relationship = (as_text(link.get("relationship")) or "").upper()
             if relationship not in single:
                 continue
             ref = as_text(link.get("relationship_ref"))
-            key = (relationship, whose(subject_of(view, verb, slots, ref), ref))
-            if key in seen:
-                yield finding_of(said_repeated(relationship, ref)["message"], record["id"])
-            seen.add(key)
+            subject = subject_of(view, verb, slots, ref)
+            if subject is None:                 # nobody's: RLA001's
+                continue
+            if (relationship, subject.kwarg) in seen:
+                yield finding_of(said_repeated(relationship, subject, ref)["message"], record["id"])
+            seen.add((relationship, subject.kwarg))
 
 
 # --- RET001–RET004: an age retraction that retracts nothing ---------------------------------

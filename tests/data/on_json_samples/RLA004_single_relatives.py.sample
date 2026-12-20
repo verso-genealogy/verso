@@ -1,5 +1,6 @@
 # Invented: relatives of a relation one person has one of (RLA004): two fathers of the groom, two husbands of one
-# godmother named by two references, two husbands of the deceased — and what stands: a father of each party, of each
+# godmother named by two references and by two numberings of her slot, two husbands of the deceased (DRL001's
+# too) — and what stands: two fathers of nobody (no reference in a birth), a father of each party, of each
 # surety, two mothers-in-law, two sons, the same relation in another record.
 from verso.ru.dsl import Gender, Month, Relationship, birth, birth_records, death, death_records, marriage, marriage_records, person, relative
 
@@ -12,7 +13,13 @@ births = birth_records(
     birth(2, Gender.FEMALE, 4, 6, child=person("Марія"), father=person("Ѳома", "Лукинъ", "Примеровъ"),
           mother=person("Анфиса"), god_parent1=person("Сергій"), god_parent2=person("Марія"),
           relatives=[relative(person("Петр", "Ѳомичъ"), Relationship.HUSBAND, "восприемника №2"),
-                     relative(person("Лука", "Ѳомичъ"), Relationship.FATHER, "мать")]))
+                     relative(person("Лука", "Ѳомичъ"), Relationship.FATHER, "мать")]),
+    birth(3, Gender.MALE, 5, 7, child=person("Иван"), father=person("Ѳома", "Лукинъ", "Примеровъ"),
+          god_parent1=person("Сергій"), god_parent2=person("Анна"),
+          relatives=[relative(person("Петр", "Ѳомичъ"), Relationship.HUSBAND, "восприемника №02"),
+                     relative(person("Иван", "Ѳомичъ"), Relationship.HUSBAND, "восприемника №2"),
+                     relative(person("Лука"), Relationship.FATHER),
+                     relative(person("Сергій"), Relationship.FATHER)]))
 
 marriages = marriage_records(
     "ГА Глуповской области", "10", "4", "4048", "Маниловка", "Церковь", 1852,

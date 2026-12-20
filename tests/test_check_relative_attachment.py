@@ -445,6 +445,7 @@ class TestSingleRelation(_Harness):
         self.assertIn("«восприемница»", errs[0])
 
     def test_two_husbands_of_the_deceased(self):
+        # DRL001 already refuses a death's second relative: this one only words it.
         errs = self._hard(_death(
             "    death(1, Gender.FEMALE, 3, 4,\n"
             '          deceased=person("Анна"),\n'
@@ -464,7 +465,39 @@ class TestSingleRelation(_Harness):
     def test_a_third_is_a_second_finding(self):
         errs = self._hard(_marriage(
             "    marriage(1, 11,\n"
-            '             relatives=[relative(person("Ѳома"), Relationship.WIFE, "жених"),\n'
+            '             relatives=[relative(person("Дарья"), Relationship.WIFE, "жених"),\n'
             '                        relative(person("Анна"), Relationship.WIFE, "жених"),\n'
             '                        relative(person("Марія"), Relationship.WIFE, "жених")]),'))
         self.assertEqual(len(errs), 2, errs)
+
+    def test_two_numberings_of_one_slot_are_one_godmother(self):
+        errs = self._hard(_birth(
+            "    birth(1, Gender.MALE, 3, 5,\n"
+            '          god_parent2=person("Матрена", "Степанова"),\n'
+            '          relatives=[relative(person("Никита"), Relationship.HUSBAND, "восприемника №02"),\n'
+            '                     relative(person("Илья"), Relationship.HUSBAND, "восприемника №2")]),'))
+        self.assertEqual(len(errs), 1, errs)
+
+    def test_references_that_settle_on_no_one_are_not_compared(self):
+        # No reference in a birth, a «восприемница» of two women godparents, a slot the record lacks, a reference
+        # bound to a name: each is RLA001's, and two of them are not one person's two fathers.
+        errs = self._hard(_birth(
+            "    birth(1, Gender.MALE, 3, 5,\n"
+            '          god_parent1=person("Анна"), god_parent2=person("Марія"),\n'
+            '          relatives=[relative(person("Никита"), Relationship.FATHER),\n'
+            '                     relative(person("Илья"), Relationship.FATHER),\n'
+            '                     relative(person("Лука"), Relationship.HUSBAND, "восприемница"),\n'
+            '                     relative(person("Петр"), Relationship.HUSBAND, "восприемница"),\n'
+            '                     relative(person("Сергій"), Relationship.FATHER, "восприемника №3"),\n'
+            '                     relative(person("Иван"), Relationship.FATHER, "восприемника №3"),\n'
+            '                     relative(person("Ѳома"), Relationship.FATHER, REF),\n'
+            '                     relative(person("Яковъ"), Relationship.FATHER, REF)]),'))
+        self.assertEqual(errs, [])
+
+    def test_the_mother_and_a_godmother_are_two_people(self):
+        errs = self._hard(_birth(
+            "    birth(1, Gender.MALE, 3, 5,\n"
+            '          mother=person("Анна"), god_parent1=person("Тарасъ"), god_parent2=person("Марія"),\n'
+            '          relatives=[relative(person("Никита"), Relationship.FATHER, "мать"),\n'
+            '                     relative(person("Илья"), Relationship.FATHER, "восприемница")]),'))
+        self.assertEqual(errs, [])

@@ -414,7 +414,7 @@ def test_samples_agree_in_another_dictionary(code: str, dictionaries: dict[str, 
 # and 28 more with Иван, Анна turned over (Иванов, Иванова; one sample `census_parent_link` used to crash on, the
 # CPL012 guard now answers it and the walk refuses it like its neighbours), 43 more with Фома, Анфиса turned over and
 # Семен lost (Фомин, Фомич, Семенов). DVC001's sample adds one comparison each to the three that lose or turn over
-# Иван or Анна (2026-11-24): its replay needs the names. ZGS006's sample adds five to each (2026-11-24), MIL001's five more (2026-11-26), NOR001's eleven more (2026-12-03).
+# Иван or Анна (2026-11-24): its replay needs the names. ZGS006's sample adds five to each (2026-11-24), MIL001's five more (2026-11-26), NOR001's eleven more (2026-12-03), RLA004's rule and sample seven more (2026-12-20).
 SKIPPED: dict[str, tuple[int, int]] = {
     "without Лука, Фома, Анфиса": (0, 237),
     "without Иван, Петр, Анна": (0, 463),

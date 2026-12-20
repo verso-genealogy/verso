@@ -585,7 +585,13 @@ class _Build:
             genders: Mapping[str, str] = hint.get("gender", {})
             # A relation one person has at most one of (a father, a wife): every member of an enum that names some says
             # whether it is one (`single`), and a record's two people of one relation to one person contradict it.
-            single: Sequence[str] | None = hint.get("single")
+            single: Any = hint.get("single")
+            if single is not None and (not isinstance(single, list) or not all(isinstance(c, str) for c in single)):
+                raise UiError(t("records.ui.bad_single", enum=name))
+            named = list(single or ())
+            for i, member_code in enumerate(named):
+                if member_code in named[:i]:
+                    raise UiError(t("records.ui.repeated", kind=name, path=member_code))
             members: list[dict[str, Any]] = []
             for cls in classes:
                 for m in cls:

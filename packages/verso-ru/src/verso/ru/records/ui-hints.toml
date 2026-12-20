@@ -433,7 +433,7 @@ gender = { male = "male", female = "female" }
 label = "ui.enum.relationship"
 gender = { father = "male", mother = "female", husband = "male", wife = "female", son = "male", daughter = "female", father_in_law = "male", mother_in_law = "female", son_in_law = "male", daughter_in_law = "female" }
 # One person has one father, one mother, one husband and one wife: a record names at most one relative of each relation
-# to the same person (`relationship_ref`). The dsllint RLA004 reads it here, through ui-v1.json, as the page does.
+# to the same person (`relationship_ref`). The dsllint RLA004 reads it here, through ui-v1.json; the review page is to.
 single = ["father", "mother", "husband", "wife"]
 
 [enums.census_role]

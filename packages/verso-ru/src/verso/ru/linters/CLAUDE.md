@@ -336,8 +336,8 @@ happened stays DBD001's, worded «registration … precedes death» when the boo
 
 ## `relative_attachment` — RLA001–RLA004
 
-How a `relative()` attaches to the subject its `relationship_ref` names. Advisory: no
-finding is a mechanical fix.
+How a `relative()` attaches to the subject its `relationship_ref` names. RLA001–RLA003 are
+advisory (no finding is a mechanical fix); RLA004 is hard (`relative_attachment_hard`).
 
 - **RLA001**: the ref does not attach — it names a slot the record lacks, or one the
   TRANSLATOR never resolves, so the relative is emitted with no relationship edge. Note this
@@ -373,15 +373,20 @@ A surname missing on ONE side is silent in RLA003 — that is derivation territo
 marriages and births do not yet), not a contradiction between two stated readings.
 
 **RLA004** (`relative_attachment_hard`, hard from birth): two relatives of one relation that a person has
-only one of, to the same person — two fathers of the groom, two husbands of the second godmother, two
-husbands of the deceased. Which relations are single is `single` of `[enums.relationship]` in
-`records/ui-hints.toml`, written into `ui-v1.json` (`"single": true` on its members), and read from there by
-the check, its on_json rule and the review page: father, mother, husband and wife (the owner's choice; the
+only one of, to the same person — two fathers of the groom, two husbands of the second godmother. Which
+relations are single is `single` of `[enums.relationship]` in `records/ui-hints.toml`, written into
+`ui-v1.json` (`"single": true` on its members), and read from there by the check and its on_json rule (the
+review page is to read it too, in its next release): father, mother, husband and wife (the owner's choice; the
 in-laws and the step- and foster relations stay multiple). The first relative stands, each later one is the
-finding. «Whose» is the slot the reference settles on where it settles (an unnumbered «восприемница» and
-«восприемника №2» are one godmother), else the reference as written. The corpus held 0 when it came: the
-translator wires a marriage's first father and leaves a second without an edge, and gives a birth's
-godparent two parents' unions.
+finding. «Whose» is the slot the reference settles on (an unnumbered «восприемница» and «восприемника №2» are
+one godmother, «№02» and «№2» one slot); a reference that settles on no one is RLA001's, and two of those are
+not compared. A burial is checked too, but DRL001 already refuses any second relative of a death. The corpus
+held 0 when it came: the translator wires a marriage's first father and leaves a second without an edge, and
+gives a birth's godparent (or the mother, for «мать») two parents' unions.
+
+Not read by the AST reader, as RLA001 is not: a godparent passed positionally or through a name, a
+`Relationship` bound to a name, a starred `relatives=[*…]`. The JSON reader sees the values, so the hosted
+server may refuse such a file that `dsllint` passes; the corpus writes none of them.
 
 ## `census_redundancy` — CRD001
 
