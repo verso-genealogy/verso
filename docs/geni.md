@@ -226,6 +226,11 @@ For each KEY the pair `moved { from = <type>.<l>["KEY"] to = <type>.absorbed_<12
 `#scan-<n>` a document's), a record's id a document's, a mention's or a person's id a profile's. A key still in the
 translation, or of no such form, is refused; one forgotten already is left as it is.
 
+`verso generate-tf` writes the keyed tree's own state blocks (`_moved_consolidated_profiles.tf`,
+`_moved_pinned_profiles.tf`) chained after these batches — every other `_moved_*.tf` of the tree's directory, which
+stays as written: a fold into a person's id renamed (`verso folds-repin --person`) goes the keeper → the old id → the
+new. A `moved` that cannot be chained after them (two from one address, a cycle) is refused, exit 2.
+
 ## Folds that have landed
 
 A config entry with `generate_moved_block: True` writes a `moved` from its keeper to the person's

@@ -704,3 +704,26 @@ def test_r1_a_fold_source_in_the_configs_older_spelling(tmp_path: Path):
     gone = address.absorbed("geni_profile", father["m7"])
     assert _blocks((tmp_path / "r1" / _MOVED_FILE).read_text(encoding="utf-8")) == [
         ("moved", _p(father["m3"]), _p("ilarion_x")), ("moved", _p(father["m7"]), gone), ("removed", gone)]
+
+
+@pytest.mark.usefixtures("no_fmt")
+def test_r1_state_blocks_chain_after_the_hand_batches(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """A hand batch beside the keyed tree (`_moved_person_ids.tf`: a person's id renamed, its profile's key moved) and
+    the fold's `moved` into that person's new key: Terraform refuses two `moved` into one address, so the fold's is
+    chained after the batch, which stays as written (keeper → old id → new id). A `moved` from the batch's own source
+    elsewhere cannot be chained: refused, exit 2, its addresses named."""
+    out = tmp_path / "out"
+    batch = (f'# by hand\nmoved {{\n  from = {_p("foma_brjukvin")}\n  to   = {_p("foma_lukich_brjukvin")}\n}}\n')
+    with _zamanilovka(tmp_path) as v:
+        out.mkdir()
+        (out / "_moved_person_ids.tf").write_text(batch, encoding="utf-8")
+        assert _generate(v, out) == 0
+        assert (out / "_moved_person_ids.tf").read_text(encoding="utf-8") == batch
+        folds = _blocks((out / _MOVED_FILE).read_text(encoding="utf-8"))
+        assert ("moved", _p(_FATHER), _p("foma_brjukvin")) in folds
+        assert not any(b[0] == "moved" and b[2] == _p("foma_lukich_brjukvin") for b in folds)
+        (out / "_moved_r1_fix.tf").write_text(f'moved {{\n  from = {_p(_FATHER)}\n  to   = {_p("x")}\n}}\n',
+                                               encoding="utf-8")
+        assert _generate(v, tmp_path / "again") == 0             # another directory: its own batches
+        assert _generate(v, out) == 2
+    assert f"{_p(_FATHER)}: два moved из одного адреса" in capsys.readouterr().err

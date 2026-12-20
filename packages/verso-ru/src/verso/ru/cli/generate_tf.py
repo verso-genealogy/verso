@@ -207,10 +207,23 @@ def keyed_state_blocks(gcn: Any, keys: Any, tree: Any, output_dir: Path,
                        previous: str = "") -> tuple[str | None, str, list[str]]:
     """The state blocks of a keyed tree (`[geni] addresses = "r1"`) a full run writes: the folds'
     `_moved_consolidated_profiles.tf` (None for a village with no config) and `_moved_pinned_profiles.tf` (empty: none),
-    every `moved` of the two chained (`foreach.chain_moved`: Terraform refuses two into one address), and the keeper-pin
-    warnings. `keys` and `tree` are the translation's (`GeniKeys`, `foreach.render_files`); `output_dir` holds the
-    previous pins' file, `previous` the folds' previous file."""
+    every `moved` of the two chained (`foreach.chain_moved`: Terraform refuses two into one address) after those of the
+    hand batches of `output_dir` (every other `_moved_*.tf`: the migration's, `verso r1-move`'s, a person's id renamed),
+    which stay as written, and the keeper-pin warnings. `keys` and `tree` are the translation's (`GeniKeys`,
+    `foreach.render_files`); `output_dir` holds the previous pins' file, `previous` the folds' previous file. A `moved`
+    that cannot be chained after them (a fork, a cycle), or a batch block of no managed resource, is a
+    `GenerationError`."""
+    from verso.ru.cli.r1_migrate import _blocks
     from verso.ru.targets.geni.translator import foreach
+    from verso.ru.targets.geni.translator.keys import GenerationError
+    hand: list[tuple[str, str]] = []
+    for path in sorted(output_dir.glob("_moved_*.tf")) if output_dir.is_dir() else []:
+        if path.name in ("_moved_consolidated_profiles.tf", foreach.PINNED_MOVED_FILE):
+            continue
+        moved, _, refused = _blocks(path.read_text(encoding="utf-8"), str(path))
+        if refused:
+            raise GenerationError(refused[0].text)
+        hand += moved
     folds: str | None = None
     warnings: list[str] = []
     if gcn is not None:
@@ -219,7 +232,7 @@ def keyed_state_blocks(gcn: Any, keys: Any, tree: Any, output_dir: Path,
     pinned = foreach.moved_pinned_tf(
         tree.pinned, previous_pins.read_text(encoding="utf-8") if previous_pins.is_file() else "",
         [key for _, rtype, _, key in keys.declared() if rtype == "geni_profile"])
-    chained_folds, pinned = foreach.chain_moved(folds or "", pinned)
+    chained_folds, pinned = foreach.chain_moved(folds or "", pinned, after=hand)
     return (chained_folds if folds is not None else None), pinned, warnings
 
 

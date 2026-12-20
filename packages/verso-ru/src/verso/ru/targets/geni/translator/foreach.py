@@ -39,8 +39,10 @@ it, so the profile goes back to `geni_profile.p["<key>"]` instead of being destr
 
 Terraform refuses two `moved` into one address. Every `moved` the generator writes — the folds' file, then the pinned
 profiles' — is chained (`chain`, `chain_moved`): one that would share its `to` with an earlier one is pointed at the
-earlier one's `from` instead, so a lifted pin of a folded profile goes `pinned_<12 hex>` → the keeper → the person. A
-fork (two `moved` from one address) or a cycle is a `GenerationError`.
+earlier one's `from` instead, so a lifted pin of a folded profile goes `pinned_<12 hex>` → the keeper → the person.
+They are chained after the hand batches beside them, which stay as written (`chain_moved(after=…)`: a person's id
+renamed, `_moved_person_ids.tf`, goes before a fold into the new id: the keeper → the old id → the new). A fork (two
+`moved` from one address) or a cycle is a `GenerationError`.
 """
 from __future__ import annotations
 
@@ -341,10 +343,10 @@ def chain_after(fixed: Iterable[tuple[str, str]], moves: Iterable[tuple[str, str
     return list(dict.fromkeys(chained[m] for m in moves))
 
 
-def chain_moved(*texts: str) -> list[str]:
+def chain_moved(*texts: str, after: Iterable[tuple[str, str]] = ()) -> list[str]:
     """The files `texts` with every `moved` block chained (`chain`) with all the others, the files in the order
-    given."""
-    chained = _chained((m.group("frm"), m.group("to")) for text in texts for m in _MOVED.finditer(text))
+    given — after the moves `after` (from, to: another file's, as written), which stay as they are (`chain_after`)."""
+    chained = _chained([*after, *((m.group("frm"), m.group("to")) for text in texts for m in _MOVED.finditer(text))])
 
     def rewrite(m: re.Match[str]) -> str:
         _, to = chained[(m.group("frm"), m.group("to"))]
