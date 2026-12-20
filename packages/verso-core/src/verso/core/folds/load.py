@@ -7,12 +7,15 @@ id's scheme (the model), that the persona or record exists, that the slug writte
 mention sits in two persons and no person id twice, and that `different` names no one person twice. Every
 error of every file is collected and raised as one `FoldErrors`, sorted by site. A load suggests (the
 nearest ids of the book), never picks: a fold that no longer resolves is the author's to correct.
+
+A tool that rewrites the folds (and `geni.py`) loads them as it will write them before it writes a byte: inside
+`reading({path: text})` a load reads each file given as its text (`fold_source`), every other from the disk.
 """
 from __future__ import annotations
 
 import bisect
 import sys
-from collections.abc import Generator
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -42,6 +45,30 @@ class Collector:
 
 
 _current: ContextVar[Collector | None] = ContextVar("verso_folds_collector", default=None)
+
+
+_texts: ContextVar[Mapping[str, str] | None] = ContextVar("verso_folds_texts", default=None)
+
+
+@contextmanager
+def reading(texts: Mapping[Path, str]) -> Generator[None]:
+    """For the block, each file of `texts` is read as the text given (`fold_source`), not as the disk holds it."""
+    token = _texts.set({str(Path(path).resolve()): text for path, text in texts.items()})
+    try:
+        yield
+    finally:
+        _texts.reset(token)
+
+
+def _given(path: Path) -> str | None:
+    given = _texts.get()
+    return None if given is None else given.get(str(Path(path).resolve()))
+
+
+def fold_source(path: Path) -> str:
+    """A fold file's text (or `geni.py`'s): the one `reading` gives for it, else the file's."""
+    given = _given(path)
+    return given if given is not None else Path(path).read_text(encoding="utf-8")
 
 
 def collector() -> Collector | None:
@@ -105,7 +132,8 @@ def run_file(path: Path, c: Collector) -> list[FoldError]:
     c.file, c.shown = str(path), shown_path(path, c.root)
     namespace: dict[str, object] = {"__name__": f"folds_{path.stem}", "__file__": str(path)}
     try:
-        exec(compile(path.read_bytes(), str(path), "exec"), namespace)
+        given = _given(path)
+        exec(compile(path.read_bytes() if given is None else given, str(path), "exec"), namespace)
     except FoldError as error:
         return [error if error.site is not None else FoldError(Site(c.shown, _line_in(error, c.file)), error.message)]
     except SyntaxError as error:

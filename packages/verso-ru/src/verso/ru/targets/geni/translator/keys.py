@@ -138,10 +138,15 @@ def read_union_keys(path: Path) -> dict[str, tuple[str, ...]]:
     `#` comment are passed over. A file that is not there pins nothing."""
     if not path.is_file():
         return {}
+    return parse_union_keys(path.read_text(encoding="utf-8"), path)
+
+
+def parse_union_keys(text: str, path: Path) -> dict[str, tuple[str, ...]]:
+    """`read_union_keys` of a text (`path` names it in a refusal): a tool reads the pins as it will write them."""
     out: dict[str, tuple[str, ...]] = {}
     key_line: dict[str, int] = {}
     source_line: dict[str, int] = {}
-    for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+    for n, line in enumerate(text.splitlines(), start=1):
         if not line.strip() or line.startswith("#"):
             continue
         key, tab, sources = line.partition("\t")

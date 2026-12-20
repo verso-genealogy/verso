@@ -72,6 +72,7 @@
 | [`verso names-csv`](../workspace.md#from-the-old-table-to-a-layer) | `verso.ru.linters.names_csv` | Integrity check for `names.csv` itself — the table, not the DSL that reads it; deprecated, removed in 0.2. |
 | `verso notes` | `verso.ru.cli.notes` | Mark an AI's `#` notes of the DSL, and keep the researcher's own (`verso.ru.dsl.ai_notes`). |
 | `verso r1-migrate` | `verso.ru.cli.r1_migrate` | r1-migrate: one batch of `moved` that carries a village's state from its labels to its records' ids. |
+| [`verso r1-move`](../geni.md#a-corrected-record-id) | `verso.ru.cli.r1_move` | r1-move: a corrected record's id, or a mention's, carries the keys that grew from it — in a village keyed by its records' ids (`[geni] addresses = "r1"`). |
 | `verso r1-rekey` | `verso.ru.cli.r1_rekey` | r1-rekey: a village's repeats tagged, its godparents' sexes written, and the ids that move with them. |
 | [`verso reconcile`](../consolidating.md#finding-people-to-join) | `verso.ru.consolidation.reconcile` | Find the canonical a name-list entry or an external card is a duplicate of. |
 | [`verso remove-duplicates`](../workspace.md#from-the-old-table-to-a-layer) | `verso.ru.cli.remove_duplicates` | Remove duplicate records from names.csv using smart deduplication; deprecated, removed in 0.2. |

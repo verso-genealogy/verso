@@ -192,6 +192,27 @@ sex, shelfmark or year is `verso r1-move`, and people moved between a record's s
 `verso verify-plan` (`identity_shift`). `verso canonicalize-legacy-tf`, which pairs by res_name too,
 refuses it as well.
 
+## A corrected record id
+
+In a village keyed by its records' ids a key moves with its record's id: a corrected number, sex (`…/birth/m7` →
+`…/birth/f7`), shelfmark or book's year, or a mention's slot corrected (`…/witness1` → `…/witness2`). Correct the DSL
+first, then:
+
+```
+verso r1-move --village V OLD NEW            # print the moved blocks and the ids to rewrite, change nothing
+verso r1-move --village V OLD NEW --write    # rewrite, and write the moved blocks
+```
+
+OLD and NEW are both a record's id or both a mention's. Every key that grew from NEW moves from the key OLD gave it:
+the record's mentions' profiles, its document, its unions (`<record>#<kind>`; a mention's, `<record>#<role>`), and a
+persona a pending fold still names. A fold's profile is its person's id, which does not move. Every id that names OLD
+in `persons/*.py` and `geni.py`, and every pin of `union_keys.tsv`, is rewritten (`#` notes kept); the blocks go into
+`terraform/geni/_moved_r1_fix.tf`, chained after the other `_moved_*.tf`. Run again, it writes the same bytes. A
+`geni_union` whose `union_names` spell the record's number is corrected by hand: they are labels. Refused, exit 1,
+nothing written: a village not keyed, ids of different levels, the migration's batch pending, OLD still in the DSL (or
+its slot taken by someone else: a shift one apply cannot carry), NEW not in it, a key another `moved` already leads
+into, a `moved` that cannot be chained.
+
 ## Folds that have landed
 
 A config entry with `generate_moved_block: True` writes a `moved` from its keeper to the person's

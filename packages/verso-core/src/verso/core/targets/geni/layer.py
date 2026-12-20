@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from verso.core import places
-from verso.core.folds.load import collecting, collector, run_file, site
+from verso.core.folds.load import collecting, collector, fold_source, run_file, site
 from verso.core.folds.model import FoldError, FoldErrors, Folds, Mention, Site
 from verso.core.messages import t
 from verso.core.targets.geni.profile import GeniProfile
@@ -196,7 +196,7 @@ def read_geni_layer(village_dir: Path) -> tuple[GeniLayer, list[FoldError]]:
         errors = run_file(path, c)
     entries = tuple(e for e in c.target if isinstance(e, GeniEntry))
     unions = tuple(e for e in c.target if isinstance(e, UnionEntry))
-    return GeniLayer(entries, unions, path.read_text(encoding="utf-8")), errors
+    return GeniLayer(entries, unions, fold_source(path)), errors
 
 
 def check_layer(layer: GeniLayer, folds: Folds, *, keyed: bool = False) -> tuple[list[FoldError], list[str]]:

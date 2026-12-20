@@ -72,6 +72,7 @@
 | [`verso names-csv`](../workspace.ru.md#от-старой-таблицы-к-слою) | `verso.ru.linters.names_csv` | Проверка целостности самого `names.csv` — таблицы, а не DSL, который её читает; устарела, уйдёт в 0.2. |
 | `verso notes` | `verso.ru.cli.notes` | Помечает заметки ИИ `#` в DSL и ведёт список своих заметок исследователя (`verso.ru.dsl.ai_notes`). |
 | `verso r1-migrate` | `verso.ru.cli.r1_migrate` | r1-migrate: одна порция `moved`, которая переводит стейт села от его меток к id его записей. |
+| [`verso r1-move`](../geni.ru.md#исправленный-id-записи) | `verso.ru.cli.r1_move` | r1-move: исправленный id записи или упоминания переносит выросшие из него ключи — в селе с ключами по id записей (`[geni] addresses = "r1"`). |
 | `verso r1-rekey` | `verso.ru.cli.r1_rekey` | r1-rekey: метки повторов номеров села, пол его восприемников и id, которые с ними меняются. |
 | [`verso reconcile`](../consolidating.ru.md#кого-соединить) | `verso.ru.consolidation.reconcile` | Находит сведённого человека, дублем которого является строка именного списка или внешняя карточка. |
 | [`verso remove-duplicates`](../workspace.ru.md#от-старой-таблицы-к-слою) | `verso.ru.cli.remove_duplicates` | Удаляет повторяющиеся строки из names.csv умным удалением дублей; устарела, уйдёт в 0.2. |

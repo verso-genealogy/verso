@@ -1,0 +1,257 @@
+"""`verso r1-move`: a corrected record's (or mention's) id carries the keys that grew from it, and `verso r1-forget`:
+a key gone from the translation is let go of without a destroy. The village is the folds' Заманиловка
+(`tests/ru/folds_fixture.py`, invented: its people, numbers and archive are made up), keyed by its records' ids, its
+folds by their mentions (no `legacy`), its tree written by `verso generate-tf`."""
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Generator, Iterable
+from contextlib import contextmanager
+from pathlib import Path
+
+import pytest
+
+from tests.test_geni_foreach import _GENI, _zamanilovka
+from tests.test_r1_folds_by_mentions import _without_legacy
+from tests.test_r1_migrate import _PROVIDER, _TERRAFORM, _plan, _settle, _workdir
+from verso.core.targets.geni import address
+from verso.ru.cli import generate_tf, r1_move
+
+_BOOK = "r1:Заманиловка/12-3-45/1849/marriage"
+_M3, _M4 = f"{_BOOK}/3", f"{_BOOK}/4"
+_BIRTHS = "r1:Заманиловка/12-3-46/1850/birth"
+_MARRIAGES = Path("1849") / "zamanilovka_marriages_1849.py"
+_BIRTHS_FILE = Path("1850") / "zamanilovka_births_1850.py"
+_PERSONS = Path("persons") / "brjukvin.py"
+_FIX = Path("terraform") / "geni" / r1_move.FIX_FILE
+_PINS = Path("terraform") / "geni" / "union_keys.tsv"
+_PIN = f"{_M3}#couple\t{_M3}#couple;{_BIRTHS}/m7#parents\n"
+_MOVED = re.compile(r"^moved \{\n  from = (?P<frm>.+)\n  to   = (?P<to>.+)\n\}$", re.M)
+_LOCAL = re.compile(r"^  geni_(profile|union|document)_\S+ = \{\n(.*?)^  \}$", re.M | re.S)
+_ENTRY = re.compile(r'^    ("(?:[^"\\]|\\.)*") = \{$', re.M)
+
+
+@pytest.fixture(autouse=True)
+def _no_fmt(monkeypatch: pytest.MonkeyPatch) -> None:
+    def unformatted(_directory: Path) -> None:
+        return None
+    monkeypatch.setattr(generate_tf, "_terraform_fmt", unformatted)
+
+
+@contextmanager
+def _keyed(tmp_path: Path) -> Generator[Path]:
+    """Заманиловка keyed, folding by its mentions, its union of Фома and Агафья pinned, its tree written."""
+    with _zamanilovka(tmp_path, _without_legacy(_GENI)) as v:
+        (v / _PINS).parent.mkdir(parents=True, exist_ok=True)
+        (v / _PINS).write_text(f"# pins\n{_PIN}", encoding="utf-8")
+        assert generate_tf.main(["--village", str(v)]) == 0
+        yield v
+
+
+def _edit(path: Path, old: str, new: str) -> None:
+    text = path.read_text(encoding="utf-8")
+    assert old in text, old
+    path.write_text(text.replace(old, new), encoding="utf-8")
+
+
+def _renumber(v: Path) -> None:
+    """The marriage read № 3 is № 4: the DSL corrected, and the union's res_name `geni.py` folds it by (a label, which
+    the record's number is part of: by hand)."""
+    _edit(v / _MARRIAGES, "marriage(3, 20,", "marriage(4, 20,")
+    _edit(v / "geni.py", "agafija_petrovna_m3_1849", "agafija_petrovna_m4_1849")
+
+
+def _texts(v: Path) -> dict[str, str]:
+    return {str(p.relative_to(v)): p.read_text(encoding="utf-8") for p in sorted(v.rglob("*"))
+            if p.is_file() and p.suffix in (".py", ".tf", ".toml", ".tsv")}
+
+
+def _moves(text: str) -> list[tuple[str, str]]:
+    return [(m["frm"], m["to"]) for m in _MOVED.finditer(text)]
+
+
+def _p(key: str) -> str:
+    return address.render("geni_profile", key)
+
+
+def _u(key: str) -> str:
+    return address.render("geni_union", key)
+
+
+def _d(key: str) -> str:
+    return address.render("geni_document", key)
+
+
+def _instances(v: Path) -> set[str]:
+    """The address of every instance the keyed tree declares, `verso generate-tf` run again."""
+    assert generate_tf.main(["--village", str(v)]) == 0
+    out: set[str] = set()
+    for path in sorted((v / "terraform" / "geni").glob("*.tf")):
+        for local in _LOCAL.finditer(path.read_text(encoding="utf-8")):
+            rtype = f"geni_{local.group(1)}"
+            out |= {address.render(rtype, address.parse(f"{rtype}.x[{lit}]").key or "")
+                    for lit in _ENTRY.findall(local.group(2))}
+    return out
+
+
+def _all_moves(v: Path) -> list[tuple[str, str]]:
+    return [m for path in sorted((v / "terraform" / "geni").glob("_moved_*.tf"))
+            for m in _moves(path.read_text(encoding="utf-8"))]
+
+
+def _follow(moves: Iterable[tuple[str, str]], start: str) -> str:
+    to = dict(moves)
+    at, seen = start, {start}
+    while at in to and to[at] not in seen:
+        at = to[at]
+        seen.add(at)
+    return at
+
+
+def _move(v: Path, *more: str) -> int:
+    return r1_move.main(["--village", str(v), *more])
+
+
+# --- r1-move ------------------------------------------------------------------------------------------------------
+
+def test_r1_move_renumbered_record(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """№ 3 read as № 4: a `moved` for every key that grew from the record — its witness's profile, its document, its
+    union (pinned: the pin follows) and the groom's persona, which a pending fold absorbs — persons/*.py and
+    union_keys.tsv name the new id; a second run writes the same bytes, and the tree takes each old address to an
+    instance it declares."""
+    with _keyed(tmp_path) as v:
+        _renumber(v)
+        assert _move(v, _M3, _M4) == 0
+        assert not (v / _FIX).exists()                         # without --write: printed, nothing written
+        printed = capsys.readouterr().out
+        assert _move(v, _M3, _M4, "--write") == 0
+        written = (v / _FIX).read_text(encoding="utf-8")
+        moves = _moves(written)
+        assert moves == sorted([
+            (_d(_M3), _d(_M4)),
+            (_p(f"{_M3}/groom"), _p(f"{_M4}/groom")),
+            (_p(f"{_M3}/witness1"), _p(f"{_M4}/witness1")),
+            (_u(f"{_M3}#couple"), _u(f"{_M4}#couple")),
+        ])
+        assert written.startswith("# ") and all(f"from = {frm}" in printed for frm, _ in moves)
+        persons = (v / _PERSONS).read_text(encoding="utf-8")
+        assert f'"{_M4}/groom"' in persons and f'"{_M4}/bride"' in persons and f'"{_M3}/' not in persons
+        assert "# Фома: жених 1849 года и отец 1850-го." in persons              # the notes kept
+        assert (v / _PINS).read_text(encoding="utf-8") == f"# pins\n{_M4}#couple\t{_M4}#couple;{_BIRTHS}/m7#parents\n"
+        after = _texts(v)
+        assert _move(v, _M3, _M4, "--write") == 0
+        assert _texts(v) == after
+        instances = _instances(v)
+        everything = _all_moves(v)
+    for old in (_d(_M3), _p(f"{_M3}/witness1"), _u(f"{_M3}#couple")):
+        assert _follow(everything, old) in instances, old
+    assert _follow(everything, _p(f"{_M3}/groom")) == address.absorbed("geni_profile", f"{_M4}/groom")
+
+
+def test_r1_move_sex_correction(tmp_path: Path):
+    """The birth № 7 read as a boy's is a girl's: `…/birth/m7` → `…/birth/f7`. Its child, godparents and document
+    move, and the father's persona, the keeper of a pending fold — whose id `geni.py` names as the keeper — moves to the
+    keeper's new id; the union the child's parents fold into (the marriage's) keeps its key, its pin names the new
+    source."""
+    old, new = f"{_BIRTHS}/m7", f"{_BIRTHS}/f7"
+    with _keyed(tmp_path) as v:
+        _edit(v / _BIRTHS_FILE, "birth(7, Gender.MALE, 4, 5,\n                       child=person(\"Савва\"),",
+              "birth(7, Gender.FEMALE, 4, 5,\n                       child=person(\"Анна\"),")
+        assert _move(v, old, new, "--write") == 0
+        moves = _moves((v / _FIX).read_text(encoding="utf-8"))
+        geni = (v / "geni.py").read_text(encoding="utf-8")
+        persons = (v / _PERSONS).read_text(encoding="utf-8")
+        pins = (v / _PINS).read_text(encoding="utf-8")
+        instances = _instances(v)
+        everything = _all_moves(v)
+    assert moves == sorted([(_d(old), _d(new))] + [(_p(f"{old}/{role}"), _p(f"{new}/{role}"))
+                                                   for role in ("child", "father", "godparent1", "godparent2")])
+    assert f'keeper="{new}/father"' in geni and f"{old}/" not in geni
+    assert f'"{new}/father"' in persons and f'"{new}/mother"' in persons and f"{old}/" not in persons
+    assert pins == f"# pins\n{_M3}#couple\t{_M3}#couple;{new}#parents\n"
+    assert _follow(everything, _p(f"{old}/father")) == _p("foma_lukich_brjukvin")
+    for role in ("child", "godparent1", "godparent2"):
+        assert _follow(everything, _p(f"{old}/{role}")) in instances
+
+
+def test_r1_move_slot_shift(tmp_path: Path):
+    """A mention's slot corrected (the book's поручитель is its second): the one profile moves, nothing else."""
+    with _keyed(tmp_path) as v:
+        _edit(v / _MARRIAGES, "witness1=person(", "witness2=person(")
+        persons = (v / _PERSONS).read_text(encoding="utf-8")
+        assert _move(v, f"{_M3}/witness1", f"{_M3}/witness2", "--write") == 0
+        moves = _moves((v / _FIX).read_text(encoding="utf-8"))
+        assert (v / _PERSONS).read_text(encoding="utf-8") == persons
+    assert moves == [(_p(f"{_M3}/witness1"), _p(f"{_M3}/witness2"))]
+
+
+def test_r1_move_a_mention_carries_its_own_union():
+    """A mention's union (a поручитель's kin, `<record>#<the kin's role>`) is the mention's, and moves with it."""
+    old, new = f"{_M3}/relative1", f"{_M3}/relative2"
+    assert r1_move.renamed(old, new, f"{_M3}#relative2") == f"{_M3}#relative1"
+    assert r1_move.renamed(old, new, new) == old
+    assert r1_move.renamed(old, new, f"{_M3}#couple") is None
+    assert r1_move.renamed(_M3, _M4, f"{_M4}#couple") == f"{_M3}#couple"
+    assert r1_move.renamed(_M3, _M4, f"{_M4}/groom") == f"{_M3}/groom"
+    assert r1_move.renamed(_M3, _M4, f"{_BOOK}/40/groom") is None
+
+
+@pytest.mark.parametrize(("why", "old", "new", "said"), [
+    ("res_name", _M3, _M4, "res_name"),
+    ("form", "marriage-3", _M4, "не id r1"),
+    ("levels", _M3, f"{_M4}/groom", "уровней"),
+    ("same", _M4, _M4, "совпадают"),
+    ("still", _M3, _M4, "DSL не исправлен"),
+    ("absent", _M3, f"{_BOOK}/5", "нет в переводе"),
+    ("two_into_one", _M3, _M4, "уже ведёт"),
+    ("chain", _M3, _M4, "не сцепить"),
+    ("migration", _M3, _M4, "_moved_r1.tf"),
+])
+def test_r1_move_refuses(tmp_path: Path, capsys: pytest.CaptureFixture[str], why: str, old: str, new: str,
+                         said: str):
+    with _keyed(tmp_path) as v:
+        geni_dir = v / "terraform" / "geni"
+        if why != "still":
+            _renumber(v)
+        if why == "res_name":
+            (v / "village.toml").unlink()
+        elif why == "two_into_one":
+            (geni_dir / "_moved_manual_profiles.tf").write_text(
+                f"moved {{\n  from = {_d(f'{_BOOK}/9')}\n  to   = {_d(_M4)}\n}}\n", encoding="utf-8")
+        elif why == "chain":
+            (geni_dir / "_moved_manual_profiles.tf").write_text(
+                f"moved {{\n  from = {_d(_M3)}\n  to   = {_d(f'{_BOOK}/9')}\n}}\n", encoding="utf-8")
+        elif why == "migration":
+            (geni_dir / "_moved_r1.tf").write_text(
+                f"moved {{\n  from = geni_document.x\n  to   = {_d(_M4)}\n}}\n", encoding="utf-8")
+        before = _texts(v)
+        assert _move(v, old, new, "--write") == 1
+        assert said in capsys.readouterr().err
+        assert _texts(v) == before
+
+
+# --- terraform ----------------------------------------------------------------------------------------------------
+
+@pytest.mark.skipif(_TERRAFORM is None or not _PROVIDER,
+                    reason="terraform plan needs terraform on PATH and VERSO_TERRAFORM_PROVIDER")
+def test_r1_move_plans_no_destroy(tmp_path: Path):
+    """`terraform plan -refresh=false` (0.26.8 offline, a fake token, no apply): the keyed tree settled over an invented
+    state; № 3 read as № 4 and `r1-move` written, every resource of the record moves to its new key, and only the
+    document changes there: its text cites the number (`verso document-sync`'s)."""
+    with _keyed(tmp_path / "move") as v:
+        geni = v / "terraform" / "geni"
+        state = _settle(_workdir(geni, tmp_path / "tf" / "before"))
+        _renumber(v)
+        assert _move(v, _M3, _M4, "--write") == 0
+        assert generate_tf.main(["--village", str(v)]) == 0
+        after = _workdir(geni, tmp_path / "tf" / "after")
+        (after / "terraform.tfstate").write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+        plan = _plan(after)
+    changed = {c["address"]: c for c in plan["resource_changes"] if c["mode"] == "managed"
+               and c["change"]["actions"] != ["no-op"]}
+    assert {c["previous_address"] for c in plan["resource_changes"] if c.get("previous_address")} == {
+        _d(_M3), _p(f"{_M3}/witness1"), _u(f"{_M3}#couple")}
+    # Only the document changes: its text cites the number (`verso document-sync`'s), at the address it moved to.
+    assert list(changed) == [_d(_M4)] and changed[_d(_M4)]["previous_address"] == _d(_M3)
+    assert "text" in changed[_d(_M4)]["change"]["after"]

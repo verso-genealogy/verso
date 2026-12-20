@@ -187,3 +187,19 @@ def test_implied_mentions_are_checked_against_the_record():
     assert found[2].startswith("p.py:3:") and "does not imply «father»" in found[2]
     assert found[3] == f"p.py:4: {record} head is already in person head30 (p.py:1)"
     assert found[4].startswith(f"p.py:5: no such record: {BOOK}/1850/note/31; nearest: {record}")
+
+
+def test_a_load_reads_the_texts_given_in_place_of_the_files(village: Path):
+    """A tool that rewrites the folds loads them as it will write them before it writes a byte (`reading`): the
+    texts given stand for their files, every other file is read from the disk, and nothing is written."""
+    from verso.core.folds.load import fold_source, read_folds, reading
+    path = village / "persons" / "lukich.py"
+    before = path.read_text(encoding="utf-8")
+    renamed = before.replace('person("agafja",', 'person("agafja_pakhomovna",')
+    with reading({path: renamed}):
+        folds, errors = read_folds(village)
+        assert fold_source(path) == renamed
+    assert errors == []
+    assert [p.id for p in folds.persons] == ["foma_lukich", "agafja_pakhomovna"]
+    assert path.read_text(encoding="utf-8") == before == fold_source(path)
+    assert [p.id for p in read_folds(village)[0].persons] == ["foma_lukich", "agafja"]
