@@ -1121,6 +1121,12 @@ mother = "«матери M»"
 pair = "«возраст N и M»"
 parents_1920 = "«родители: Имя (N) и Имя (M)»"
 
+[cli.merge_plan]
+by_mentions = "{village}: своды села — упоминания его лиц, их читает только перевод; merge-plan их не читает — запускайте его, пока стоит legacy"
+
+[familio.lint_kin]
+by_mentions = "FKN001: {village} не проверено — своды села — упоминания его лиц, их читает только перевод"
+
 [cli.facts]
 unnumbered = "без номера"
 kind_answers_no_pairs = "--kind {kind}: акт этого вида не называет ни восприемников, ни поручителей, ни родителей — отчёту пар нечего свести; спросите --dump, --why или --basis-census"
@@ -2530,6 +2536,7 @@ unread = "{mode}: {field} — его не читает ни одна цель"
 unread_options = "{id}: свойства без geni(…) — их не читает ни одна цель"
 place_target = "places: {event}: принять его могут {count} событий known=/fixed= лица, а нужно одно без места"
 mention_twice = "{id} уже в персоне {person} ({site})"
+mixed = "своды села с адресами по id записей — либо его legacy, либо его упоминания, не то и другое: у {without} legacy нет, у {legacy} есть — верните legacy первым или уберите его у вторых"
 
 [geni.keys]
 minted_twice = "одно упоминание дало два профиля: {first} и {second}"
@@ -2559,6 +2566,7 @@ counted_record_one = "{site}: {id}, по счёту после {first} ({first_i
 fold_shared = "{res_name}: это res_name и упоминания, которое сводит {person}, и упоминания вне сводов — свод по упоминаниям их не различит"
 fold_two_persons = "{res_name}: это res_name упоминаний двух лиц, {first} и {second}"
 fold_unsettled = "{res_name}: повторный перевод сводов по упоминаниям не даёт его для {person}, как первый"
+fold_stale = "{mention}: упоминание лица {person}, которого нет ни в одной записи села, — почему, скажет `verso folds-check`"
 keeper_not_folded = "{person}: keeper {keeper} — не из упоминаний, которым перевод даёт профиль"
 
 [folds.geni_check]
@@ -2570,6 +2578,7 @@ no_profile = "{name}: такого профиля в переводе нет"
 uncarried = "лицо {id}: нет записи geni(…), а упоминания дают несколько профилей ({names}): на Geni они останутся раздельно"
 no_mention_produced = "лицо {id}: перевод не даёт профиля ни одному его упоминанию"
 stub_unimplied = "legacy {legacy} сводит заглушку главы двора, которую лицо {id} не называет: допишите в его упоминания {implied}"
+no_keeper = "лицо {id}: moved=True без keeper — впишите keeper= id упоминания, чей профиль сохраняет Geni"
 
 [folds.cli]
 help_village = "каталог села"

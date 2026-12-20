@@ -1319,6 +1319,12 @@ mother = "«матери M»"
 pair = "«возраст N и M»"
 parents_1920 = "«родители: Имя (N) и Имя (M)»"
 
+[cli.merge_plan]
+by_mentions = "{village}: its folds are its persons' mentions, which only a translation reads — merge-plan does not read them; run it while legacy stands"
+
+[familio.lint_kin]
+by_mentions = "FKN001: {village} not checked — its folds are its persons' mentions, which only a translation reads"
+
 [cli.facts]
 unnumbered = "unnumbered"
 kind_answers_no_pairs = "--kind {kind}: a record of this kind names no godparents, witnesses or parents — the pairs report has nothing to join; ask --dump, --why or --basis-census"
@@ -2415,6 +2421,7 @@ unread = "{mode}: {field} — no target reads it"
 unread_options = "{id}: options with no geni(…) — no target reads them"
 place_target = "places: {event}: {count} events of the person's known=/fixed= could take it, not one with no place"
 mention_twice = "{id} is already in person {person} ({site})"
+mixed = "the folds of a village addressed by its records' ids are its legacy strings or its mentions, never both: {without} have no legacy, {legacy} do — give the former their legacy back, or remove it from the latter"
 
 [geni.keys]
 minted_twice = "one appearance minted two profiles: {first} and {second}"
@@ -2444,6 +2451,7 @@ counted_record_one = "{site}: {id}, counted after {first} ({first_id})"
 fold_shared = "{res_name}: the res_name of an appearance {person} folds and of one no person folds — a fold by mentions cannot tell them apart"
 fold_two_persons = "{res_name}: the res_name of appearances of two persons, {first} and {second}"
 fold_unsettled = "{res_name}: the second translation of the folds by mentions does not mint it for {person}, as the first did"
+fold_stale = "{mention}: a mention of {person} that no record of the village holds — `verso folds-check` says why"
 keeper_not_folded = "{person}: keeper {keeper} is none of its mentions the translation gives a profile"
 
 [folds.geni_check]
@@ -2455,6 +2463,7 @@ no_profile = "{name}: no such profile in the translation"
 uncarried = "person {id}: no geni(…) entry, and its mentions make several profiles ({names}): Geni would keep them apart"
 no_mention_produced = "person {id}: the translation gives none of its mentions a profile"
 stub_unimplied = "legacy {legacy} folds a household's head stub that person {id} does not name: write {implied} in its mentions"
+no_keeper = "person {id}: moved=True with no keeper — write keeper= the id of the mention whose profile Geni keeps"
 
 [folds.cli]
 help_village = "the village's directory"

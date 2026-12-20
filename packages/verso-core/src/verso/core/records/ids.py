@@ -349,6 +349,10 @@ class RecordIds:
         file = next((f for s, f in self._sets if s is record_set), None)
         return file, self._names.get(id(record_set))
 
+    def records(self) -> list[tuple[object, str]]:
+        """Every record walked, with its id, in the order walked."""
+        return [held for held in self._of.values()]
+
     def __call__(self, record: object) -> str:
         held = self._of.get(id(record))
         if held is None or held[0] is not record:

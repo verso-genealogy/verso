@@ -98,15 +98,6 @@ def _findings(v: Path) -> list[str]:
 
 
 @pytest.mark.usefixtures("no_fmt")
-def test_r1_default_keeper_is_the_first_mention(tmp_path: Path):
-    """No keeper and no legacy: the fold's `moved` starts at its person's first mention the translation produced."""
-    with _zamanilovka(tmp_path, _without_legacy(_GENI, keeper=None)) as v:
-        assert "keeper" not in (v / "geni.py").read_text(encoding="utf-8")
-        assert _generate(v, tmp_path / "out") == 0
-    assert _blocks(tmp_path / "out")[0] == ("moved", _p(_GROOM), _p(_PERSON))
-
-
-@pytest.mark.usefixtures("no_fmt")
 def test_r1_a_fold_whose_mentions_the_translation_does_not_produce_is_refused(tmp_path: Path,
                                                                                 capsys: pytest.CaptureFixture[str]):
     with _zamanilovka(tmp_path, _without_legacy(_GENI)) as v:
@@ -485,3 +476,100 @@ def test_r1_a_mention_legacy_drops_is_refused(tmp_path: Path, capsys: pytest.Cap
         assert f"{_MOTHER}: его профиль" in capsys.readouterr().err
         assert folds_check(["--village", str(v), "--translate"]) == 1
     assert f"{_MOTHER}: его профиль" in capsys.readouterr().err
+
+
+# --- the no-legacy state and the move to it
+
+_NOLEGACY = _without_legacy(_GENI)
+
+
+@pytest.mark.usefixtures("no_fmt")
+def test_r1_refuses_a_village_mixing_legacy_and_mentions(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """A keyed village whose folds are some by `legacy` and some by mentions alone is refused wherever its folds are
+    read — the translation of every producer, generate-tf as `verso facts` — naming both groups."""
+    from verso.core.cli import main as verso
+    from verso.core.folds.model import FoldErrors
+    from verso.core.pipeline.config import village_config
+    from verso.ru.folds.check import main as folds_check
+    mixed = _NOLEGACY.replace('geni("ignatij_brjukvin", )', f'geni("ignatij_brjukvin", legacy=["{_STUB_LABEL}"])')
+    assert mixed != _NOLEGACY
+    with _zamanilovka(tmp_path, mixed) as v:
+        with pytest.raises(FoldErrors, match="ignatij_brjukvin") as raised:
+            village_config(v)
+        assert "foma_lukich_brjukvin" in str(raised.value) and "agafija_petrovna_brjukvina" in str(raised.value)
+        assert _generate(v, tmp_path / "out") == 2
+        capsys.readouterr()
+        assert verso(["facts", "--village", str(v)]) == 1
+        assert folds_check(["--village", str(v)]) == 1
+    err = capsys.readouterr().err
+    assert err.count("ignatij_brjukvin") == 2
+    assert "ignatij_brjukvin" in err and "foma_lukich_brjukvin" in err and "Traceback" not in err
+
+
+def _stale_bride(v: Path) -> None:
+    """Агафья's bride mention names marriage 9, which the book does not hold (an id shifted)."""
+    persons = v / "persons" / "brjukvin.py"
+    text = persons.read_text(encoding="utf-8")
+    assert _BRIDE in text
+    persons.write_text(text.replace(_BRIDE, "r1:Заманиловка/12-3-45/1849/marriage/9/bride"), encoding="utf-8")
+
+
+@pytest.mark.usefixtures("no_fmt")
+def test_r1_a_stale_mention_is_refused_by_every_producer(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """With no legacy, a mention whose persona no record holds would fold nothing: every translation refuses it."""
+    from verso.core.cli import main as verso
+    from verso.core.folds.model import FoldError
+    stale = "r1:Заманиловка/12-3-45/1849/marriage/9/bride"
+    with _zamanilovka(tmp_path, _NOLEGACY) as v:
+        _stale_bride(v)
+        with pytest.raises(FoldError, match="marriage/9/bride"):
+            translate_village(v)
+        assert verso(["generate-timeline", "--village", str(v)]) == 1
+        assert stale in capsys.readouterr().err
+        assert _generate(v, tmp_path / "out") == 2
+    assert stale in capsys.readouterr().err
+
+
+@pytest.mark.usefixtures("no_fmt")
+def test_r1_without_legacy_a_moved_fold_needs_its_keeper(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """With no legacy, a `moved=True` fold that names no `keeper` is refused — removing `legacy` would otherwise move
+    its default keeper where the legacy order was not the mentions' — by generate-tf and folds-check."""
+    from verso.ru.folds.check import main as folds_check
+    with _zamanilovka(tmp_path, _without_legacy(_GENI, keeper=None)) as v:
+        assert _generate(v, tmp_path / "out") == 2
+        assert "foma_lukich_brjukvin" in capsys.readouterr().err
+        assert folds_check(["--village", str(v), "--translate"]) == 1
+    err = capsys.readouterr().err
+    assert "foma_lukich_brjukvin" in err and "keeper" in err
+
+
+def test_r1_without_legacy_merge_plan_and_fkn001_say_they_cannot_read_the_folds(tmp_path: Path,
+                                                                                capsys: pytest.CaptureFixture[str]):
+    """With no legacy the folds are known only to a translation: `verso merge-plan` refuses the village, FKN001
+    says once that it did not check it — neither reads an empty move list in silence."""
+    import json
+    from verso.ru.consolidation import merge_plan as mp
+    from verso.ru.familio.lint_kin import lint_file
+    with _zamanilovka(tmp_path, _NOLEGACY) as v:
+        with pytest.raises(SystemExit, match="merge-plan"):
+            mp.load_move_list(v)
+        (v / "_plan.json").write_text(json.dumps({"resource_changes": []}), encoding="utf-8")
+        with pytest.raises(SystemExit):
+            mp.main(["--village", str(v), "--json"])
+        kin = v / "familio_kin.py"
+        kin.write_text(f'KIN: dict[str, str | None] = {{\n    "{_CHILD_LABEL}": None,\n}}\n', encoding="utf-8")
+        capsys.readouterr()
+        assert lint_file(kin) == [] and lint_file(kin) == []
+    err = capsys.readouterr().err
+    assert err.count("FKN001") == 1
+
+
+def test_r1_without_legacy_a_res_name_keeper_is_said_to_be_a_mention(tmp_path: Path):
+    """With no legacy, a keeper written as a res_name: it must be the id of one of the person's mentions."""
+    from verso.core.folds.model import FoldErrors
+    from verso.core.pipeline.config import village_config
+    geni = _without_legacy(_GENI, keeper=_FATHER_LABEL)
+    with _zamanilovka(tmp_path, geni) as v:
+        with pytest.raises(FoldErrors) as raised:
+            village_config(v)
+    assert _FATHER_LABEL in str(raised.value) and "legacy" not in str(raised.value)

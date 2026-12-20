@@ -267,6 +267,24 @@ class Consolidation:
         self.profile_move_list[res_name] = person
         self._profile_key_origin[res_name] = res_name
 
+    def check_mentions(self, ids: Any) -> None:
+        """A fold by mentions, after a walk of every record (`ids` counted them): each mention names a persona of a
+        record walked, or the role a record implies (`<record>/head`) — refused (`FoldRefused`) otherwise: a stale id
+        would fold nothing, in silence. A mention of a record the translation was not fed is dormant, not stale."""
+        if self.mentions is None:
+            return
+        from verso.core import plugins
+        rules = plugins.folds()
+        implies = rules.implies if rules is not None else None
+        held: set[str] = set()
+        for record, record_id in ids.records():
+            for role, slot, _ in persona_slots(record):
+                held.add(ids.persona(record, role, slot))
+            for role in (implies(record) if implies is not None else {}):
+                held.add(f"{record_id}/{role}")
+        for mention in sorted(set(self.mentions) - held):
+            raise FoldRefused(str(t("geni.keys.fold_stale", mention=mention, person=self.mentions[mention])))
+
     def check_known(self) -> None:
         """A fold by mentions made again (`known`), after its translation: every res_name of the first one was
         minted again, for its person — refused (`FoldRefused`) otherwise."""

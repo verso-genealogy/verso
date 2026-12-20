@@ -182,6 +182,8 @@ def feed_all_records(gen, village_dir, years: list[int] | None,
             gen.add_name_list_records(records)
     if untranslated is not None:
         untranslated += [(dsl_path.name, records) for dsl_path, _, records in beside]
+    if not years:                                   # every record walked: a mention none holds is stale
+        gen.consolidation.check_mentions(ids)
 
 
 def translate_village(village_dir, years: list[int] | None = None, *,

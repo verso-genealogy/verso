@@ -36,8 +36,10 @@ def findings(village: Path, *, translate: bool = False) -> tuple[list[FoldError]
         return [], []
     try:
         layer = load_geni_layer(village, identity.folds)
-        from verso.ru.targets.geni.legacy_config import fold_text, build
-        build(identity.folds, layer, fold_text(village, identity.folds, layer))
+        from verso.core.corpus_data import addresses_mode
+        from verso.ru.targets.geni.legacy_config import build, fold_text
+        build(identity.folds, layer, fold_text(village, identity.folds, layer),
+              by_mentions=addresses_mode(village) == "r1")    # as every producer reads it
     except FoldErrors as error:
         return list(error.errors), []
     if not translate:

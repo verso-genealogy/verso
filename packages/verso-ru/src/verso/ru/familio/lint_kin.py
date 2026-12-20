@@ -73,18 +73,28 @@ def _move_list_map(gcn_path: Path) -> dict[str, str]:
     return out
 
 
+_UNCHECKED: set[Path] = set()       # the villages whose stubs FKN001 said it did not check
+
+
 def _folds_move_list(village: Path) -> dict[str, str] | None:
     """``{folded res_name: canonical}`` of a village that writes its folds in ``persons/`` and ``geni.py``, as the
     translator folds them (each ``legacy`` string of a ``geni()`` call and its spelling aliases, a canonical that
     keeps a record's own name left out); None for a village without them. A village addressed by its records' ids
-    whose ``legacy`` is all gone folds by its persons' mentions as it translates, which a lint does not: there it
-    finds none."""
+    whose ``legacy`` is all gone folds by its persons' mentions as it translates, which a lint does not: its stubs
+    are not checked — said once a village on stderr — and the map is empty."""
     from verso.core.pipeline.config import has_folds, village_config
+    from verso.ru.messages import t
     from verso.ru.pipeline.translate import make_consolidation
 
     if not has_folds(village):
         return None
-    moves = make_consolidation(village_config(village)).profile_move_list
+    loaded = village_config(village)
+    if getattr(loaded, "fold_mentions", None) is not None:
+        if village.resolve() not in _UNCHECKED:
+            _UNCHECKED.add(village.resolve())
+            print(t("familio.lint_kin.by_mentions", village=village), file=sys.stderr)
+        return {}
+    moves = make_consolidation(loaded).profile_move_list
     return {stub: canonical for stub, canonical in moves.items() if stub != canonical}
 
 

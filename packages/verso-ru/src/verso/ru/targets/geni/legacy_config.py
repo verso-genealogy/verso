@@ -181,6 +181,21 @@ def legacy_stands(layer: GeniLayer) -> bool:
     return any(e.legacy for e in layer.entries)
 
 
+def _refuse_mixed(folds: Folds, layer: GeniLayer) -> None:
+    """A keyed village folds by `legacy` while a string stands and by the mentions once none is left — never both: an
+    entry with no `legacy` whose person has mentions, beside entries with it, is refused (`FoldErrors`), naming both
+    groups."""
+    mentioned = {p.id for p in folds.persons if p.mentions}
+    without = [e for e in layer.entries if not e.legacy and e.person in mentioned]
+    if not without:
+        return
+    def named(ids: list[str]) -> str:
+        return ", ".join(ids[:5]) + (f" (+{len(ids) - 5})" if len(ids) > 5 else "")
+    raise FoldErrors([FoldError(without[0].site, t(
+        "folds.adapter.mixed", without=named([e.person for e in without]),
+        legacy=named([e.person for e in layer.entries if e.legacy])))])
+
+
 def build(folds: Folds, layer: GeniLayer, text: str = "", *, by_mentions: bool = False) -> SimpleNamespace:
     """The namespace a reader of `generate_config_names.py` reads, from the folds and the layer.
 
@@ -199,6 +214,8 @@ def build(folds: Folds, layer: GeniLayer, text: str = "", *, by_mentions: bool =
     profiles = {e.person: entry_of(persons.get(e.person), e) for e in layer.entries}
     profile_move_list = {name: key for key, entry in profiles.items() for name in entry["profile_names"]}
     fold_mentions: dict[str, str] | None = None
+    if by_mentions and legacy_stands(layer):
+        _refuse_mixed(folds, layer)
     if by_mentions and not legacy_stands(layer):
         errors = _claimed_twice(folds)
         if errors:
@@ -408,8 +425,14 @@ def _check_by_mentions(layer: GeniLayer, folds: Folds, gen: Any, personas: dict[
         e = entries.get(p.id)
         if e is None:
             errors += _uncarried(p, gen, personas, records)
-        elif all(_produced(m, gen, personas, records) is None for m in p.mentions):
-            errors.append(FoldError(e.site, t("folds.geni_check.no_mention_produced", id=p.id)))
+        else:
+            produced = [m for m in p.mentions if _produced(m, gen, personas, records) is not None]
+            if not produced:
+                errors.append(FoldError(e.site, t("folds.geni_check.no_mention_produced", id=p.id)))
+            elif e.moved and e.keeper is None and not e.adopt_external and len(produced) > 1:
+                # The default keeper would be the first mention, not necessarily the one legacy's order kept: written
+                # out, removing `legacy` moves no keeper.
+                errors.append(FoldError(e.site, t("folds.geni_check.no_keeper", id=p.id)))
     return errors + _check_unions(layer, gen)
 
 
@@ -449,11 +472,19 @@ def _uncarried(p: Any, gen: Any, personas: dict[str, Any], records: dict[str, An
     return [FoldError(p.site, t("folds.geni_check.uncarried", id=p.id, names=", ".join(sorted(minted))))]
 
 
-def geni_layer_findings(village_dir: Path, gen: Any, ids: Any) -> list[FoldError]:
-    """`check_geni_layer` for a village after its translation (`ids` counted the records it was fed)."""
+def geni_layer_findings(village_dir: Path, gen: Any, ids: Any, *, keyed: bool | None = None) -> list[FoldError]:
+    """`check_geni_layer` for a village after its translation (`ids` counted the records it was fed); `keyed` as its
+    addresses are (`[geni] addresses`) unless given — `verso r1-migrate` asks a village of labels what its keyed tree
+    would refuse."""
     folds, errors = read_folds(village_dir)
     if errors:
         return errors
     layer = load_geni_layer(village_dir, folds)
+    if keyed and legacy_stands(layer):
+        try:
+            _refuse_mixed(folds, layer)
+        except FoldErrors as e:
+            return list(e.errors)
     personas, records = translated_objects(gen, ids)
-    return check_geni_layer(layer, folds, gen, personas, records, keyed=addresses_mode(village_dir) == "r1")
+    return check_geni_layer(layer, folds, gen, personas, records,
+                            keyed=addresses_mode(village_dir) == "r1" if keyed is None else keyed)

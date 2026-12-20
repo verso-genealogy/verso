@@ -217,7 +217,9 @@ def check_layer(layer: GeniLayer, folds: Folds, *, keyed: bool = False) -> tuple
         seen.setdefault(e.person, e.site)
         if e.keeper is not None and e.keeper not in e.legacy and not (
                 keyed and e.keeper in mentioned.get(e.person, ())):
-            errors.append(FoldError(e.site, t("geni_layer.keeper", keeper=e.keeper)))
+            # Keyed, an entry with no legacy keeps a mention alone.
+            errors.append(FoldError(e.site, t("geni_layer.keeper_mention", keeper=e.keeper) if keyed and not e.legacy
+                                    else t("geni_layer.keeper", keeper=e.keeper)))
         for s in e.legacy:
             if s in strings and strings[s] != e.person:
                 errors.append(FoldError(e.site, t("geni_layer.legacy_twice", legacy=s, id=strings[s])))

@@ -202,7 +202,7 @@ def test_a_key_the_tree_cannot_build_is_refused(tmp_path: Path, capsys: pytest.C
             '"foma_lukich_brjukvin"))\n', encoding="utf-8")
         assert _run(v, _settled(v), tmp_path, "--write") == 1
         assert not (_geni_dir(v) / r1_migrate.MOVED_FILE).exists()
-    assert "foma_brjukvin_2" in capsys.readouterr().err
+    assert "r1:Заманиловка/12-3-46/1850/birth/m7/father" in capsys.readouterr().err
 
 
 def test_a_village_that_does_not_load_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
@@ -651,3 +651,24 @@ def test_a_state_keyed_by_pinned_profiles_alone_is_refused_as_migrated(tmp_path:
         migration = r1_migrate.migrate(v, _state([*labels, address.pinned("foma_lukich_brjukvin")]))
     assert [r.kind for r in migration.refusals] == ["already"]
     assert migration.refusals[0].text == str(r1_migrate.t("cli.r1_migrate.already", count=1))
+
+
+def test_a_legacy_stub_no_implied_names_is_refused_before_the_switch(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """A legacy string folding a household's head stub its person names by no `implied(…)`: the keyed tree's
+    generate-tf would refuse it, so the migration refuses it first, writing nothing."""
+    stub = "_1850_00_00_unknown_rs_4_not_recorded_head_of_family"
+    geni = _GENI.replace('''             "_1850_03_04_foma_lukich_brjukvin_mk_births_7_father"],''',
+                         f'''             "_1850_03_04_foma_lukich_brjukvin_mk_births_7_father",
+             "{stub}"],''').replace(f'geni("ignatij_brjukvin", legacy=["{stub}"])\n', "")
+    assert geni.count(stub) == 1
+    with folds_fixture.village(tmp_path / "village") as v:
+        (v / "geni.py").write_text(geni, encoding="utf-8")
+        persons = v / "persons" / "brjukvin.py"
+        text = persons.read_text(encoding="utf-8")
+        persons.write_text(text[:text.index("# Отец Нила и Фомы")], encoding="utf-8")
+        assert generate_tf.main(["--village", str(v)]) == 0
+        assert _run(v, _settled(v), tmp_path, "--write") == 1
+        assert not (_geni_dir(v) / r1_migrate.MOVED_FILE).exists()
+        assert not (v / "village.toml").exists()
+    assert 'implied("r1:Заманиловка/12-3-47/1850/household/4", "head", "nil_ignatevich_brjukvin")' in \
+        capsys.readouterr().err
