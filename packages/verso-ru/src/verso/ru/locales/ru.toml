@@ -2559,6 +2559,8 @@ unknown_type = "{where}: ресурс типа {rtype}, у которого не
 file_twice = "{file}: его locals совпали бы с locals {other}: {name}"
 moved_fork = "{address}: два moved из одного адреса, в {first} и в {second}"
 moved_declared = "{path}: moved из {address}, а дерево объявляет этот адрес снова — Terraform откажет в плане (перемещаемый объект ещё есть): примените ожидающий moved и снимите его (verso stale-moved --prune) или верните прежний id"
+hand_two_into_one = "{to}: в него ведут два ручных moved, из {first} ({first_path}) и из {second} ({second_path}) — Terraform откажет в плане (неоднозначные переносы): оставьте один"
+hand_rechained = "{frm} → {to}: ручной moved, который цепочка записала бы как → {chained}, — Terraform читает его как написано: исправьте порцию вручную"
 moved_cycle = "{address}: moved по кругу, {path}"
 attribute = "{where}: «{attribute}», которое ключевой {rtype} не читает"
 counted_list = "{first} и {second}: два набора одной книги без метки, ключ второго {key} — по счёту и сдвинется, когда набор вставят раньше; tag= ставит новый набор книги, а тот, что держал ключ, остаётся без метки"

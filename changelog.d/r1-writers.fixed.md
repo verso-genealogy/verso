@@ -38,3 +38,6 @@
   `verso r1-move` chain after, from one definition (`verso.ru.targets.geni.batches.hand_files`, `GENERATED`). Before,
   it read the three files of our tools alone, and pruned a fix's link the state reached through a hand file: the live
   resource destroyed. A hand file no tool of ours writes is read for reach and never rewritten.
+- `verso generate-tf` on a keyed village refuses, exit 2, two hand `moved` into one address — in one `_moved_*.tf` or
+  across two — and any hand `moved` the chain would write otherwise than it is written: Terraform refuses the plan
+  («Ambiguous move statements»), and the chain redirected one of them silently.

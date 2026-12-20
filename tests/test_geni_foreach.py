@@ -743,3 +743,28 @@ def test_r1_a_moved_out_of_a_declared_address_is_refused(tmp_path: Path, capsys:
         assert _generate(v, out) == 2
         err = capsys.readouterr().err
         assert _p("ignatij_brjukvin") in err and "_moved_r1_fix.tf" in err and "объявляет этот адрес снова" in err
+
+
+def test_r1_two_hand_moves_into_one_address_are_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """Two `moved` of the hand batches into one address: Terraform refuses the plan («Ambiguous move statements»), and
+    the chain would only redirect one of them silently. `verso generate-tf` refuses first, exit 2, both named — within
+    one file or across two."""
+    out = tmp_path / "out"
+    into = _p("r1:Заманиловка/12-3-45/1849/marriage/3/witness1")
+    with _zamanilovka(tmp_path) as v:
+        out.mkdir()
+        (out / "_moved_manual_profiles.tf").write_text(
+            f"moved {{\n  from = {_p('zz_a')}\n  to   = {into}\n}}\n\nmoved {{\n  from = {_p('zz_b')}\n  to   = {into}\n}}\n",
+            encoding="utf-8")
+        capsys.readouterr()
+        assert _generate(v, out) == 2
+        err = capsys.readouterr().err
+        assert f"{into}: в него ведут два ручных moved" in err and _p("zz_a") in err and _p("zz_b") in err
+        (out / "_moved_manual_profiles.tf").write_text(f"moved {{\n  from = {_p('zz_a')}\n  to   = {into}\n}}\n",
+                                                       encoding="utf-8")
+        assert _generate(v, out) == 0
+        (out / "_moved_r1_fix.tf").write_text(f"moved {{\n  from = {_p('zz_b')}\n  to   = {into}\n}}\n",
+                                              encoding="utf-8")
+        assert _generate(v, out) == 2
+        err = capsys.readouterr().err
+        assert "_moved_manual_profiles.tf" in err and "_moved_r1_fix.tf" in err

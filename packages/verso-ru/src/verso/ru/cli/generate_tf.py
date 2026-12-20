@@ -240,7 +240,8 @@ def keyed_state_blocks(gcn: Any, keys: Any, tree: Any, output_dir: Path, previou
     hand batches of `output_dir` (every other `_moved_*.tf`: the migration's, `verso r1-move`'s, a person's id renamed),
     which stay as written, and the keeper-pin warnings. `keys` and `tree` are the translation's (`GeniKeys`,
     `foreach.render_files`); `output_dir` holds the previous pins' file, `previous` the folds' previous file. A `moved`
-    that cannot be chained after them (a fork, a cycle), a batch block of no managed resource, or any `moved` out of an
+    that cannot be chained after them (a fork, a cycle), a batch block of no managed resource, two hand moves into one
+    address (Terraform's «ambiguous move statements»; the chain would redirect one silently), or any `moved` out of an
     address the tree declares (Terraform's «moved object still exists», said before the plan; not with `declared`
     False: `verso stale-moved` reads such a tree to prune the block once it is applied) is a `GenerationError`."""
     from verso.ru.cli.r1_migrate import _blocks
@@ -249,12 +250,25 @@ def keyed_state_blocks(gcn: Any, keys: Any, tree: Any, output_dir: Path, previou
     from verso.ru.targets.geni.translator.keys import GenerationError
     hand: list[tuple[str, str]] = []
     written: list[tuple[str, str]] = []           # (file, from) of every moved: none from an address declared
+    into: dict[str, list[tuple[str, str]]] = {}    # an address a hand move leads into → (from, file) of each
     for path in hand_files(output_dir):
         moved, _, refused = _blocks(path.read_text(encoding="utf-8"), str(path))
         if refused:
             raise GenerationError(refused[0].text)
         hand += moved
         written += [(path.name, frm) for frm, _ in moved]
+        for frm, to in moved:
+            into.setdefault(to, []).append((frm, path.name))
+    from verso.ru.messages import t
+    for to, sources in into.items():            # Terraform: «Ambiguous move statements»; a chain would hide it
+        distinct = list(dict.fromkeys(sources))
+        if len({frm for frm, _ in distinct}) > 1:
+            (first, first_path), (second, second_path) = distinct[0], next(x for x in distinct if x[0] != distinct[0][0])
+            raise GenerationError(str(t("geni.keys.hand_two_into_one", to=to, first=first, first_path=first_path,
+                                        second=second, second_path=second_path)))
+    for (frm, to), chained in zip(dict.fromkeys(hand), foreach.chain_after([], dict.fromkeys(hand)), strict=True):
+        if chained != (frm, to):                # a hand move is written as it is, or not at all
+            raise GenerationError(str(t("geni.keys.hand_rechained", frm=frm, to=to, chained=chained[1])))
     folds: str | None = None
     warnings: list[str] = []
     if gcn is not None:
@@ -266,7 +280,6 @@ def keyed_state_blocks(gcn: Any, keys: Any, tree: Any, output_dir: Path, previou
     chained_folds, pinned = foreach.chain_moved(folds or "", pinned, after=hand)
     for name, text in (("_moved_consolidated_profiles.tf", chained_folds), (foreach.PINNED_MOVED_FILE, pinned)):
         written += [(name, frm) for frm, _ in _blocks(text)[0]]
-    from verso.ru.messages import t
     held = _declared(keys, tree) if declared else set[str]()
     for name, frm in written:
         if frm in held:
