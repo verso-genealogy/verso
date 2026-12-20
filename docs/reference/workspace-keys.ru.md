@@ -28,7 +28,7 @@
 | `census.order` | `suffix`, `year` |
 | `csv` | `skip` |
 | `export` | `derived_persons` |
-| `geni` | `project_rules`, `projects` |
+| `geni` | `addresses`, `project_rules`, `projects` |
 | `records` | `r1_tags` |
 | `timeline` | `era`, `split_note` |
 | `timeline.era` | `detail`, `from`, `label`, `to` |

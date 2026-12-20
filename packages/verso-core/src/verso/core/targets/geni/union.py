@@ -1,6 +1,17 @@
+import re
 from enum import Enum
 
 from verso.core.targets.geni.event import GeniEvent
+
+#: A profile's id on Geni, as a union names a partner or a child it does not manage: `profile-<digits>`, nothing else.
+GENI_ID = re.compile(r"profile-\d+")
+
+
+def is_geni_id(name: str) -> bool:
+    """Whether `name` is a profile's id on Geni (`GENI_ID`), not a resource of this module. `_ref` reads it more
+    loosely (any name holding «profile-»): the res_name addresses keep that reading byte for byte, the keyed ones
+    take this one."""
+    return GENI_ID.fullmatch(name) is not None
 
 
 class UnionOrigin(Enum):
@@ -50,6 +61,7 @@ class GeniUnion:
             marriage: GeniEvent | None = None,
             foster_children: set[str] | None = None,
             origin: UnionOrigin | None = None,
+            key_sources: tuple[object, ...] = (),
     ):
         self.res_name = res_name  # type: ignore[assignment]  # routed through property setter
         self.partner_1 = partner_1
@@ -65,6 +77,10 @@ class GeniUnion:
         self.marriage = marriage
         # Provenance for the union consolidation; never rendered.
         self.origin = origin
+        # What the union was minted from, one source a record (and the role that names the union there) — a union
+        # merged from several carries them all: the translator's provenance for the union's key (the plugin's
+        # `GeniKeys`), opaque here and never rendered.
+        self.key_sources = key_sources
 
     @property
     def res_name(self) -> str:

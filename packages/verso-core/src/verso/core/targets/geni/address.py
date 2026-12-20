@@ -25,7 +25,8 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 __all__ = ["ADDRESS_PATTERN", "KIND_LABEL", "NAME_PATTERN", "Address", "absorbed", "change_name", "from_change", "from_state",
-           "hcl_string", "instance_name", "loose_name", "name", "name_of", "parse", "pinned", "ref", "render"]
+           "hcl_string", "instance_name", "is_identifier", "loose_name", "name", "name_of", "parse", "pinned", "ref",
+           "render"]
 
 #: The label of a kind's one `for_each` block.
 KIND_LABEL: Mapping[str, str] = {"geni_profile": "p", "geni_union": "u", "geni_document": "d"}
@@ -35,6 +36,7 @@ KIND_LABEL: Mapping[str, str] = {"geni_profile": "p", "geni_union": "u", "geni_d
 # Python's `\w` has no combining marks, so the run takes any character beyond ASCII that is no space.
 _IDENT = r"[^\W\d](?:[\w-]|[^\x00-\x7f\s])*"
 _LABEL = re.compile(rf"(?P<rtype>{_IDENT})\.(?P<label>{_IDENT})")
+_IDENTIFIER = re.compile(_IDENT)
 _KEYED = re.compile(rf'(?P<rtype>{_IDENT})\.(?P<label>{_IDENT})\[(?P<key>"(?:[^"\\]|\\.)*")\]')
 # The escapes a key is read back from: `render`'s (`\\`, `\"`, `$${`, `%%{`) and those Terraform prints in a plan's
 # address and in `state list` for a character it does not show (Go's quoting: `\u00a0`, `\U0001f600`, `\n`).
@@ -64,6 +66,12 @@ class Address:
             return "key"
         hashed = _HASH.fullmatch(self.label)
         return "label" if hashed is None else hashed.group(1)  # pyright: ignore[reportReturnType]
+
+
+def is_identifier(text: str) -> bool:
+    """Whether `text` is an HCL identifier as a label is read here: a letter of any script or `_` first, then letters,
+    digits, `_`, `-` and the marks that join a letter."""
+    return _IDENTIFIER.fullmatch(text) is not None
 
 
 def hcl_string(key: str) -> str:

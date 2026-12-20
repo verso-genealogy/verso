@@ -67,3 +67,12 @@ def test_wrong_speaks_the_language_of_the_print(tmp_path: Path):
         assert str(error) == f"{tmp_path / 'x.toml'}: «k» — ожидалась таблица"
     with i18n.use("en"):
         assert str(error) == f"{tmp_path / 'x.toml'}: «k» — expected a table"
+
+
+@pytest.mark.usefixtures("toy_workspace")
+def test_geni_addresses_is_res_name_unless_the_village_says_r1(tmp_path: Path):
+    assert corpus_data.addresses_mode(tmp_path / "none") == "res_name"
+    assert corpus_data.addresses_mode(_village(tmp_path / "v", "schema = 1\n[geni]\nprojects = []\n")) == "res_name"
+    assert corpus_data.addresses_mode(_village(tmp_path / "w", 'schema = 1\n[geni]\naddresses = "r1"\n')) == "r1"
+    with pytest.raises(CorpusDataError, match=r"village\.toml: «geni\.addresses» — "):
+        corpus_data.village(_village(tmp_path / "x", 'schema = 1\n[geni]\naddresses = "label"\n'))

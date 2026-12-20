@@ -20,7 +20,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any
+from typing import Any, Literal
 
 from verso.core import plugins, workspace
 from verso.core.workspace import WorkspaceError
@@ -30,6 +30,9 @@ VILLAGE_FILE = "village.toml"
 VILLAGE_SCHEMA = 1
 
 _EMPTY: Mapping[str, str] = MappingProxyType({})
+
+AddressMode = Literal["res_name", "r1"]
+ADDRESS_MODES: tuple[AddressMode, ...] = ("res_name", "r1")
 
 
 class CorpusDataError(WorkspaceError):
@@ -41,6 +44,9 @@ class Village:
     """A village's settings (`village.toml`); every part optional."""
     projects: tuple[str, ...] = ()                                  # [geni] projects
     project_rules: Mapping[str, str] = field(default=_EMPTY)        # [geni.project_rules]
+    # [geni] addresses: what the village's Geni resources are addressed by — "res_name", the label built from names
+    # (not written), or "r1", a key built from the records' ids (rule r1).
+    addresses: AddressMode = "res_name"
     # [export] derived_persons: the targets that emit the folds' derived persons; None, not written: the default
     # (`verso.core.folds.identity.DERIVED_BY_DEFAULT`).
     derived_persons: tuple[str, ...] | None = None
@@ -58,7 +64,7 @@ class Village:
 # The keys of the core's part of a village.toml, by table ("" is the top level).
 VILLAGE_KEYS: dict[str, frozenset[str]] = {
     "": frozenset({"schema", "geni", "export", "records"}),
-    "geni": frozenset({"projects", "project_rules"}),
+    "geni": frozenset({"projects", "project_rules", "addresses"}),
     "export": frozenset({"derived_persons"}),
     "records": frozenset({"r1_tags"}),
 }
@@ -153,6 +159,9 @@ def village(village_dir: str | Path) -> Village:
         raise wrong(path, "geni.project_rules", t("corpus_data.expected_table"))
     projects = strings(path, "geni.projects", geni.get("projects", []))
     project_rules = string_map(path, "geni.project_rules", rules)  # pyright: ignore[reportUnknownArgumentType]
+    addresses = geni.get("addresses", "res_name")
+    if addresses not in ADDRESS_MODES:
+        raise wrong(path, "geni.addresses", t("corpus_data.expected_addresses"))
     export = table(path, data, "export")
     check_keys(path, "export", export, VILLAGE_KEYS)
     derived = (strings(path, "export.derived_persons", export["derived_persons"]) if "derived_persons" in export
@@ -163,5 +172,11 @@ def village(village_dir: str | Path) -> Village:
     if not isinstance(r1_tags, bool):
         raise wrong(path, "records.r1_tags", t("corpus_data.expected_boolean"))
     tables = {name: parse(path, table(path, data, name)) for name, parse in hooks.items() if name in data}
-    return Village(projects=projects, project_rules=project_rules, derived_persons=derived, r1_tags=r1_tags,
-                   tables=MappingProxyType(tables))
+    return Village(projects=projects, project_rules=project_rules, addresses=addresses, derived_persons=derived,
+                   r1_tags=r1_tags, tables=MappingProxyType(tables))
+
+
+def addresses_mode(village_dir: str | Path) -> AddressMode:
+    """What the village's Geni resources are addressed by (`[geni] addresses` of its village.toml): "res_name"
+    where it says nothing."""
+    return village(village_dir).addresses

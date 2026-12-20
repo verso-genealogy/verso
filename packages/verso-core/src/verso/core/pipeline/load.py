@@ -243,6 +243,14 @@ def record_namespace(module: ModuleType) -> dict[str, object]:
     return {name: value for name, value in vars(module).items() if isinstance(value, kinds)}
 
 
+def _file_in(village_dir: str | Path, dsl_file: Path) -> str | None:
+    """A DSL file's path in its village as the records JSON writes it (`1941/…py`), None for one outside it."""
+    try:
+        return Path(dsl_file).relative_to(village_dir).as_posix()
+    except ValueError:
+        return None
+
+
 def discover_records(village_dir: str, year: int | list[int] | None = None,
                      skipped: list[tuple[Path, Exception]] | None = None, *,
                      admit_all_unreviewed: bool = False,
@@ -286,7 +294,7 @@ def discover_records(village_dir: str, year: int | list[int] | None = None,
     for dsl_file, module in village_modules(village_dir, year, skipped,
                                             admit_all_unreviewed=admit_all_unreviewed, seen=seen):
         if ids is not None:
-            ids.walk(record_namespace(module))
+            ids.walk(record_namespace(module), _file_in(village_dir, dsl_file))
         for attr_name, value in record_sets(vars(module), translated).items():
             discovered.append((dsl_file, attr_name, value))
         if untranslated is not None and beside:

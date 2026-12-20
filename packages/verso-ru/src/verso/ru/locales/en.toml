@@ -1130,7 +1130,7 @@ numberless = "another record with no number, of the same book and sex, with no t
 same = "tag {tag!r} twice among the records of one number: each record of the group has its own"
 
 [REP003]
-untagged = "a second record set of the same book with no tag: the set needs a tag="
+untagged = "a record set of a book already named, with no tag: the set new to the book states tag=, not the one named already"
 same = "tag {tag!r} on two record sets of one book: each set has its own"
 
 [REP004]
@@ -2405,6 +2405,32 @@ unread = "{mode}: {field} — no target reads it"
 [folds.adapter]
 unread_options = "{id}: options with no geni(…) — no target reads them"
 place_target = "places: {event}: {count} events of the person's known=/fixed= could take it, not one with no place"
+
+[geni.keys]
+minted_twice = "one appearance minted two profiles: {first} and {second}"
+out_of_step = "{file}: {written} resources written, {recorded} recorded — a site writes a resource it does not record"
+union_keys_line = "{path}:{line}: expected «key<TAB>source;source…»"
+no_record = "{where}: its record has no id"
+no_persona = "{where}: minted for no persona of the records"
+no_source = "{where}: no source to key it by"
+no_person = "{where}: no person's mention reaches this canonical"
+two_persons = "{where}: the canonical of several persons: {persons}"
+two_pins = "{where}: its sources are pinned to two keys, {first} and {second}"
+duplicate = "{rtype}: one key {key} for two resources, {first} and {second}"
+lifecycle = "{where}: a profile with «lifecycle» cannot be one instance of the keyed profiles"
+no_label = "{where}: a reference to {label}, which no generated file declares"
+file_name = "{file}: a generated file whose name is no part of an HCL identifier"
+stray = "{file}:{line}: text outside the resources, neither a comment nor blank"
+coincidence = "{where}: one union of several records ({sources}); a line «key<TAB>{line}» in union_keys.tsv chooses its key"
+union_keys_twice = "{path}:{line}: {what} is already on line {first}"
+unknown_type = "{where}: a resource of type {rtype}, which has no key"
+file_twice = "{file}: its locals would be {other}'s, {name}"
+moved_fork = "{address}: two moved from one address, to {first} and {second}"
+moved_cycle = "{address}: moved in a cycle, {path}"
+attribute = "{where}: «{attribute}», which a keyed {rtype} does not read"
+counted_list = "{first} and {second}: two sets of one book with no tag, the second's key {key} counted — it moves when a set is inserted before; the set new to the book states tag=, the one that held the key stays untagged"
+counted_record = "records whose ids are counted key resources, and move when a record of their number is inserted before them; the record new to its group states tag= (REP001; «verso r1-rekey --write» writes every tag):\n{records}"
+counted_record_one = "{site}: {id}, counted after {first} ({first_id})"
 
 [folds.geni_check]
 unreached = "{mention}: its profile {res_name} is folded by «{found}», not by this person's legacy"

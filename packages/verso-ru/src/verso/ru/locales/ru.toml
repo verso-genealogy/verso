@@ -933,7 +933,7 @@ numberless = "ещё одна запись без номера в той же к
 same = "метка {tag!r} дважды в группе одного номера: у каждой записи группы своя"
 
 [REP003]
-untagged = "второй набор записей той же книги без метки: нужен tag= у набора"
+untagged = "ещё один набор записей той же книги без метки: tag= ставит новый набор книги, а не тот, что уже назван"
 same = "метка {tag!r} у двух наборов записей одной книги: у каждого набора своя"
 
 [REP004]
@@ -2520,6 +2520,32 @@ unread = "{mode}: {field} — его не читает ни одна цель"
 [folds.adapter]
 unread_options = "{id}: свойства без geni(…) — их не читает ни одна цель"
 place_target = "places: {event}: принять его могут {count} событий known=/fixed= лица, а нужно одно без места"
+
+[geni.keys]
+minted_twice = "одно упоминание дало два профиля: {first} и {second}"
+out_of_step = "{file}: записано ресурсов {written}, учтено {recorded} — место, что пишет ресурс, его не учитывает"
+union_keys_line = "{path}:{line}: ожидалось «ключ<TAB>источник;источник…»"
+no_record = "{where}: у его записи нет id"
+no_persona = "{where}: создан не для персоны записей"
+no_source = "{where}: нет источника для ключа"
+no_person = "{where}: к этому своду не ведёт ни одно упоминание лица"
+two_persons = "{where}: свод нескольких лиц: {persons}"
+two_pins = "{where}: его источники закреплены за двумя ключами, {first} и {second}"
+duplicate = "{rtype}: один ключ {key} у двух ресурсов, {first} и {second}"
+lifecycle = "{where}: профиль с «lifecycle» не может быть экземпляром профилей по ключам"
+no_label = "{where}: ссылка на {label}, который не объявлен ни в одном сгенерированном файле"
+file_name = "{file}: имя сгенерированного файла не годится в идентификатор HCL"
+stray = "{file}:{line}: текст вне ресурсов — не комментарий и не пустая строка"
+coincidence = "{where}: один союз нескольких записей ({sources}); его ключ выбирает строка «ключ<TAB>{line}» в union_keys.tsv"
+union_keys_twice = "{path}:{line}: {what} уже есть в строке {first}"
+unknown_type = "{where}: ресурс типа {rtype}, у которого нет ключа"
+file_twice = "{file}: его locals совпали бы с locals {other}: {name}"
+moved_fork = "{address}: два moved из одного адреса, в {first} и в {second}"
+moved_cycle = "{address}: moved по кругу, {path}"
+attribute = "{where}: «{attribute}», которое ключевой {rtype} не читает"
+counted_list = "{first} и {second}: два набора одной книги без метки, ключ второго {key} — по счёту и сдвинется, когда набор вставят раньше; tag= ставит новый набор книги, а тот, что держал ключ, остаётся без метки"
+counted_record = "ключи ресурсов строятся на id записей по счёту и сдвинутся, когда запись того же номера вставят раньше; tag= ставит новая запись группы (REP001; «verso r1-rekey --write» пишет все метки):\n{records}"
+counted_record_one = "{site}: {id}, по счёту после {first} ({first_id})"
 
 [folds.geni_check]
 unreached = "{mention}: его профиль {res_name} сводит «{found}», а не legacy этой персоны"

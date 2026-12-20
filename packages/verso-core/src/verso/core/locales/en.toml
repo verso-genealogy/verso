@@ -231,6 +231,7 @@ expected_string = "expected a string"
 expected_string_values = "expected strings"
 expected_integer = "expected an integer"
 expected_boolean = "expected true or false"
+expected_addresses = "expected \"res_name\" or \"r1\""
 schema_newer = "{path}: schema {schema} is newer than the code ({newest}) — update the code"
 
 [tools]

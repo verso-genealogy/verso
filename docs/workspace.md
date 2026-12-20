@@ -267,8 +267,13 @@ A village is a directory of DSL files by year — `<village>/<YYYY>/<village>_<k
 and its settings, `<village>/village.toml`, read from the village's own directory:
 
 - `[geni]` — the Geni projects every profile joins, and `project_rules`: a project for a profile
-  whose place (its name or its expanded location) contains a substring — the core's; every other
-  table is a plugin's (verso-ru's below), and one no enabled plugin reads is an unknown key;
+  whose place (its name or its expanded location) contains a substring, and `addresses`: what its Geni
+  resources are addressed by, `"res_name"` (the label built from names, when not written) or `"r1"` (a key
+  built from the records' ids: `verso generate-tf` writes each file's resources as `locals` keyed so, and
+  `resources.tf` declares `geni_profile.p`, `geni_union.u` and `geni_document.d` over them, the unions of a
+  hand-written `managed.tf`'s `local.geni_union_managed` too; `terraform plan` fails on a key two of them
+  hold, not on one a hand-written map holds twice: Terraform keeps the last) — the core's; every other table is a plugin's
+  (verso-ru's below), and one no enabled plugin reads is an unknown key;
 - `[export]` — `derived_persons`, the targets that emit the persons a fold derives without a record writing
   them (a household's head the roll leaves out): `["geni", "familio"]` when not written — the core's;
 - `[records]` — `r1_tags = true`: the village's repeated numbers state their tags (`tag=`) and its godparents are

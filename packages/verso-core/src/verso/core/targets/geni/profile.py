@@ -68,6 +68,9 @@ class GeniProfile:
         # Terraform lifecycle ignore_changes attribute names (e.g. ["projects"]).
         # Set by the translator from a consolidation hint; not a Geni field.
         self.lifecycle_ignore_changes: list[str] = []
+        # The appearance the translator minted this profile for (a person of a record, or a household's implied head):
+        # the translator's provenance for the profile's key (the plugin's `GeniKeys`), opaque here and never rendered.
+        self.minted_for: object | None = None
 
     @property
     def first_name(self):

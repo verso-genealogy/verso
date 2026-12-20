@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import cast
 
 import verso.ru.linters.checks.repeats as repeats
+from verso.core import i18n
 from verso.ru.linters.issue import Text
 
 HEAD = "from verso.ru.dsl import Gender, Month, birth, birth_records, person\n\n"
@@ -57,6 +58,19 @@ def test_rep003_sets_of_one_book(tmp_path: Path):
     assert _codes(tmp_path, "", sets=2) == ["REP003"]
     assert _codes(tmp_path, "", sets=2, set_tags=(None, "b")) == []
     assert _codes(tmp_path, "", sets=3, set_tags=(None, "b", "b")) == ["REP003"]
+
+
+def test_rep003_says_the_new_set_states_the_tag(tmp_path: Path):
+    # As REP001: the set new to the book takes `tag=`, the one already named keeps its id (a Geni key among them).
+    _codes(tmp_path, "", sets=2)
+    path = tmp_path / "Заманиловка Нижняя" / "1915" / "zn_births_1915.py"
+    with i18n.use("en"):
+        assert [str(i["message"]) for i in repeats.check_file_structured(path)] == [
+            "[REP003] a record set of a book already named, with no tag: the set new to the book states tag=, "
+            "not the one named already"]
+    with i18n.use("ru"):
+        assert [str(i["message"]) for i in repeats.check_file_structured(path)] == [
+            "[REP003] ещё один набор записей той же книги без метки: tag= ставит новый набор книги, а не тот, что уже назван"]
 
 
 def test_a_set_tag_does_not_tag_its_records(tmp_path: Path):
