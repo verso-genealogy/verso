@@ -35,7 +35,7 @@ from itertools import pairwise
 from typing import Any
 
 from verso.ru.messages import t
-from verso.ru.scans.zoom import COLUMNS, DEFAULT_TOP
+from verso.ru.scans.zoom import COLUMNS, DEFAULT_FORM, DEFAULT_TOP, FORMS
 
 __all__ = ["count_window", "cuts_from", "detect", "pair", "parse_keys", "ruler", "sheet"]
 
@@ -78,6 +78,8 @@ _LAST = 1.5
 
 # The share of a leaf the счётъ column takes, by part — the left edge of `zoom.COLUMNS`' «count».
 COUNT = {part: columns["count"] for part, columns in COLUMNS.items()}
+# The same by the book's printed form (`zoom.FORMS`).
+FORM_COUNT = {form: {part: columns["count"] for part, columns in parts.items()} for form, parts in FORMS.items()}
 DEFAULT_COUNT = (0.0, 0.18)
 
 @dataclass(frozen=True)
@@ -148,13 +150,14 @@ def parse_keys(text: str) -> list[Key]:
     return keys
 
 
-def count_window(part: int | None, x0: float, x1: float) -> tuple[float, float]:
-    """The счётъ column as fractions of the frame, for a leaf lying between `x0` and `x1` of it.
+def count_window(part: int | None, x0: float, x1: float, form: str = "") -> tuple[float, float]:
+    """The счётъ column of the printed form `form` ("" the usual one) as fractions of the frame, for a leaf lying
+    between `x0` and `x1` of it.
 
     >>> count_window(1, 0.1, 0.6)
     (0.1, 0.19)
     """
-    c0, c1 = COUNT.get(part, DEFAULT_COUNT) if part is not None else DEFAULT_COUNT
+    c0, c1 = FORM_COUNT[form or DEFAULT_FORM].get(part, DEFAULT_COUNT) if part is not None else DEFAULT_COUNT
     return (round(x0 + c0 * (x1 - x0), 4), round(x0 + c1 * (x1 - x0), 4))
 
 

@@ -32,10 +32,10 @@ the frames of one дело drift by a few pixels in size.
 | `jpeg DIR` | core | each HEIC of DIR as a JPEG of the same name, quality 92, turned upright; the HEIC removed | 1 when a frame was not written |
 | `check DIR [--first N] [--last N]` | ru | a report: the leaves the album covers, a side absent or doubled, a leaf outside the inventory's range | 1 on any defect |
 | `headers DIR --out OUT [--strip 0.17] [--rows 8] [--frames]` | ru | `headers_NN.jpg`, contact sheets of the running headers | 0 |
-| `crops DIR --out OUT [--verso-only] [--part 1\|2\|3] [--from N] [--to N] [--with-count] [--x0] [--x1] [--scale] [--top 0.07] [--grey] [--enhance N] [--frames]` | ru | `<frame:04d>_<leaf>_{a,b}.jpg`, half-page crops | 0 |
+| `crops DIR --out OUT [--verso-only] [--part 1\|2\|3] [--from N] [--to N] [--with-count] [--x0] [--x1] [--scale] [--top 0.07] [--grey] [--enhance N] [--frames] [--form F]` | ru | `<frame:04d>_<leaf>_{a,b}.jpg`, half-page crops | 0 |
 | `spread DIR --folio 120об [--band 0.07 0.56] [--scale 2.6] [--enhance N] [--out F]` | ru | `spread_<leaf>_<y0>-<y1>.jpg` in DIR: an об page's band over the facing recto's | 1 when the album has no leaf numbers, or no such page |
-| `zoom DIR --folio F [--part] [--col] [--row N OF] [--box X0 Y0 X1 Y1] [--scale 6] [--top 0.17] [--pad 0.02] [--colour] [--enhance N] [--frames] [--tag a] [--out F] [--layout F] [--village DIR] [--album-title T] [--angle DEG|auto]` | ru | `zoom_<leaf>_<tag>.jpg` in DIR: one record, grey and autocontrasted | 1 when there is no such page or the window does not read |
-| `rows DIR --part N --folio F… [--x0] [--x1] [--count X0 X1] [--top] [--bottom] [--layout] [--village] [--album-title] [--out] [--angle DEG|auto] [--frames]` | ru | `rows_<first>[-<last>]_<part>.jpg` in DIR: each leaf's marks and cuts drawn; the marks printed | 1 on a leaf that does not read, or no such page |
+| `zoom DIR --folio F [--part] [--col] [--row N OF] [--box X0 Y0 X1 Y1] [--scale 6] [--top 0.17] [--pad 0.02] [--colour] [--enhance N] [--frames] [--tag a] [--out F] [--layout F] [--village DIR] [--album-title T] [--angle DEG|auto] [--form F]` | ru | `zoom_<leaf>_<tag>.jpg` in DIR: one record, grey and autocontrasted | 1 when there is no such page or the window does not read |
+| `rows DIR --part N --folio F… [--x0] [--x1] [--count X0 X1] [--top] [--bottom] [--layout] [--village] [--album-title] [--out] [--angle DEG|auto] [--frames] [--form F]` | ru | `rows_<first>[-<last>]_<part>.jpg` in DIR: each leaf's marks and cuts drawn; the marks printed | 1 on a leaf that does not read, or no such page |
 | `cards ALBUM OUT [--header B] [--table B] [--number B] [--leaf B] [--zoom IDX:x0:y0:x1:y1]` | ru | `NN.jpg`, `numbers.jpg`, `leaves.jpg` (or `zoom_NN.jpg`) of the 1917 farm-census cards | 1 when ALBUM holds no image |
 
 An argument argparse cannot read exits 2, as every command of `verso` does.
@@ -63,7 +63,8 @@ The album's stanza, `[album."<title>"]`, is read and never written:
 | `scan_folio` | `[3001, "200"]`: the album's files are named by scan number, one side a scan in reading order, and scan 3001 is л. 200 — every page is relabelled by leaf (3002 is 200об) |
 | `marking`, `checked`, `selective` | the album's marking: which pages each frame holds (below). Where there is one, the album's pages and turns are its, and `frames`, `single`, `rotate_frames` and `scan_folio` are passed over |
 | `enhance` | the push a faded hand needs (`zoom`, when no `--enhance` is given) |
-| `village` | in an album's own copy, the directory whose `scans.toml` is the durable one: `enhance` is asked there too |
+| `form` | the book's printed form, when it is not the usual one the column presets were measured on (`1838`): `"pre1838"` — a book printed before the Synod's form of 1838, the whole row on one page, the day written out at the head of the names column, ч. 1 with a narrow column of the christening day (`--col baptism`) and ч. 2 with the sureties on the same page. `crops --part`, `zoom --col`, `rows` and a proofsheet's `column` crop cut by its presets; `--form` overrides it; a word that is no form is refused with the forms there are |
+| `village` | in an album's own copy, the directory whose `scans.toml` is the durable one: `enhance` and `form` are asked there too |
 
 Every other key — the windows (`[[album."…".box]]`), the columns, the look's other keys, the source — is passed over.
 
@@ -280,17 +281,17 @@ The modules' `__all__` is public ([compatibility](compatibility.md)):
 | `verso.core.scans.window` | `Box`, a window in fractions; `FULL_WIDTH`, `SPILL`, `within` |
 | `verso.core.scans.level` | `turn`, `turned_size`, `level_crop`, `line_angle`, `slant`, `carry`; `STRAIGHT`, `MAX_ANGLE` |
 | `verso.core.scans.look` | `Look`, `legible`, `coloured_ink`; `PLAIN`, `INKS`, `MAX_ENHANCE` |
-| `verso.core.scans.stanza` | `Stanza`, `Stanzas`, `StanzaError`, `for_album`, `rotation`, `enhance_for`, `RecordWindow`, `normalize_record`, `same_album`, `MAX_ANGLE` |
+| `verso.core.scans.stanza` | `Stanza`, `Stanzas`, `StanzaError`, `for_album`, `rotation`, `enhance_for`, `form_for`, `RecordWindow`, `normalize_record`, `same_album`, `MAX_ANGLE` |
 | `verso.core.scans.marking` | `Marking`, `MarkedFrame`, `Problem`, `read`, `problems`, `render`, `render_frame`, `label`, `same_file`; `KINDS`, `KEYS`, `TURNS` |
 | `verso.core.scans.sheets` | `contact_sheet`, `strips_sheet`, `fit_width`, `grid_sheets` |
 | `verso.ru.scans.folio` | `Page`, `parse_album`, `parse_frame`, `frame_pages`, `check_album`, `check_pages`, `format_report`, `expand_spreads`, `renumber_scans`; `FRAME_PREFIX`, `VERSO_SUFFIX` |
 | `verso.ru.scans.pages` | `album_pages` — an album's pages, for every reader of it; `count` — each frame's pages from the marking's anchors; `marked` — the count written into the marking; `bare_numbers`; `AlbumPages`, `Frame`, `Counted`, `AlbumStanza` |
-| `verso.ru.scans.zoom` | `COLUMNS`, `DEFAULT_TOP`, `column_window`, `row_band`, `resolve` |
+| `verso.ru.scans.zoom` | `COLUMNS`, `FORMS`, `DEFAULT_FORM`, `DEFAULT_TOP`, `columns_of`, `column_window`, `row_band`, `resolve` |
 | `verso.ru.scans.rows` | `detect`, `count_window`, `ruler`, `sheet`, `parse_keys`, `pair`, `cuts_from` |
 | `verso.ru.scans.album` | `read_album`, `load_pages`, `open_page`, `show_page`, `page_size`, `find`, `page_named`, `where`, `titled`, `note_frame_mode`, `album_of`, `spread_frames` |
 | `verso.ru.scans.cutting` | `window_image`, `band_image` — the pixels of a zoom window and of a spread band, which a proofsheet's crops cut too |
 | a subcommand's module, `verso.core.scans.cli.<sub>`, `verso.ru.scans.cli.<sub>` | `HELP`, `add_arguments`, `run` (`Plugin.scans`); `verso.ru.scans.cli.rows` also `leaf`, `report`; `verso.ru.scans.cli.zoom` also `locate`, `cut`, `Target` — the page found, then a window cut from it, which a caller may hand its own window and turn |
-| `verso.ru.scans.cli` | `add_frames_flag`, `add_enhance_flag`, `add_angle_flag` |
+| `verso.ru.scans.cli` | `add_frames_flag`, `add_enhance_flag`, `add_angle_flag`, `add_form_flag`, `form_of` |
 | `verso.core.scans.cli` | `main`, `verso scans` itself |
 
 Nothing else of these modules is public — a value of a type they do not list (`Rows`) is read by its

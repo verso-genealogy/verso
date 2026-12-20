@@ -5,7 +5,8 @@ Reading is two-tier and the second tier is not optional: the part crop is enough
 enough to READ a name. Two surnames one letter apart can turn on that letter at 8×. That crop used to be cut by
 hand, four numbers at a time; `--col` and `--row` name the window instead, so the band cannot land on the
 neighbouring record. The album's stanza of `scans.toml` gives the writing's `top` and `bottom`, the frame's turn and
-the faded hand's `enhance`; a window remembered there is the review page's (Verso), not this command's.
+the faded hand's `enhance`, and the book's printed form (`form`, else `--form`: whose column presets `--col` names);
+a window remembered there is the review page's (Verso), not this command's.
 
 `run` is two steps a caller may take apart: `locate` finds the album's stanza and the page `--folio` names (a
 `Target`), `cut` cuts the window from it and says what it wrote. A program that knows a window of its own — the
@@ -31,9 +32,9 @@ from verso.core.scans.window import SPILL, Box
 from verso.ru.messages import t
 from verso.ru.scans import cutting
 from verso.ru.scans.album import find, read_album, show_page
-from verso.ru.scans.cli import add_angle_flag, add_enhance_flag, add_frames_flag
+from verso.ru.scans.cli import add_angle_flag, add_enhance_flag, add_form_flag, add_frames_flag, form_of
 from verso.ru.scans.folio import FRAME_PREFIX, Page
-from verso.ru.scans.zoom import COLUMNS, DEFAULT_PAD, DEFAULT_TOP, resolve
+from verso.ru.scans.zoom import COLUMNS, DEFAULT_PAD, DEFAULT_TOP, FORMS, resolve
 
 __all__ = ["HELP", "Target", "add_arguments", "cut", "locate", "run"]
 
@@ -41,7 +42,7 @@ HELP = "one record at reading zoom — the SECOND tier"
 
 
 def add_arguments(p: argparse.ArgumentParser) -> None:
-    columns = sorted({name for windows in COLUMNS.values() for name in windows})
+    columns = sorted({name for parts in FORMS.values() for windows in parts.values() for name in windows})
     p.add_argument("directory", metavar="DIR")
     p.add_argument("--folio", required=True, help=str(t("scans.help.folio")))
     p.add_argument("--part", type=int, choices=sorted(COLUMNS), help=str(t("scans.help.zoom_part")))
@@ -69,6 +70,7 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
                    help="keep colour (default is greyscale + autocontrast)")
     add_enhance_flag(p)
     add_frames_flag(p)
+    add_form_flag(p)
     p.add_argument("--tag", default="a", help="suffix for the output filename")
     p.add_argument("--out")
     add_angle_flag(p, str(t("scans.angle.help_zoom")))
@@ -78,7 +80,7 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
 class Target:
     """What `--folio` names in the album: the page, how the album numbers its pages, and the stanza read for it — the
     file, the album's title and its geometry — with the push its faded hand takes (`enhance`, and whether it came from
-    the stanza rather than `--enhance`)."""
+    the stanza rather than `--enhance`) and the printed form its columns are cut by (`form_of`: "" the usual one)."""
     directory: Path
     page: Page
     by_frame: bool
@@ -87,6 +89,7 @@ class Target:
     album: Stanza | None
     enhance: float
     from_stanza: bool
+    form: str = ""
 
 
 def locate(args: argparse.Namespace) -> Target:
@@ -100,6 +103,7 @@ def locate(args: argparse.Namespace) -> Target:
     if enhance is None:
         enhance = stanza.enhance_for(directory, layout=args.layout, village=args.village, read_path=layout_path,
                                      title=album_title, album=album)
+    form = form_of(args, directory, read_path=layout_path, title=album_title, album=album)
     found = read_album(directory, album, force_frames=args.frames)
     pages, by_frame = list(found.pages), found.by_position
 
@@ -114,7 +118,7 @@ def locate(args: argparse.Namespace) -> Target:
                  else "An об page is written «420об», its recto «421».")  # i18n: content — the book's own words: лист, ч., об, счётъ, кадр, the sex codes
         raise SystemExit(f"no page {args.folio} in {directory}. {where}")
     return Target(directory=directory, page=page, by_frame=by_frame, layout=layout_path, title=album_title,
-                  album=album, enhance=enhance, from_stanza=from_stanza)
+                  album=album, enhance=enhance, from_stanza=from_stanza, form=form)
 
 
 def cut(args: argparse.Namespace, target: Target, *, box: Sequence[float] | None = None, angle: float = 0.0) -> Box:
@@ -133,6 +137,8 @@ def cut(args: argparse.Namespace, target: Target, *, box: Sequence[float] | None
     out = Path(args.out) if args.out else target.directory / f"zoom_{page.label}_{args.tag}.jpg"
     crop.save(out, quality=93)
     named = f", ч.{args.part} {args.col}" if args.col else ""  # i18n: content — the book's own words: лист, ч., об, счётъ, кадр, the sex codes
+    if args.col and target.form:
+        named += f" ({target.form})"
     rowed = f", row {args.row[0]}/{args.row[1]}" if args.row else ""
     where = page.label if target.by_frame else f"л. {page.label}"  # i18n: content — the book's own words: лист, ч., об, счётъ, кадр, the sex codes
     pushed = (str(t("scans.zoom.from_stanza", enhance=f"{enhance:g}"))
@@ -156,7 +162,7 @@ def _window(args: argparse.Namespace, target: Target, box: Sequence[float] | Non
                             and args.top == DEFAULT_TOP else args.top),
                        bottom=(album.bottom if album and album.bottom is not None
                                else 1.0),
-                       pad=args.pad)
+                       pad=args.pad, form=target.form)
     except ValueError as exc:
         raise SystemExit(str(exc)) from None
 

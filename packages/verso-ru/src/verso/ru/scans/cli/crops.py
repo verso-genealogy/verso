@@ -11,12 +11,14 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from verso.core.scans import stanza
 from verso.core.scans.image import pil
 from verso.core.scans.look import legible
 from verso.ru.messages import t
-from verso.ru.scans.album import album_of, note_frame_mode, read_album, show_page
-from verso.ru.scans.cli import add_enhance_flag, add_frames_flag
+from verso.ru.scans.album import note_frame_mode, read_album, show_page
+from verso.ru.scans.cli import add_enhance_flag, add_form_flag, add_frames_flag, form_of
 from verso.ru.scans.folio import Page
+from verso.ru.scans.zoom import DEFAULT_FORM
 
 __all__ = ["HELP", "add_arguments", "run"]
 
@@ -44,10 +46,24 @@ PART_WINDOWS = {
     3: (0.15, 1.00, 2.4),
 }
 
+# The same by the book's printed form (`zoom.FORMS`: `--form`, else the album's `form`). Before 1838 a book has no
+# column of days: the day is written out at the head of the names column, which begins right after the счётъ (at a
+# tenth of the recto, a quarter of the оборот), so each preset keeps everything right of the recto's счётъ — the
+# оборот's счётъ rides along — at the zoom that gives the same output width.
+FORM_WINDOWS = {
+    DEFAULT_FORM: PART_WINDOWS,
+    "pre1838": {
+        1: (0.10, 1.00, 2.0),
+        2: (0.08, 1.00, 2.0),
+        3: (0.06, 1.00, 1.9),
+    },
+}
 
-def crop_window(args: argparse.Namespace) -> tuple[float, float, float]:
-    """(x0, x1, scale) — the part preset, with any explicit flag overriding it."""
-    x0, x1, scale = PART_WINDOWS.get(args.part, (0.0, 1.0, DEFAULT_SCALE))
+
+def crop_window(args: argparse.Namespace, form: str = "") -> tuple[float, float, float]:
+    """(x0, x1, scale) — the part preset of the printed form `form` ("" the usual one), with any explicit flag
+    overriding it."""
+    x0, x1, scale = FORM_WINDOWS[form or DEFAULT_FORM].get(args.part, (0.0, 1.0, DEFAULT_SCALE))
     if getattr(args, "with_count", False):
         x0 = 0.0
     if args.x0 is not None:
@@ -77,13 +93,16 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--grey", action="store_true", help="greyscale + autocontrast")
     add_enhance_flag(p)
     add_frames_flag(p)
+    add_form_flag(p)
     p.set_defaults(part=None)
 
 
 def run(args: argparse.Namespace) -> int:
     Image, _, _ = pil()
     directory = Path(args.directory)
-    album = album_of(directory)
+    read_path, title, stanzas = stanza.for_album(directory)
+    album = stanzas.album(title) if title else None
+    form = form_of(args, directory, read_path=read_path, title=title, album=album)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
 
@@ -107,7 +126,7 @@ def run(args: argparse.Namespace) -> int:
     if args.to_folio is not None:
         pages = [p for p in pages if ordinal(p) <= args.to_folio]
 
-    x0, x1, scale = crop_window(args)
+    x0, x1, scale = crop_window(args, form)
     enhance = args.enhance or 1.0
     grey = args.grey or enhance > 1
     count = 0
@@ -125,7 +144,7 @@ def run(args: argparse.Namespace) -> int:
             crop.save(out / f"{page.frame:04d}_{page.label}_{tag}.jpg", quality=90)
             count += 1
     window = f"x {x0:g}–{x1:g} at {scale:g}×"
-    part = f" (ч. {args.part} preset)" if args.part else ""  # i18n: content — the book's own words: лист, ч., об, счётъ, кадр, the sex codes
+    part = f" (ч. {args.part} preset{f', {form}' if form else ''})" if args.part else ""  # i18n: content — the book's own words: лист, ч., об, счётъ, кадр, the sex codes
     if getattr(args, "with_count", False):
         part += " +счётъ"  # i18n: content — the book's own words: лист, ч., об, счётъ, кадр, the sex codes
     print(f"{count} crop(s) from {len(pages)} page(s), {window}{part} → {out}")

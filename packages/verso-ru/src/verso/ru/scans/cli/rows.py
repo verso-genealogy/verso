@@ -18,7 +18,7 @@ from verso.core.scans.stanza import Stanza
 from verso.ru.messages import t
 from verso.ru.scans import rows as scan_rows
 from verso.ru.scans.album import note_frame_mode, open_page, page_named, read_album, titled, where
-from verso.ru.scans.cli import add_angle_flag, add_frames_flag
+from verso.ru.scans.cli import add_angle_flag, add_form_flag, add_frames_flag, form_of
 from verso.ru.scans.folio import Page
 from verso.ru.scans.zoom import COLUMNS, DEFAULT_TOP
 
@@ -41,6 +41,7 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--out", help=str(t("scans.rows.help_out")))
     add_angle_flag(p, str(t("scans.angle.help_rows")))
     add_frames_flag(p)
+    add_form_flag(p)
     p.add_argument("--folio", required=True, nargs="+", help=str(t("scans.rows.help_folios")))
 
 
@@ -91,13 +92,13 @@ def _level(args: argparse.Namespace, upright: Any, bounds: tuple[float, float, f
 
 
 def _read(directory: Path, args: argparse.Namespace, album: Stanza | None, page: Page,
-          bounds: tuple[float, float, float, float]
+          bounds: tuple[float, float, float, float], form: str = ""
           ) -> tuple[Any, float, tuple[float, float, float, float], scan_rows.Rows, tuple[float, float]]:
     """(the page's image, turned by `--angle`; the angle; the leaf on it; its rows; the счётъ column) — detected on
-    the page as it was turned."""
+    the page as it was turned; the счётъ column, unless `--count` names it, is the printed form `form`'s."""
     upright = open_page(directory, page, album.turn_of(page.label, page.name) if album else 0)
     angle, (x0, x1, top, bottom), count = _level(args, upright, bounds)
-    count = count or scan_rows.count_window(args.part, x0, x1)
+    count = count or scan_rows.count_window(args.part, x0, x1, form)
     image = turn(upright, angle)
     rows = scan_rows.detect(image, x0=x0, x1=x1, count=count, top=top, bottom=bottom)
     return image, angle, (x0, x1, top, bottom), rows, count
@@ -105,9 +106,10 @@ def _read(directory: Path, args: argparse.Namespace, album: Stanza | None, page:
 
 def run(args: argparse.Namespace) -> int:
     directory = Path(args.directory)
-    _, title, stanzas = stanza.for_album(directory, layout=args.layout, village=args.village,
-                                         album_title=args.album_title)
+    read_path, title, stanzas = stanza.for_album(directory, layout=args.layout, village=args.village,
+                                                 album_title=args.album_title)
     album = stanzas.album(title) if title else None
+    form = form_of(args, directory, read_path=read_path, title=title, album=album)
     found = read_album(directory, album, force_frames=args.frames)
     pages, by_frame = list(found.pages), found.by_position
     if by_frame:
@@ -117,7 +119,7 @@ def run(args: argparse.Namespace) -> int:
     labels = []
     for folio in args.folio:
         page = page_named(directory, pages, by_frame, folio)
-        image, angle, (x0, x1, top, bottom), rows, count = _read(directory, args, album, page, bounds)
+        image, angle, (x0, x1, top, bottom), rows, count = _read(directory, args, album, page, bounds, form)
         place = where(page, by_frame)
         report(rows, place, args.part, top, angle)
         title = titled(place, args.part) + (f" · {angle:g} deg" if angle else "")
