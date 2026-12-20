@@ -160,6 +160,33 @@ def test_identity_shift_passes_a_label_village():
     assert _shifts(plan) == []
 
 
+def test_identity_shift_mutual_swap_across_records():
+    # Two records' people corrected into each other: m7's child becomes m8's, m8's becomes m7's.
+    other = "r1:Заманиловка/12-3-46/1850/birth/m8"
+    plan = _plan(_keyed("geni_profile", f"{_RECORD}/child", ["update"], _SAVVA, _ILJA),
+                 _keyed("geni_profile", f"{other}/child", ["update"], _ILJA, _SAVVA))
+    shifts = _shifts(plan)
+    assert len(shifts) == 1
+    assert f"{_RECORD}/child" in shifts[0].detail and f"{other}/child" in shifts[0].detail
+
+
+def test_namesakes_updated_in_two_records_pass():
+    # One Savva in each of two records, each given the same fix: no one took anyone's place.
+    other = "r1:Заманиловка/12-3-46/1850/birth/m8"
+    fixed = _profile("male", "Савва", "Кузьмич", "Чернилкинъ")
+    plan = _plan(_keyed("geni_profile", f"{_RECORD}/witness1", ["update"], _SAVVA, fixed),
+                 _keyed("geni_profile", f"{other}/witness1", ["update"], _SAVVA, fixed),
+                 _keyed("geni_profile", f"{other}/father", ["update"], _ILJA, _profile("male", "Илья", "Петрович",
+                                                                                        "Лежебокинъ")))
+    assert _shifts(plan) == []
+
+
+def test_r1_union_replace_is_its_delete():
+    plan = _plan(_keyed("geni_union", f"{_RECORD}#parents", ["delete", "create"],
+                        {"id": "union-1", "children": ["profile-7"]}, {"children": ["profile-7"]}))
+    assert _kinds(vp.check_plan(plan)) == [("union_delete", "error")]
+
+
 def test_r1_union_delete_is_error():
     plan = _plan(_keyed("geni_union", f"{_RECORD}#parents", ["delete"], {"id": "union-1", "children": None}, None))
     assert _kinds(vp.check_plan(plan)) == [("union_delete", "error")]

@@ -32,7 +32,9 @@ for destroys" review into an automated gate:
     key updated or deleted), or whose old one a key of the record the plan creates
     takes — a person inserted into a list or people moved between slots: the plan
     would rename live profiles into each other: their state is to move instead.
-    A keyed union's delete is an error there, children or none.
+    Across two records only a swap is one: two keys each taking the other's person
+    (a namesake updated in each of two records is none). A keyed union's delete —
+    and its replace, which deletes it — is an error there, children or none.
   * `--moves-only` (`check_plan(..., moves_only=True)`), the gate of a migration's
     batch of `moved`: every resource change is a `no-op` (a move is one), anything
     else — an update, a create, a delete, a `forget` of a `removed` — is
@@ -285,7 +287,8 @@ def _person(values: Any) -> tuple[Any, ...] | None:
 
 
 def _identity_shifts(plan: dict[str, Any]) -> list[Violation]:
-    """Profiles keyed by a record's persona (`r1:<record>/<role>`) that take another key's person of the record."""
+    """Profiles keyed by a record's persona (`r1:<record>/<role>`) that take another key's person of the record, and
+    two keys of two records that take each other's."""
     by_record: dict[str, list[tuple[str, str, list[str], Any, Any]]] = {}
     for rc in plan.get("resource_changes") or []:
         key = _key(rc)
@@ -312,6 +315,17 @@ def _identity_shifts(plan: dict[str, Any]) -> list[Violation]:
                     said.add(frozenset((key, other)))
                     violations.append(Violation("error", "identity_shift", addr,
                                                 str(t("verify_plan.identity_shift", key=key, other=other))))
+    # Across records only a swap: two keys each taking the other's person. A one-way match is a namesake's.
+    updated = [(record, key, addr, before, after) for record, changes in by_record.items()
+               for key, addr, actions, before, after in changes
+               if "update" in actions and before is not None and after is not None and before != after]
+    taken_by = {(before, after): (record, key) for record, key, _, before, after in updated}
+    for record, key, addr, before, after in updated:
+        other_record, other = taken_by.get((after, before), (record, key))
+        if other_record != record and frozenset((key, other)) not in said:
+            said.add(frozenset((key, other)))
+            violations.append(Violation("error", "identity_shift", addr,
+                                        str(t("verify_plan.identity_shift", key=key, other=other))))
     return violations
 
 
@@ -376,7 +390,7 @@ def check_plan(plan: dict[str, Any], *,
                 "the membership (additional_info projects) or let Geni own the "
                 "field (lifecycle_ignore_changes: [\"projects\"])",
             ))
-        elif rtype == "geni_union" and _is_delete(rc):
+        elif rtype == "geni_union" and (_is_delete(rc) or (_is_replace(rc) and _key(rc) is not None)):
             before = (rc.get("change") or {}).get("before") or {}
             children = before.get("children") or []
             if _key(rc) is not None:
