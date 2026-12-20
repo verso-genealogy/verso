@@ -2808,6 +2808,18 @@ ask = "ничего не записано: проверьте блоки и ст
 refused = "{village}: отказ, ничего не записано — {why}"
 written = "записано: {path} и id; дальше: verso generate-tf, план, verso verify-plan"
 
+[cli.r1_forget]
+description = "Ключ, которого больше нет в переводе, отпускается, ресурс на Geni остаётся ([geni] addresses = \"r1\")."
+help_village = "каталог села"
+help_key = "ключ, которого больше нет в переводе: союза (…#<вид>), записи (её документа), упоминания или лица (профиля)"
+help_write = "записать: блоки moved и removed в terraform/geni/_moved_r1_fix.tf"
+form = "{key}: не ключ союза, документа или профиля"
+present = "{key} ещё в переводе ({address}): отпускается только ключ, которого перевод больше не даёт"
+planned = "ключей отпустить: {keys}; уже отпущено: {already}"
+ask = "ничего не записано: проверьте блоки, затем --write"
+refused = "{village}: отказ, ничего не записано — {why}"
+written = "записано: {path}; дальше: verso generate-tf, план, verso verify-plan"
+
 [r1_refused]
 moved_blocks = "{village}: адреса села — id записей ([geni] addresses = \"r1\"), переименований больше нет — перечитанное имя меняет профиль на месте (update); исправленный номер, пол, шифр или год записи — verso r1-move, сдвиг людей по местам ловит verso verify-plan"
 canonicalize_legacy_tf = "{village}: адреса села — id записей ([geni] addresses = \"r1\"), res_name приводить не к чему — ключ не меняется, когда имя перечитано"

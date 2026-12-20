@@ -27,3 +27,13 @@
   each file given as its text, every other from the disk (`fold_source`) — a tool translates the folds as it will write
   them before it writes a byte. `keys.parse_union_keys(text, path)` reads `union_keys.tsv`'s text;
   `r1_migrate.keyed_tree` is the keyed translation `verso r1-migrate` and the recipes share.
+- `verso r1-forget --village V KEY… [--write]`: a key gone from the translation of a village keyed by its records' ids
+  (a record removed from the DSL, two unions folded into one) let go of, its Geni resource kept: for each KEY
+  `moved { from = <type>.<l>["KEY"] to = <type>.absorbed_<12 hex> }` and `removed { from = <type>.absorbed_<12 hex>
+  lifecycle { destroy = false } }` (Terraform takes no `removed` of an instance key), in `_moved_r1_fix.tf` beside
+  `verso r1-move`'s blocks, chained and sorted as they are. The type is the key's: `#` a union's (a card's `#scan-<n>` a
+  document's), a record's or a record set's id a document's, a mention's (a household's `…/head`) or a person's id a
+  profile's. Without `--write` it prints the blocks. A key forgotten already is left as it is (the same bytes run
+  again). Refused, exit 1, nothing written: a res_name village, a key of no such form, a key still in the translation
+  (a resource it declares, or a persona a fold absorbs), the migration's batch pending, a tree that cannot be built, a
+  `moved` that cannot be chained (a key another `moved` takes elsewhere).

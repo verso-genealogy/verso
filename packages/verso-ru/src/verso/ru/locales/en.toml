@@ -2693,6 +2693,18 @@ ask = "nothing written: check the blocks and the lines, then --write"
 refused = "{village}: refused, nothing written — {why}"
 written = "written: {path} and the ids; next: verso generate-tf, a plan, verso verify-plan"
 
+[cli.r1_forget]
+description = "A key gone from the translation let go of, its Geni resource kept ([geni] addresses = \"r1\")."
+help_village = "the village's directory"
+help_key = "a key no longer in the translation: a union's (…#<kind>), a record's (its document's), a mention's or a person's (a profile's)"
+help_write = "write it: the moved and removed blocks in terraform/geni/_moved_r1_fix.tf"
+form = "{key}: not a key of a union, a document or a profile"
+present = "{key} is still in the translation ({address}): only a key it no longer gives is forgotten"
+planned = "keys to forget: {keys}; forgotten already: {already}"
+ask = "nothing written: check the blocks, then --write"
+refused = "{village}: refused, nothing written — {why}"
+written = "written: {path}; next: verso generate-tf, a plan, verso verify-plan"
+
 [r1_refused]
 moved_blocks = "{village}: addressed by its records' ids ([geni] addresses = \"r1\"), it has no renames to pair — a re-read name is an update of its key; a corrected record number, sex, shelfmark or year is verso r1-move, a shift between slots is caught by verso verify-plan"
 canonicalize_legacy_tf = "{village}: addressed by its records' ids ([geni] addresses = \"r1\"), it has no res_names to canonicalize — a key does not move with a re-read name"

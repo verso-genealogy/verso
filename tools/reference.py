@@ -170,6 +170,7 @@ GUIDES: dict[str, str] = {
     "name-variants": "consolidating.md#finding-people-to-join",
     "names": "workspace.md#the-names-lexicon",
     "names-csv": "workspace.md#from-the-old-table-to-a-layer",
+    "r1-forget": "geni.md#a-corrected-record-id",
     "r1-move": "geni.md#a-corrected-record-id",
     "reconcile": "consolidating.md#finding-people-to-join",
     "records-schema": "records-json.md",

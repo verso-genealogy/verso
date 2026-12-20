@@ -213,6 +213,19 @@ nothing written: a village not keyed, ids of different levels, the migration's b
 its slot taken by someone else: a shift one apply cannot carry), NEW not in it, a key another `moved` already leads
 into, a `moved` that cannot be chained.
 
+A key gone from the translation — a record removed from the DSL, two unions folded into one — is let go of, its
+Geni resource kept:
+
+```
+verso r1-forget --village V KEY…             # print the blocks, change nothing
+verso r1-forget --village V KEY… --write     # write them
+```
+
+For each KEY the pair `moved { from = <type>.<l>["KEY"] to = <type>.absorbed_<12 hex> }` and `removed { from =
+<type>.absorbed_<12 hex> lifecycle { destroy = false } }` joins the same file: a key with `#` is a union's (a card's
+`#scan-<n>` a document's), a record's id a document's, a mention's or a person's id a profile's. A key still in the
+translation, or of no such form, is refused; one forgotten already is left as it is.
+
 ## Folds that have landed
 
 A config entry with `generate_moved_block: True` writes a `moved` from its keeper to the person's

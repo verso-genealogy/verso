@@ -134,6 +134,7 @@ COMMANDS: dict[str, str] = {
     "names":                        "verso.ru.cli.names",
     "notes":                        "verso.ru.cli.notes",
     "names-csv":                    "verso.ru.linters.names_csv",
+    "r1-forget":                    "verso.ru.cli.r1_forget",
     "r1-migrate":                   "verso.ru.cli.r1_migrate",
     "r1-move":                      "verso.ru.cli.r1_move",
     "r1-rekey":                     "verso.ru.cli.r1_rekey",
