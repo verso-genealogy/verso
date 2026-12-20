@@ -5,6 +5,182 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.82 — 2026-12-20
+
+A corpus's output moves nowhere by this alone: a record without `tag=` keeps its id, and a village without
+`[records] r1_tags` names its godparents by the slot as before. One switch, `[records] r1_tags = true` in a
+village.toml, turns on both the godparents' roles by sex and the checks REP001–REP004; `verso r1-rekey --write`
+sets it, so the move of a village's ids — its repeats by their tags, its godparents by sex — is a declared change
+of that village's ids, made on a commit of the corpus's own, with the map of what moved (`old_id<TAB>new_id`).
+
+### Added
+
+- The names and the святцы answer with no workspace: where no `verso.toml` is found from the working directory up and
+  `VERSO_WORKSPACE` is unset, `verso names explain`, `verso svyatcy near` and `dates` answer from the names base the
+  package ships, alone, and say so once on stderr with why no workspace was found. In Python the functions of
+  `verso.ru.naming` do the same once `use_base_without_workspace()` is called, or inside
+  `with base_without_workspace():`; without it they need a workspace and fail as before.
+  `verso names add`, `remove`, `pin`, `unpin`, `check` and `verso svyatcy coverage` refuse with a line saying they need
+  a workspace. A workspace found, or named by `VERSO_WORKSPACE`, always wins; inside one nothing moves.
+- `verso.core.workspace.WorkspaceNotFound`, the `WorkspaceError` of a search that found no `verso.toml`, and
+  `workspace.current_or_none()`, the workspace or None when there is none to find.
+- `verso.core.targets.geni.address`: a Geni resource's address in either of its forms, written and read in one
+  place — the label of the past (`geni_profile._1913_01_30_x`) and the key of a `for_each` block
+  (`geni_profile.p["r1:…"]`, the key an HCL string). `render`, `ref`, `hcl_string`, `parse`, `from_change` (a plan's
+  `resource_changes[]`), `from_state` (a state's `instances[]`), `name_of`, and the labels a move leaves:
+  `absorbed_<hash>`, `pinned_<hash>`. Nothing calls it yet: what a corpus writes does not move.
+- `tag=` on every record and record set of the DSL: a repeat of a number states its own mark, and its `r1` id
+  is cited by it (`…/birth/m1~февр`, `…/m_a`, a set `<book>~<tag>`) instead of the counted `~k`; the first of a
+  group states none and keeps its id. A tag is short text without `%`, `/`, `~`, `;` or a space, not all digits.
+- `[records] r1_tags = true` in a village.toml: the village's godparents are named by sex in their ids —
+  `godfather`, `godmother`, the second of one sex `godfather2` — by `gender=` where the call states it, else by
+  the slot (1 and 3 a man, 2 and 4 a woman), never by the names' dictionary. The records JSON's `role` and
+  `slot` stay the slot's. `RecordIds.for_village`, `RecordIds.persona`, `Ids.persona` name a persona so.
+- `verso r1-rekey --village DIR [--write]`: the tags a village's repeats take (a book numbered by the month by
+  the month, `февр`; else the letters, `b`, `c`), the `gender=` of every godparent the record holds as of the
+  other sex than the slot's, a letter for the second record set of a book and after, and the map of every id
+  that moves (`old_id<TAB>new_id`, on stdout). `--write` writes the DSL by its calls, the mentions of
+  `persons/*.py`, the review ratchet's lines on the edited records' new fingerprints (a record on Geni stays on
+  it) and `[records] r1_tags = true`; a file it cannot match call for call, one that does not load, or a tag
+  named twice refuses the village and nothing is written.
+- A tag named twice in a group (of records, or of a book's sets) is refused by the ids (`FormatError`), and so is
+  a tag with an invisible character (U+200B, U+00AD).
+- Linter `repeats`, hard, on only where the village says `[records] r1_tags = true`: REP001 a repeat of a number
+  with no tag, REP002 one tag twice in a group, REP003 two record sets of one book without their own tags,
+  REP004 a godparent the names' dictionary reads as of the other sex than the slot's, with no `gender=` (a
+  quick fix writes it).
+- `[geni] addresses` in a village.toml: `"res_name"` (not written) or `"r1"`; anything else is refused.
+  `verso.core.corpus_data.addresses_mode`. In `"r1"` mode `verso generate-tf` computes the key of every Geni
+  resource the translation declares, from the records' ids (`verso.ru.targets.geni.translator.keys.GeniKeys`):
+  a fold's canonical (of a `geni(…)` entry) its person's id, every other profile its persona's id whether or not
+  `persons/` names it; a union `<record id>#<kind>`
+  (`#parents`, `#couple`, `#family-3` …: a roll's union by exactly the members whose names its res_name label is
+  built from, in the label's order, a fold's by the members its partners are), the
+  key `terraform/geni/union_keys.tsv` pins for one of its sources where there is one; unpinned, a union one file
+  merged from several records by a coincidence of labels is refused, and a fold of unions takes its sources'
+  smallest key, numbers compared as numbers. A key or a source on two lines of `union_keys.tsv` is refused; a document its record's id. A resource it cannot key (a duplicate key, a canonical
+  no person reaches, an appearance minted twice) stops the command with exit 2 before anything is written. With
+  the switch off no byte moves.
+- In `[geni] addresses = "r1"` mode `verso generate-tf` writes the keys: every generated file keeps its name and its
+  resources' bodies, as one `locals { geni_<type>_<file stem> = { "<key>" = { … } } }` per type, a reference to a
+  profile of the module `geni_profile.p["<key>"].id`; a new `resources.tf` declares the three resources,
+  `geni_profile.p`, `geni_union.u`, `geni_document.d`, each a `for_each` over the `merge` of its type's locals
+  (`local.geni_union_managed` of a hand-written `managed.tf` with the unions), one `try(each.value.<attr>, null)` an
+  attribute; a body with an attribute the list does not have is refused (exit 2). A profile with `lifecycle { ignore_changes }` is refused in this mode (exit 2). In a union's lists only
+  `"profile-<digits>"` is a Geni id there; the res_name mode reads ids as before. `resources.tf` is removed when a
+  tree goes back to res_name addresses.
+- `RecordIds.document(record_set)`: a record set's id as the records JSON names its document; `RecordIds.walk`
+  takes the file's path in its village (`file=`).
+- In `[geni] addresses = "r1"` mode the folds' state blocks are written in keys, by a full run (a `--year`
+  run writes none, as in the res_name mode): a fold with `moved` moves its keeper's
+  profile (`geni_profile.p["<persona id>"]`) onto the person's (`geni_profile.p["<person id>"]`), and every other
+  source — every source of an `adopt_external` fold — is moved out to `geni_profile.absorbed_<12 hex>` and
+  `removed { destroy = false }` there (Terraform refuses a `removed` of one instance). A fold's `keeper` may be
+  written as the id of the person's mention in such a village. A profile with `lifecycle_ignore_changes` is a
+  resource of its own, `geni_profile.pinned_<12 hex>`, every reference to it so; `_moved_pinned_profiles.tf` moves
+  it there from `geni_profile.p["<key>"]`, and back when its pin is lifted. Every `moved` written is chained
+  (`foreach.chain`): one that would share its `to` with an earlier one points at that one's `from` (a lifted pin of a
+  folded profile goes `pinned_<12 hex>` → its keeper → the person); a fork or a cycle stops the command (exit 2).
+  `GeniKeys.minted_key`: the key a res_name's appearance had before a fold.
+- In `[geni] addresses = "r1"` mode a record set's document (a name list) is never keyed by a counted set id
+  (`<book>~2`, a second untagged set of its book, which moves when a set is inserted before it): `verso generate-tf`
+  stops (exit 2, `geni.keys.counted_list`) naming both sets, and the set new to the book states `tag=`.
+  `RecordIds.counted_after(record_set)`: the book's first untagged set a counted set was counted after;
+  `RecordIds.site(record_set)`: its file and the name the file binds it to.
+- In `[geni] addresses = "r1"` mode no resource's key — a profile's persona, a union's source, a record's document —
+  is built on a counted record id (an untagged repeat's `~k`, a numberless record's `_k`, k ≥ 2, which moves when a
+  record of its number is inserted before it, a tagged set's records among its book's too; a folded source keys
+  nothing, its fold's state blocks naming the address it had): `verso generate-tf` stops (exit 2, `geni.keys.counted_record`) naming every such
+  record by file and line with the record that holds the first of its key, and the record new to its group states
+  `tag=` (REP001; `verso r1-rekey --write` writes every tag). `RecordIds.counted()`: those records;
+  `RecordIds.walked(record)`: its file and the file's records.
+- In `[geni] addresses = "r1"` mode a `--year` run translates the whole village as a full run does — its ids, keys,
+  references and `resources.tf` are the full run's (a card, whose book states no year, is counted among every year's
+  cards; a year's unions and folds reach profiles of other years) — and writes of it the files a res_name year run
+  writes (`mk_`, `rs_`, `ext_`, `list_` files of its years) and `resources.tf`; a stale file a full run would not write
+  is merged by none. Such a run with `--strict` fails on a file of any year that fails to import. A key held twice
+  is checked twice: within a run by `GeniKeys` (a duplicate key stops `verso generate-tf`), and across the maps
+  `resources.tf` merges — the generated files, a hand-written `managed.tf`'s `local.geni_union_managed` — by
+  Terraform: per type `resources.tf` lists the merged maps' keys once (`local.keys_of_<type>`) and an output `<type>_keys_once = true` holds the precondition that none
+  is held twice, so `terraform plan` fails naming them and the maps that hold each. A map that holds one key twice
+  itself — a hand-written one; `GeniKeys` refuses it in a generated one — Terraform keeps the last of silently, and no
+  precondition sees it. The outputs are a plan's only change on their first apply;
+  `make tf-apply`'s gate and `make tf-drift` read resources alone.
+- An album's stanza of `scans.toml` may declare the printed form of its book: `form = "pre1838"` — a book printed
+  before the Synod's form of 1838, the whole row on one page, the day written out at the head of the names column,
+  ч. 1 with a narrow column of the christening day and ч. 2 with the sureties on the same page. `zoom --col`,
+  `crops --part`, `rows` and a proofsheet's `column` crop cut by its presets (`zoom --col baptism` is the new
+  christening column; `name`, `parents` and `dates` land on the one names column), `--form` overrides the stanza,
+  and a word that is no form is refused with the forms there are. A stanza without `form` cuts as before.
+  In Python: `Stanza.form`, `stanza.form_for`, `zoom.FORMS`, `zoom.DEFAULT_FORM`, `zoom.columns_of`, a `form`
+  argument to `column_window`, `resolve` and `rows.count_window`, and `cli.add_form_flag`, `cli.form_of`.
+- `zoom --col` now names every form's columns (`baptism`, `couple`, `confession`, `burial` beside the usual
+  ones) in its help and its choices; a column of another form than the album's is refused by the presets, exit 1,
+  with the album's form's columns, where argparse used to refuse it with exit 2.
+- A stanza's `form` of another kind than a string is carried as TOML wrote it rather than read as none: `form = 1838`
+  is the usual form, `form = true` or a list a word the presets do not know, refused.
+- `verso verify-plan --moves-only` (`check_plan(..., moves_only=True)`): the gate of a migration's batch — every
+  resource change is to be a `no-op` (a move is one); an update, a create, a delete or a `removed` block's `forget` is
+  `not_a_move`. A data source's read and the outputs (`output_changes`) are not read.
+- `identity_shift`, an error of every plan: a profile keyed `r1:<record>/<role>` that an update turns into the person
+  (sex, name, patronymic, surname) another key of its record had — that key updated or deleted — or whose own person
+  a key of the record the plan creates takes; across records, keys that take each other's person round (a swap, a
+  cycle of three or more; a chain of namesakes is none, and a swap whose one side is respelled is not seen —
+  `--moves-only` refuses it in a migration). A keyed union's delete or replace is an error (a label union's delete,
+  childless, stays a warning).
+- `verso r1-migrate --village DIR --state STATE.json [--write]`: one batch of `moved` carrying a village's state
+  (`terraform state pull`) from its labels to its records' ids. The village is translated once — its labels and its
+  keys — and every managed resource of the state is followed along the config's pending `moved` (`_moved_*.tf`) to
+  the label the translation declares and moved to its key; a data source is not moved; a union of the hand-written
+  `managed.tf` moves to `geni_union.u["<label>#managed"]` and `managed.tf` is written as
+  `locals { geni_union_managed = { … } }`, its references keyed. Every `moved` is chained with those `verso
+  generate-tf` writes for the keyed tree (the folds', the pinned profiles'). Refused, exit 1, each class listed: a
+  state already keyed (the village is migrated; `geni_profile.pinned_<hash>` is a keyed form), a state address with no
+  pair (a module's resource among them), two into one, a pending `removed` of a state address, a block of
+  `_moved_*.tf` it cannot read (a module's), a tree that cannot be keyed (a union two records share by a coincidence
+  of labels: pinned in `union_keys.tsv` by hand) or does not load, a `managed.tf` that cannot be keyed, a pin naming
+  another key, a migration written by half (`r1-map.tsv` or the batch back missing: restored from git, not rebuilt),
+  and a migration already written whose map differs from this one's (the batch back is the first write's, against the
+  config it removed). The folds'
+  keeper-pin warnings are said beside. It prints the map; `--write` writes `terraform/geni/_moved_r1.tf` (sorted),
+  removes the other `_moved_*.tf`, writes `r1-map.tsv` and `_moved_r1_reverse.tf.off` (the batch back, chained with
+  the config it reverses to), sets `[geni] addresses = "r1"`, and writes the same bytes run again over the same
+  state.
+- `verso r1-migrate --write` pins in `terraform/geni/union_keys.tsv` every union built from more than one source (a
+  fold of unions, a union pinned) to the key its `moved` points to — at the migration, before its apply, rather than
+  after the first apply as the keys' design first had it — so that a source of a smaller key joining it later moves no
+  key. A union a line already pins is left as it is; a line that names another key for it refuses the migration.
+- `GeniKeys.union_sources(key)`, the keys a union's sources take; `foreach.chain_after(fixed, moves)`;
+  `foreach.render_files(..., pinned_elsewhere)`; `generate_tf.keyed_state_blocks`, the keyed tree's state blocks.
+
+### Changed
+
+- An id's segment (rule `r1`, `verso.core.records.ids.escape`) is in NFC: a Terraform address keyed by the id reads
+  its key so. An id written in NFD — a village, a name typed with a combining mark — moves to its NFC spelling; a
+  corpus in NFC moves nothing.
+- Every reader of a plan's or a state's addresses names a resource through `verso.core.targets.geni.address`, in
+  either form: the consolidation tools (detector, triage-unions, document-sync, moved-blocks, merge-plan, the
+  batches, stale-moved, the guid indexes of candidates and conflict-capture), `review-ratchet`, `facts`'
+  compare links, `generate-tf`'s reading of the last `moved` blocks. A `for_each` block's keys are as many
+  resources, not one `p`; a label reads as before. A data source a plan lists beside the resources is named by its
+  label (it read as `geni_profile.<label>`). Familio's kin takes a record's id (`r1:…`) for a local name whatever
+  its segments spell.
+- `verso.core.records.ids.ParsedId.repeat` is text: a counted repeat's `"2"`, or a record's tag. `Token` stays the
+  pair `(prefix, number)` a caller unpacks; a record's tag is asked apart (`entry_tag`, `Citation.entry_tag`) and
+  `Ids.record_id` takes it as `tag=`.
+- `verso <command>` says a record the ids refuse (`FormatError`: a tag named twice, a record with no sex) in one
+  line, `verso <command>: <why>`, in place of a traceback; the exit code stays 1.
+- REP003's `untagged` says, as REP001's does, that the set new to its book states `tag=`, not the one named
+  already.
+
+### Fixed
+
+- `verso r1-rekey` tags a group of more than 25 repeats — the records of one book, sex and number, or its records
+  without a number — and a book of more than 26 record sets: past `z` the letters go on as `aa`, `ab`, … `zz`,
+  `aaa` …, passing over a tag the group holds already; it failed there before. A group of 25 or fewer repeats takes
+  the tags it took.
+  `verso.ru.records.repeats.tag_letters`.
+
 ## 0.1.81 — 2026-12-18
 
 ### Changed
