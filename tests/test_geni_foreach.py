@@ -727,3 +727,19 @@ def test_r1_state_blocks_chain_after_the_hand_batches(tmp_path: Path, capsys: py
         assert _generate(v, tmp_path / "again") == 0             # another directory: its own batches
         assert _generate(v, out) == 2
     assert f"{_p(_FATHER)}: два moved из одного адреса" in capsys.readouterr().err
+
+
+def test_r1_a_moved_out_of_a_declared_address_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """A `moved` whose `from` the tree declares again (a forget of a key then taken back, a rename into an id a pending
+    rename leaves): Terraform refuses the plan, the moved object still existing. `verso generate-tf` says so first,
+    exit 2, the block and its file named — of a hand batch or of the tree's own state blocks."""
+    out = tmp_path / "out"
+    with _zamanilovka(tmp_path) as v:
+        out.mkdir()
+        (out / "_moved_r1_fix.tf").write_text(
+            f'moved {{\n  from = {_p("ignatij_brjukvin")}\n  to   = geni_profile.absorbed_0123456789ab\n}}\n',
+            encoding="utf-8")
+        capsys.readouterr()
+        assert _generate(v, out) == 2
+        err = capsys.readouterr().err
+        assert _p("ignatij_brjukvin") in err and "_moved_r1_fix.tf" in err and "объявляет этот адрес снова" in err

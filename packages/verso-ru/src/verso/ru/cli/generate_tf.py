@@ -240,12 +240,13 @@ def keyed_state_blocks(gcn: Any, keys: Any, tree: Any, output_dir: Path,
     hand batches of `output_dir` (every other `_moved_*.tf`: the migration's, `verso r1-move`'s, a person's id renamed),
     which stay as written, and the keeper-pin warnings. `keys` and `tree` are the translation's (`GeniKeys`,
     `foreach.render_files`); `output_dir` holds the previous pins' file, `previous` the folds' previous file. A `moved`
-    that cannot be chained after them (a fork, a cycle), or a batch block of no managed resource, is a
-    `GenerationError`."""
+    that cannot be chained after them (a fork, a cycle), a batch block of no managed resource, or any `moved` out of an
+    address the tree declares (Terraform's «moved object still exists», said before the plan) is a `GenerationError`."""
     from verso.ru.cli.r1_migrate import _blocks
     from verso.ru.targets.geni.translator import foreach
     from verso.ru.targets.geni.translator.keys import GenerationError
     hand: list[tuple[str, str]] = []
+    written: list[tuple[str, str]] = []           # (file, from) of every moved: none from an address declared
     for path in sorted(output_dir.glob("_moved_*.tf")) if output_dir.is_dir() else []:
         if path.name in ("_moved_consolidated_profiles.tf", foreach.PINNED_MOVED_FILE):
             continue
@@ -253,6 +254,7 @@ def keyed_state_blocks(gcn: Any, keys: Any, tree: Any, output_dir: Path,
         if refused:
             raise GenerationError(refused[0].text)
         hand += moved
+        written += [(path.name, frm) for frm, _ in moved]
     folds: str | None = None
     warnings: list[str] = []
     if gcn is not None:
@@ -262,7 +264,21 @@ def keyed_state_blocks(gcn: Any, keys: Any, tree: Any, output_dir: Path,
         tree.pinned, previous_pins.read_text(encoding="utf-8") if previous_pins.is_file() else "",
         [key for _, rtype, _, key in keys.declared() if rtype == "geni_profile"])
     chained_folds, pinned = foreach.chain_moved(folds or "", pinned, after=hand)
+    for name, text in (("_moved_consolidated_profiles.tf", chained_folds), (foreach.PINNED_MOVED_FILE, pinned)):
+        written += [(name, frm) for frm, _ in _blocks(text)[0]]
+    from verso.ru.messages import t
+    declared = _declared(keys, tree)
+    for name, frm in written:
+        if frm in declared:
+            raise GenerationError(str(t("geni.keys.moved_declared", path=name, address=frm)))
     return (chained_folds if folds is not None else None), pinned, warnings
+
+
+def _declared(keys: Any, tree: Any) -> set[str]:
+    """Every instance address the keyed tree declares, a pinned profile at its own resource."""
+    pinned = set(tree.pinned)
+    return {address.pinned(key) if rtype == "geni_profile" and key in pinned else address.render(rtype, key)
+            for _, rtype, _, key in keys.declared()}
 
 
 def strict_failure_hints(skipped: list[tuple[Path, Exception]]) -> list[str]:

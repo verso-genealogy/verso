@@ -229,7 +229,9 @@ translation, or of no such form, is refused; one forgotten already is left as it
 `verso generate-tf` writes the keyed tree's own state blocks (`_moved_consolidated_profiles.tf`,
 `_moved_pinned_profiles.tf`) chained after these batches — every other `_moved_*.tf` of the tree's directory, which
 stays as written: a fold into a person's id renamed (`verso folds-repin --person`) goes the keeper → the old id → the
-new. A `moved` that cannot be chained after them (two from one address, a cycle) is refused, exit 2.
+new. A `moved` that cannot be chained after them (two from one address, a cycle) is refused, exit 2, and so is
+any `moved`, a batch's or the tree's own, out of an address the tree declares again: Terraform would refuse the
+plan, the moved object still existing.
 
 ## Folds that have landed
 

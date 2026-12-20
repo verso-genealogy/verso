@@ -2558,6 +2558,7 @@ union_keys_twice = "{path}:{line}: {what} уже есть в строке {first
 unknown_type = "{where}: ресурс типа {rtype}, у которого нет ключа"
 file_twice = "{file}: его locals совпали бы с locals {other}: {name}"
 moved_fork = "{address}: два moved из одного адреса, в {first} и в {second}"
+moved_declared = "{path}: moved из {address}, а дерево объявляет этот адрес снова — Terraform откажет в плане (перемещаемый объект ещё есть): примените ожидающий moved и снимите его (verso stale-moved --prune) или верните прежний id"
 moved_cycle = "{address}: moved по кругу, {path}"
 attribute = "{where}: «{attribute}», которое ключевой {rtype} не читает"
 counted_list = "{first} и {second}: два набора одной книги без метки, ключ второго {key} — по счёту и сдвинется, когда набор вставят раньше; tag= ставит новый набор книги, а тот, что держал ключ, остаётся без метки"

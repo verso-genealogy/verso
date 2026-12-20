@@ -10,3 +10,7 @@
   still leads out of (`geni_profile.p["<id>"]`: a rename or a forget not yet applied): declared again, Terraform
   would refuse the plan, the moved object still existing. The id is numbered past it. `verso.ru.targets.geni.batches`
   (`moves`, `left_keys`) is new.
+- `verso generate-tf` on a keyed village refuses, exit 2, any `moved` — of a hand batch or of the tree's own state
+  blocks — whose `from` is an address the tree declares again (a key forgotten and then taken back by a record's
+  corrected id, a person renamed into an id a pending rename leaves): Terraform's own refusal («Moved object still
+  exists»), said before the plan, the file and the address named.
