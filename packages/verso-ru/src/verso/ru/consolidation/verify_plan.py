@@ -32,8 +32,8 @@ for destroys" review into an automated gate:
     key updated or deleted), or whose old one a key of the record the plan creates
     takes — a person inserted into a list or people moved between slots: the plan
     would rename live profiles into each other: their state is to move instead.
-    Across two records only a swap is one: two keys each taking the other's person
-    (a namesake updated in each of two records is none). A keyed union's delete —
+    Across records only a cycle is one: keys each taking the next one's person
+    round, a swap of two among them (a chain of namesakes is none). A keyed union's delete —
     and its replace, which deletes it — is an error there, children or none.
   * `--moves-only` (`check_plan(..., moves_only=True)`), the gate of a migration's
     batch of `moved`: every resource change is a `no-op` (a move is one), anything
@@ -315,18 +315,68 @@ def _identity_shifts(plan: dict[str, Any]) -> list[Violation]:
                     said.add(frozenset((key, other)))
                     violations.append(Violation("error", "identity_shift", addr,
                                                 str(t("verify_plan.identity_shift", key=key, other=other))))
-    # Across records only a swap: two keys each taking the other's person. A one-way match is a namesake's.
-    updated = [(record, key, addr, before, after) for record, changes in by_record.items()
+    # Across records only a cycle: keys each taking the next one's person round (a swap is one of two). A chain — one
+    # key taking a person another key left, that one another's — is namesakes' work.
+    updated = {key: (record, addr, before, after) for record, changes in by_record.items()
                for key, addr, actions, before, after in changes
-               if "update" in actions and before is not None and after is not None and before != after]
-    taken_by = {(before, after): (record, key) for record, key, _, before, after in updated}
-    for record, key, addr, before, after in updated:
-        other_record, other = taken_by.get((after, before), (record, key))
-        if other_record != record and frozenset((key, other)) not in said:
-            said.add(frozenset((key, other)))
-            violations.append(Violation("error", "identity_shift", addr,
-                                        str(t("verify_plan.identity_shift", key=key, other=other))))
+               if "update" in actions and before is not None and after is not None and before != after}
+    left_by: dict[Any, list[str]] = {}
+    for key, (_, _, before, _) in updated.items():
+        left_by.setdefault(before, []).append(key)
+    edges = {key: sorted(other for other in left_by.get(after, ()) if other != key)
+             for key, (_, _, _, after) in updated.items()}
+    for component in _cycles(edges):
+        if len({updated[key][0] for key in component}) < 2:
+            continue
+        for key in sorted(component):
+            for other in edges[key]:
+                if other in component and frozenset((key, other)) not in said:
+                    said.add(frozenset((key, other)))
+                    violations.append(Violation("error", "identity_shift", updated[key][1],
+                                                str(t("verify_plan.identity_shift", key=key, other=other))))
     return violations
+
+
+def _cycles(edges: dict[str, list[str]]) -> list[set[str]]:
+    """The strongly connected components of more than one node (Tarjan's, iterative)."""
+    index: dict[str, int] = {}
+    low: dict[str, int] = {}
+    stack: list[str] = []
+    on_stack: set[str] = set()
+    found: list[set[str]] = []
+    for root in sorted(edges):
+        if root in index:
+            continue
+        work = [(root, 0)]
+        while work:
+            node, at = work.pop()
+            if at == 0:
+                index[node] = low[node] = len(index)
+                stack.append(node)
+                on_stack.add(node)
+            nexts = edges[node]
+            if at < len(nexts):
+                work.append((node, at + 1))
+                other = nexts[at]
+                if other not in index:
+                    work.append((other, 0))
+                elif other in on_stack:
+                    low[node] = min(low[node], index[other])
+                continue
+            if low[node] == index[node]:
+                component: set[str] = set()
+                while True:
+                    other = stack.pop()
+                    on_stack.discard(other)
+                    component.add(other)
+                    if other == node:
+                        break
+                if len(component) > 1:
+                    found.append(component)
+            if work:
+                parent = work[-1][0]
+                low[parent] = min(low[parent], low[node])
+    return found
 
 
 def _not_moves(plan: dict[str, Any]) -> list[Violation]:

@@ -3,7 +3,8 @@
   `not_a_move`. A data source's read and the outputs (`output_changes`) are not read.
 - `identity_shift`, an error of every plan: a profile keyed `r1:<record>/<role>` that an update turns into the person
   (sex, name, patronymic, surname) another key of its record had — that key updated or deleted — or whose own person
-  a key of the record the plan creates takes; across two records, two keys that take each other's person. A keyed
+  a key of the record the plan creates takes; across records, keys that take each other's person round (a swap, a cycle of three or more; a chain of namesakes
+  is none, and a swap whose one side is respelled is not seen — `--moves-only` refuses it in a migration). A keyed
   union's delete or replace is an error (a label union's delete, childless, stays a warning).
 - `verso r1-migrate --village DIR --state STATE.json [--write]`: one batch of `moved` carrying a village's state
   (`terraform state pull`) from its labels to its records' ids. The village is translated once — its labels and its

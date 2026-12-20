@@ -181,6 +181,28 @@ def test_namesakes_updated_in_two_records_pass():
     assert _shifts(plan) == []
 
 
+def test_identity_shift_cycle_of_three_records():
+    # Three records' children corrected round: m7's person goes to m8, m8's to m9, m9's to m7.
+    fedot = _profile("male", "Федот", "Ильич", "Сонин")
+    keys = [f"r1:Заманиловка/12-3-46/1850/birth/m{n}/child" for n in (7, 8, 9)]
+    plan = _plan(_keyed("geni_profile", keys[0], ["update"], _SAVVA, _ILJA),
+                 _keyed("geni_profile", keys[1], ["update"], _ILJA, fedot),
+                 _keyed("geni_profile", keys[2], ["update"], fedot, _SAVVA))
+    shifts = _shifts(plan)
+    assert len(shifts) == 3
+    assert all(any(key in v.detail for v in shifts) for key in keys)
+
+
+def test_a_chain_of_namesakes_across_records_passes():
+    # m8's child takes the name m7's child had, m7's child another: a chain, no one's place taken round.
+    fedot = _profile("male", "Федот", "Ильич", "Сонин")
+    plan = _plan(_keyed("geni_profile", f"{_RECORD}/child", ["update"], _SAVVA, _ILJA),
+                 _keyed("geni_profile", "r1:Заманиловка/12-3-46/1850/birth/m8/child", ["update"], fedot, _SAVVA),
+                 _keyed("geni_profile", "r1:Заманиловка/12-3-46/1850/birth/m9/child", ["update"], _ILJA, fedot
+                        | {"names": {"ru": {"first_name": "Федот", "middle_name": "Ильичъ", "last_name": "Сонин"}}}))
+    assert _shifts(plan) == []
+
+
 def test_r1_union_replace_is_its_delete():
     plan = _plan(_keyed("geni_union", f"{_RECORD}#parents", ["delete", "create"],
                         {"id": "union-1", "children": ["profile-7"]}, {"children": ["profile-7"]}))
