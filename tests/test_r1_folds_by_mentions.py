@@ -218,3 +218,29 @@ def _appearance(gen: object, persona: str) -> object:
     for _, record_set in gen.fed_sources:  # type: ignore[attr-defined]
         ids.walk({"s": record_set})
     return translated_objects(gen, ids)[0][persona]
+
+
+def _household_before(v: Path) -> None:
+    """A household 3 before household 4 of the roll, its head's father the person 4's implied head is
+    (`father_ref`): the father's fold is minted after household 3's union is routed."""
+    p = v / "1850" / "zamanilovka_census_1850.py"
+    text = p.read_text(encoding="utf-8")
+    assert '*page("5об-6",\n          household("4",' in text
+    p.write_text(text.replace('''    *page("5об-6",
+          household("4",''', '''    *page("5об-6",
+          household("3",
+                    member(1, person("Сидоръ", "Игнатьевъ", "Брюквинъ"), CensusRole.HEAD, age=35,
+                           father_ref="ignatij_brjukvin")),
+          household("4",'''), encoding="utf-8")
+
+
+@pytest.mark.usefixtures("no_fmt")
+@pytest.mark.parametrize("legacy", [True, False], ids=["legacy", "mentions"])
+def test_r1_a_father_ref_to_a_later_household_is_consolidated(tmp_path: Path, legacy: bool):
+    """A roll's `father_ref` union to a fold whose mentions a later household mints is a fold's union, as the
+    res_name addresses make it: in `consolidated_unions.tf`, not the household's file."""
+    union = "r1:Заманиловка/12-3-47/1850/household/3#father-1"
+    with _zamanilovka(tmp_path, _GENI if legacy else _without_legacy(_GENI)) as v:
+        _household_before(v)
+        assert _generate(v, tmp_path / "out") == 0
+    assert _declared(tmp_path / "out", union) == ["consolidated_unions.tf"]

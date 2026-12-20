@@ -4737,7 +4737,7 @@ class TerraformGenerator:
                     fr_union, filename=filename,
                     is_consolidated=self._any_in_move_list(
                         fr_target, fr_profile.res_name,
-                    ) or fr_target in self.consolidation.profile_move_list.values(),
+                    ) or self.consolidation.is_target(fr_target),
                 )
 
             # Ascending-role unions: a visible MOTHER/FATHER member of
