@@ -14,16 +14,22 @@ import pytest
 
 from tests.test_geni_foreach import _BLOCKS, _FATHER, _GENI, _GROOM, _MOVED_FILE, _zamanilovka
 from tests.test_r1_folds_by_mentions import _without_legacy
-from tests.test_r1_move import _BIRTHS, _M3, _texts
+from tests.test_r1_move import _BIRTHS, _BIRTHS_FILE, _BOOK, _M3, _M4, _MARRIAGES, _all_moves, _d, _edit, _follow
+from tests.test_r1_move import _instances, _moves, _texts, _write
+from tests.test_r1_move import _FIX as _FIX_FILE
+from tests.test_r1_move import _keyed as _moving
+from tests.test_r1_move import _state_file as _state_json
 from tests.test_r1_move import _no_fmt  # noqa: F401 — the fixture, by its name
 from verso.core.targets.geni import address
 from verso.ru.cli import generate_tf
 from verso.ru.cli import stale_moved
+from verso.ru.folds import slugs
 
 _GENI_DIR = Path("terraform") / "geni"
 _FOMA = "foma_lukich_brjukvin"
 _COUPLE = f"{_M3}#couple"
 _PARENTS = f"{_BIRTHS}/m7#parents"
+_PERSON_IDS_FILE = _GENI_DIR / "_moved_person_ids.tf"
 
 
 def _p(key: str) -> str:
@@ -189,3 +195,80 @@ def test_r1_a_tree_that_cannot_be_built_is_said(tmp_path: Path, capsys: pytest.C
         (v / "geni.py").write_text(_without_legacy(_GENI, keeper=None), encoding="utf-8")
         assert _run(v, _state(tmp_path, [])) == 2
     assert "foma_lukich_brjukvin: moved=True без keeper" in capsys.readouterr().err
+
+
+# --- what the state reaches ---------------------------------------------------------------------------------------
+
+def _pending(v: Path) -> set[str]:
+    """The state of Заманиловка's tree applied but Фома's fold: his profiles still at the father's and the groom's keys."""
+    return (_instances(v) - {_p(_FOMA)}) | {_p(f"{_BIRTHS}/m7/father"), _p(f"{_M3}/groom")}
+
+
+def test_prune_r1_keeps_a_fold_a_pending_move_reaches(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """Фома's fold pending, and two corrections written before the apply (№ 3 is № 4; the birth № 7 is a girl's: the
+    fold's keeper moves `…/m7/father` → `…/f7/father`). The fold's own addresses are not in the state — its keeper's is
+    reached from it through `_moved_r1_fix.tf` —: it is load-bearing, and `--prune` leaves it and the batch; every
+    address of the state still lands on an instance the tree declares, or on the label an absorbed source is let go
+    of at."""
+    old, new = f"{_BIRTHS}/m7", f"{_BIRTHS}/f7"
+    with _moving(tmp_path) as v:
+        state = _pending(v)
+        written = _state_json(tmp_path / "pending.json", state)
+        _edit(v / _MARRIAGES, "marriage(3, 20,", "marriage(4, 20,")
+        _edit(v / "geni.py", "agafija_petrovna_m3_1849", "agafija_petrovna_m4_1849")
+        assert _write(v, _M3, _M4, written) == 0
+        _edit(v / _BIRTHS_FILE, "birth(7, Gender.MALE, 4, 5,\n                       child=person(\"Савва\"),",
+              "birth(7, Gender.FEMALE, 4, 5,\n                       child=person(\"Анна\"),")
+        assert _write(v, old, new, written) == 0
+        before = _texts(v)
+        capsys.readouterr()
+        assert _run(v, _state(tmp_path, sorted(state)), "--prune") == 0
+        assert _FOMA in capsys.readouterr().out
+        assert _texts(v) == before
+        instances = _instances(v)
+        everything = _all_moves(v)
+    for at in sorted(state):                    # an absorbed source let go of (`removed`, its Geni profile kept)
+        landing = _follow(everything, at)
+        assert landing in instances or address.parse(landing).form == "absorbed", at
+
+
+def test_prune_r1_keeps_a_chain_the_state_reaches(tmp_path: Path):
+    """`r1-move 3 4`, and before the apply `r1-move 4 5`: the state holds № 3's keys, and the `4 → 5` links lead on from
+    the `3 → 4` ones. None is inert though their `from` is not in the state: `--prune` keeps them all, and № 3's
+    document lands on № 5's."""
+    m5 = f"{_BOOK}/5"
+    with _moving(tmp_path) as v:
+        state = _pending(v)
+        written = _state_json(tmp_path / "pending.json", state)
+        _edit(v / _MARRIAGES, "marriage(3, 20,", "marriage(4, 20,")
+        _edit(v / "geni.py", "agafija_petrovna_m3_1849", "agafija_petrovna_m4_1849")
+        assert _write(v, _M3, _M4, written) == 0
+        _edit(v / _MARRIAGES, "marriage(4, 20,", "marriage(5, 20,")
+        _edit(v / "geni.py", "agafija_petrovna_m4_1849", "agafija_petrovna_m5_1849")
+        assert _write(v, _M4, m5, written) == 0
+        before = _moves((v / _FIX_FILE).read_text(encoding="utf-8"))
+        assert (_d(_M4), _d(m5)) in before
+        assert _run(v, _state(tmp_path, sorted(state)), "--prune") == 0
+        after = _moves((v / _FIX_FILE).read_text(encoding="utf-8"))
+        instances = _instances(v)
+        everything = _all_moves(v)
+    assert after == before
+    assert _follow(everything, _d(_M3)) == _d(m5) and _d(m5) in instances
+
+
+def test_prune_r1_keeps_two_renames_the_state_reaches(tmp_path: Path):
+    """A person's id renamed twice before an apply (A → B, B → C): the state holds A, and B → C leads on from A → B.
+    `--prune` keeps both; A lands on C. Applied — the state holds C —, both go."""
+    with _moving(tmp_path) as v:
+        state = _pending(v)
+        assert _p("ignatij_brjukvin") in state
+        assert slugs.main(["--village", str(v), "--person", "ignatij_brjukvin=ignatij_brjukvin_st", "--yes"]) == 0
+        assert slugs.main(["--village", str(v), "--person", "ignatij_brjukvin_st=ignatij_brjukvin_old", "--yes"]) == 0
+        before = _moves((v / _PERSON_IDS_FILE).read_text(encoding="utf-8"))
+        assert len(before) == 2
+        assert _run(v, _state(tmp_path, sorted(state)), "--prune") == 0
+        assert _moves((v / _PERSON_IDS_FILE).read_text(encoding="utf-8")) == before
+        instances = _instances(v)
+        assert _follow(_all_moves(v), _p("ignatij_brjukvin")) == _p("ignatij_brjukvin_old") in instances
+        assert _run(v, _state(tmp_path, sorted(instances)), "--prune") == 0
+        assert not (v / _PERSON_IDS_FILE).exists()

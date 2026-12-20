@@ -27,3 +27,9 @@
 - `verso stale-moved` reads a keyed tree whose hand batch leads out of an address it declares again (which
   `verso generate-tf` now refuses), so that the applied block can be pruned; `r1_migrate.keyed_tree(declared=False)`,
   `generate_tf.keyed_state_blocks(declared=False)`.
+- `verso stale-moved` on a keyed village judges every fold, every hand-batch block and every `removed` by what the
+  state reaches: the addresses it holds closed along every `moved` (the hand batches' and the tree's own state blocks'
+  together, `stale_moved.reached`). A block whose source (a `removed`: its label) is reached is load-bearing though the
+  state does not hold it; only what nothing in the state reaches is inert. Before, a fold whose keeper a pending
+  `r1-move` carried, and a middle link of a pending chain (`r1-move 3 4` then `4 5`; a person renamed twice), were
+  judged inert and pruned, and the live resource landed on a key nothing declared: destroyed.

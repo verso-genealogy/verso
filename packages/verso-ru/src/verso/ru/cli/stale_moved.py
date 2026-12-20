@@ -4,17 +4,22 @@
 
 The command: a village of labels is `verso.ru.consolidation.stale_moved`'s (its docstring says how a fold's blocks
 are judged against the state). A village keyed by its records' ids (`[geni] addresses = "r1"`) is held to the state by
-its keys here. Its tree is built as `verso generate-tf` builds it (`r1_migrate.keyed_tree`):
+its keys here. Its tree is built as `verso generate-tf` builds it (`r1_migrate.keyed_tree`, a batch leading out of an
+address it declares again let be: that is what a prune clears).
+
+What the state still needs is what it reaches (`reached`): the addresses it holds (`stale_moved.state_addresses`, read
+whole: `geni_profile.p["a"]` and `geni_profile.p["b"]` are two), closed along every `moved` — the hand batches' and
+the tree's own state blocks' together. A block whose source (a `removed`: its label) is reached is load-bearing, though
+the state does not hold it: a link of a chain of corrections not applied (`r1-move 3 4` then `4 5`, a person renamed
+twice), a fold whose keeper a pending move carries. Only what nothing in the state reaches is inert:
 
 - the folds' blocks are the keyed tree's (`generate_tf.keyed_consolidation_blocks`: a keeper's `moved` from
   `geni_profile.p["<mention>"]`, an absorbed source's `moved` out and its `removed` of
-  `geni_profile.absorbed_<12 hex>`), the state's addresses read whole (`stale_moved.state_addresses`:
-  `geni_profile.p["a"]` and `geni_profile.p["b"]` are two). A fold none of whose addresses the state holds is inert,
-  and `--prune` takes `moved=` and `keeper=` off its `geni(…)` (a fold no longer pending needs no keeper);
+  `geni_profile.absorbed_<12 hex>`). A fold none of whose addresses is reached is inert, and `--prune` takes `moved=`
+  and `keeper=` off its `geni(…)` (a fold no longer pending needs no keeper);
 - the hand batches — the migration's `_moved_r1.tf`, `verso r1-move`'s and `verso r1-forget`'s `_moved_r1_fix.tf`,
-  `verso folds-repin --person`'s `_moved_person_ids.tf` — block by block: a `moved` is inert once its source has
-  left the state, an absorbed pair (a `moved` to a label the file's `removed` lets go of) once its label has too.
-  `--prune` drops the inert blocks, the file written again as its tool writes it, and deletes a file it empties;
+  `verso folds-repin --person`'s `_moved_person_ids.tf` — block by block, an absorbed pair (a `moved` to a label the
+  file's `removed` lets go of) going with its source. `--prune` drops the inert blocks, the file written again as its tool writes it, and deletes a file it empties;
   `_moved_r1_reverse.tf.off` and `r1-map.tsv` (the way back, the map) it never touches;
 - the unions of more than one source whose key the state holds and no line of `union_keys.tsv` pins yet
   (`GeniKeys.union_sources`): `--prune` pins them (`r1_migrate.pins`, as the migration pins), so a source joining one
@@ -29,6 +34,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -41,7 +47,7 @@ from verso.ru.consolidation.fold_writer import folds_village, prune_moved, repor
 from verso.ru.consolidation.stale_moved import EntryStatus, find_inert, prune_source, state_addresses
 from verso.ru.messages import t
 
-__all__ = ["BATCHES", "Batch", "batches", "main"]
+__all__ = ["BATCHES", "Batch", "batches", "main", "reached"]
 
 #: The hand batches a keyed village's state blocks stand beside: the migration's, the recipes', a person's id renamed.
 BATCHES = ("_moved_r1.tf", "_moved_r1_fix.tf", "_moved_person_ids.tf")
@@ -75,28 +81,47 @@ class Batch:
         return person_ids.render(self.moves)
 
 
-def batches(geni_dir: Path, state: set[str]) -> list[Batch]:
-    """The hand batches of `geni_dir` (`BATCHES`), each split into the blocks that stay and the inert: a `moved` whose
-    source the state does not hold; an absorbed pair (a `moved` to a label the file's `removed` lets go of) whose
-    source and label it holds neither of, with its `removed`; a `removed` alone of a label it does not hold."""
+def _read(geni_dir: Path) -> list[tuple[str, list[tuple[str, str]], list[str]]]:
+    """The hand batches of `geni_dir` (`BATCHES`) there: each file's name, its `moved` (from, to) and `removed`."""
     from verso.ru.cli.r1_migrate import _blocks
-    out: list[Batch] = []
+    out: list[tuple[str, list[tuple[str, str]], list[str]]] = []
     for name in BATCHES:
         path = geni_dir / name
-        if not path.is_file():
-            continue
-        moved, removed, refused = _blocks(path.read_text(encoding="utf-8"), str(path))
-        if refused:
-            raise SystemExit(refused[0].text)
+        if path.is_file():
+            moved, removed, refused = _blocks(path.read_text(encoding="utf-8"), str(path))
+            if refused:
+                raise SystemExit(refused[0].text)
+            out.append((name, moved, removed))
+    return out
+
+
+def reached(state: Iterable[str], moves: Iterable[tuple[str, str]]) -> set[str]:
+    """Every address the state's resources are at or are taken to along `moves` (from, to: all of the config's, the
+    hand batches' and the tree's own state blocks, as written) — what a plan still reads a block of."""
+    onward: dict[str, list[str]] = {}
+    for frm, to in moves:
+        onward.setdefault(frm, []).append(to)
+    out = set(state)
+    todo = list(out)
+    while todo:
+        for to in onward.get(todo.pop(), ()):
+            if to not in out:
+                out.add(to)
+                todo.append(to)
+    return out
+
+
+def batches(read: list[tuple[str, list[tuple[str, str]], list[str]]], reach: set[str]) -> list[Batch]:
+    """The hand batches `read` (`_read`), each split into the blocks that stay and the inert, by what the state
+    reaches (`reached`): a `moved` is needed while its source is reached, a `removed` while its label is — an absorbed
+    pair goes with its source; a link of a chain not applied stays while the state reaches its start."""
+    out: list[Batch] = []
+    for name, moved, removed in read:
         batch = Batch(name)
-        paired = {to for _, to in moved if to in removed}
         for frm, to in moved:
-            gone = frm not in state and (to not in paired or to not in state)
-            (batch.inert_moves if gone else batch.moves).append((frm, to))
-        let_go = {to for _, to in batch.inert_moves}
+            (batch.moves if frm in reach else batch.inert_moves).append((frm, to))
         for frm in removed:
-            gone = frm in let_go if frm in paired else frm not in state
-            (batch.inert_removed if gone else batch.removed).append(frm)
+            (batch.removed if frm in reach else batch.inert_removed).append(frm)
         out.append(batch)
     return out
 
@@ -134,8 +159,10 @@ def keyed(args: argparse.Namespace) -> int:
         for r in refused:
             print(f"  {r.text}", file=sys.stderr)
         return 2
-    inert, live = find_inert(keyed_consolidation_blocks(village_config(village), built.keys), state)
-    held = batches(geni_dir, state)
+    read = _read(geni_dir)
+    reach = reached(state, [*built.moved, *(m for _, moved, _ in read for m in moved)])
+    inert, live = find_inert(keyed_consolidation_blocks(village_config(village), built.keys), reach)
+    held = batches(read, reach)
     pinned_text, pinned, pin_refused = _pins(built, geni_dir, state)
     stale = [b for b in held if b.inert]
     pins_path = Path("terraform") / "geni" / UNION_KEYS_FILE
