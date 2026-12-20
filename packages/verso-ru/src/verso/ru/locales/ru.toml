@@ -2475,6 +2475,10 @@ patronymic = "отчество \"{raw}\" ({written}) не от имени отц
 [RLA003]
 surname = "фамилия {child_surname} не совпадает с отцовской {father_surname} (ожидается {expected})"
 
+[RLA004]
+repeated = "второй Relationship.{relationship} у «{ref}» — у человека он один"
+repeated_deceased = "второй Relationship.{relationship} у умершего — у человека он один"
+
 [ESC001]
 host = "в source_url для {func}() должен быть хост {expected}, а здесь {url}"
 

@@ -336,7 +336,8 @@ of record its fields in order, each with its `path` (its JSON key), its `type` (
 record's own field offers while the record has none (`quick`, its words a label: «+ восприемник»,
 «+ причина смерти»), its lists of entities as groups
 (`relatives`, `members`) with their items' fields, its dates (`events`), and what a new record opens
-with (`draft`); a person's fields; each enumeration's members with their labels; a book's fields, its
+with (`draft`); a person's fields; each enumeration's members with their labels (and, in an enumeration whose hints name some, `single`: a
+relation one person has one of — a father, a wife; RLA004 reads it); a book's fields, its
 defaults and its flags. A label is a key of the plugin's catalogs (`ui.*` of `verso.ru`), never a text:
 the page renders it in its language.
 

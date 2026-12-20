@@ -206,6 +206,8 @@ unknown_gender = "{kind}: {path} — no such gender {gender}"
 not_a_catalog = "{kind}: {path} — only a text field draws its values from a catalog"
 quick_not_here = "{kind}: {path} — a one-click adder is a record's own field's alone"
 unplaced_enum = "{enum}: an enumeration with no labels in the hints"
+unknown_member = "{enum}: {code} — no such member"
+bad_single = "{enum}: single — a list of the enumeration's members"
 written = "schema written → {target}"
 stale = "{file} is stale: python -m verso.core.records.ui --write"
 

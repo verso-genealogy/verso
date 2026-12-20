@@ -432,6 +432,11 @@ gender = { male = "male", female = "female" }
 [enums.relationship]
 label = "ui.enum.relationship"
 gender = { father = "male", mother = "female", husband = "male", wife = "female", son = "male", daughter = "female", father_in_law = "male", mother_in_law = "female", son_in_law = "male", daughter_in_law = "female" }
+# One person has one father, one mother, one living husband and one living wife: a record names at most one relative of
+# each relation to the same person (`relationship_ref`) — but a marriage's bride's husbands and groom's wives, late by
+# construction, as many as the book names (RLA004's `late_by_construction`, which a page reading this follows too). The
+# dsllint RLA004 reads it here, through ui-v1.json; the review page is to.
+single = ["father", "mother", "husband", "wife"]
 
 [enums.census_role]
 label = "ui.enum.census_role"

@@ -1,5 +1,5 @@
 """The rules every kind of record shares (class `written`): a name's letters, a relative's reference, an
-age, a marital status, a status's orthography, how a relative attaches, an age retraction — and a divorce's
+age, a marital status, a status's orthography, how a relative attaches, a relation repeated, an age retraction — and a divorce's
 marriage written as text (DVC001).
 
 Each rule reads what a node wrote (`FileView.written`: the arguments of its call, by parameter) and
@@ -33,7 +33,8 @@ from verso.ru.linters.checks.census_age import PREV_AGE_COMMENT_RE
 from verso.ru.linters.checks.divorces import said as said_dvc001
 from verso.ru.linters.checks.marital_status import KNOWN_MARITAL
 from verso.ru.linters.checks.names import CYRILLIC_NAME_RE
-from verso.ru.linters.checks.relative_attachment import GODPARENT_REF, WITNESS_REF, Subject
+from verso.ru.linters.checks.relative_attachment import (
+    GODPARENT_REF, WITNESS_REF, Subject, late_by_construction, said_repeated, single_relationships)
 from verso.ru.linters.checks.retractions import NOT_RECORDED
 from verso.ru.domain.military_status import classify
 from verso.ru.linters.checks.status_orthography import FIELDS, HONORIFIC, PRE_REFORM, catalog, modern_spelling
@@ -228,7 +229,7 @@ def subject_of(view: FileView, verb: str, slots: Mapping[tuple[str, int | None],
         if ref == "невеста":  # i18n: content — the reference words the DSL writes
             return Subject("bride", _FEMALE, True)
         if witness := WITNESS_REF.match(ref):
-            return Subject(f"witness{witness.group(1)}", None, True) if ("witness", int(witness.group(1))) in slots \
+            return Subject(f"witness{int(witness.group(1))}", None, True) if ("witness", int(witness.group(1))) in slots \
                 else None
         return None
     if verb == "birth":
@@ -275,6 +276,33 @@ def rla001(view: FileView) -> Iterator[Finding]:
                 yield finding_of((says("RLA001", "unwired_godmother", ref=shown, kwarg=subject.kwarg, godparent=sole)
                                   if sole else says("RLA001", "unwired", ref=shown, kwarg=subject.kwarg))["message"],
                                  record["id"])
+
+
+# --- RLA004: a relation one person has one of, named twice ----------------------------------------------------
+
+def rla004(view: FileView) -> Iterator[Finding]:
+    """Two relatives of a birth, a marriage or a death of one relation of the single ones (ui-v1.json's `single`)
+    to the same person — the slot both references settle on (`relative_attachment._collect_repeated`): each after
+    the first."""
+    single = single_relationships()
+    for _, record in view.records():
+        verb = record["kind"]
+        if verb not in _REF_RECORDS:
+            continue
+        slots = {(p["role"], p.get("slot")): p for p in personas(record)}
+        seen: set[tuple[str, str]] = set()
+        for persona in personas(record, "relative"):
+            link = view.written("relative", persona["link"])
+            relationship = (as_text(link.get("relationship")) or "").upper()
+            if relationship not in single:
+                continue
+            ref = as_text(link.get("relationship_ref"))
+            subject = subject_of(view, verb, slots, ref)
+            if subject is None or late_by_construction(verb, relationship, subject):   # nobody's: RLA001's; or late
+                continue
+            if (relationship, subject.kwarg) in seen:
+                yield finding_of(said_repeated(relationship, subject, ref)["message"], record["id"])
+            seen.add((relationship, subject.kwarg))
 
 
 # --- RET001–RET004: an age retraction that retracts nothing ---------------------------------
@@ -348,6 +376,6 @@ def dvc001(view: FileView) -> Iterator[Finding]:
 
 RULES: dict[str, Rule] = {
     "NAM005": nam005, "REL001": rel001, "REL002": rel002, "AGE001": age001, "AGE002": age002,
-    "MST001": mst001, "SOR001": sor001, "MIL001": mil001, "RLA001": rla001, "RET001": ret001, "RET002": ret002, "RET003": ret003, "RET004": ret004,
+    "MST001": mst001, "SOR001": sor001, "MIL001": mil001, "RLA001": rla001, "RLA004": rla004, "RET001": ret001, "RET002": ret002, "RET003": ret003, "RET004": ret004,
     "DVC001": dvc001,
 }

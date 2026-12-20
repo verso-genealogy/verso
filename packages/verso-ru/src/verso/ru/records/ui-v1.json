@@ -1874,72 +1874,86 @@
    {
     "code": "father",
     "label": "ui.enum.relationship.father",
-    "gender": "male"
+    "gender": "male",
+    "single": true
    },
    {
     "code": "mother",
     "label": "ui.enum.relationship.mother",
-    "gender": "female"
+    "gender": "female",
+    "single": true
    },
    {
     "code": "husband",
     "label": "ui.enum.relationship.husband",
-    "gender": "male"
+    "gender": "male",
+    "single": true
    },
    {
     "code": "wife",
     "label": "ui.enum.relationship.wife",
-    "gender": "female"
+    "gender": "female",
+    "single": true
    },
    {
     "code": "son",
     "label": "ui.enum.relationship.son",
-    "gender": "male"
+    "gender": "male",
+    "single": false
    },
    {
     "code": "daughter",
     "label": "ui.enum.relationship.daughter",
-    "gender": "female"
+    "gender": "female",
+    "single": false
    },
    {
     "code": "father_in_law",
     "label": "ui.enum.relationship.father_in_law",
-    "gender": "male"
+    "gender": "male",
+    "single": false
    },
    {
     "code": "mother_in_law",
     "label": "ui.enum.relationship.mother_in_law",
-    "gender": "female"
+    "gender": "female",
+    "single": false
    },
    {
     "code": "son_in_law",
     "label": "ui.enum.relationship.son_in_law",
-    "gender": "male"
+    "gender": "male",
+    "single": false
    },
    {
     "code": "daughter_in_law",
     "label": "ui.enum.relationship.daughter_in_law",
-    "gender": "female"
+    "gender": "female",
+    "single": false
    },
    {
     "code": "foster_father",
     "label": "ui.enum.relationship.foster_father",
-    "gender": null
+    "gender": null,
+    "single": false
    },
    {
     "code": "foster_mother",
     "label": "ui.enum.relationship.foster_mother",
-    "gender": null
+    "gender": null,
+    "single": false
    },
    {
     "code": "step_mother",
     "label": "ui.enum.relationship.step_mother",
-    "gender": null
+    "gender": null,
+    "single": false
    },
    {
     "code": "step_father",
     "label": "ui.enum.relationship.step_father",
-    "gender": null
+    "gender": null,
+    "single": false
    }
   ],
   "census_role": [

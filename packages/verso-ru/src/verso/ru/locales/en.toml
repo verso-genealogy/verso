@@ -230,6 +230,10 @@ patronymic = "patronymic \"{raw}\" ({written}) does not come from the father's n
 [RLA003]
 surname = "surname {child_surname} does not match the father's {father_surname} (expected {expected})"
 
+[RLA004]
+repeated = "a second Relationship.{relationship} of «{ref}» — a person has only one"
+repeated_deceased = "a second Relationship.{relationship} of the deceased — a person has only one"
+
 [WSD002]
 says_groom = "witness{n} is side=Side.{side} but its comment says «по жениху» — one of the two is a misreading"
 says_bride = "witness{n} is side=Side.{side} but its comment says «по невесте» — one of the two is a misreading"

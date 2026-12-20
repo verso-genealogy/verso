@@ -46,7 +46,7 @@ The baseline ratchet (`dsllint --baseline FILE`) keeps a row per advisory findin
 | `parent_status` | PSA001, PSA002, PSA003, PSA004 | AST-based linter (PSA001–PSA003) checking that a parent and their child share one сословие across birth, marriage and death records. |
 | `patronymic_form` | PAF001 | AST-based advisory linter (PAF001) for the *form* of a patronymic against the person's social status. |
 | `relationship_ref` | REL001, REL002 | AST-based linter to validate `relationship_ref` strings on `relative()` calls inside DSL records (birth/marriage/death) against a fixed allowlist. |
-| `relative_attachment` | RLA001, RLA002, RLA003 | RLA001–RLA003 — AST linter for how a ``relative()`` attaches to its subject inside a birth / marriage / death record. |
+| `relative_attachment` | RLA001, RLA002, RLA003, RLA004 | RLA001–RLA004 — AST linter for how a ``relative()`` attaches to its subject inside a birth / marriage / death record. |
 | `repeats` | REP001, REP002, REP003, REP004 | AST-based linter (REP001–REP004) for the repeats of a book's numbers, where the village cites them by their tags. |
 | `residence_title` | RTV001, RTV002 | AST-based linter: a person's status against the village they live in. |
 | `retractions` | RET001, RET002, RET003, RET004 | AST-based linter (RET001–RET004) for an age retraction that retracts nothing. |

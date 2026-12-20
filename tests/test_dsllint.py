@@ -80,7 +80,7 @@ p = person(
                 "unmapped_location", "external_sources",
                 "name_lists", "patronymic_form", "name_gender_agreement",
                 "marital_status",
-                "status_redundancy", "status_orthography", "name_orthography", "military_status", "relative_attachment",
+                "status_redundancy", "status_orthography", "name_orthography", "military_status", "relative_attachment", "relative_attachment_hard",
                 "reviewed_redundancy", "retractions",
                 "witness_side", "witness_side_advisory", "civil_register",
                 "civil_register_advisory", "dsl_imports", "divorces", "notes", "notes_advisory", "repeats",
@@ -117,7 +117,7 @@ class TestCliJsonOutput(unittest.TestCase):
             )
             data = json.loads(result.stdout)
             self.assertIsInstance(data, list)
-            self.assertEqual(len(data), 42)
+            self.assertEqual(len(data), 43)
         finally:
             p.unlink()
 

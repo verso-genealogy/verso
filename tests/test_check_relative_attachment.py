@@ -363,3 +363,167 @@ class TestSourceKinErrorDeclaration(_Harness):
             '          source_kin_error="так в подлиннике"),'
         ))
         self.assertTrue(any("RLA001" in e for e in errs), errs)
+
+
+def _death(records: str) -> str:
+    return (
+        "from verso.ru.dsl import death, death_records\n"
+        "from verso.ru.dsl import Gender, person\n"
+        "from verso.ru.dsl import Relationship, relative\n"
+        "mk = death_records(\n"
+        '    "ЦГАРМ", "57", "6", "1", "Горюхино", "Николаевская", 1842,\n'
+        f"{records}\n"
+        ")\n"
+    )
+
+
+class TestSingleRelation(_Harness):
+    """RLA004 (hard): a second relative of a relation one person has one of, to the same person."""
+
+    def _hard(self, src: str) -> list[str]:
+        f = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")
+        try:
+            f.write(src)
+            f.close()
+            return check.check_file_hard(Path(f.name))
+        finally:
+            Path(f.name).unlink()
+
+    def _hard_structured(self, src: str) -> list[dict[str, Any]]:
+        f = tempfile.NamedTemporaryFile(mode="w", suffix=".py", delete=False, encoding="utf-8")
+        try:
+            f.write(src)
+            f.close()
+            return check.check_file_hard_structured(Path(f.name))
+        finally:
+            Path(f.name).unlink()
+
+    def test_two_fathers_of_the_groom_flag_the_second(self):
+        src = _marriage(
+            "    marriage(1, 11,\n"
+            '             groom=person("Лука", "Ѳомичъ", "Примеровъ"),\n'
+            '             relatives=[relative(person("Ѳома", "Ильинъ", "Примеровъ"), Relationship.FATHER, "жених"),\n'
+            '                        relative(person("Сергій", "Петровъ"), Relationship.FATHER, "невеста"),\n'
+            '                        relative(person("Ѳеодоръ", "Ильинъ", "Примеровъ"), Relationship.FATHER, "жених")]),')
+        errs = self._hard(src)
+        self.assertEqual(len(errs), 1, errs)
+        self.assertIn("[RLA004]", errs[0])
+        self.assertIn("Relationship.FATHER", errs[0])
+        self.assertIn("«жених»", errs[0])
+        found = self._hard_structured(src)
+        second = next(i for i, text in enumerate(src.splitlines(), 1) if "Ѳеодоръ" in text)
+        self.assertEqual([(f["level"], f["line"]) for f in found], [("error", second)], found)
+        # The span is the relation of the second father, not the whole call.
+        line = src.splitlines()[second - 1]
+        self.assertEqual(line[found[0]["col"]:found[0]["end_col"]], "Relationship.FATHER")
+        # The advisory half says nothing of it.
+        self.assertFalse(any("[RLA004]" in e for e in self._check(src)), self._check(src))
+
+    def test_a_father_of_each_party_and_the_in_laws_stand(self):
+        errs = self._hard(_marriage(
+            "    marriage(1, 11,\n"
+            '             witness1=person("Петр", "Ивановъ"), witness2=person("Иван", "Петровъ"),\n'
+            '             relatives=[relative(person("Ѳома"), Relationship.FATHER, "жених"),\n'
+            '                        relative(person("Сергій"), Relationship.FATHER, "невеста"),\n'
+            '                        relative(person("Илья"), Relationship.FATHER, "поручитель №1"),\n'
+            '                        relative(person("Лука"), Relationship.FATHER, "поручитель №2"),\n'
+            '                        relative(person("Анна"), Relationship.MOTHER, "жених"),\n'
+            '                        relative(person("Марія"), Relationship.MOTHER_IN_LAW, "невеста"),\n'
+            '                        relative(person("Анфиса"), Relationship.MOTHER_IN_LAW, "невеста"),\n'
+            '                        relative(person("Иван"), Relationship.SON, "жених"),\n'
+            '                        relative(person("Петр"), Relationship.SON, "жених")]),'))
+        self.assertEqual(errs, [])
+
+    def test_one_godmother_by_two_references_has_one_husband(self):
+        errs = self._hard(_birth(
+            "    birth(1, Gender.MALE, 3, 5,\n"
+            '          god_parent1=person("Тарасъ", "Ивановъ"),\n'
+            '          god_parent2=person("Матрена", "Степанова"),\n'
+            '          relatives=[relative(person("Никита"), Relationship.HUSBAND, "восприемника №2"),\n'
+            '                     relative(person("Илья"), Relationship.HUSBAND, "восприемница")]),'))
+        self.assertEqual(len(errs), 1, errs)
+        self.assertIn("«восприемница»", errs[0])
+
+    def test_two_husbands_of_the_deceased(self):
+        # DRL001 already refuses a death's second relative: this one only words it.
+        errs = self._hard(_death(
+            "    death(1, Gender.FEMALE, 3, 4,\n"
+            '          deceased=person("Анна"),\n'
+            '          relatives=[relative(person("Никита"), Relationship.HUSBAND),\n'
+            '                     relative(person("Илья"), Relationship.HUSBAND)]),'))
+        self.assertEqual(len(errs), 1, errs)
+        self.assertIn("у умершего", errs[0])
+
+    def test_each_record_counts_its_own(self):
+        errs = self._hard(_marriage(
+            "    marriage(1, 11,\n"
+            '             relatives=[relative(person("Ѳома"), Relationship.FATHER, "жених")]),\n'
+            "    marriage(2, 12,\n"
+            '             relatives=[relative(person("Ѳома"), Relationship.FATHER, "жених")]),'))
+        self.assertEqual(errs, [])
+
+    def test_a_third_is_a_second_finding(self):
+        errs = self._hard(_marriage(
+            "    marriage(1, 11,\n"
+            '             relatives=[relative(person("Дарья"), Relationship.MOTHER, "жених"),\n'
+            '                        relative(person("Анна"), Relationship.MOTHER, "жених"),\n'
+            '                        relative(person("Марія"), Relationship.MOTHER, "жених")]),'))
+        self.assertEqual(len(errs), 2, errs)
+
+    def test_a_widow_names_her_late_husbands(self):
+        # The owner's ruling (2026-12-20): one LIVING husband or wife. A marriage's bride's husbands and groom's wives
+        # are late by construction — the living spouse is the other party.
+        errs = self._hard(_marriage(
+            "    marriage(1, 11,\n"
+            '             groom=person("Лука", "Ѳомичъ", "Примеровъ"), bride=person("Анна", "Ильина"),\n'
+            '             relatives=[relative(person("Никита", comment="умершій мужъ невѣсты"), Relationship.HUSBAND, "невеста"),\n'
+            '                        relative(person("Илья", comment="умершій мужъ невѣсты"), Relationship.HUSBAND, "невеста"),\n'
+            '                        relative(person("Дарья"), Relationship.WIFE, "жених"),\n'
+            '                        relative(person("Марія"), Relationship.WIFE, "жених")]),'))
+        self.assertEqual(errs, [])
+
+    def test_a_surety_or_a_godmother_has_one_husband(self):
+        errs = self._hard(_marriage(
+            "    marriage(1, 11,\n"
+            '             witness3=person("Дарья", "Григорьева"),\n'
+            '             relatives=[relative(person("Никита"), Relationship.HUSBAND, "поручитель №3"),\n'
+            '                        relative(person("Илья"), Relationship.HUSBAND, "поручитель №3")]),'))
+        self.assertEqual(len(errs), 1, errs)
+        errs = self._hard(_birth(
+            "    birth(1, Gender.MALE, 3, 5,\n"
+            '          god_parent2=person("Матрена", "Степанова"),\n'
+            '          relatives=[relative(person("Никита"), Relationship.HUSBAND, "восприемника №2"),\n'
+            '                     relative(person("Илья"), Relationship.HUSBAND, "восприемника №2")]),'))
+        self.assertEqual(len(errs), 1, errs)
+
+    def test_two_numberings_of_one_slot_are_one_godmother(self):
+        errs = self._hard(_birth(
+            "    birth(1, Gender.MALE, 3, 5,\n"
+            '          god_parent2=person("Матрена", "Степанова"),\n'
+            '          relatives=[relative(person("Никита"), Relationship.HUSBAND, "восприемника №02"),\n'
+            '                     relative(person("Илья"), Relationship.HUSBAND, "восприемника №2")]),'))
+        self.assertEqual(len(errs), 1, errs)
+
+    def test_references_that_settle_on_no_one_are_not_compared(self):
+        # No reference in a birth, a «восприемница» of two women godparents, a slot the record lacks, a reference
+        # bound to a name: each is RLA001's, and two of them are not one person's two fathers.
+        errs = self._hard(_birth(
+            "    birth(1, Gender.MALE, 3, 5,\n"
+            '          god_parent1=person("Анна"), god_parent2=person("Марія"),\n'
+            '          relatives=[relative(person("Никита"), Relationship.FATHER),\n'
+            '                     relative(person("Илья"), Relationship.FATHER),\n'
+            '                     relative(person("Лука"), Relationship.HUSBAND, "восприемница"),\n'
+            '                     relative(person("Петр"), Relationship.HUSBAND, "восприемница"),\n'
+            '                     relative(person("Сергій"), Relationship.FATHER, "восприемника №3"),\n'
+            '                     relative(person("Иван"), Relationship.FATHER, "восприемника №3"),\n'
+            '                     relative(person("Ѳома"), Relationship.FATHER, REF),\n'
+            '                     relative(person("Яковъ"), Relationship.FATHER, REF)]),'))
+        self.assertEqual(errs, [])
+
+    def test_the_mother_and_a_godmother_are_two_people(self):
+        errs = self._hard(_birth(
+            "    birth(1, Gender.MALE, 3, 5,\n"
+            '          mother=person("Анна"), god_parent1=person("Тарасъ"), god_parent2=person("Марія"),\n'
+            '          relatives=[relative(person("Никита"), Relationship.FATHER, "мать"),\n'
+            '                     relative(person("Илья"), Relationship.FATHER, "восприемница")]),'))
+        self.assertEqual(errs, [])
