@@ -265,8 +265,9 @@ back if the state is ever rolled back. After pruning, regenerate: only
 
 In a village keyed by its records' ids (`[geni] addresses = "r1"`) it builds the keyed tree, as `verso generate-tf`
 does, and holds its keys to the state, each instance apart (`geni_profile.p["a"]` and `geni_profile.p["b"]` are two).
-What the state still needs is what it reaches: the addresses it holds, followed along every `moved` — the hand
-batches' and the tree's own together. A block whose source (a `removed`'s label) is reached is load-bearing though the
+What the state still needs is what it reaches: the addresses it holds, followed along every `moved` — of every
+`_moved_*.tf` beside the tree (a `_moved_manual_profiles.tf` by hand among them, the set `verso generate-tf` chains)
+and of the tree's own, together. A block whose source (a `removed`'s label) is reached is load-bearing though the
 state does not hold it — a link of a chain not applied (`r1-move 3 4`, then `4 5`; a person renamed twice), a fold
 whose keeper a pending move carries —; only what nothing in the state reaches is inert:
 
@@ -275,7 +276,8 @@ whose keeper a pending move carries —; only what nothing in the state reaches 
   `geni(…)`, and a fold no longer pending needs no keeper;
 - the hand batches — the migration's `_moved_r1.tf`, `_moved_r1_fix.tf` (`verso r1-move`, `verso r1-forget`) and
   `_moved_person_ids.tf` (`verso folds-repin --person`) — block by block, an absorbed pair with its source. `--prune`
-  drops the inert blocks and deletes a file it empties; `_moved_r1_reverse.tf.off` and `r1-map.tsv` it never touches;
+  drops the inert blocks and deletes a file it empties; a hand file no tool of ours writes is read for reach and never
+  rewritten, and `_moved_r1_reverse.tf.off` and `r1-map.tsv` it never touches;
 - a union built from more than one source whose key the state holds is pinned by `--prune` in `union_keys.tsv`,
   where no line pins it yet, so that a source with a smaller key joining it later moves no key. A pin already there
   wins; a line naming another key for the union is refused, exit 1, nothing written.

@@ -244,13 +244,12 @@ def keyed_state_blocks(gcn: Any, keys: Any, tree: Any, output_dir: Path, previou
     address the tree declares (Terraform's «moved object still exists», said before the plan; not with `declared`
     False: `verso stale-moved` reads such a tree to prune the block once it is applied) is a `GenerationError`."""
     from verso.ru.cli.r1_migrate import _blocks
+    from verso.ru.targets.geni.batches import hand_files
     from verso.ru.targets.geni.translator import foreach
     from verso.ru.targets.geni.translator.keys import GenerationError
     hand: list[tuple[str, str]] = []
     written: list[tuple[str, str]] = []           # (file, from) of every moved: none from an address declared
-    for path in sorted(output_dir.glob("_moved_*.tf")) if output_dir.is_dir() else []:
-        if path.name in ("_moved_consolidated_profiles.tf", foreach.PINNED_MOVED_FILE):
-            continue
+    for path in hand_files(output_dir):
         moved, _, refused = _blocks(path.read_text(encoding="utf-8"), str(path))
         if refused:
             raise GenerationError(refused[0].text)

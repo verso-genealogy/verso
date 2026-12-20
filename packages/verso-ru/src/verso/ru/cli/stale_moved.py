@@ -8,8 +8,9 @@ its keys here. Its tree is built as `verso generate-tf` builds it (`r1_migrate.k
 address it declares again let be: that is what a prune clears).
 
 What the state still needs is what it reaches (`reached`): the addresses it holds (`stale_moved.state_addresses`, read
-whole: `geni_profile.p["a"]` and `geni_profile.p["b"]` are two), closed along every `moved` — the hand batches' and
-the tree's own state blocks' together. A block whose source (a `removed`: its label) is reached is load-bearing, though
+whole: `geni_profile.p["a"]` and `geni_profile.p["b"]` are two), closed along every `moved` — of every hand batch
+(`batches.hand_files`: each `_moved_*.tf` but the tree's own, a `_moved_manual_profiles.tf` written by hand among
+them: the set `verso generate-tf` chains) and of the tree's own state blocks, together. A block whose source (a `removed`: its label) is reached is load-bearing, though
 the state does not hold it: a link of a chain of corrections not applied (`r1-move 3 4` then `4 5`, a person renamed
 twice), a fold whose keeper a pending move carries. Only what nothing in the state reaches is inert:
 
@@ -19,8 +20,9 @@ twice), a fold whose keeper a pending move carries. Only what nothing in the sta
   and `keeper=` off its `geni(…)` (a fold no longer pending needs no keeper);
 - the hand batches — the migration's `_moved_r1.tf`, `verso r1-move`'s and `verso r1-forget`'s `_moved_r1_fix.tf`,
   `verso folds-repin --person`'s `_moved_person_ids.tf` — block by block, an absorbed pair (a `moved` to a label the
-  file's `removed` lets go of) going with its source. `--prune` drops the inert blocks, the file written again as its tool writes it, and deletes a file it empties;
-  `_moved_r1_reverse.tf.off` and `r1-map.tsv` (the way back, the map) it never touches;
+  file's `removed` lets go of) going with its source. `--prune` drops the inert blocks, the file written again as its
+  tool writes it, and deletes a file it empties; a hand batch no tool of ours writes it reads for reach and never
+  rewrites, and `_moved_r1_reverse.tf.off` and `r1-map.tsv` (the way back, the map) it never touches;
 - the unions of more than one source whose key the state holds and no line of `union_keys.tsv` pins yet
   (`GeniKeys.union_sources`): `--prune` pins them (`r1_migrate.pins`, as the migration pins), so a source joining one
   later with a smaller key moves no key. A pin already there wins; a line naming another key for a union is refused,
@@ -49,7 +51,9 @@ from verso.ru.messages import t
 
 __all__ = ["BATCHES", "Batch", "batches", "main", "reached"]
 
-#: The hand batches a keyed village's state blocks stand beside: the migration's, the recipes', a person's id renamed.
+#: The hand batches a tool of ours writes, which `--prune` writes again: the migration's, the recipes', a person's id
+#: renamed. Any other (`batches.hand_files`: `_moved_manual_profiles.tf`, by hand) is read for what the state reaches,
+#: never rewritten.
 BATCHES = ("_moved_r1.tf", "_moved_r1_fix.tf", "_moved_person_ids.tf")
 
 
@@ -82,16 +86,16 @@ class Batch:
 
 
 def _read(geni_dir: Path) -> list[tuple[str, list[tuple[str, str]], list[str]]]:
-    """The hand batches of `geni_dir` (`BATCHES`) there: each file's name, its `moved` (from, to) and `removed`."""
+    """Every hand batch of `geni_dir` (`batches.hand_files`, as `verso generate-tf` chains them): each file's name, its
+    `moved` (from, to) and `removed`."""
     from verso.ru.cli.r1_migrate import _blocks
+    from verso.ru.targets.geni.batches import hand_files
     out: list[tuple[str, list[tuple[str, str]], list[str]]] = []
-    for name in BATCHES:
-        path = geni_dir / name
-        if path.is_file():
-            moved, removed, refused = _blocks(path.read_text(encoding="utf-8"), str(path))
-            if refused:
-                raise SystemExit(refused[0].text)
-            out.append((name, moved, removed))
+    for path in hand_files(geni_dir):
+        moved, removed, refused = _blocks(path.read_text(encoding="utf-8"), str(path))
+        if refused:
+            raise SystemExit(refused[0].text)
+        out.append((path.name, moved, removed))
     return out
 
 
@@ -114,9 +118,12 @@ def reached(state: Iterable[str], moves: Iterable[tuple[str, str]]) -> set[str]:
 def batches(read: list[tuple[str, list[tuple[str, str]], list[str]]], reach: set[str]) -> list[Batch]:
     """The hand batches `read` (`_read`), each split into the blocks that stay and the inert, by what the state
     reaches (`reached`): a `moved` is needed while its source is reached, a `removed` while its label is — an absorbed
-    pair goes with its source; a link of a chain not applied stays while the state reaches its start."""
+    pair goes with its source; a link of a chain not applied stays while the state reaches its start. Only the files a
+    tool of ours writes (`BATCHES`) are judged: another is read for reach alone."""
     out: list[Batch] = []
     for name, moved, removed in read:
+        if name not in BATCHES:
+            continue
         batch = Batch(name)
         for frm, to in moved:
             (batch.moves if frm in reach else batch.inert_moves).append((frm, to))

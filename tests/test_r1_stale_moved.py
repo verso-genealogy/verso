@@ -272,3 +272,34 @@ def test_prune_r1_keeps_two_renames_the_state_reaches(tmp_path: Path):
         assert _follow(_all_moves(v), _p("ignatij_brjukvin")) == _p("ignatij_brjukvin_old") in instances
         assert _run(v, _state(tmp_path, sorted(instances)), "--prune") == 0
         assert not (v / _PERSON_IDS_FILE).exists()
+
+
+def test_prune_r1_follows_a_hand_file_it_never_rewrites(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """A `_moved_manual_profiles.tf` written by hand (the file the keyed tree's own header points at) carries the
+    witness's live profile from an older address to its key, and `r1-move 3 4` carries that key on. The state reaches
+    the fix's link through the hand file: `--prune` keeps it, and the witness lands on № 4's. The hand file is read for
+    reach alone: once applied, its block is inert, and it stays as written."""
+    manual = _GENI_DIR / "_moved_manual_profiles.tf"
+    older = _p("zz_hand_old")
+    with _moving(tmp_path) as v:
+        applied = _instances(v)
+        w3, w4 = _p(f"{_M3}/witness1"), _p(f"{_M4}/witness1")
+        hand = f"# by hand\nmoved {{\n  from = {older}\n  to   = {w3}\n}}\n"
+        (v / manual).write_text(hand, encoding="utf-8")
+        state = (applied - {w3}) | {older}
+        assert generate_tf.main(["--village", str(v)]) == 0
+        _edit(v / _MARRIAGES, "marriage(3, 20,", "marriage(4, 20,")
+        _edit(v / "geni.py", "agafija_petrovna_m3_1849", "agafija_petrovna_m4_1849")
+        assert _write(v, _M3, _M4, _state_json(tmp_path / "s.json", state)) == 0
+        before = _moves((v / _FIX_FILE).read_text(encoding="utf-8"))
+        assert (w3, w4) in before
+        assert _run(v, _state(tmp_path, sorted(state)), "--prune") == 0
+        assert (w3, w4) in _moves((v / _FIX_FILE).read_text(encoding="utf-8"))
+        instances = _instances(v)
+        assert _follow(_all_moves(v), older) == w4 and w4 in instances
+        capsys.readouterr()
+        landed = _state(tmp_path, sorted(instances))
+        assert _run(v, landed) == 0
+        assert "_moved_manual_profiles.tf" not in capsys.readouterr().out
+        assert _run(v, landed, "--prune") == 0
+        assert (v / manual).read_text(encoding="utf-8") == hand

@@ -33,3 +33,8 @@
   state does not hold it; only what nothing in the state reaches is inert. Before, a fold whose keeper a pending
   `r1-move` carried, and a middle link of a pending chain (`r1-move 3 4` then `4 5`; a person renamed twice), were
   judged inert and pruned, and the live resource landed on a key nothing declared: destroyed.
+- `verso stale-moved` on a keyed village follows the state along every hand batch — each `_moved_*.tf` but the
+  tree's own, a `_moved_manual_profiles.tf` written by hand among them —, the set `verso generate-tf` and
+  `verso r1-move` chain after, from one definition (`verso.ru.targets.geni.batches.hand_files`, `GENERATED`). Before,
+  it read the three files of our tools alone, and pruned a fix's link the state reached through a hand file: the live
+  resource destroyed. A hand file no tool of ours writes is read for reach and never rewritten.
