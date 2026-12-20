@@ -15,7 +15,7 @@ from verso.core.scans.window import Box
 from verso.ru.proofsheet.kinds import CROP_KINDS
 from verso.ru.proofsheet.plan import Context, plan
 from verso.ru.proofsheet.records import RecordIndex
-from verso.ru.scans.zoom import COLUMNS, DEFAULT_TOP, row_band
+from verso.ru.scans.zoom import COLUMNS, DEFAULT_TOP, FORMS, row_band
 
 EXPORT_HINT = "export --album '{album}' --out '{dir}' --village {village}"
 REMEMBER_HINT = "remember '{album}' {folio} ч{part} №{record}{gender} [{box}] in {village} from {frames}"
@@ -426,3 +426,38 @@ def test_a_box_may_run_past_its_leaf_across_and_a_band_may_not():
     assert _fractions([0.2, 0.6], 2) == (0.2, 0.6)
     assert _fractions([-0.1, 0.6], 2) is None and _fractions([0.6, 0.2], 2) is None
     assert _fractions([True, 0.2, 0.5, 0.4], 4) is None and _fractions("0 0 1 1", 4) is None
+
+
+def _column_crop(col: str) -> Spec:
+    return spec_of(f'[[question.crop]]\nkind = "column"\nalbum = "{SOB_ALBUM}"\nfolio = "2"\npart = 1\ncol = "{col}"\n'
+                   'caption = "c"\n')
+
+
+def _declare_form(world: World, form: str) -> None:
+    path = world.village / "scans.toml"
+    path.write_text(path.read_text(encoding="utf-8").replace("top = 0.12\n", f'top = 0.12\nform = "{form}"\n'),
+                    encoding="utf-8")
+
+
+def test_a_column_crop_cuts_by_the_form_the_albums_stanza_declares(tmp_path: Path):
+    world = sob_world(tmp_path)
+    _declare_form(world, "pre1838")
+    plans, refusals, _ = plan(_column_crop("baptism"), ctx_of(world))
+    assert refusals == []
+    x0, x1 = FORMS["pre1838"][1]["baptism"]
+    assert plans[0].box == Box(x0, 0.12, x1, 1.0)
+
+
+def test_a_column_of_another_form_is_refused_with_the_albums_columns(tmp_path: Path):
+    world = sob_world(tmp_path)
+    plans, refusals, _ = plan(_column_crop("baptism"), ctx_of(world))       # the usual form: no christening column
+    assert plans == [] and codes(refusals) == [("C1", "q1.crop[1].col")]
+    assert "godparents" in str(refusals[0].message) and "baptism" not in str(refusals[0].message).split(":")[-1]
+
+
+def test_a_form_no_preset_knows_is_refused_with_the_forms(tmp_path: Path):
+    world = sob_world(tmp_path)
+    _declare_form(world, "1802")
+    plans, refusals, _ = plan(_column_crop("dates"), ctx_of(world))
+    assert plans == [] and codes(refusals) == [("C3", "q1.crop[1]")]
+    assert "1838, pre1838" in str(refusals[0].message)

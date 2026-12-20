@@ -1937,6 +1937,7 @@ with_count = "оставить колонку «счётъ», которую п�
 spread_folio = "оборот, например \"120об\" или \"120\""
 folio = "например \"420об\" (оборот) или \"421\" (лицевая); при нумерации по кадрам просто \"12\" — это кадр 12"
 zoom_part = "часть, по которой называть колонки (1 родившихся, 2 бракосочетавшихся, 3 умершихъ)"
+form = "печатная форма книги вместо `form` альбома в scans.toml: {forms} (1838 — обычная)"
 
 [scans.angle]
 bad = "--angle — градусы в пределах ±{limit} или auto: {angle}"
@@ -1951,6 +1952,7 @@ not_a_leaf = "не лист: {first_folio}"
 [scans.zoom]
 no_presets = "для ч. {part} нет пресетов колонок"
 no_column = "в ч. {part} нет колонки {column}. Есть: {known}"
+unknown_form = "для формы {form} нет пресетов колонок. Есть: {known}"
 from_stanza = ", enhance {enhance} из scans.toml"
 
 [scans.rows]
@@ -2648,6 +2650,7 @@ no_recto = "альбом «{album}»: нет листа напротив {folio}
 export = "; выгрузите его: {hint}"
 bad_part = "у части {part} нет колонок; части: {parts}"
 bad_column = "колонки {col} нет у части {part}: {columns}"
+unknown_form = "у альбома {album} форма {form}, для неё нет пресетов колонок: {forms}"
 bad_mark = "пометка — {{ record = …, role = … }} или {{ box = […], role = … }}, роль одна из: {roles}"
 mark_no_window = "{id}: на листе {folio} нет окна записи"
 

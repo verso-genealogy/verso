@@ -2132,6 +2132,7 @@ with_count = "keep the счётъ column the part preset drops — the only thin
 spread_folio = "the об page, e.g. \"120об\" or \"120\""
 folio = "e.g. \"420об\" (verso) or \"421\" (recto); under frame numbering a plain \"12\" means кадр 12"
 zoom_part = "which part's column names apply (1 родившихся, 2 бракосочетавшихся, 3 умершихъ)"
+form = "the book's printed form, in place of the album's `form` in scans.toml: {forms} (1838 is the usual one)"
 
 [scans.angle]
 bad = "--angle takes degrees within ±{limit}, or auto: {angle}"
@@ -2146,6 +2147,7 @@ not_a_leaf = "not a leaf: {first_folio}"
 [scans.zoom]
 no_presets = "no column presets for ч. {part}"
 no_column = "ч. {part} has no column {column}. Known: {known}"
+unknown_form = "no column presets for the form {form}. Known: {known}"
 from_stanza = ", enhance {enhance} from scans.toml"
 
 [scans.rows]
@@ -2533,6 +2535,7 @@ no_recto = "album «{album}»: no leaf facing {folio}{hint}"
 export = "; export it: {hint}"
 bad_part = "part {part} has no columns; the parts: {parts}"
 bad_column = "column {col} is not one of part {part}: {columns}"
+unknown_form = "the album {album} declares the form {form}, which has no column presets: {forms}"
 bad_mark = "a mark is {{ record = …, role = … }} or {{ box = […], role = … }}, its role one of: {roles}"
 mark_no_window = "{id}: no window of the record on {folio}"
 

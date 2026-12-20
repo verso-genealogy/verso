@@ -7,7 +7,8 @@ refused (C5). The album of a record is the one title of the year among the villa
 (R2, `album.album_candidates`), the village's title first. Geometry and windows come only from the village's durable
 `scans.toml` (R3): the copy an export leaves in an album directory may be stale, and is never read.
 
-The refusals: C2 an `r1` id not in the export, C3 the album unknown or ambiguous, C4 its frames or a leaf missing
+The refusals: C2 an `r1` id not in the export, C3 the album unknown or ambiguous (or its stanza's `form` no printed
+form a `column` crop knows), C4 its frames or a leaf missing
 (with the export hint filled in), C5 no window and no row or box, C6 a row-guess at `reading` without `guess_ok`, C7 a
 crop with a `role` in a `reading` question at `overview`; a crop key of the wrong value is C1. The warnings: W1 a
 row-guess at overview, W2 an album taken by the year alone (no title or directory carries the record's шифр), W3 no
@@ -31,7 +32,7 @@ from verso.ru.proofsheet.album import album_candidates, album_dirs, durable_albu
 from verso.ru.proofsheet.records import PART, RecordIndex, RecordRef
 from verso.ru.scans.album import find, read_album
 from verso.ru.scans.folio import FRAME_PREFIX, VERSO_SUFFIX, Page
-from verso.ru.scans.zoom import COLUMNS, DEFAULT_TOP, row_band
+from verso.ru.scans.zoom import COLUMNS, DEFAULT_TOP, FORMS, columns_of, row_band
 
 __all__ = ["SCALES", "Context", "CropPlan", "plan"]
 
@@ -543,14 +544,24 @@ class _Planner:
         if isinstance(part, bool) or not isinstance(part, int) or part not in COLUMNS:
             raise self.refuse("C1", f"{where}.part", t("proofsheet.plan.bad_part", part=repr(part),
                                                        parts=", ".join(map(str, sorted(COLUMNS)))))
-        if not isinstance(col, str) or col not in COLUMNS[part]:
+        if not isinstance(col, str) or not any(col in parts[part] for parts in FORMS.values()):
             raise self.refuse("C1", f"{where}.col", t("proofsheet.plan.bad_column", col=repr(col), part=part,
                                                       columns=", ".join(sorted(COLUMNS[part]))))
         if "album" in p and not (isinstance(p["album"], str) and p["album"]):
             raise self.bad_value(where, "album", p["album"])
         album = self.album(self.title(crop, None, where), where)
+        # The columns are the presets of the book's printed form, as the village's stanza declares it (`form`).
+        form = album.geometry.form if album.geometry is not None else ""
+        try:
+            columns = columns_of(form)[part]
+        except ValueError:
+            raise self.refuse("C3", where, t("proofsheet.plan.unknown_form", album=album.title, form=repr(form),
+                                             forms=", ".join(sorted(FORMS)))) from None
+        if col not in columns:
+            raise self.refuse("C1", f"{where}.col", t("proofsheet.plan.bad_column", col=repr(col), part=part,
+                                                      columns=", ".join(sorted(columns))))
         folio = self.leaf_of(crop, None, album, where)
-        x0, x1 = COLUMNS[part][col]
+        x0, x1 = columns[col]
         return [self.made(crop, where, album, (folio,), box=Box(x0, album.top, x1, album.bottom), source="column")]
 
     def page(self, crop: Crop, where: str) -> list[CropPlan]:

@@ -5,15 +5,16 @@
 (`single`), the turn the frames need on top of their own tag
 (`rotate`, per frame `rotate_frames`), the push a faded hand needs (`enhance`), the first scan of an album named by
 scan number and its leaf (`scan_folio`), which pages each frame holds once a person marked the album (`marking`,
-`checked`, `selective`: `verso.core.scans.marking`), and — in an album's own copy of
+`checked`, `selective`: `verso.core.scans.marking`), the printed form of the book when it is not the one its plugin
+cuts by (`form`: a word the plugin knows — the core only carries it), and — in an album's own copy of
 the file — the `village` directory whose `scans.toml` is the durable one. The windows (`[[album."…".box]]`: where
 a record was found once) are read here and written only by the review page (Verso writes the file); the other keys
 are the review page's too, and this module passes over them.
 
 Which file and which album, as the tools have always chosen: the album directory's own `scans.toml` first, else the
 village's (`--village`), else the one `--layout` names; the title given (exact, else the one album whose title
-contains it), else the file's only album. `enhance` is asked of the album's own copy first and then of the durable
-file its `village` points at, since a scratch copy of an album shadows the file Verso writes the look into.
+contains it), else the file's only album. `enhance` and `form` are asked of the album's own copy first and then of
+the durable file its `village` points at, since a scratch copy of an album shadows the file Verso writes them into.
 
 Pure: `tomllib`, no Pillow.
 """
@@ -32,8 +33,8 @@ from verso.core.scans.look import INKS, MAX_ENHANCE
 from verso.core.scans.marking import Marking
 from verso.core.scans.window import Box
 
-__all__ = ["MAX_ANGLE", "RecordWindow", "Stanza", "StanzaError", "Stanzas", "enhance_for", "for_album", "normalize_record",
-           "rotation", "same_album"]
+__all__ = ["MAX_ANGLE", "RecordWindow", "Stanza", "StanzaError", "Stanzas", "enhance_for", "for_album", "form_for",
+           "normalize_record", "rotation", "same_album"]
 
 # The file an album directory and a village directory each keep.
 FILE = "scans.toml"
@@ -66,6 +67,9 @@ class Stanza:
     # Which pages each frame holds, once a person marked the album (`verso.core.scans.marking`): where there is one,
     # the album's pages and turns are its, and `frames`, `single`, `rotate_frames` and `scan_folio` are passed over.
     marking: Marking | None = None
+    # The printed form of the book, where it is not the one the plugin's column presets assume (`form = "…"`):
+    # the word as written, which the plugin knows or refuses. "" — none declared.
+    form: str = ""
 
     def rotation_for(self, label: str) -> int:
         """The turn for the page `label`: its own entry, else the album's. In a marked album, the turn of the frame
@@ -180,6 +184,11 @@ def _single(raw: object) -> frozenset[str]:
     return frozenset(label for label in labels if label)
 
 
+def _form(raw: object) -> str:
+    """`form = "…"` — the word, stripped; "" for anything that is no string."""
+    return raw.strip() if isinstance(raw, str) else ""
+
+
 def _scan_folio(raw: object) -> tuple[int, str] | None:
     """`scan_folio = [1597, "845"]` — the first scan and its leaf — or None for anything else."""
     if isinstance(raw, list) and len(raw) == 2:
@@ -212,6 +221,7 @@ def parse(text: str) -> Stanzas:
             single=_single(body.get("single")),
             scan_folio=_scan_folio(body.get("scan_folio")),
             marking=marks.read(body),
+            form=_form(body.get("form")),
         )
         windows.extend(_windows(title, body.get("box")))
     return Stanzas(albums=albums, windows=tuple(windows))
@@ -326,3 +336,18 @@ def enhance_for(directory: Path, *, layout: str | None, village: str | None, rea
         return 1.0
     kept = load(durable).album(title)
     return kept.enhance if kept else 1.0
+
+
+def form_for(directory: Path, *, layout: str | None, village: str | None, read_path: Path | None,
+             title: str | None, album: Stanza | None) -> str:
+    """The printed form the album's stanza declares: the album's own copy first, then the durable file
+    (`durable_file`), which the copy shadows — a copy exported before the form was declared says none; "" when
+    neither says."""
+    if album is not None and album.form:
+        return album.form
+    durable = durable_file(layout=layout, village=village, album_village=(album.village if album else ""),
+                           album_dir=directory, read_path=read_path)
+    if title is None or durable == read_path:
+        return ""
+    kept = load(durable).album(title)
+    return kept.form if kept else ""

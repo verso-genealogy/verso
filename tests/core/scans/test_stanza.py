@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from verso.core.scans import stanza
-from verso.core.scans.stanza import Stanza, enhance_for, for_album, parse, rotation
+from verso.core.scans.stanza import Stanza, enhance_for, for_album, form_for, parse, rotation
 
 
 def test_a_frame_declares_its_own_rotation(tmp_path: Path):
@@ -41,6 +41,33 @@ def test_zoom_takes_the_albums_enhance_from_the_village_file(tmp_path: Path):
     (album_dir / "scans.toml").write_text('[album."Маниловка 1882"]\nenhance = 1.6\n', encoding="utf-8")
     assert enhance() == 1.6
     assert enhance_for(album_dir, layout=None, village=None, read_path=None, title=None, album=None) == 1.0
+
+
+def test_the_form_is_carried_as_written_and_anything_but_a_word_is_none():
+    # The core knows no printed form: it carries the word for the plugin, which knows it or refuses it.
+    assert parse('[album."a"]\nform = " toy-form "\n').albums["a"].form == "toy-form"
+    for body in ("form = 1838", "form = true", 'form = ["x"]', ""):
+        assert parse(f'[album."a"]\n{body}\n').albums["a"].form == ""
+
+
+def test_the_form_is_asked_of_the_albums_copy_then_of_the_village_file(tmp_path: Path):
+    album_dir, village = tmp_path / "cache" / "Маниловка 1837", tmp_path / "Маниловка"
+    album_dir.mkdir(parents=True)
+    village.mkdir()
+    (album_dir / "scans.toml").write_text(
+        f'[album."Маниловка 1837"]\nframes = "side"\nvillage = {json.dumps(str(village), ensure_ascii=False)}\n',
+        encoding="utf-8")
+    (village / "scans.toml").write_text('[album."Маниловка 1837"]\nform = "toy-form"\n', encoding="utf-8")
+
+    def form() -> str:
+        path, title, stanzas = for_album(album_dir)
+        return form_for(album_dir, layout=None, village=None, read_path=path, title=title,
+                        album=stanzas.album(title) if title else None)
+
+    assert form() == "toy-form"            # a copy exported before the form was declared says none
+    (album_dir / "scans.toml").write_text('[album."Маниловка 1837"]\nform = "other"\n', encoding="utf-8")
+    assert form() == "other"
+    assert form_for(album_dir, layout=None, village=None, read_path=None, title=None, album=None) == ""
 
 
 def test_the_keys_the_tools_cut_by_are_read_and_the_rest_passed_over():
