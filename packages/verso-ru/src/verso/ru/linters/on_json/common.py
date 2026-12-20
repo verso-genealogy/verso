@@ -34,7 +34,7 @@ from verso.ru.linters.checks.divorces import said as said_dvc001
 from verso.ru.linters.checks.marital_status import KNOWN_MARITAL
 from verso.ru.linters.checks.names import CYRILLIC_NAME_RE
 from verso.ru.linters.checks.relative_attachment import (
-    GODPARENT_REF, WITNESS_REF, Subject, said_repeated, single_relationships)
+    GODPARENT_REF, WITNESS_REF, Subject, late_by_construction, said_repeated, single_relationships)
 from verso.ru.linters.checks.retractions import NOT_RECORDED
 from verso.ru.domain.military_status import classify
 from verso.ru.linters.checks.status_orthography import FIELDS, HONORIFIC, PRE_REFORM, catalog, modern_spelling
@@ -298,7 +298,7 @@ def rla004(view: FileView) -> Iterator[Finding]:
                 continue
             ref = as_text(link.get("relationship_ref"))
             subject = subject_of(view, verb, slots, ref)
-            if subject is None:                 # nobody's: RLA001's
+            if subject is None or late_by_construction(verb, relationship, subject):   # nobody's: RLA001's; or late
                 continue
             if (relationship, subject.kwarg) in seen:
                 yield finding_of(said_repeated(relationship, subject, ref)["message"], record["id"])

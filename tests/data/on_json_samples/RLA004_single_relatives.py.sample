@@ -1,6 +1,6 @@
 # Invented: relatives of a relation one person has one of (RLA004): two fathers of the groom, two husbands of one
 # godmother named by two references and by two numberings of her slot, two husbands of the deceased (DRL001's
-# too) — and what stands: two fathers of nobody (no reference in a birth), a father of each party, of each
+# too) — and what stands: two fathers of nobody (no reference in a birth), a widow's two late husbands, a father of each party, of each
 # surety, two mothers-in-law, two sons, the same relation in another record.
 from verso.ru.dsl import Gender, Month, Relationship, birth, birth_records, death, death_records, marriage, marriage_records, person, relative
 
@@ -34,6 +34,8 @@ marriages = marriage_records(
                         relative(person("Ѳеодоръ", "Ильинъ", "Примеровъ"), Relationship.FATHER, "жених")]),
     marriage(2, 9, Month.FEBRUARY, groom=person("Иван", "Ѳомичъ", "Примеровъ"), bride=person("Анна", "Ильина"),
              relatives=[relative(person("Ѳома", "Ильинъ", "Примеровъ"), Relationship.FATHER, "жених"),
+                        relative(person("Никита", comment="умершій мужъ невѣсты"), Relationship.HUSBAND, "невеста"),
+                        relative(person("Яковъ", comment="умершій мужъ невѣсты"), Relationship.HUSBAND, "невеста"),
                         relative(person("Илья"), Relationship.SON, "жених"),
                         relative(person("Петр"), Relationship.SON, "жених")]))
 

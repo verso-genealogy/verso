@@ -13,6 +13,8 @@ inside a birth / marriage / death record.
 * two relatives claim a relation one person has only one of — two fathers of the
   groom, two husbands of a godmother (**RLA004**, hard: `check_file_hard`). Which
   relations are single is ui-v1.json's `single`, the fact the review page is to read too.
+  A marriage's bride's husbands and groom's wives are late by construction (the living
+  spouse is the other party): a widow may name several, and RLA004 counts none of them.
 
 Run:
     python3 -m verso.ru.linters.checks.relative_attachment FILE [FILE...]
@@ -77,6 +79,14 @@ class Subject(NamedTuple):
     kwarg: str
     gender_fallback: str | None
     wired: bool
+
+
+def late_by_construction(verb: str, relationship: str, subject: Subject) -> bool:
+    """A spouse a record names who cannot be living: in a marriage, the bride's husband and the groom's wife — the
+    party's living spouse is the other party, and the translator makes such a husband the widow's late one. A widow
+    may name several (the owner's ruling, 2026-12-20), so RLA004 counts none of them; one living husband or wife a
+    person has stays the rule everywhere else."""
+    return verb == "marriage" and (relationship, subject.kwarg) in (("HUSBAND", "bride"), ("WIFE", "groom"))
 
 
 def said_repeated(relationship: str, subject: Subject, ref: str | None) -> dict[str, Any]:
@@ -347,7 +357,7 @@ def _collect_repeated(tree: ast.AST, lines: list[str]) -> list[dict[str, object]
                 # or a marriage, a slot the record lacks, one the file binds to a name) is RLA001's: two such are not
                 # one person's two fathers.
                 subject = _subject_of(record, verb, ref)
-                if subject is None:
+                if subject is None or late_by_construction(verb, kinship, subject):
                     continue
                 if (kinship, subject.kwarg) in seen:
                     issues.append(_anchor({"level": "error", **said_repeated(kinship, subject, ref)},

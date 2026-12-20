@@ -465,10 +465,36 @@ class TestSingleRelation(_Harness):
     def test_a_third_is_a_second_finding(self):
         errs = self._hard(_marriage(
             "    marriage(1, 11,\n"
-            '             relatives=[relative(person("Дарья"), Relationship.WIFE, "жених"),\n'
-            '                        relative(person("Анна"), Relationship.WIFE, "жених"),\n'
-            '                        relative(person("Марія"), Relationship.WIFE, "жених")]),'))
+            '             relatives=[relative(person("Дарья"), Relationship.MOTHER, "жених"),\n'
+            '                        relative(person("Анна"), Relationship.MOTHER, "жених"),\n'
+            '                        relative(person("Марія"), Relationship.MOTHER, "жених")]),'))
         self.assertEqual(len(errs), 2, errs)
+
+    def test_a_widow_names_her_late_husbands(self):
+        # The owner's ruling (2026-12-20): one LIVING husband or wife. A marriage's bride's husbands and groom's wives
+        # are late by construction — the living spouse is the other party.
+        errs = self._hard(_marriage(
+            "    marriage(1, 11,\n"
+            '             groom=person("Лука", "Ѳомичъ", "Примеровъ"), bride=person("Анна", "Ильина"),\n'
+            '             relatives=[relative(person("Никита", comment="умершій мужъ невѣсты"), Relationship.HUSBAND, "невеста"),\n'
+            '                        relative(person("Илья", comment="умершій мужъ невѣсты"), Relationship.HUSBAND, "невеста"),\n'
+            '                        relative(person("Дарья"), Relationship.WIFE, "жених"),\n'
+            '                        relative(person("Марія"), Relationship.WIFE, "жених")]),'))
+        self.assertEqual(errs, [])
+
+    def test_a_surety_or_a_godmother_has_one_husband(self):
+        errs = self._hard(_marriage(
+            "    marriage(1, 11,\n"
+            '             witness3=person("Дарья", "Григорьева"),\n'
+            '             relatives=[relative(person("Никита"), Relationship.HUSBAND, "поручитель №3"),\n'
+            '                        relative(person("Илья"), Relationship.HUSBAND, "поручитель №3")]),'))
+        self.assertEqual(len(errs), 1, errs)
+        errs = self._hard(_birth(
+            "    birth(1, Gender.MALE, 3, 5,\n"
+            '          god_parent2=person("Матрена", "Степанова"),\n'
+            '          relatives=[relative(person("Никита"), Relationship.HUSBAND, "восприемника №2"),\n'
+            '                     relative(person("Илья"), Relationship.HUSBAND, "восприемника №2")]),'))
+        self.assertEqual(len(errs), 1, errs)
 
     def test_two_numberings_of_one_slot_are_one_godmother(self):
         errs = self._hard(_birth(
