@@ -252,6 +252,23 @@ Prune is a choice, not a cleanup that must happen: the blocks cost nothing at pl
 back if the state is ever rolled back. After pruning, regenerate: only
 `_moved_consolidated_profiles.tf` may change.
 
+In a village keyed by its records' ids (`[geni] addresses = "r1"`) it builds the keyed tree, as `verso generate-tf`
+does, and holds its keys to the state, each instance apart (`geni_profile.p["a"]` and `geni_profile.p["b"]` are two):
+
+- a fold's blocks are the keyed tree's — the keeper's `moved` from its mention's key, each other source's `moved` to
+  `geni_profile.absorbed_<12 hex>` and its `removed`; `--prune` takes `moved=` and `keeper=` off an inert fold's
+  `geni(…)`, and a fold no longer pending needs no keeper;
+- the hand batches — the migration's `_moved_r1.tf`, `_moved_r1_fix.tf` (`verso r1-move`, `verso r1-forget`) and
+  `_moved_person_ids.tf` (`verso folds-repin --person`) — block by block: a `moved` is inert once its source has left
+  the state, an absorbed pair once its label has too. `--prune` drops the inert blocks and deletes a file it empties;
+  `_moved_r1_reverse.tf.off` and `r1-map.tsv` it never touches;
+- a union built from more than one source whose key the state holds is pinned by `--prune` in `union_keys.tsv`,
+  where no line pins it yet, so that a source with a smaller key joining it later moves no key. A pin already there
+  wins; a line naming another key for the union is refused, exit 1, nothing written.
+
+A plain run lists all three, `--json` adds `batches` and `pins`, `--strict` exits 1 on an inert fold or block, and a
+keyed tree that cannot be built is said, exit 2.
+
 It needs the state, so it runs where the backend is reachable, not in CI.
 
 ## Applying until nothing is left

@@ -60,7 +60,7 @@ from verso.core.targets.geni import address
 from verso.ru.messages import t
 
 __all__ = ["MAP_FILE", "MOVED_FILE", "REVERSE_FILE", "KeyedTree", "Migration", "Refusal", "keyed_tree", "main", "migrate",
-           "pins", "switch_on", "write"]
+           "pins", "render_batch", "switch_on", "write"]
 
 #: The migration's batch, in `<village>/terraform/geni/`.
 MOVED_FILE = "_moved_r1.tf"
@@ -219,11 +219,11 @@ def _managed(geni_dir: Path, keys: Any, pinned: Iterable[str]) -> tuple[set[str]
 
 
 def pins(unions: Iterable[tuple[str, tuple[str, ...]]], existing: Mapping[str, tuple[str, ...]],
-         text: str) -> tuple[str | None, list[Refusal]]:
+         text: str, header: str = _PINS_HEADER) -> tuple[str | None, list[Refusal]]:
     """`union_keys.tsv` with every union of more than one source (`unions`: its key, its sources' keys) pinned to its
-    key: the file's `text` as it is, and a line for each union no line of it (`existing`, as read) touches — by its key
-    or a source — the lines and their sources sorted. A line that touches a union and names another key is refused: a pin wins, and is never
-    written over. None: nothing to add."""
+    key: the file's `text` as it is (`header` a file that is not there yet), and a line for each union no line of it
+    (`existing`, as read) touches — by its key or a source — the lines and their sources sorted. A line that touches a
+    union and names another key is refused: a pin wins, and is never written over. None: nothing to add."""
     lines: list[str] = []
     refused: list[Refusal] = []
     for key, sources in sorted(unions):
@@ -237,7 +237,7 @@ def pins(unions: Iterable[tuple[str, tuple[str, ...]]], existing: Mapping[str, t
     if refused or not lines:
         return None, refused
     head = text if text.endswith("\n") or not text else text + "\n"
-    return (head or f"{_PINS_HEADER}\n") + "".join(f"{line}\n" for line in lines), []
+    return (head or f"{header}\n") + "".join(f"{line}\n" for line in lines), []
 
 
 @dataclass(frozen=True)
@@ -412,6 +412,11 @@ def _map_changed(written: Path, rows: list[tuple[str, str]]) -> list[Refusal]:
 
 def _moved_tf(header: str, moves: Iterable[tuple[str, str]]) -> str:
     return "\n".join([header, "", *(f"moved {{\n  from = {frm}\n  to   = {to}\n}}\n" for frm, to in moves)])
+
+
+def render_batch(moves: Iterable[tuple[str, str]]) -> str:
+    """`_moved_r1.tf` of the moves given, as `write` writes it."""
+    return _moved_tf(_HEADER, moves)
 
 
 def switch_on(text: str) -> str:

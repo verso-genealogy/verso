@@ -84,7 +84,7 @@
 | [`verso split-couples`](../consolidating.md#finding-people-to-join) | `verso.ru.consolidation.split_couples` | Flag one couple spread over two or more unions held by DIFFERENT profiles. |
 | [`verso stale`](../geni.md#drift-and-stale) | `verso.ru.cli.stale` | Fail when a GENERATED artifact is stale with respect to its DSL source. |
 | [`verso stale-claims`](../checks.md#across-records-before-consolidation) | `verso.ru.consolidation.stale_claims` | Flag a comment that calls a record the earliest one, when an earlier record of the same person is now in the corpus. |
-| [`verso stale-moved`](../geni.md#folds-that-have-landed) | `verso.ru.consolidation.stale_moved` | SMB001 — consolidation entries whose `moved` / `removed` blocks no longer address anything in terraform state. |
+| [`verso stale-moved`](../geni.md#folds-that-have-landed) | `verso.ru.cli.stale_moved` | SMB001 — consolidation entries whose `moved` / `removed` blocks no longer address anything in terraform state. |
 | `verso stale-notes` | `verso.ru.notes.stale_notes` | Notes a proofread has made stale. |
 | [`verso stale-stubs`](../consolidating.md#checking-the-config) | `verso.ru.consolidation.stale_stubs` | CST001/CST002 — consolidation-config entries that name a record the DSL no longer produces. |
 | [`verso statuses-toml`](../workspace.md#the-corpuss-data) | `verso.ru.cli.statuses_toml` | The workspace's corpus statuses as `statuses.toml`. |

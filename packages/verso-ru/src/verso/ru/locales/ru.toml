@@ -2826,6 +2826,24 @@ ask = "ничего не записано: проверьте блоки, зат
 refused = "{village}: отказ, ничего не записано — {why}"
 written = "записано: {path}; дальше: verso generate-tf, план, verso verify-plan"
 
+[stale_moved]
+keyed_here = "{village}: адреса села — id записей ([geni] addresses = \"r1\"), к стейту его держат по ключам: запустите verso stale-moved"
+pins_header = "# The unions of more than one source, pinned to their keys by verso r1-migrate and verso stale-moved --prune."
+no_tree = "{village}: дерево с ключами не строится, ничего не прочитано:"
+refused = "{village}: отказ, ничего не записано:"
+live = "{village}: своды, которые ещё держат состояние (не применены, не снимать): {count}"
+live_line = "  {canonical} — в стейте: {addresses}"
+inert = "{village}: ожидающих сводов {total}, отработали {count} — блоков {blocks}, все их адреса ушли из стейта:"
+batch = "{path}: отработавших блоков {count} — их источников в стейте нет:"
+pins = "{path}: союзов из нескольких источников в стейте, к закреплению: {count}"
+nothing = "{village}: нечего снимать, нечего закреплять"
+ask = "ничего не записано: --prune снимает отработавшие блоки и закрепляет союзы; потом перегенерируйте и сравните"
+pruned = "{village}: снято отработавших сводов: {count} (сгенерированных блоков: {blocks}) — moved= и keeper= убраны из их geni(…)"
+batch_pruned = "{path}: снято отработавших блоков: {count}"
+batch_deleted = "{path}: снято отработавших блоков: {count}, файл пуст и удалён"
+pinned = "{path}: закреплено союзов: {count}"
+next = "дальше: verso folds-check --translate, verso generate-tf и план без изменений, кроме блоков состояния"
+
 [r1_refused]
 moved_blocks = "{village}: адреса села — id записей ([geni] addresses = \"r1\"), переименований больше нет — перечитанное имя меняет профиль на месте (update); исправленный номер, пол, шифр или год записи — verso r1-move, сдвиг людей по местам ловит verso verify-plan"
 canonicalize_legacy_tf = "{village}: адреса села — id записей ([geni] addresses = \"r1\"), res_name приводить не к чему — ключ не меняется, когда имя перечитано"

@@ -147,7 +147,7 @@ COMMANDS: dict[str, str] = {
     "split-couples":                "verso.ru.consolidation.split_couples",
     "stale":                        "verso.ru.cli.stale",
     "stale-claims":                 "verso.ru.consolidation.stale_claims",
-    "stale-moved":                  "verso.ru.consolidation.stale_moved",
+    "stale-moved":                  "verso.ru.cli.stale_moved",
     "stale-notes":                  "verso.ru.notes.stale_notes",
     "stale-stubs":                  "verso.ru.consolidation.stale_stubs",
     "statuses-toml":                "verso.ru.cli.statuses_toml",

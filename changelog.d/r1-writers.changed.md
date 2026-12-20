@@ -29,3 +29,19 @@
   named, none, a survivor with no name (a household's implied head), a person with a `geni(…)` entry absorbed. A
   write is loaded again as the keyed translation reads the folds (a village by `legacy` and by mentions at once is
   undone).
+- `verso stale-moved` on a village keyed by its records' ids (`[geni] addresses = "r1"`) builds the keyed tree as
+  `verso generate-tf` does and holds its keys to the state (`terraform state list` or `--state-file`), each instance
+  apart (`geni_profile.p["a"]`, `geni_profile.p["b"]`; a data source, a module's resource are none): a fold's blocks
+  are the keyed tree's (`generate_tf.keyed_consolidation_blocks`, the derivation `_moved_consolidated_profiles.tf`
+  is written by), and `--prune` takes `moved=`/`keeper=` off an inert fold's `geni(…)` (a fold no longer pending needs
+  no keeper). The hand batches `_moved_r1.tf`, `_moved_r1_fix.tf` and `_moved_person_ids.tf` are held block by
+  block — a `moved` inert once its source has left the state, an absorbed pair once its label has too —, `--prune`
+  dropping the inert blocks (the file written again by its tool's writer, deleted when emptied; never
+  `_moved_r1_reverse.tf.off` or `r1-map.tsv`). `--prune` also pins in `union_keys.tsv` every union of more than one
+  source whose key the state holds and no line pins (`r1_migrate.pins`; a pin there wins, a line naming another key is
+  refused, exit 1, nothing written), so a smaller source joining later moves no key. A plain run lists the three
+  (`--json`: `batches`, `pins`); `--strict` exits 1 on an inert fold or block; a tree that cannot be built exits 2.
+  The command is `verso.ru.cli.stale_moved` (the plugin's table); `python -m verso.ru.consolidation.stale_moved` on a
+  keyed village refuses, exit 2. A res_name village is as before, byte for byte. `stale_moved.state_addresses`,
+  `stale_moved.state_list`, `stale_moved.parser`, `r1_migrate.render_batch`, `r1_migrate.pins(header=)` and
+  `verso.ru.targets.geni.person_ids` (the file `verso folds-repin --person` writes) are new.

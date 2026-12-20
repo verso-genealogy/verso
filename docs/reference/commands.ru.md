@@ -84,7 +84,7 @@
 | [`verso split-couples`](../consolidating.ru.md#кого-соединить) | `verso.ru.consolidation.split_couples` | Отмечает одну пару, разнесённую по двум и более союзам, которые держат РАЗНЫЕ профили. |
 | [`verso stale`](../geni.ru.md#дрейф-и-устаревание) | `verso.ru.cli.stale` | Падает, когда СГЕНЕРИРОВАННЫЙ артефакт устарел относительно своего DSL-источника. |
 | [`verso stale-claims`](../checks.ru.md#между-записями-до-консолидации) | `verso.ru.consolidation.stale_claims` | Отмечает комментарий, называющий запись самой ранней, когда в корпусе уже есть более ранняя запись того же человека. |
-| [`verso stale-moved`](../geni.ru.md#своды-которые-уже-применены) | `verso.ru.consolidation.stale_moved` | SMB001 — записи сведения, чьи блоки `moved` / `removed` больше не указывают ни на что в состоянии Terraform. |
+| [`verso stale-moved`](../geni.ru.md#своды-которые-уже-применены) | `verso.ru.cli.stale_moved` | SMB001 — записи сведения, чьи блоки `moved` / `removed` больше не указывают ни на что в состоянии Terraform. |
 | `verso stale-notes` | `verso.ru.notes.stale_notes` | Пометки, устаревшие после вычитки. |
 | [`verso stale-stubs`](../consolidating.ru.md#проверка-конфига) | `verso.ru.consolidation.stale_stubs` | CST001/CST002 — записи конфига сведения, называющие запись, которой DSL больше не даёт. |
 | [`verso statuses-toml`](../workspace.ru.md#данные-корпуса) | `verso.ru.cli.statuses_toml` | Статусы корпуса рабочего пространства в виде `statuses.toml`. |
