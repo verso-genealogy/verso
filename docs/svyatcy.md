@@ -11,8 +11,10 @@ which makes a check more lenient, never stricter.
 
 The days are Julian, as the books wrote them until February 1918 ([the checks](checks.md#before-any-check)).
 
-`verso svyatcy` asks the table. It runs inside a workspace: a name is matched by the names lexicon's
-base form, so «Иван» finds the book's «Іѡа́ннъ» and «Прасковья» its «Параске́ѵа».
+`verso svyatcy` asks the table. A name is matched by the names lexicon's base form, so «Иван» finds the
+book's «Іѡа́ннъ» and «Прасковья» its «Параске́ѵа»: inside a workspace by its lexicon; with no workspace at all,
+`near` and `dates` by the base the package ships, alone ([without a workspace](../README.md#without-a-workspace)).
+`coverage` reads a village's records and needs a workspace.
 
 ## While reading a scan
 

@@ -57,8 +57,8 @@ uvx --python 3.14 --from verso-core --with verso-ru verso svyatcy dates --gender
 In Python the functions of `verso.ru.naming` — `canonicalize_name`, `canonicalize_patronymic`, `name_from_genitive`,
 `father_name_for_patronymic`, `derive_patronymic`, `genitive_given_name`, `feminize_surname`, `get_gender_from_name`
 and the rest — answer the same way once `use_base_without_workspace()` is called (or inside
-`with base_without_workspace():`). Without it they need a workspace, as before: a corpus's script run from the wrong
-directory fails rather than answer without the corpus's names. The base spells names in the modern orthography, so a
+`with base_without_workspace():`). Without it they need a workspace, as before, and fail with the same error: a corpus's script run from the
+wrong directory fails rather than answer without the corpus's names. The base spells names in the modern orthography, so a
 pre-reform spelling goes through `modernize_orthography` first:
 
 ```python

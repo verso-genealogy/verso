@@ -76,11 +76,13 @@ def test_the_naming_functions_answer_from_the_base_alone(outside: Path, base_wor
 
 @pytest.mark.usefixtures("outside")
 def test_not_asked_for_it_is_the_error_it_was(capsys: pytest.CaptureFixture[str]) -> None:
-    """A corpus's tool (an importer, a fixer of DSL files) run where there is no workspace fails before it reads a name —
-    the error says how a Python caller with no corpus asks for the base."""
-    with pytest.raises(workspace.WorkspaceNotFound, match="use_base_without_workspace") as raised:
+    """A corpus's tool (an importer, a fixer of DSL files) run where there is no workspace fails before it reads a name,
+    with the very error the search raised — the text `dsllint --json` and the excepthook print unchanged."""
+    with pytest.raises(workspace.WorkspaceNotFound) as raised:
         naming.canonicalize_name("Агафья")
-    assert "граница git" in str(raised.value)
+    with pytest.raises(workspace.WorkspaceNotFound) as searched:
+        workspace.current()
+    assert str(raised.value) == str(searched.value) and "граница git" in str(raised.value)
     with naming.base_without_workspace():
         assert naming.canonicalize_name("Агафья") == "Агафия"
     with pytest.raises(workspace.WorkspaceNotFound):     # the block over, the base alone is forgotten

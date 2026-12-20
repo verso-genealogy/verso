@@ -474,7 +474,6 @@ unresolved = "вопросов, которых не решает ни одна �
 conflict = "два имени слоя выводят один ключ, {index} «{key}» ({candidates}), а у старых таблиц нет ответа для закрепления: слой не записан"
 
 [names_registry]
-no_workspace = "{error} (в Python, без корпуса: verso.ru.naming.use_base_without_workspace() отвечает по базе имён, что идёт с пакетом)"
 no_file = "нет файла {path}: проверьте [names] dir в verso.toml"
 
 [names_table]

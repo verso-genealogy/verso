@@ -26,7 +26,6 @@ from time import monotonic
 
 from verso.core import workspace
 from verso.ru.gender import Gender
-from verso.ru.messages import t
 from verso.ru.naming import layers
 from verso.ru.naming.lexicon import IdentifiedSource, Lexicon, LayerSource, NameEntry, NameFacts, PatronymicEntry
 
@@ -55,7 +54,7 @@ def _sources() -> tuple[list[LayerSource], bool]:
         ws = workspace.current()
     except workspace.WorkspaceNotFound as error:
         if not _base_without_workspace:
-            raise workspace.WorkspaceNotFound(t("names_registry.no_workspace", error=str(error))) from None
+            raise
         return layers.base_only(str(error)), True
     return layers.sources(ws), False
 
@@ -75,7 +74,12 @@ def _still_base_only() -> bool:
 def base_without_workspace() -> Generator[None]:
     """Until the block ends, a process with no workspace (`verso.core.workspace.WorkspaceNotFound`) answers from the
     names base the package ships, alone, said once on stderr — for a question that needs no corpus. A workspace found,
-    or one `VERSO_WORKSPACE` names, answers as ever; one that cannot be read is still its error."""
+    or one `VERSO_WORKSPACE` names, answers as ever; one that cannot be read is still its error.
+
+    Process-wide, as the workspace is — not per thread; the block's end puts back what was before it, a
+    `use_base_without_workspace()` called inside it included. A workspace that becomes findable while the base answers
+    (a `chdir`, `VERSO_WORKSPACE` set) answers at the next look at the sources, within `RECHECK_SECONDS`;
+    `workspace.use()` and `workspace.pin()` switch at once."""
     global _base_without_workspace
     saved = _base_without_workspace
     use_base_without_workspace(True)
@@ -118,12 +122,13 @@ def current_lexicon() -> Lexicon:
 
 def _refresh() -> Lexicon:
     global _held, _held_sources, _held_stamps, _held_base_only, _next_check, _names_table_loaded
-    held = _held  # a local: another thread's `reload()` may forget the global meanwhile
-    if held is not None and _held_base_only and not _still_base_only():
+    # Locals, read together: another thread's `reload()` or switch of workspace may change the globals meanwhile.
+    held, held_sources, held_base_only = _held, _held_sources, _held_base_only
+    if held is not None and held_base_only and not _still_base_only():
         _forget()                      # a workspace to find now, or the base alone no longer asked for
         held = None
     if held is not None:
-        sources, base_only = _held_sources, _held_base_only
+        sources, base_only = held_sources, held_base_only
     else:
         sources, base_only = _sources()
     try:

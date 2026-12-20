@@ -671,7 +671,6 @@ unresolved = "{count} questions no entry of the old tables settles — not a nam
 conflict = "two names the layer derives one key from, {index} «{key}» ({candidates}), and the old tables give no answer to pin: no layer is written"
 
 [names_registry]
-no_workspace = "{error} (in Python, with no corpus: verso.ru.naming.use_base_without_workspace() answers from the names base the package ships)"
 no_file = "no file {path}: check [names] dir in verso.toml"
 
 [names_table]
