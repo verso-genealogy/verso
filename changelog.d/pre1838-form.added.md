@@ -9,5 +9,5 @@
 - `zoom --col` now names every form's columns (`baptism`, `couple`, `confession`, `burial` beside the usual
   ones) in its help and its choices; a column of another form than the album's is refused by the presets, exit 1,
   with the album's form's columns, where argparse used to refuse it with exit 2.
-- A stanza's `form` of another kind than a string (`form = true`) is carried as written and refused as a word the
-  presets do not know, rather than read as none.
+- A stanza's `form` of another kind than a string is carried as TOML wrote it rather than read as none: `form = 1838`
+  is the usual form, `form = true` or a list a word the presets do not know, refused.
