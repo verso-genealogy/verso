@@ -600,6 +600,27 @@ def test_fold_writer_r1_fresh_is_the_persons_name(tmp_path: Path) -> None:
         assert writer.fresh(res_name) == "marfa_ivanovna_2"
 
 
+def test_fold_writer_r1_fresh_is_no_key_a_pending_moved_leaves(tmp_path: Path) -> None:
+    """An id a pending `moved` still leads out of (`geni_profile.p["<id>"]`, a rename not yet applied, in any hand
+    batch) is taken: the key declared again, Terraform would refuse the plan (the moved object still exists)."""
+    res_name = "_1850_03_04_marfa_ivanovna_brjukvina_mk_births_9_god_parent_2"
+    vm = fw.VillageMap(personas={res_name: ["r1:Заманиловка/12-3-46/1850/birth/m9/godparent2"]},
+                       slug={"r1:Заманиловка/12-3-46/1850/birth/m9/godparent2": "marfa_ivanovna"})
+    with village(tmp_path) as v:
+        _r1(v, legacy=False)
+        geni_dir = v / "terraform" / "geni"
+        geni_dir.mkdir(parents=True, exist_ok=True)
+        (geni_dir / "_moved_person_ids.tf").write_text(
+            '# by hand\nmoved {\n  from = geni_profile.p["marfa_ivanovna"]\n  to   = geni_profile.p["marfa_ivanovna_st"]\n}\n',
+            encoding="utf-8")
+        (geni_dir / "_moved_r1_fix.tf").write_text(
+            '# a recipe\n# moved { from = geni_profile.p["marfa_ivanovna_3"] }\nmoved {\n'
+            '  from = geni_profile.p["marfa_ivanovna_2"]\n  to   = geni_profile.absorbed_0123456789ab\n}\n',
+            encoding="utf-8")
+        writer = fw._Writer(v, vm, ())  # pyright: ignore[reportPrivateUsage]
+        assert writer.fresh(res_name) == "marfa_ivanovna_3"         # a comment names no key
+
+
 def test_fold_writer_r1_legacy_standing_is_as_a_res_name_villages(tmp_path: Path) -> None:
     """While `legacy` stands a keyed village folds by its strings: a fold written there is byte for byte the one a
     village of labels gets, named by its res_names or by its keys."""

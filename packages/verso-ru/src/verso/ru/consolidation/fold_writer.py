@@ -21,7 +21,8 @@ persons' mentions (`legacy_config.legacy_stands`), and the writer writes no `leg
 - a new fold is its mentions and a `geni(…)` entry with `keeper=` and `moved=True`: the keeper is the id of the
   survivor's mention — the profile the state holds that the fold keeps: the fold's key where it names one, else the
   one profile of the person carried or of the fold; a new person's id is its survivor's name as the folds' ids are made
-  (`verso.ru.folds.rules.slug_of`, the slug of its mention), numbered where it is taken, never a res_name stripped;
+  (`verso.ru.folds.rules.slug_of`, the slug of its mention), numbered where it is taken — by a person, or as the key a
+  pending `moved` of `terraform/geni/_moved_*.tf` leads out of (a rename not applied) —, never a res_name stripped;
 - a fold extended gets the mentions, `moved=True` where it is not pending, and keeps its keeper; where it has none and
   is of two profiles or more after (a fold that `verso generate-tf` refuses without one), the keeper written is the
   survivor the fold's key names, else of a pending fold its one profile, else (a fold applied: its profile is the
@@ -59,6 +60,7 @@ from verso.core.folds.model import FoldError, FoldErrors, Implied, Mention
 from verso.core.records.ids import ID_SCHEME
 from verso.core.targets.geni.layer import GENI_FILE
 from verso.ru.folds.text import file_of, q
+from verso.ru.targets.geni.batches import left_keys
 from verso.ru.messages import t
 
 PERSONS_DIR = "persons"
@@ -477,6 +479,8 @@ class _Writer:
         # A keyed village reads a fold's keys as res_names; once no `legacy` stands it folds by the mentions.
         self.keyed = addresses_mode(village) == "r1"
         self.by_mentions = self.keyed and not any(e.legacy for e in self.state.entries.values())
+        # The keys a pending `moved` leads out of: a person's id declared again there, Terraform refuses the plan.
+        self.left = left_keys(village / "terraform" / "geni") if self.keyed else set[str]()
 
     # a keyed village's names
     def res_of(self, name: str) -> str | None:
@@ -548,7 +552,7 @@ class _Writer:
         if not self.by_mentions and base in ("", "unknown"):   # a household head's stub names no one: its record part
             base = _DATE.sub("", res_name).strip("_") or res_name.strip("_")
         taken = (set(self.state.persons) | set(self.state.entries) | set(self.vm.personas) | set(self.vm.heads)
-                 | self.reserved)
+                 | self.reserved | self.left)
         key, n = base, 2
         while key in taken:
             key, n = f"{base}_{n}", n + 1

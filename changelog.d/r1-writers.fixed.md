@@ -6,3 +6,7 @@
   `moved` into one address. A `moved` that cannot be chained after them (a fork, a cycle) or a batch block of no
   managed resource is refused, exit 2. A tree whose blocks share no address with a batch moves no byte.
   `foreach.chain_moved` takes `after=`.
+- The fold writer of a keyed village takes no new person's id that a pending `moved` of `terraform/geni/_moved_*.tf`
+  still leads out of (`geni_profile.p["<id>"]`: a rename or a forget not yet applied): declared again, Terraform
+  would refuse the plan, the moved object still existing. The id is numbered past it. `verso.ru.targets.geni.batches`
+  (`moves`, `left_keys`) is new.
