@@ -26,6 +26,19 @@ for destroys" review into an automated gate:
     values, so a plan they pass could still erase all of that. `--allow-erasure`
     (`verso verify-plan --allow-erasure`) is the acknowledgement for an intended loss:
     the erasures stay in the report, as warnings, and nothing else is relaxed.
+  * 0 identity shifts in a village keyed by its records' ids (`identity_shift`):
+    a profile keyed `r1:<record>/<role>` whose (sex, name, patronymic, surname)
+    an update turns into the one another key of the same record had before (that
+    key updated or deleted), or whose old one a key of the record the plan creates
+    takes — a person inserted into a list or people moved between slots: the plan
+    would rename live profiles into each other: their state is to move instead.
+    A keyed union's delete is an error there, children or none.
+  * `--moves-only` (`check_plan(..., moves_only=True)`), the gate of a migration's
+    batch of `moved`: every resource change is a `no-op` (a move is one), anything
+    else — an update, a create, a delete, a `forget` of a `removed` — is
+    `not_a_move`. A data source's read is no resource's change, and the outputs
+    (`output_changes`: the keyed tree's `<type>_keys_once`, new in its first plan)
+    are not read.
 
 Pure/plan-driven (no network): the union child counts come from the plan's
 `before.children`, so the gate is deterministic and unit-testable.
@@ -36,6 +49,7 @@ Usage (from a village dir, or the repo root with --village):
   python3 -m verso.ru.consolidation.verify_plan
   python3 -m verso.ru.consolidation.verify_plan --village "Нижняя Яичница"
   python3 -m verso.ru.consolidation.verify_plan --plan path/to/_plan.json
+  python3 -m verso.ru.consolidation.verify_plan --moves-only   (a migration's plan)
 """
 from __future__ import annotations
 
@@ -47,6 +61,7 @@ from pathlib import Path
 from typing import Any
 
 from verso.ru.consolidation.plan import export_command, plan_paths
+from verso.ru.messages import t
 
 
 @dataclass(frozen=True)
@@ -254,15 +269,74 @@ def _erasures(plan: dict[str, Any], severity: str) -> list[Violation]:
     return violations
 
 
+def _key(rc: dict[str, Any]) -> str | None:
+    """A keyed resource's key (the plan's `index`), else None."""
+    index = rc.get("index")
+    return index if isinstance(index, str) else None
+
+
+def _person(values: Any) -> tuple[Any, ...] | None:
+    """(sex, name, patronymic, surname) of a profile's values; None for one without a name."""
+    if not isinstance(values, dict):
+        return None
+    names = ((values.get("names") or {}).get("ru")) or {}
+    who = (values.get("gender"), names.get("first_name"), names.get("middle_name"), names.get("last_name"))
+    return who if any(who[1:]) else None
+
+
+def _identity_shifts(plan: dict[str, Any]) -> list[Violation]:
+    """Profiles keyed by a record's persona (`r1:<record>/<role>`) that take another key's person of the record."""
+    by_record: dict[str, list[tuple[str, str, list[str], Any, Any]]] = {}
+    for rc in plan.get("resource_changes") or []:
+        key = _key(rc)
+        if rc.get("type") != "geni_profile" or key is None or not key.startswith("r1:"):
+            continue
+        change = rc.get("change") or {}
+        actions = _actions(rc)
+        before = _person(change.get("before")) if "delete" in actions or "update" in actions else None
+        after = _person(change.get("after")) if "create" in actions or "update" in actions else None
+        by_record.setdefault(key.rpartition("/")[0], []).append((key, rc.get("address", ""), actions, before, after))
+    violations: list[Violation] = []
+    said: set[frozenset[str]] = set()
+    for changes in by_record.values():
+        for key, addr, actions, before, after in changes:
+            if actions != ["update"] or before == after:
+                continue
+            for other, _, other_actions, other_before, other_after in changes:
+                if other == key:
+                    continue
+                left = other_before is not None and after == other_before and (
+                    "update" in other_actions or "delete" in other_actions)
+                taken = other_after is not None and before == other_after and "create" in other_actions
+                if (left or taken) and frozenset((key, other)) not in said:
+                    said.add(frozenset((key, other)))
+                    violations.append(Violation("error", "identity_shift", addr,
+                                                str(t("verify_plan.identity_shift", key=key, other=other))))
+    return violations
+
+
+def _not_moves(plan: dict[str, Any]) -> list[Violation]:
+    """Every resource change of a migration's batch that is not a `no-op` (a move is one)."""
+    return [Violation("error", "not_a_move", rc.get("address", ""),
+                      str(t("verify_plan.not_a_move", actions=", ".join(_actions(rc)))))
+            for rc in plan.get("resource_changes") or []
+            if rc.get("mode", "managed") == "managed" and _actions(rc) != ["no-op"]]
+
+
 def check_plan(plan: dict[str, Any], *,
-               allow_erasure: bool = False) -> list[Violation]:
+               allow_erasure: bool = False, moves_only: bool = False) -> list[Violation]:
     """Return the consolidation-safety violations in a terraform plan.
 
     `allow_erasure` reports a field erasure as a warning instead of an error —
     the acknowledgement for a loss that is intended. It touches no other check.
+    `moves_only` is the gate of a migration's batch: every resource change that
+    is not a `no-op` is `not_a_move`; the outputs are not read.
     """
     violations: list[Violation] = _erasures(
         plan, "warning" if allow_erasure else "error")
+    violations += _identity_shifts(plan)
+    if moves_only:
+        violations += _not_moves(plan)
     for child, addrs in sorted(_multi_parent_children(plan).items()):
         violations.append(Violation(
             "error", "multi_parent_child", child,
@@ -305,7 +379,10 @@ def check_plan(plan: dict[str, Any], *,
         elif rtype == "geni_union" and _is_delete(rc):
             before = (rc.get("change") or {}).get("before") or {}
             children = before.get("children") or []
-            if children:
+            if _key(rc) is not None:
+                violations.append(Violation(
+                    "error", "union_delete", addr, str(t("verify_plan.keyed_union_delete"))))
+            elif children:
                 violations.append(Violation(
                     "error", "union_delete_with_children", addr,
                     f"union still holds {len(children)} child(ren) on Geni — a "
@@ -353,7 +430,7 @@ def plan_json_is_stale(paths: Any) -> bool:
     return paths.plan_json.stat().st_mtime < paths.plan_bin.stat().st_mtime
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         description="Pre-apply safety gate for a consolidation plan."
     )
@@ -363,11 +440,12 @@ def main() -> int:
     ap.add_argument("--allow-erasure", action="store_true",
                     help="report field erasures as warnings, not errors — for a "
                          "loss that is intended (verso verify-plan --allow-erasure)")
+    ap.add_argument("--moves-only", action="store_true", help=str(t("verify_plan.help_moves_only")))
     ap.add_argument("--json", action="store_true",
                     help="emit the violations as JSON instead of the human report "
                          "(used by verso.ru.consolidation.apply_converge, which halts or "
                          "continues based on the `kind` field)")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
 
     if args.plan:
         plan = json.loads(Path(args.plan).read_text(encoding="utf-8"))
@@ -383,7 +461,7 @@ def main() -> int:
             return 1
         plan = paths.load_json()
 
-    violations = check_plan(plan, allow_erasure=args.allow_erasure)
+    violations = check_plan(plan, allow_erasure=args.allow_erasure, moves_only=args.moves_only)
     if args.json:
         print(json.dumps([asdict(v) for v in violations], ensure_ascii=False, indent=2))
     else:

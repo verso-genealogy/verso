@@ -107,8 +107,11 @@ unless `--plan` names the JSON to read.
 | `union_shared_id` | keep two live union resources that hold one Geni id (seen on a refreshed plan only) | Geni fused two unions when their partners were merged; one resource keeps the id, the others get a `moved` or `removed` (else the apply fails with «Marriage already has two partners») |
 | `multi_parent_child` | put one child into two parent unions after the apply — a Geni duplicate-parents conflict the apply itself creates | a parent written as a profile of one record, never folded into his person: add the record to the person's `profile_names`, then `removed { destroy = false }` the union left over |
 | `field_erasure` | empty, in place, a value Geni holds: a surname, a baptism, a wedding date, a death, an occupation, a partner or a child of a union | see below |
+| `identity_shift` | in a village keyed by its records' ids, update a profile `r1:<record>/<role>` into the person (sex, name, patronymic, surname) another key of the record had — that key updated or deleted — or leave its own person to a key of the record the plan creates | a person inserted into a list of the record (`relatives=[…]`), people moved between its slots: the profiles' state is to move with them (a `moved` a key), not their names |
 
-A childless union deleted and created again is a warning (`union_delete`), not an error. `multi_parent_child`
+A childless union deleted and created again is a warning (`union_delete`), not an error — but in a
+village keyed by its records' ids (`[geni] addresses = "r1"`) a keyed union's delete is an error: its key
+changed with its record. `multi_parent_child`
 is read from what the plan says will exist after the apply, not from the changes alone: the pair is usually
 one union already there and one being created, and neither looks wrong alone. A union whose children are
 known only at apply is skipped.
@@ -122,6 +125,10 @@ known only at apply is skipped.
 Not an erasure: a value Geni computes and the provider only reads (a union's list on a profile, an
 event's name), a date or a place given another shape (a range narrowed to a day, a place name giving way
 to an address), a set whose members are swapped, and a `removed` block's `forget`.
+
+`--moves-only` is the gate of a migration's batch (`verso r1-migrate`): every resource change is to be a
+`no-op` — a move is one — and anything else, an update, a create, a delete, a `removed` block's `forget`,
+is `not_a_move`. The outputs are not read: the keyed tree's `<type>_keys_once` are new in its first plan.
 
 `--allow-erasure` is for a loss that is meant: the erasures stay in the report, as warnings, and every
 other check still refuses. `--json` prints the violations (`severity`, `kind`, `address`, `detail`) for a

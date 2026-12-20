@@ -2587,3 +2587,9 @@ witness = "surety"
 member = "member"
 relative = "relative"
 person = "person"
+
+[verify_plan]
+help_moves_only = "a migration's plan: every resource change must be a no-op (a move); the outputs are not read"
+not_a_move = "a migration's batch only moves, and this is {actions}"
+identity_shift = "{key} would take the person {other} had: the record's people moved between its slots — move their profiles in the state (a `moved` a key, in pairs) instead of renaming them into each other"
+keyed_union_delete = "a keyed union would be DELETED: a union's key changed with its record — move it (`moved`) or release it (`removed` with destroy = false)"
