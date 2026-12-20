@@ -54,6 +54,8 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, NamedTuple
 
+from verso.core.records.ids import ID_SCHEME
+
 BASELINE_NAME = "consolidation_stale_baseline.txt"
 
 _BASELINE_HEADER = """\
@@ -157,12 +159,24 @@ def find_stale(village: str, corpora: dict[str, set[str]] | None = None) -> list
 _ANCHOR = re.compile(r'_(?:mk_(?:births|marriages|deaths)|rs)_')
 
 
+def _is_key(name: str) -> bool:
+    """A record's id (`r1:…`, a key of a village keyed by its records' ids), which no res_name is: its parts are not
+    a res_name's, and it is never split as one."""
+    return name.startswith(f"{ID_SCHEME}:")
+
+
+def _res_names(corpus: set[str]) -> list[str]:
+    return [c for c in corpus if not _is_key(c)]
+
+
 def _split(res_name: str) -> tuple[str, str, str] | None:
-    """`(date_prefix, name_segment, record_tail)`, or None without an anchor.
+    """`(date_prefix, name_segment, record_tail)`, or None without an anchor (and for a key).
 
     `_1834_02_20_ivan_petrovich_rs_25_24_family_member`
      →  `_1834_02_20`, `_ivan_petrovich`, `_rs_25_24_family_member`
     """
+    if _is_key(res_name):
+        return None
     m = _ANCHOR.search(res_name)
     if not m:
         return None
@@ -189,7 +203,7 @@ def _suggest_union(ref: str, corpus: set[str]) -> str | None:
     """
     tail = _record_tail(ref)
     ref_tokens = set(ref.split("_"))
-    hits = [c for c in corpus
+    hits = [c for c in _res_names(corpus)
             if _record_tail(c) == tail and len(ref_tokens ^ set(c.split("_"))) <= 2]
     return hits[0] if len(hits) == 1 else None
 
@@ -213,7 +227,14 @@ def suggest(ref: str, corpus: set[str]) -> str | None:
     Rule 2 exists because rule 1 alone silently mis-classified 18 Горюхино
     entries as unrepairable: they are the same person in the same census slot,
     so they are LOST FOLDS (the duplicate is live in the tree), not dead text.
+
+    Both sides are res_names, in a village keyed by its records' ids too: its
+    `legacy` strings and its config name res_names, and the corpus is the
+    translation's (`GeniKeys.legacy_name`). A key (`r1:…`) is neither asked
+    about nor offered: a re-read name does not move it.
     """
+    if _is_key(ref):
+        return None
     parts = _split(ref)
     if parts is None:
         return _suggest_union(ref, corpus)
@@ -225,7 +246,7 @@ def suggest(ref: str, corpus: set[str]) -> str | None:
         lambda d, n, t: d[:5] == date[:5] and n == name and t == tail,
     )
     for match in rules:
-        hits = [c for c in corpus
+        hits = [c for c in _res_names(corpus)
                 if (p := _split(c)) is not None and match(*p)]
         if len(hits) == 1:
             return hits[0]

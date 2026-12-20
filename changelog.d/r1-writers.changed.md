@@ -6,3 +6,7 @@
 - `merge_plan.record_slot` reads a persona's key (`r1:…/<role><slot>`) as (record id, role); a person's id, a record's
   id alone and a union's key are no slot (None). `renamed_record` is None for a key: a re-reading moves no key, so
   `verso merge-plan` over a keyed plan never resolves a merge as a renamed record. A res_name is read as before.
+- `verso stale-stubs --suggest` on a village keyed by its records' ids matches as on a res_name village: the config's
+  entries and the corpus (the translation's res_names) are res_names in both modes. A key (`r1:…`) is neither asked
+  about nor offered — `stale_stubs.suggest` returns None for one and skips one in its corpus, rather than reading its
+  segments as a res_name's record marker.
