@@ -34,7 +34,7 @@ def _ignore_event_date(profile, event_name: str):
     return event.date if event is not None else None
 
 
-def make_consolidation(gcn, *, known: dict[str, str] | None = None, legacy: bool = False):
+def make_consolidation(gcn, *, known: dict[str, str] | None = None):
     """Build a `Consolidation` from a village's `generate_config_names` module.
 
     Extracts the per-target preference / override / additional_info / ignore
@@ -44,9 +44,8 @@ def make_consolidation(gcn, *, known: dict[str, str] | None = None, legacy: bool
     res_names the geni consolidation produces).
 
     A village addressed by its records' ids folds by its persons' mentions (`gcn.fold_mentions`,
-    `Consolidation.mentions`); `known`, the move list a first translation of them completed (`settle`). `legacy`: the
-    folds by their `legacy` strings whatever the village is addressed by — the move list a reader that does not
-    translate reads (a fold by mentions has none before its translation)."""
+    `Consolidation.mentions`) once its `legacy` is gone; `known`, the move list a first translation of them completed
+    (`settle`)."""
     from verso.ru.targets.geni.translator import Consolidation
 
     profile_preferences: dict[str, Any] = {}
@@ -101,10 +100,10 @@ def make_consolidation(gcn, *, known: dict[str, str] | None = None, legacy: bool
                 }
                 for p in ignores
             ]
-    mentions = None if legacy else getattr(gcn, "fold_mentions", None)
+    mentions = getattr(gcn, "fold_mentions", None)
     if mentions is not None:
-        # A village addressed by its records' ids: its folds are its persons' mentions, the move list the
-        # translation's own (`Consolidation.mentions`); `legacy` folds nothing.
+        # A village addressed by its records' ids with no `legacy` left: its folds are its persons' mentions, the
+        # move list the translation's own (`Consolidation.mentions`).
         merged_move_list: dict[str, Any] = {}
     else:
         merged_move_list = dict(gcn.profile_move_list)

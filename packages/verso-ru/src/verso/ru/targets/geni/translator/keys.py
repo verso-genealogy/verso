@@ -166,12 +166,10 @@ class GeniKeys:
 
     def __init__(self, keyed: list[_Keyed], profiles: Mapping[int, tuple[object, str]],
                  canonicals: Mapping[str, str], gen: Any, minted: Mapping[str, str] | None = None,
-                 sources: Mapping[str, tuple[str, ...]] | None = None,
-                 labels: Mapping[str, str] | None = None) -> None:
+                 sources: Mapping[str, tuple[str, ...]] | None = None) -> None:
         self._keyed = keyed
         self._sources = dict(sources or {})
         self._minted = dict(minted or {})
-        self._labels = dict(labels or {})
         self._profiles = profiles
         self._produced: frozenset[str] | None = None
         self._canonicals = canonicals
@@ -236,14 +234,12 @@ class GeniKeys:
                 profiles[id(minted_for)] = (minted_for, k.key)
         canonicals = {k.decl.label: k.key for k in keyed if k.decl.canonical and k.decl.rtype == "geni_profile"}
         minted: dict[str, str] = {}
-        key_labels: dict[str, str] = {}
         # A fold's config may spell a res_name as it was minted before a rename (the consolidation's spelling
         # aliases, a surname token stripped): its string reaches the appearance as the fold does.
         consolidation = getattr(gen, "consolidation", None)
 
         def mint(label: str, key: str) -> None:
             minted.setdefault(label, key)
-            key_labels.setdefault(key, label)
             written = consolidation.config_name_for(label) if consolidation is not None else None
             if written is not None:
                 minted.setdefault(written, key)
@@ -255,7 +251,7 @@ class GeniKeys:
             label = gen.stub_minted_for(record)
             if label is not None:
                 mint(label, f"{record_id}/head")
-        return cls(keyed, profiles, canonicals, gen, minted, union_sources, key_labels)
+        return cls(keyed, profiles, canonicals, gen, minted, union_sources)
 
     def declared(self) -> list[tuple[str, str, str, str]]:
         """(file, type, label as written, key) of every declaration: files in sorted order, each in emission
@@ -284,11 +280,6 @@ class GeniKeys:
         folds it by an older spelling. The first appearance of a label minted twice. A label minted for none is a
         KeyError."""
         return self._minted[label]
-
-    def minted_label(self, key: str) -> str | None:
-        """The res_name minted for the appearance keyed `key` (a persona's id, `<household>/head`), as the
-        translation minted it; None for a key it minted nothing for."""
-        return self._labels.get(key)
 
     def produced(self, key: str) -> bool:
         """Whether a profile was minted for one appearance under the key `key` (a persona's id, a household's

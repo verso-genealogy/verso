@@ -175,14 +175,21 @@ def _claimed_twice(folds: Folds) -> list[FoldError]:
     return errors
 
 
+def legacy_stands(layer: GeniLayer) -> bool:
+    """Whether a `geni(…)` entry of the layer still writes a `legacy` string: a keyed village folds by them until the
+    last is gone, and by its persons' mentions after."""
+    return any(e.legacy for e in layer.entries)
+
+
 def build(folds: Folds, layer: GeniLayer, text: str = "", *, by_mentions: bool = False) -> SimpleNamespace:
     """The namespace a reader of `generate_config_names.py` reads, from the folds and the layer.
 
-    `by_mentions` (a village addressed by its records' ids, `[geni] addresses = "r1"`): each entry also lists its
-    person's mentions (`mentions`, the keys of their profiles, in the person's order), and `fold_mentions` maps every
-    such key to its person — what the translator folds by (`Consolidation.mentions`); `legacy`, still read where a
-    reader of today's names reads it, folds nothing. A mention two persons claim is refused (`FoldErrors`). Without it
-    `fold_mentions` is None."""
+    `by_mentions` (a village addressed by its records' ids, `[geni] addresses = "r1"`) whose layer writes no `legacy`
+    string any more: each entry also lists its person's mentions (`mentions`, the keys of their profiles, in the
+    person's order), and `fold_mentions` maps every such key to its person — what the translator folds by
+    (`Consolidation.mentions`). A mention two persons claim is refused (`FoldErrors`). While a `legacy` string stands,
+    the village folds by its strings as the res_name addresses do (the translation holds them to the mentions,
+    `check_geni_layer`), and `fold_mentions` is None, as without `by_mentions`."""
     persons = {p.id: p for p in folds.persons}
     carried = {e.person for e in layer.entries}
     errors = [FoldError(p.site, t("folds.adapter.unread_options", id=p.id)) for p in folds.persons
@@ -192,7 +199,7 @@ def build(folds: Folds, layer: GeniLayer, text: str = "", *, by_mentions: bool =
     profiles = {e.person: entry_of(persons.get(e.person), e) for e in layer.entries}
     profile_move_list = {name: key for key, entry in profiles.items() for name in entry["profile_names"]}
     fold_mentions: dict[str, str] | None = None
-    if by_mentions:
+    if by_mentions and not legacy_stands(layer):
         errors = _claimed_twice(folds)
         if errors:
             raise FoldErrors(errors)
@@ -293,7 +300,7 @@ def translated_objects(gen: Any, ids: Any) -> tuple[dict[str, Any], dict[str, An
 
 
 def check_geni_layer(layer: GeniLayer, folds: Folds, gen: Any, personas: dict[str, Any],
-                     records: dict[str, Any]) -> list[FoldError]:
+                     records: dict[str, Any], *, keyed: bool = False) -> list[FoldError]:
     """The Geni layer against a finished translation (today's CST001/CST002, and the legacy strings' agreement
     with the mentions), for the persons that have a `geni(…)` entry:
 
@@ -304,12 +311,13 @@ def check_geni_layer(layer: GeniLayer, folds: Folds, gen: Any, personas: dict[st
     - a string that reaches no mention names a profile minted for no persona (a head-of-family stub);
     - `exclude_children`, `undocumented_children` and `undocumented_partner` name a profile of the translation,
       or a managed source (`data.…`);
-    - a person with no entry is carried to Geni by its res_name alone (D5): its mentions must share one.
+    - a person with no entry is carried to Geni by its res_name alone (D5): its mentions must share one;
+    - `keyed` (a village addressed by its records' ids, while its `legacy` stands): a string that folds a household's
+      head stub is its person's `implied(…)` of that household — the fold its mentions keep once `legacy` is gone.
 
-    A fold by mentions (`[geni] addresses = "r1"`) is its person's mentions by construction, and its legacy strings
-    fold nothing: they are not held to the translation (the codemod drops them). There a person with an entry must
-    have a mention the translation gives a profile (its options fold into nothing otherwise); the unions and a person
-    with no entry are held as above."""
+    A fold by mentions (`[geni] addresses = "r1"`, no `legacy` left) is its person's mentions by construction. There a
+    person with an entry must have a mention the translation gives a profile (its options fold into nothing
+    otherwise); the unions and a person with no entry are held as above."""
     cons = gen.consolidation
     if getattr(cons, "by_mentions", False):
         return _check_by_mentions(layer, folds, gen, personas, records)
@@ -354,7 +362,29 @@ def check_geni_layer(layer: GeniLayer, folds: Folds, gen: Any, personas: dict[st
             # folded a persona's profile was reported above, as unmentioned.
             if s not in cons.hit_profile_keys:
                 errors.append(FoldError(e.site, t("folds.geni_check.dead_legacy", legacy=s)))
+    if keyed:
+        errors += _stubs_unimplied(folds, entries, owner, gen, records)
     return errors + _check_unions(layer, gen)
+
+
+def _stubs_unimplied(folds: Folds, entries: dict[str, GeniEntry], owner: dict[str, str], gen: Any,
+                     records: dict[str, Any]) -> list[FoldError]:
+    """A household's head stub a person's legacy string folds, which the person does not name by `implied(…)`."""
+    from verso.ru.folds.rules import implies
+    cons = gen.consolidation
+    implied = {(p.id, m.record) for p in folds.persons for m in p.mentions
+               if isinstance(m, Implied) and m.role == "head"}
+    errors: list[FoldError] = []
+    for record_id, record in records.items():
+        stub = gen.stub_minted_for(record)
+        origin = cons.config_name_for(stub) if stub is not None else None
+        person = owner.get(origin) if origin is not None else None
+        if person is None or (person, record_id) in implied:
+            continue
+        pin = implies(record).get("head", "")
+        errors.append(FoldError(entries[person].site, t("folds.geni_check.stub_unimplied", legacy=origin,
+                                                        id=person, implied=f'implied("{record_id}", "head", "{pin}")')))
+    return errors
 
 
 def _produced(m: Mention | Implied, gen: Any, personas: dict[str, Any], records: dict[str, Any]) -> str | None:
@@ -424,4 +454,4 @@ def geni_layer_findings(village_dir: Path, gen: Any, ids: Any) -> list[FoldError
         return errors
     layer = load_geni_layer(village_dir, folds)
     personas, records = translated_objects(gen, ids)
-    return check_geni_layer(layer, folds, gen, personas, records)
+    return check_geni_layer(layer, folds, gen, personas, records, keyed=addresses_mode(village_dir) == "r1")

@@ -29,8 +29,8 @@ class Consolidation:
     hints (`undocumented_partner`, `undocumented_children`, `exclude_children`,
     `override`) applied after merging.
 
-    `mentions` folds a village addressed by its records' ids (`[geni] addresses = "r1"`) by its persons'
-    mentions instead of `profile_move_list`: a persona's id (a household's implied head `<household>/head`) →
+    `mentions` folds a village addressed by its records' ids (`[geni] addresses = "r1"`) whose `legacy` is all
+    gone by its persons' mentions instead of `profile_move_list`: a persona's id (a household's implied head `<household>/head`) →
     the id of the person whose fold it is in. The move list is then the translation's own: the feed claims each
     record's personas (`claim_records`), the generator names each appearance's res_name as it mints it
     (`minted`), and a claimed appearance's res_name folds into its person — by that string alone, no spelling

@@ -2454,6 +2454,7 @@ dead_union = "union name {name}: no record gives this union"
 no_profile = "{name}: no such profile in the translation"
 uncarried = "person {id}: no geni(…) entry, and its mentions make several profiles ({names}): Geni would keep them apart"
 no_mention_produced = "person {id}: the translation gives none of its mentions a profile"
+stub_unimplied = "legacy {legacy} folds a household's head stub that person {id} does not name: write {implied} in its mentions"
 
 [folds.cli]
 help_village = "the village's directory"

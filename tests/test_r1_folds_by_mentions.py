@@ -78,20 +78,17 @@ def test_r1_tree_with_and_without_legacy_is_one(tmp_path: Path):
 
 
 @pytest.mark.usefixtures("no_fmt")
-def test_r1_follows_the_mentions_where_legacy_disagrees(tmp_path: Path):
-    """A legacy string naming a record the person does not mention: r1 folds the mentions alone and holds the string
-    to nothing; the res_name addresses fold by the string and refuse the disagreement."""
+def test_r1_refuses_a_legacy_that_disagrees_with_the_mentions(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """While `legacy` stands, a keyed village folds by it as the res_name addresses do, and holds it to the mentions:
+    a string naming a record the person does not mention is refused, not followed nor dropped."""
     geni = _GENI.replace('legacy=["_1849_01_20_agafija_petrovna_brjukvina_mk_marriages_3_bride",',
                          f'legacy=["{_CHILD_LABEL}",')
     assert geni != _GENI
     with _zamanilovka(tmp_path, geni) as v:
-        assert _generate(v, tmp_path / "r1") == 0
-        assert _findings(v) == []
-        (v / "village.toml").unlink()
         assert _findings(v) != []
-    out = tmp_path / "r1"
-    assert _declared(out, _CHILD) != [] and _declared(out, _BRIDE) == [] and _declared(out, _MOTHER) == []
-    assert _declared(out, "agafija_petrovna_brjukvina") == ["consolidated_profiles_1.tf"]
+        assert _generate(v, tmp_path / "r1") == 2
+    err = capsys.readouterr().err
+    assert f"legacy {_CHILD_LABEL} сводит {_CHILD}, а персона agafija_petrovna_brjukvina его не упоминает" in err
 
 
 def _findings(v: Path) -> list[str]:
@@ -317,7 +314,7 @@ _SHARED = "_1850_00_00_unknown_rs_4_not_recorded_head_of_family: это res_name
 def test_folds_check_translate_says_a_fold_it_cannot_make(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     """`verso folds-check --translate`: a fold by mentions the translation refuses is a finding — said, exit 1."""
     from verso.ru.folds.check import main as folds_check
-    with _zamanilovka(tmp_path) as v:
+    with _zamanilovka(tmp_path, _without_legacy(_GENI)) as v:
         _a_second_roll(v)
         assert folds_check(["--village", str(v), "--translate"]) == 1
     assert _SHARED in capsys.readouterr().err
@@ -329,7 +326,7 @@ def test_a_fold_refused_out_of_a_command_is_said(tmp_path: Path, capsys: pytest.
     """Any `verso <command>` that translates a village: a fold by mentions the translation refuses is said in the
     catalog's words, not a traceback; exit non-zero."""
     from verso.core.cli import main as verso
-    with _zamanilovka(tmp_path) as v:
+    with _zamanilovka(tmp_path, _without_legacy(_GENI)) as v:
         _a_second_roll(v)
         assert verso([command[0], *command[1:], "--village", str(v)]) != 0
     err = capsys.readouterr().err
@@ -352,7 +349,7 @@ def _a_mention_in_two_persons(v: Path, *, entry: bool) -> None:
 def test_r1_generate_tf_says_a_mention_in_two_persons(tmp_path: Path, capsys: pytest.CaptureFixture[str],
                                                       entry: bool):
     """`verso generate-tf`: a mention two persons claim is the folds' error, said with its site — exit 2."""
-    with _zamanilovka(tmp_path) as v:
+    with _zamanilovka(tmp_path, _without_legacy(_GENI)) as v:
         _a_mention_in_two_persons(v, entry=entry)
         assert _generate(v, tmp_path / "out") == 2
     err = capsys.readouterr().err
@@ -365,7 +362,7 @@ def test_by_mentions_a_mention_in_two_persons_folds_neither(tmp_path: Path, entr
     by mentions refuse a mention two persons claim, as the identity does, rather than give it to the first."""
     from verso.core.folds.model import FoldErrors
     from verso.core.pipeline.config import village_config
-    with _zamanilovka(tmp_path) as v:
+    with _zamanilovka(tmp_path, _without_legacy(_GENI)) as v:
         _a_mention_in_two_persons(v, entry=entry)
         with pytest.raises(FoldErrors, match="уже в персоне foma_lukich_brjukvin"):
             village_config(v)
@@ -382,7 +379,7 @@ def test_r1_a_second_translation_says_nothing_twice(tmp_path: Path, capsys: pyte
         said = capsys.readouterr().err.count("warning: skipping")
         assert said >= 1
         broken.unlink()
-        _a_child_minted_later(v)
+        (v / "geni.py").write_text(_without_legacy(_a_child_minted_later(v)), encoding="utf-8")
         broken.write_text("raise ValueError('сломано')\n", encoding="utf-8")
         capsys.readouterr()
         assert _generate(v, tmp_path / "out") == 0
@@ -398,9 +395,93 @@ def test_by_mentions_a_second_translation_keeps_the_config_given(tmp_path: Path)
     from verso.core.pipeline.config import village_config
     from verso.core.targets.geni import GeniProfile
     with _zamanilovka(tmp_path) as v:
-        _a_child_minted_later(v)
+        (v / "geni.py").write_text(_without_legacy(_a_child_minted_later(v)), encoding="utf-8")
         config = village_config(v)
         config.profiles_to_consolidate[_PERSON]["override"] = GeniProfile(about="Из другого списка.")
         gen, _ = translate_village(v, config=config)
     assert gen.consolidation.known is not None
     assert "Из другого списка." in (gen.canonical_profiles()[_PERSON].about or "")
+
+
+_HOUSEHOLD = "r1:Заманиловка/12-3-47/1850/household/4"
+_STUB_LABEL = "_1850_00_00_unknown_rs_4_not_recorded_head_of_family"
+
+
+def test_r1_while_legacy_stands_folds_by_legacy(tmp_path: Path):
+    """A keyed village with `legacy` folds by it — the res_name addresses' consolidation, its spelling aliases and
+    stripped surnames too; with none left, by the persons' mentions."""
+    from verso.core.pipeline.config import village_config
+    from verso.ru.pipeline.translate import make_consolidation
+    with _zamanilovka(tmp_path) as v:
+        assert not make_consolidation(village_config(v)).by_mentions
+        (v / "geni.py").write_text(_without_legacy(_GENI), encoding="utf-8")
+        assert make_consolidation(village_config(v)).by_mentions
+
+
+def _stub_in_foma(v: Path) -> None:
+    """Household 4's head stub folded by Фома's legacy, and no person's `implied(…)` naming it."""
+    geni = _GENI.replace('''             "_1850_03_04_foma_lukich_brjukvin_mk_births_7_father"],''',
+                         f'''             "_1850_03_04_foma_lukich_brjukvin_mk_births_7_father",
+             "{_STUB_LABEL}"],''').replace(f'geni("ignatij_brjukvin", legacy=["{_STUB_LABEL}"])\n', "")
+    assert geni.count(_STUB_LABEL) == 1
+    (v / "geni.py").write_text(geni, encoding="utf-8")
+    persons = v / "persons" / "brjukvin.py"
+    text = persons.read_text(encoding="utf-8")
+    start = text.index("# Отец Нила и Фомы")
+    persons.write_text(text[:start], encoding="utf-8")
+
+
+@pytest.mark.usefixtures("no_fmt")
+def test_r1_refuses_a_legacy_stub_no_implied_names(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """While `legacy` stands, a string folding a household's head stub needs the person's `implied(…)` of it — the
+    fold a mention keeps once `legacy` is gone: refused, saying what to write, by generate-tf and folds-check."""
+    from verso.ru.folds.check import main as folds_check
+    implied = f'implied("{_HOUSEHOLD}", "head", "nil_ignatevich_brjukvin")'
+    with _zamanilovka(tmp_path) as v:
+        _stub_in_foma(v)
+        assert _generate(v, tmp_path / "out") == 2
+        assert implied in capsys.readouterr().err
+        assert folds_check(["--village", str(v), "--translate"]) == 1
+        err = capsys.readouterr().err
+    assert implied in err and _STUB_LABEL in err and _PERSON in err
+
+
+@pytest.mark.usefixtures("no_fmt")
+def test_res_name_addresses_keep_a_legacy_stub_no_implied_names(tmp_path: Path):
+    """The res_name addresses fold such a stub by its string, as before."""
+    with _zamanilovka(tmp_path, r1=False) as v:
+        _stub_in_foma(v)
+        assert _generate(v, tmp_path / "out") == 0
+
+
+@pytest.mark.usefixtures("no_fmt")
+def test_r1_a_keeper_and_a_hint_in_an_older_spelling_resolve_while_legacy_stands(tmp_path: Path):
+    """A keeper, a legacy string and a union fold's `undocumented_children` written with the surname the res_name
+    no longer carries: they fold, keep and point as the res_name addresses resolve them — the tree of the names
+    written as minted."""
+    mother = "_1850_03_04_agafija_petrovna_brjukvina_mk_births_7_mother"
+    hint = '\ngeni_union("head_of_family_4_1850_fold", union_names=["head_of_family_4_1850"],\n' \
+           '           undocumented_children=["{}"])\n'
+    old_father, old_mother = "_1850_03_04_foma_lukich_mk_births_7_father", "_1850_03_04_agafija_petrovna_mk_births_7_mother"
+    with _zamanilovka(tmp_path, _GENI + hint.format(mother)) as v:
+        assert _generate(v, tmp_path / "minted") == 0
+        (v / "geni.py").write_text(_GENI.replace(_FATHER_LABEL, old_father).replace(mother, old_mother) +
+                                   hint.format(old_mother), encoding="utf-8")
+        assert _generate(v, tmp_path / "older") == 0
+    unions = (tmp_path / "minted" / "consolidated_unions.tf").read_text(encoding="utf-8")
+    assert 'geni_profile.p["agafija_petrovna_brjukvina"]' in unions.split("#head_of_family")[1]
+    assert _tree(tmp_path / "older") == _tree(tmp_path / "minted")
+
+
+@pytest.mark.usefixtures("no_fmt")
+def test_r1_a_mention_legacy_drops_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """A mention whose string `legacy` lost: the translation, FKN001 and merge-plan would read the folds alike, but
+    the mention would fold nothing — refused, by generate-tf and folds-check."""
+    from verso.ru.folds.check import main as folds_check
+    geni = _GENI.replace(',\n             "_1850_03_04_agafija_petrovna_brjukvina_mk_births_7_mother"]', ']')
+    assert geni != _GENI
+    with _zamanilovka(tmp_path, geni) as v:
+        assert _generate(v, tmp_path / "out") == 2
+        assert f"{_MOTHER}: его профиль" in capsys.readouterr().err
+        assert folds_check(["--village", str(v), "--translate"]) == 1
+    assert f"{_MOTHER}: его профиль" in capsys.readouterr().err
