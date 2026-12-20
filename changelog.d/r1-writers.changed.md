@@ -3,3 +3,6 @@
   form, and a keyed village has no renames — a re-read name is an `update` of its key; a corrected record number,
   sex, shelfmark or year is `verso r1-move`, a shift between a record's slots is `verso verify-plan`'s
   `identity_shift`. A res_name village is as before. `canonicalize_legacy_tf.main` takes `argv`.
+- `merge_plan.record_slot` reads a persona's key (`r1:…/<role><slot>`) as (record id, role); a person's id, a record's
+  id alone and a union's key are no slot (None). `renamed_record` is None for a key: a re-reading moves no key, so
+  `verso merge-plan` over a keyed plan never resolves a merge as a renamed record. A res_name is read as before.

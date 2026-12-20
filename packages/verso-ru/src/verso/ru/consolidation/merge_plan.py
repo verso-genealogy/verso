@@ -17,7 +17,8 @@ What it reads, and the rules it applies:
    order: the config (`profiles_to_consolidate[*].profile_names`); an OLD
    res_name of a record the proofread renamed — the same date and record slot
    (`…_mk_births_19_god_parent_1`) as a record the config folds, the case of a
-   hand-written `removed` in a `_moved_*_proofread.tf`; the unions the plan
+   hand-written `removed` in a `_moved_*_proofread.tf` (a village keyed by its
+   records' ids has none: a key does not move with a re-reading); the unions the plan
    rebuilds around it (a partner or child swapped for another id of the same
    sex, or a union collapsing into the one its children join) — which is how a
    DISSOLVED canonical key is found, one the config no longer names
@@ -91,6 +92,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Protocol
+from verso.core.records import ids
 from verso.core.targets.geni import address
 from verso.core.targets.geni.layer import GENI_FILE
 from verso.core.tools import tool
@@ -250,7 +252,13 @@ def record_slot(name: str) -> tuple[str, str] | None:
 
     `_1872_04_08_ivan_petrovich_sidorov_mk_births_19_god_parent_1` →
     (`_1872_04_08`, `_mk_births_19_god_parent_1`): the name between them is the
-    reading, and a re-reading changes nothing else."""
+    reading, and a re-reading changes nothing else.
+
+    A persona's key (`[geni] addresses = "r1"`) is (record id, role):
+    `r1:<village>/<shelfmark>/<year>/birth/19/godfather` → (`r1:…/birth/19`, `godfather`). A person's id, a record's
+    id alone, a union's key are no slot of a record (None)."""
+    if name.startswith(f"{ids.ID_SCHEME}:"):
+        return _persona_slot(name)
     date = _DATE.match(name)
     if not date:
         return None
@@ -260,8 +268,24 @@ def record_slot(name: str) -> tuple[str, str] | None:
     return name[:date.end()], name[anchor.start():]
 
 
+def _persona_slot(key: str) -> tuple[str, str] | None:
+    if "#" in key:                              # a union's key: `<record id>#<role>`
+        return None
+    try:
+        persona = ids.parse(key).persona
+    except (ValueError, IndexError):
+        return None
+    if not persona:
+        return None
+    record, _, role = key.rpartition("/")
+    return record, role
+
+
 def renamed_record(name: str, move_list: Mapping[str, str]) -> tuple[str, str] | None:
-    """(canonical, new res_name) when `name` is the old name of a folded record."""
+    """(canonical, new res_name) when `name` is the old name of a folded record. A key (`r1:…`) is never one: a
+    re-reading moves no key, it is an update of its profile."""
+    if name.startswith(f"{ids.ID_SCHEME}:"):
+        return None
     slot = record_slot(name)
     if slot is None:
         return None

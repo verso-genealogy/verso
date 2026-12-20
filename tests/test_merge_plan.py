@@ -202,6 +202,72 @@ def test_record_slot() -> None:
     assert mp.record_slot("silantij_jakimovich_1877") is None
 
 
+# A village keyed by its records' ids (`[geni] addresses = "r1"`): a plan's profile is a key — a persona's id, or a
+# person's (`persons/*.py`). Invented: Обломовка, its book 99-9-999.
+_R1_RECORD = "r1:Обломовка/99-9-999/1872/birth/19"
+_R1_GODFATHER = f"{_R1_RECORD}/godfather"
+
+
+def _keyed_profile(key: str, pid: str, actions: tuple[str, ...] = ("no-op",), *,
+                   previous: str | None = None) -> dict[str, Any]:
+    from verso.core.targets.geni import address
+    before = {"id": pid, "gender": "male", "unions": []}
+    rc: dict[str, Any] = {"address": address.render("geni_profile", key), "mode": "managed",
+                          "type": "geni_profile", "name": "p", "index": key,
+                          "change": {"actions": list(actions), "before": before,
+                                     "after": None if actions == ("forget",) else dict(before)}}
+    if previous:
+        rc["previous_address"] = previous
+    return rc
+
+
+def test_record_slot_r1() -> None:
+    """A persona's key is its record's id and its role; a person's id, a record's id alone and a union's key are no
+    slot of a record."""
+    assert mp.record_slot(_R1_GODFATHER) == (_R1_RECORD, "godfather")
+    assert mp.record_slot("r1:Обломовка/99-9-999/1872/birth/m19~февр/godmother2") == (
+        "r1:Обломовка/99-9-999/1872/birth/m19~февр", "godmother2")
+    assert mp.record_slot("r1:Обломовка/99-9-999;2/1858/census/21/member7") == (
+        "r1:Обломовка/99-9-999;2/1858/census/21", "member7")
+    assert mp.record_slot("r1:Обломовка/card/wwi/99-9-999%2F12/person") == (
+        "r1:Обломовка/card/wwi/99-9-999%2F12", "person")
+    assert mp.record_slot(_R1_RECORD) is None
+    assert mp.record_slot(f"{_R1_RECORD}#parents") is None
+    assert mp.record_slot("tit_lukjanovich_kuvshinnikov") is None
+
+
+def test_a_key_is_never_a_renamed_record() -> None:
+    """A re-reading moves no key: the res_names of the same record and role in the move list name no canonical of
+    a key."""
+    move_list = {"_1872_04_08_tit_lukjanovich_mk_births_19_god_parent_1": "tit_1800",
+                 f"{_R1_RECORD}/godfather2": "tit_1800"}
+    assert mp.renamed_record(_R1_GODFATHER, move_list) is None
+
+
+def test_merge_plan_over_a_keyed_plan() -> None:
+    """A keyed plan: a persona forgotten, the person's profile and another persona of the record kept, a profile
+    absorbed into a person (`absorbed_<hash>`, its key the previous address). No merge is resolved as a renamed
+    record, and nothing breaks."""
+    from verso.core.targets.geni import address
+    absorbed = address.absorbed("geni_profile", f"{_R1_RECORD}/father")
+    plan = {"resource_changes": [
+        _keyed_profile(_R1_GODFATHER, "profile-1", ("forget",)),
+        _keyed_profile(f"{_R1_RECORD}/child", "profile-2"),
+        _keyed_profile("tit_lukjanovich_kuvshinnikov", "profile-3"),
+        {**_profile(absorbed.split(".", 1)[1], "profile-4", ("forget",)),
+         "previous_address": address.render("geni_profile", f"{_R1_RECORD}/father")},
+    ]}
+    move_list = {"_1872_04_08_tit_lukjanovich_kuvshinnikov_mk_births_19_god_parent_1": "tit_lukjanovich_kuvshinnikov",
+                 "_1872_04_08_lukjan_titov_mk_births_19_father": "tit_lukjanovich_kuvshinnikov"}
+    merges = _by_dup(mp.build(plan, move_list))
+    assert set(merges) == {"profile-1", "profile-4"}
+    assert not any(m.via.startswith("renamed record") for m in merges.values())
+    assert merges["profile-1"].phase == mp.UNRESOLVED
+    assert merges["profile-1"].dup == _R1_GODFATHER
+    into = _by_dup(mp.build(plan, move_list, into={_R1_GODFATHER: "tit_lukjanovich_kuvshinnikov"}))
+    assert (into["profile-1"].keep_id, into["profile-1"].via) == ("profile-3", "--into")
+
+
 def test_single_partner_union_left_behind_is_detached_after_the_apply() -> None:
     plan = mp.build(z2_plan(), MOVE_LIST)
     detaches = {(d.profile_id, d.union_id) for d in plan.detaches}
