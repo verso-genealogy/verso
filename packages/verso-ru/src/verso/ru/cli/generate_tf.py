@@ -13,16 +13,19 @@ import argparse
 import re
 import sys
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from verso.ru import corpus_data
 from verso.core.corpus_data import addresses_mode
 from verso.core.folds.model import FoldError, FoldErrors
-from verso.core.pipeline.config import ConsolidationBlock, consolidation_state_blocks, has_folds, village_config
+from verso.core.pipeline.config import consolidation_state_blocks, has_folds, village_config
 from verso.core.records.ids import RecordIds
 from verso.ru.pipeline.translate import feed_all_records, make_consolidation, settle
 from verso.core.targets.geni.fmt import terraform_fmt
 from verso.core.targets.geni import address
+
+if TYPE_CHECKING:
+    from verso.core.pipeline.config import ConsolidationBlock
 
 
 _PROFILE = rf"geni_profile\.{address.NAME_PATTERN}"
@@ -155,6 +158,7 @@ def keyed_consolidation_blocks(gcn: Any, keys: Any) -> list[ConsolidationBlock]:
     by the same derivation, with the address each acts on as written — a keeper's `moved` (`geni_profile.p["…"]`), an
     absorbed source's `moved` out (`geni_profile.p["…"]`) and its `removed` (`geni_profile.absorbed_<12 hex>`) — and
     the fold (its person's id) that writes it: what `verso stale-moved` holds to the state."""
+    from verso.core.pipeline.config import ConsolidationBlock
     from verso.core.targets.geni.address import absorbed
 
     moved, pairs, _ = _keyed_folds(gcn, keys, "")
