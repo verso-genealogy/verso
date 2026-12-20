@@ -53,7 +53,7 @@ def test_a_workflow_filtered_by_paths_watches_its_own_file():
 def test_every_workflow_pins_its_actions_by_commit():
     # SEC-2-1: a moved tag would run another action's code with the job's token. Dependabot moves a
     # commit pin and its tag comment together.
-    for path in sorted(CI.parent.glob("*.yml")):
+    for path in sorted([*CI.parent.glob("*.yml"), *CI.parent.glob("*.yaml")]):
         lines = [line for line in path.read_text(encoding="utf-8").splitlines() if re.match(r"\s*(- )?uses:", line)]
         for line in lines:
             assert re.search(r"uses: [\w.-]+/[\w./-]+@[0-9a-f]{40}  # v\d+(\.\d+)*$", line), (path.name, line)
