@@ -356,7 +356,7 @@ def test_r1_generate_tf_says_a_mention_in_two_persons(tmp_path: Path, capsys: py
         _a_mention_in_two_persons(v, entry=entry)
         assert _generate(v, tmp_path / "out") == 2
     err = capsys.readouterr().err
-    assert f"persons/brjukvin.py:" in err and f"{_GROOM} уже в персоне foma_lukich_brjukvin" in err
+    assert "persons/brjukvin.py:" in err and f"{_GROOM} уже в персоне foma_lukich_brjukvin" in err
 
 
 @pytest.mark.parametrize("entry", [True, False], ids=["entry", "no-entry"])
