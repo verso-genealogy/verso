@@ -12,3 +12,6 @@
   default the first of them, so the mention of the first `legacy` string while it stands. `verso generate-tf`, `verso
   folds-check --translate` and `verso r1-migrate` no longer hold `legacy` strings to the translation there; a person
   with a `geni(…)` entry none of whose mentions the translation gives a profile is an error.
+- In that mode the readers of the folds that do not translate the village — FKN001 (`verso lint-kin`, and dsllint on
+  `familio_kin.py`) and `verso merge-plan` — read the folds by their `legacy` strings, as before the switch: a fold
+  by mentions is known only once the village is translated. A fold written without `legacy` is not seen by them.

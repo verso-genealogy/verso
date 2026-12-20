@@ -103,6 +103,20 @@ def test_fkn001_reads_the_folds(tmp_path: Path) -> None:
     assert "'foma_lukich_brjukvin'" in findings[0].message
 
 
+R1 = 'schema = 1\n[geni]\naddresses = "r1"\n'
+
+
+def test_readers_of_the_move_list_read_legacy_in_a_keyed_village(tmp_path: Path) -> None:
+    """A village addressed by its records' ids folds by its persons' mentions as it translates; a reader that does not
+    translate (FKN001, `verso merge-plan`) reads the folds by `legacy`, as before the switch."""
+    with village(tmp_path / "new") as v:
+        res_names = mp.load_move_list(v)
+        (v / "village.toml").write_text(R1, encoding="utf-8")
+        assert mp.load_move_list(v) == res_names
+        findings = lint_file(_kin(v, [GROOM, "foma_lukich_brjukvin"]))
+    assert [(f.code, f.line) for f in findings] == [("FKN001", 2)]
+
+
 def test_fkn001_on_the_old_config_is_as_before(tmp_path: Path) -> None:
     """A village with the old config: its literal `profile_move_list`, as before the folds — the fixture writes it by
     a loop, so nothing literal folds; a literal entry does."""

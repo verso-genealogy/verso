@@ -76,13 +76,15 @@ def _move_list_map(gcn_path: Path) -> dict[str, str]:
 def _folds_move_list(village: Path) -> dict[str, str] | None:
     """``{folded res_name: canonical}`` of a village that writes its folds in ``persons/`` and ``geni.py``, as the
     translator folds them (each ``legacy`` string of a ``geni()`` call and its spelling aliases, a canonical that
-    keeps a record's own name left out); None for a village without them."""
+    keeps a record's own name left out); None for a village without them. A village addressed by its records' ids
+    folds by its persons' mentions as it translates, which a lint does not: its ``legacy`` strings are read, while they
+    stand."""
     from verso.core.pipeline.config import has_folds, village_config
     from verso.ru.pipeline.translate import make_consolidation
 
     if not has_folds(village):
         return None
-    moves = make_consolidation(village_config(village)).profile_move_list
+    moves = make_consolidation(village_config(village), legacy=True).profile_move_list
     return {stub: canonical for stub, canonical in moves.items() if stub != canonical}
 
 

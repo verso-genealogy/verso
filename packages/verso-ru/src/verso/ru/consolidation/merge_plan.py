@@ -1043,7 +1043,8 @@ def load_plan(path: Path) -> dict[str, Any]:
 def load_move_list(village: Path, config: Path | None = None) -> dict[str, str]:
     """record res_name → canonical, as the generator folds them (`make_consolidation`): of `config` when given, else
     of the village's consolidation as the translator reads it — its folds (`persons/*.py` and `geni.py`) or its
-    `generate_config_names.py`; a village with neither folds nothing."""
+    `generate_config_names.py`; a village with neither folds nothing. A village addressed by its records' ids folds by
+    its persons' mentions as it translates: read without a translation, its folds are their `legacy` strings."""
     from verso.core.folds.model import FoldError, FoldErrors
     from verso.core.pipeline.config import load_config, village_config
     from verso.ru.pipeline.translate import make_consolidation
@@ -1061,7 +1062,7 @@ def load_move_list(village: Path, config: Path | None = None) -> dict[str, str]:
             raise SystemExit(f"cannot load {village}: {error}") from None
         if loaded is None:
             return {}
-    return dict(make_consolidation(loaded).profile_move_list)
+    return dict(make_consolidation(loaded, legacy=True).profile_move_list)
 
 
 def _name(text: str) -> str:
