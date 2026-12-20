@@ -64,6 +64,7 @@ __all__ = [
     "TYPES",
     "Tree",
     "chain",
+    "chain_after",
     "chain_moved",
     "declares_managed_unions",
     "is_generated_resources",
@@ -240,15 +241,16 @@ class Tree:
     pinned: tuple[str, ...]
 
 
-def render_files(outputs: Iterable[tuple[str, str]], keys: _Keys) -> Tree:
+def render_files(outputs: Iterable[tuple[str, str]], keys: _Keys, pinned_elsewhere: Iterable[str] = ()) -> Tree:
     """The generated files of a finished translation (`gen.iter_outputs()`), each with its resources as the locals of
-    their types — a pinned profile a resource of its own; `keys` the translation's (`GeniKeys`)."""
+    their types — a pinned profile a resource of its own; `keys` the translation's (`GeniKeys`). `pinned_elsewhere`:
+    the keys of profiles pinned in files not among `outputs` (a hand-written file rendered beside the tree)."""
     by_file: dict[str, list[tuple[str, str]]] = {}
     for filename, rtype, _label_written, key in keys.declared():
         by_file.setdefault(filename, []).append((rtype, key))
     files = [_blocks(filename, content, by_file.get(filename, [])) for filename, content in outputs]
     pinned_keys = tuple(b.key for f in files for b in f.blocks if _is_pinned(b))
-    pinned = frozenset(pinned_keys)
+    pinned = frozenset((*pinned_keys, *pinned_elsewhere))
     named: dict[str, str] = {}
     for parsed in files:
         for rtype in {b.rtype for b in parsed.blocks}:
@@ -329,6 +331,14 @@ def _chained(moves: Iterable[tuple[str, str]]) -> dict[tuple[str, str], tuple[st
         if at == start:
             raise GenerationError(str(t("geni.keys.moved_cycle", address=start, path=" → ".join([*path, start]))))
     return chained
+
+
+def chain_after(fixed: Iterable[tuple[str, str]], moves: Iterable[tuple[str, str]]) -> list[tuple[str, str]]:
+    """`moves` chained (`chain`) after the moves `fixed`, which stay as they are: each of `moves` as it is to be written
+    beside them (a `moved` of another file, written before)."""
+    fixed, moves = list(fixed), list(moves)
+    chained = _chained([*fixed, *moves])
+    return list(dict.fromkeys(chained[m] for m in moves))
 
 
 def chain_moved(*texts: str) -> list[str]:

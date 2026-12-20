@@ -670,6 +670,12 @@ def test_chain_points_a_later_move_into_one_address_at_the_earlier_ones_source()
     assert foreach.chain([("a", "b"), ("b", "c")]) == [("a", "b"), ("b", "c")]      # a chain already
 
 
+def test_chain_after_keeps_the_fixed_moves_and_chains_the_others_onto_them():
+    assert foreach.chain_after([("k", "p")], [("label", "p"), ("x", "y")]) == [("label", "k"), ("x", "y")]
+    with pytest.raises(GenerationError):
+        foreach.chain_after([("a", "b")], [("a", "c")])
+
+
 @pytest.mark.parametrize(("moves", "what"), [([("a", "b"), ("a", "c")], r"^a: .* b .* c$"),
                                               ([("a", "b"), ("b", "a")], r"^a: .*, a → b → a$"),
                                               ([("a", "b"), ("c", "b"), ("b", "c")], r"^a: .*, a → b → c → a$")])
