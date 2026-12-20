@@ -244,3 +244,48 @@ def test_r1_a_father_ref_to_a_later_household_is_consolidated(tmp_path: Path, le
         _household_before(v)
         assert _generate(v, tmp_path / "out") == 0
     assert _declared(tmp_path / "out", union) == ["consolidated_unions.tf"]
+
+
+# The fold of Фома with its legacy written in the order its mentions are not (the father's string first) and no keeper.
+_LEGACY_REVERSED = _GENI.replace(
+    '''     legacy=["_1849_01_20_foma_lukich_brjukvin_mk_marriages_3_groom",
+             "_1850_03_04_foma_lukich_brjukvin_mk_births_7_father"],
+     keeper="_1850_03_04_foma_lukich_brjukvin_mk_births_7_father",
+''', '''     legacy=["_1850_03_04_foma_lukich_brjukvin_mk_births_7_father",
+             "_1849_01_20_foma_lukich_brjukvin_mk_marriages_3_groom"],
+''')
+
+
+@pytest.mark.usefixtures("no_fmt")
+def test_r1_default_keeper_while_legacy_stands_is_its_first_string(tmp_path: Path):
+    """No keeper, a legacy: the fold's `moved` starts at the mention of its first string, as the res_name
+    addresses keep it — not at the person's first mention."""
+    assert _LEGACY_REVERSED != _GENI
+    with _zamanilovka(tmp_path, _LEGACY_REVERSED) as v:
+        assert _generate(v, tmp_path / "out") == 0
+    blocks = _blocks(tmp_path / "out")
+    assert blocks[0] == ("moved", _p(_FATHER), _p(_PERSON))
+    assert ("moved", _p(_GROOM), _p(_PERSON)) not in blocks
+
+
+@pytest.mark.usefixtures("no_fmt")
+@pytest.mark.parametrize("geni", [_LEGACY_REVERSED, _GENI], ids=["legacy-reversed", "keeper"])
+def test_r1_migrate_and_generate_tf_write_one_folds_file(tmp_path: Path, geni: str):
+    """The folds' state blocks `verso r1-migrate` chains with (the village translated by its res_names, keyed) are
+    the ones `verso generate-tf` writes once the village is keyed — the keeper and the absorbed sources alike."""
+    from verso.core.pipeline.config import village_config
+    from verso.core.pipeline.folds import village_identity
+    from verso.ru.cli import generate_tf
+    from verso.ru.targets.geni.translator import foreach
+    from verso.ru.targets.geni.translator.keys import GeniKeys
+
+    with _zamanilovka(tmp_path, geni, r1=False) as v:
+        ids = RecordIds.for_village(v)
+        gen, _ = translate_village(v, strict=True, ids=ids)
+        keys = GeniKeys.build(gen, ids, village_identity(v), {})
+        tree = foreach.render_files(dict(gen.iter_outputs()).items(), keys)
+        before, _, _ = generate_tf.keyed_state_blocks(village_config(v), keys, tree, tmp_path)
+        (v / "village.toml").write_text(R1, encoding="utf-8")
+        assert _generate(v, tmp_path / "out") == 0
+    assert before is not None and "moved" in before
+    assert (tmp_path / "out" / _MOVED_FILE).read_text(encoding="utf-8") == before

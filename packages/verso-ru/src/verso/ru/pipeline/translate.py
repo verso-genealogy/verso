@@ -33,7 +33,7 @@ def _ignore_event_date(profile, event_name: str):
     return event.date if event is not None else None
 
 
-def make_consolidation(gcn, *, known: dict[str, str] | None = None):
+def make_consolidation(gcn, *, known: dict[str, str] | None = None, legacy: bool = False):
     """Build a `Consolidation` from a village's `generate_config_names` module.
 
     Extracts the per-target preference / override / additional_info / ignore
@@ -43,7 +43,9 @@ def make_consolidation(gcn, *, known: dict[str, str] | None = None):
     res_names the geni consolidation produces).
 
     A village addressed by its records' ids folds by its persons' mentions (`gcn.fold_mentions`,
-    `Consolidation.mentions`); `known`, the move list a first translation of them completed (`settle`)."""
+    `Consolidation.mentions`); `known`, the move list a first translation of them completed (`settle`). `legacy`: the
+    folds by their `legacy` strings whatever the village is addressed by — the move list a reader that does not
+    translate reads (a fold by mentions has none before its translation)."""
     from verso.ru.targets.geni.translator import Consolidation
 
     profile_preferences: dict[str, Any] = {}
@@ -98,7 +100,7 @@ def make_consolidation(gcn, *, known: dict[str, str] | None = None):
                 }
                 for p in ignores
             ]
-    mentions = getattr(gcn, "fold_mentions", None)
+    mentions = None if legacy else getattr(gcn, "fold_mentions", None)
     if mentions is not None:
         # A village addressed by its records' ids: its folds are its persons' mentions, the move list the
         # translation's own (`Consolidation.mentions`); `legacy` folds nothing.

@@ -121,7 +121,9 @@ def build_moved_consolidated_profiles_keyed(
     A fold's source — a res_name of its legacy, or written as the id of the person's mention — is the key its
     profile had before the fold (`GeniKeys.minted_key`: the persona's id), the canonical the person's id (the key
     of its declaration). A fold by mentions (an entry that lists its person's `mentions`) has for sources the mentions
-    the translation gave a profile, in the person's order, whatever its legacy says; its keeper, written as a
+    the translation gave a profile, whatever its legacy says: while legacy stands, in the order of the strings that
+    fold them by the res_names (those no string folds after them, in the person's order), as the res_name addresses
+    order them — `verso r1-migrate` chains with those; without it, in the person's order. Its keeper, written as a
     mention's id (or, while legacy stands, a res_name of it), is one of them, the first by default. Per fold with
     `moved`:
       * normal target -> `moved { from = geni_profile.p["<keeper>"] to = geni_profile.p["<person>"] }`, and every
@@ -153,6 +155,21 @@ def build_moved_consolidated_profiles_keyed(
             raise GenerationError(str(t("geni.keys.no_label", where="_moved_consolidated_profiles.tf",
                                         label=canonical))) from None
 
+    folded_by_legacy: Any = None
+
+    def legacy_order(mentions: list[str], legacy: list[str]) -> list[str]:
+        nonlocal folded_by_legacy
+        if folded_by_legacy is None:
+            from verso.ru.pipeline.translate import make_consolidation
+            folded_by_legacy = make_consolidation(gcn, legacy=True)
+        rank = {s: i for i, s in enumerate(legacy)}
+
+        def at(m: str) -> int:
+            label = keys.minted_label(m)
+            written = folded_by_legacy.config_name_for(label) if label is not None else None
+            return rank.get(written, len(legacy)) if written is not None else len(legacy)
+        return sorted(mentions, key=at)
+
     moved: list[tuple[str, str]] = []
     pairs: list[str] = []
     prev_keepers = _previous_keepers(previous_content)
@@ -163,6 +180,8 @@ def build_moved_consolidated_profiles_keyed(
         by_mentions = "mentions" in entry
         if by_mentions:
             names = [m for m in entry["mentions"] if keys.produced(m)]
+            if entry.get("profile_names"):
+                names = legacy_order(names, list(entry["profile_names"]))
         else:
             names = [source(n) for n in entry.get("profile_names") or []]
         if not names:

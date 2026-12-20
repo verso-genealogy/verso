@@ -86,8 +86,10 @@ Geni alone reads (`projects`, `about`); `KNOWN` places the person's `known=` gro
 
 In a village addressed by its records' ids (`[geni] addresses = "r1"`) a person's fold is its mentions: the profiles
 of its personas (an `implied` head: its household's) go into the person's profile, whatever `legacy` says, and
-`legacy` can be left out. `keeper` is then the id of a mention — a name of `legacy` too, while it stands — and by
-default the first of the person's mentions the translation gives a profile.
+`legacy` can be left out. `keeper` is then the id of a mention — a name of `legacy` too, while it stands. By
+default it is the mention of the first name of `legacy` while `legacy` stands, as before the switch, and without
+`legacy` the first of the person's mentions the translation gives a profile: write `keeper` before removing `legacy`
+where the two differ.
 
 A fact's place is a place of the corpus. One that is not, such as a soldier's place of death abroad, stays out of
 `persons/`: the event is written there without a place, and `geni(…, places={"death": '''…'''})` gives its raw
