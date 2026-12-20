@@ -160,6 +160,7 @@ GUIDES: dict[str, str] = {
     "familio-spravochnik": "familio.md#a-справочник",
     "fetch-record": "archives.md#a-record-in-its-sheet",
     "find-person": "reference/village-db.md",
+    "folds-repin": "persons.md#repairing-a-stale-slug",
     "generate-familio-tf": "familio.md#a-family-tree-on-familio",
     "generate-tf": "geni.md#writing-the-tree",
     "lint-config": "consolidating.md#checking-the-config",
