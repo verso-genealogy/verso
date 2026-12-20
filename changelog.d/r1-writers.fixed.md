@@ -41,3 +41,5 @@
 - `verso generate-tf` on a keyed village refuses, exit 2, two hand `moved` into one address — in one `_moved_*.tf` or
   across two — and any hand `moved` the chain would write otherwise than it is written: Terraform refuses the plan
   («Ambiguous move statements»), and the chain redirected one of them silently.
+- `verso r1-move` holds a block it wrote already to the state too: run again over a state that holds its target (the
+  block applied since, or written over a state out of date), it is refused, the block named as written already.

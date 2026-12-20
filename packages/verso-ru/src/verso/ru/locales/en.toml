@@ -2699,6 +2699,7 @@ two_into_one = "{to}: {other} already leads into it — {frm} cannot move there 
 state_needed = "--write needs --state STATE.json (terraform state pull): a key the state holds for another resource is never moved into"
 no_state = "{path}: the state cannot be read — {why}"
 held = "{to}: the state holds it already, for another resource than {frm} — moved there, that one would be destroyed and its place taken. A shift? Correct and apply one record at a time, starting from the end whose new id is free (apply, verso stale-moved --prune, then the next)"
+held_written = "{frm} → {to}: written already, and the state holds its target — applied since (verso stale-moved --prune drops it), or written over a state out of date: check it against the state"
 from_held = "{address}: a pending moved of {path} leads out of it (to {to}) — declared again, Terraform refuses the plan: take the correction back, apply that moved, run verso stale-moved --prune, then correct again and run this"
 chain = "the moved blocks cannot be chained: {why}"
 line = "{site}: {rewrite}"

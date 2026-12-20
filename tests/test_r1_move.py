@@ -262,6 +262,20 @@ def test_r1_move_write_needs_the_state(tmp_path: Path, capsys: pytest.CaptureFix
         assert _texts(v) == before
 
 
+def test_r1_move_a_block_written_is_held_to_the_state_too(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """`r1-move 3 4` written, then run again over a state that holds № 4's keys (the block applied since, or written
+    over a state out of date): refused, the block named as written already, nothing changed."""
+    with _keyed(tmp_path) as v:
+        _renumber(v)
+        assert _write(v, _M3, _M4) == 0
+        four = _state_file(tmp_path / "four.json", _instances(v))
+        before = _texts(v)
+        capsys.readouterr()
+        assert _write(v, _M3, _M4, four) == 1
+        assert "уже записан, а его цель в стейте уже есть" in capsys.readouterr().err
+        assert _texts(v) == before
+
+
 _M5 = f"{_BOOK}/5"
 _REC4 = """                    marriage(4, 22,
                              groom=person("Тит", "Ерофеевъ", "Сундучковъ"), groom_age=24, groom_marriage_num=1,

@@ -34,7 +34,7 @@ Refused, exit 1, nothing written: a village not keyed; OLD or NEW no id of a rec
 of different levels; `--write` with no `--state`, or one that cannot be read; the migration's batch pending
 (`_moved_r1.tf`); a village whose keyed tree cannot be built; OLD still in the translation (the DSL is not corrected,
 or another mention took its slot: the same shift, within a record); NEW not in it; a key it would move into that the
-state holds (a shift); a key of NEW, or one it would move into, that a pending `moved` of a hand batch leads out of (a
+state holds (a shift — or a block written already, and applied since, or written over a state out of date); a key of NEW, or one it would move into, that a pending `moved` of a hand batch leads out of (a
 forget or another move not yet applied: Terraform refuses the plan, the moved object still existing — take the
 correction back, apply it and prune it first); a key another `moved` already leads into (two into one); a `moved` that cannot be chained.
 
@@ -319,8 +319,9 @@ def plan_move(village: Path, old: str, new: str, state: Collection[str] | None =
     fix.added = sorted(added)
     held_fix = set(read_fix(village / "terraform" / "geni")[0])
     for frm, to in fix.added:                   # a key the state holds for another resource is never moved into
-        if state is not None and to in state and (frm, to) not in held_fix:
-            raise Refused(t("cli.r1_move.held", to=to, frm=frm))
+        if state is not None and to in state:   # one written already: applied, or written over an outdated state
+            raise Refused(t("cli.r1_move.held_written" if (frm, to) in held_fix else "cli.r1_move.held", to=to,
+                            frm=frm))
     _held_out(village, {to for _, to in fix.added}.__contains__)
     fix.moves = chained(village, built, fix.added) if fix.added else read_fix(village / "terraform" / "geni")[0]
     fix.removed = read_fix(village / "terraform" / "geni")[1]
