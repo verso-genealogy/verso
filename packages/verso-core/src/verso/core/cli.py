@@ -188,6 +188,7 @@ def _early(argv: list[str]) -> dict[str, str]:
 
 def main(argv: list[str] | None = None) -> int:
     from verso.core import i18n
+    from verso.core.folds.model import FoldError
     from verso.core.plugins import PluginError
     from verso.core.records import FormatError
     early = _early(sys.argv[1:] if argv is None else argv)
@@ -228,6 +229,10 @@ def main(argv: list[str] | None = None) -> int:
             return _exit_code(done.code)
         except FormatError as error:        # a record the ids refuse (a tag named twice): said, exit 1 as before
             print(f"{sys.argv[0]}: {_say(error)}", file=sys.stderr)
+            return 1
+        except FoldError as error:          # folds that do not load, or a fold the translation cannot make: said
+            for line in _say(error).splitlines():
+                print(f"{sys.argv[0]}: {line}", file=sys.stderr)
             return 1
     return 0
 

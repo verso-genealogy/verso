@@ -17,9 +17,10 @@ from typing import Any
 
 from verso.ru import corpus_data
 from verso.core.corpus_data import addresses_mode
+from verso.core.folds.model import FoldError, FoldErrors
 from verso.core.pipeline.config import consolidation_state_blocks, has_folds, village_config
 from verso.core.records.ids import RecordIds
-from verso.ru.pipeline.translate import feed_all_records, make_consolidation
+from verso.ru.pipeline.translate import feed_all_records, make_consolidation, settle
 from verso.core.targets.geni.fmt import terraform_fmt
 from verso.core.targets.geni import address
 
@@ -120,7 +121,10 @@ def build_moved_consolidated_profiles_keyed(
 
     A fold's source — a res_name of its legacy, or written as the id of the person's mention — is the key its
     profile had before the fold (`GeniKeys.minted_key`: the persona's id), the canonical the person's id (the key
-    of its declaration). Per fold with `moved`:
+    of its declaration). A fold by mentions (an entry that lists its person's `mentions`: a village whose `legacy` is
+    all gone) has for sources the mentions the translation gave a profile, in the person's order; its keeper, written
+    as a mention's id, is one of them, the first by default. While `legacy` stands, the sources are its strings, as
+    the res_name addresses' — the file `verso r1-migrate` chains with. Per fold with `moved`:
       * normal target -> `moved { from = geni_profile.p["<keeper>"] to = geni_profile.p["<person>"] }`, and every
         other source the pair `moved { from = geni_profile.p["<source>"] to = geni_profile.absorbed_<12 hex> }` +
         `removed { from = geni_profile.absorbed_<12 hex> lifecycle { destroy = false } }`: Terraform refuses a
@@ -157,7 +161,11 @@ def build_moved_consolidated_profiles_keyed(
     for canonical, entry in getattr(gcn, "profiles_to_consolidate", {}).items():
         if not isinstance(entry, dict) or not entry.get("generate_moved_block"):
             continue
-        names = [source(n) for n in entry.get("profile_names") or []]
+        by_mentions = "mentions" in entry
+        if by_mentions:
+            names = [m for m in entry["mentions"] if keys.produced(m)]
+        else:
+            names = [source(n) for n in entry.get("profile_names") or []]
         if not names:
             continue
         if entry.get("adopt_external"):
@@ -165,6 +173,8 @@ def build_moved_consolidated_profiles_keyed(
             continue
         explicit_keeper = entry.get("keeper")
         keeper = source(explicit_keeper) if explicit_keeper else names[0]
+        if by_mentions and keeper not in names:
+            raise GenerationError(str(t("geni.keys.keeper_not_folded", person=canonical, keeper=explicit_keeper)))
         target = person(canonical)
         if keeper != target:
             moved.append((keeper, target))
@@ -257,6 +267,15 @@ def strict_failure_hints(skipped: list[tuple[Path, Exception]]) -> list[str]:
     return hints
 
 
+def _fold_errors(village_dir: Path, *errors: FoldError) -> int:
+    """The folds' errors (a `FoldErrors` by each of its own), each `error: <path>:<line>: <message>` on stderr: exit 2."""
+    for error in errors:
+        for one in error.errors if isinstance(error, FoldErrors) else (error,):
+            print(f"error: {village_dir / str(one.site.path) if one.site else village_dir}"
+                  f"{':' + str(one.site.line) if one.site else ''}: {one.message}", file=sys.stderr)
+    return 2
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--village", required=True)
@@ -332,7 +351,10 @@ def main(argv: list[str] | None = None) -> int:
     prev_content = ""
     pinned_moved = ""
     gcn_module: Any = None
-    gcn = village_config(village_dir)
+    try:
+        gcn = village_config(village_dir)
+    except FoldError as error:
+        return _fold_errors(village_dir, error)
     if gcn is not None:
         gcn_module = gcn
         prev_moved = output_dir / "_moved_consolidated_profiles.tf"
@@ -346,20 +368,28 @@ def main(argv: list[str] | None = None) -> int:
         consolidation = make_consolidation(gcn)
 
     settings = corpus_data.village(village_dir)
-    gen = TerraformGenerator(
-        village_dir=str(village_dir),
-        consolidation=consolidation,
-        projects=list(settings.projects),
-        extra_project_rules=dict(settings.project_rules),
-        prev_revision=settings.prev_revision,
-    )
+
+    def generator(consolidation: Any) -> Any:
+        return TerraformGenerator(
+            village_dir=str(village_dir),
+            consolidation=consolidation,
+            projects=list(settings.projects),
+            extra_project_rules=dict(settings.project_rules),
+            prev_revision=settings.prev_revision,
+        )
+    from verso.ru.targets.geni.translator.keys import GenerationError
+    gen = generator(consolidation)
     skipped: list[tuple[Path, Exception]] = []
     ids = RecordIds.for_village(village_dir)
     # In r1 mode a year run translates the whole village as the full run does — its ids, keys and references are the
     # full run's (a card's book states no year; a year's unions and folds reach profiles of other years) — and writes
     # its years' files alone, the files a res_name year run writes (`written_now`), and resources.tf.
     translated_years = [] if addresses_mode(village_dir) == "r1" else years
-    feed_all_records(gen, village_dir, translated_years, skipped, ids=ids)
+    try:
+        feed_all_records(gen, village_dir, translated_years, skipped, ids=ids)
+    except GenerationError as e:                # a fold by mentions (r1) that cannot be made
+        print(f"error: {e}", file=sys.stderr)
+        return 2
 
     # Strict guard: a file that failed to import contributed no records, so
     # the consolidated_*.tf would be written WITHOUT them — a silent data
@@ -378,7 +408,23 @@ def main(argv: list[str] | None = None) -> int:
             print(line, file=sys.stderr)
         return 2
 
-    gen.finalize()
+    try:
+        gen.finalize()
+    except GenerationError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    # A fold by mentions (r1) asked a res_name before it was minted: translated again with the move list it completed
+    # (`settle`), which answers every lookup from the start.
+    again = settle(gen, village_dir)
+    if again is not None:
+        gen, skipped, ids = generator(again), [], RecordIds.for_village(village_dir)
+        try:
+            feed_all_records(gen, village_dir, translated_years, skipped, ids=ids, warn=False)
+            gen.finalize()
+            gen.consolidation.check_known()
+        except GenerationError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
 
     # A village whose folds are `persons/` and `geni.py`: the Geni layer agrees with the translation — every legacy
     # string and union name folds something, and the strings reach exactly the persons' mentions — before anything
@@ -387,10 +433,7 @@ def main(argv: list[str] | None = None) -> int:
         from verso.ru.targets.geni.legacy_config import geni_layer_findings
         findings = geni_layer_findings(village_dir, gen, ids)
         if findings:
-            for finding in findings:
-                print(f"error: {village_dir / str(finding.site.path) if finding.site else village_dir}"
-                      f"{':' + str(finding.site.line) if finding.site else ''}: {finding.message}", file=sys.stderr)
-            return 2
+            return _fold_errors(village_dir, *findings)
 
     # A village addressed by its records' ids (`[geni] addresses = "r1"`): every resource takes its key and is one
     # instance of its type's `for_each` block (`translator/foreach.py`), or nothing is written. A `--year` run keys
@@ -415,6 +458,8 @@ def main(argv: list[str] | None = None) -> int:
         except GenerationError as e:
             print(f"error: {e}", file=sys.stderr)
             return 2
+        except FoldError as error:              # the folds against the records (`village_identity`)
+            return _fold_errors(village_dir, error)
 
     # Surface any field value the consolidation merge silently dropped. Warn
     # by default (CI stays green); `--fail-on-conflicts` turns it into a

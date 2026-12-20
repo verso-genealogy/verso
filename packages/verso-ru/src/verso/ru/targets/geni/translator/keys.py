@@ -1,7 +1,8 @@
 """The key of every Geni resource a translation declares, from the records' ids (rule r1): what a village whose
 village.toml says `[geni] addresses = "r1"` addresses its resources by (`geni_profile.p["<key>"]`). Computed after
 `finalize()` from what the translator recorded beside the HCL (`provenance`); `foreach` writes the tree by them. The
-translation itself is the one of today — its labels, its folds by `legacy`, its unions merged by label.
+translation itself is the one of today — its labels, its unions merged by label — but for its folds, which in a keyed
+village are its persons' mentions (`Consolidation.mentions`), not `legacy`.
 
 A profile's key is a person's id only for a fold's canonical — the profile a fold with a `geni(…)` entry builds, with a
 label of its own in the consolidated shards: the id of the one person whose mentions reach it. Every other profile keeps
@@ -66,7 +67,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 from verso.core.folds.index import persona_slots
-from verso.core.folds.model import Mention
+from verso.core.folds.model import FoldError, Mention
 from verso.core.records.ids import RecordIds, records_of
 from verso.ru.messages import t
 from verso.ru.targets.geni.translator.provenance import Declaration, DocumentOf, HeadOf, UnionSource
@@ -81,6 +82,15 @@ _NONE: Mapping[str, tuple[str, ...]] = MappingProxyType({})
 
 class GenerationError(Exception):
     """A translation whose resources cannot all be keyed; the message says which."""
+
+
+class FoldRefused(GenerationError, FoldError):
+    """A fold by mentions the translation cannot make (`Consolidation.minted`): a `GenerationError` to the producers
+    that key a translation, and a `FoldError` with no site to every other reader — `verso <command>` says it, as it
+    says the folds that do not load."""
+
+    def __init__(self, message: object) -> None:
+        FoldError.__init__(self, None, message)
 
 
 @dataclass(frozen=True)
@@ -161,6 +171,7 @@ class GeniKeys:
         self._sources = dict(sources or {})
         self._minted = dict(minted or {})
         self._profiles = profiles
+        self._produced: frozenset[str] | None = None
         self._canonicals = canonicals
         self._gen = gen
         self._ref: dict[tuple[str, str], str] = {}
@@ -269,6 +280,13 @@ class GeniKeys:
         folds it by an older spelling. The first appearance of a label minted twice. A label minted for none is a
         KeyError."""
         return self._minted[label]
+
+    def produced(self, key: str) -> bool:
+        """Whether a profile was minted for one appearance under the key `key` (a persona's id, a household's
+        implied head `<household>/head`), folded or not: a mention the translation gave a profile."""
+        if self._produced is None:
+            self._produced = frozenset(self._minted.values())
+        return key in self._produced
 
     def union_sources(self, key: str) -> tuple[str, ...]:
         """The keys the sources of the union keyed `key` would take (`<record>#<kind>`, each once, in the union's

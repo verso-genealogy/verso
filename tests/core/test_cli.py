@@ -83,3 +83,13 @@ def test_a_record_the_ids_refuse_is_one_line(capsys: pytest.CaptureFixture[str])
     with plugins.adding(TOY, refuse, entry_points=False):
         assert main(["toy-refuse"]) == 1
     assert capsys.readouterr().err == "verso toy-refuse: r1:toy/1/b~x: refused\n"
+
+
+def test_folds_that_do_not_load_are_said(capsys: pytest.CaptureFixture[str]):
+    # A FoldError out of a command (a mention in two persons, a fold the translation cannot make) is said, a line an
+    # error, not a traceback; exit 1, as the traceback's.
+    refuse = Plugin(name="refuse", package="tests.core", commands={"toy-folds": "tests.core.refuse_fold"})
+    with plugins.adding(TOY, refuse, entry_points=False):
+        assert main(["toy-folds"]) == 1
+    assert capsys.readouterr().err == ("verso toy-folds: toy_1: refused\n"
+                                       "verso toy-folds: persons/toy.py:3: r1:toy/1/b is already in person a\n")

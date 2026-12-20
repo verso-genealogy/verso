@@ -7,7 +7,10 @@ in two persons, `different` names no one person twice) and, where the village ha
 (`geni.py`: each entry a person of the folds, a keeper among its legacy strings) and the consolidation structures
 the adapter rebuilds from them. `--translate` also translates the village and holds the Geni layer to it: every
 legacy string and union name folds something, and the strings reach exactly the persons' mentions (today's
-CST001/CST002). A public repository of a village, which holds no `geni.py`, runs it without `--translate`.
+CST001/CST002); in a village addressed by its records' ids, a string that folds a household's head stub is its
+person's `implied(…)` of it, and once no string is left (the village folds by the mentions) a person with an entry
+has a mention the translation gives a profile. A public repository of a village, which holds no `geni.py`, runs it
+without `--translate`.
 Exit 0 when clean, 1 with a finding.
 """
 from __future__ import annotations
@@ -33,8 +36,10 @@ def findings(village: Path, *, translate: bool = False) -> tuple[list[FoldError]
         return [], []
     try:
         layer = load_geni_layer(village, identity.folds)
-        from verso.ru.targets.geni.legacy_config import fold_text, build
-        build(identity.folds, layer, fold_text(village, identity.folds, layer))
+        from verso.core.corpus_data import addresses_mode
+        from verso.ru.targets.geni.legacy_config import build, fold_text
+        build(identity.folds, layer, fold_text(village, identity.folds, layer),
+              by_mentions=addresses_mode(village) == "r1")    # as every producer reads it
     except FoldErrors as error:
         return list(error.errors), []
     if not translate:
@@ -42,7 +47,10 @@ def findings(village: Path, *, translate: bool = False) -> tuple[list[FoldError]
     from verso.ru.pipeline.translate import translate_village
     from verso.ru.targets.geni.legacy_config import geni_layer_findings
     ids = RecordIds.for_village(village)
-    gen, _ = translate_village(village, ids=ids)
+    try:
+        gen, _ = translate_village(village, ids=ids)
+    except FoldError as error:                  # a fold by mentions the translation cannot make (`FoldRefused`)
+        return [error], list(layer.warnings)
     return geni_layer_findings(village, gen, ids), list(layer.warnings)
 
 

@@ -258,6 +258,14 @@ def migrate(village: Path, state: Mapping[str, Any]) -> Migration:
     except RuntimeError as e:
         out.refusals.append(Refusal("load", str(t("cli.r1_migrate.load", why=str(e)))))
         return out
+    except GenerationError as e:                # a fold by mentions that cannot be made
+        out.refusals.append(Refusal("keys", str(t("cli.r1_migrate.keys", why=str(e)))))
+        return out
+    from verso.ru.targets.geni.legacy_config import geni_layer_findings
+    refused = geni_layer_findings(village, gen, ids, keyed=True)   # what the keyed tree's generate-tf refuses
+    if refused:
+        out.refusals += [Refusal("keys", str(t("cli.r1_migrate.keys", why=str(e)))) for e in refused]
+        return out
     union_keys_path = geni_dir / _UNION_KEYS_FILE
     try:
         existing = read_union_keys(union_keys_path)

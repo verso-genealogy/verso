@@ -1,8 +1,9 @@
 """The Geni target layer of a village's folds: `<village>/geni.py`, never published.
 
 What only Geni needs of a fold lives here, beside the neutral `persons/*.py`: the res_names a person's profiles
-were addressed by (`legacy`, verbatim, until the addresses move to the person ids), which of them keeps its
-profile (`keeper`), the state blocks (`moved`, `adopt_external`), `lifecycle_ignore_changes`, the raw
+were addressed by (`legacy`, verbatim, until the addresses move to the person ids — a village addressed by its
+records' ids folds by them while any stands, and by the person's mentions once none is left), which of them keeps
+its profile (`keeper`; with no legacy, the id of a mention), the state blocks (`moved`, `adopt_external`), `lifecycle_ignore_changes`, the raw
 `GeniProfile`s of the fields only Geni reads (`override=`'s `about`, `additional_info=`'s `projects` and
 `about`), and the union folds (`geni_union`). A plugin's adapter rebuilds today's consolidation structures from
 this layer and the persons' options (ru: `verso.ru.targets.geni.legacy_config`).
@@ -216,7 +217,9 @@ def check_layer(layer: GeniLayer, folds: Folds, *, keyed: bool = False) -> tuple
         seen.setdefault(e.person, e.site)
         if e.keeper is not None and e.keeper not in e.legacy and not (
                 keyed and e.keeper in mentioned.get(e.person, ())):
-            errors.append(FoldError(e.site, t("geni_layer.keeper", keeper=e.keeper)))
+            # Keyed, an entry with no legacy keeps a mention alone.
+            errors.append(FoldError(e.site, t("geni_layer.keeper_mention", keeper=e.keeper) if keyed and not e.legacy
+                                    else t("geni_layer.keeper", keeper=e.keeper)))
         for s in e.legacy:
             if s in strings and strings[s] != e.person:
                 errors.append(FoldError(e.site, t("geni_layer.legacy_twice", legacy=s, id=strings[s])))

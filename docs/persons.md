@@ -61,8 +61,10 @@ person("ignatij_brjukvin",
 
 `verso folds-check --village V` loads and checks the folds and the Geni layer; `--translate` also holds
 `geni.py` to the translation: every legacy name and union name folds something, and a person with no `geni()`
-entry has mentions that share one profile. This is the check a corpus's CI
-runs.
+entry has mentions that share one profile. In a village addressed by its records' ids (`[geni] addresses = "r1"`)
+a legacy name that folds a household's head stub also needs the person's `implied(…)` of that household; once no
+legacy name is left, a person with a `geni()` entry needs a mention the translation gives a profile, and a
+`moved=True` fold of two profiles or more needs its `keeper`. This is the check a corpus's CI runs.
 
 ## `geni.py`
 
@@ -81,6 +83,16 @@ geni("foma_lukich_brjukvin",
 
 `legacy` keeps the profile names the state knows the person by. `additional_info` and `override` hold only what
 Geni alone reads (`projects`, `about`); `KNOWN` places the person's `known=` groups among them, first by default.
+
+In a village addressed by its records' ids (`[geni] addresses = "r1"`) the folds are the `legacy` names or the
+mentions, never both: a `geni()` call of a person with mentions and no `legacy` beside calls that write it is refused
+by every command that reads the folds. While `legacy` stands it folds as before, and it must agree with the
+mentions: `--translate` and `verso generate-tf` refuse a name that reaches a record the person does not mention, or
+a mention no name reaches. Once every `legacy` is removed, a person's fold is its mentions: the profiles of its
+personas (an `implied` head: its household's) go into the person's profile. `keeper` is then the id of a mention,
+and a `moved=True` fold of two profiles or more must write it: the first mention need not be the profile the
+`legacy` order kept. A mention that no record of the village holds is refused by every command that translates the
+village. `verso merge-plan` refuses such a village and FKN001 says it did not check it: neither translates.
 
 A fact's place is a place of the corpus. One that is not, such as a soldier's place of death abroad, stays out of
 `persons/`: the event is written there without a place, and `geni(…, places={"death": '''…'''})` gives its raw

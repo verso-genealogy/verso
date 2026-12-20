@@ -1986,6 +1986,8 @@ class TerraformGenerator:
             record_number=record_number,
             suffix=res_name_suffix,
         )
+        # A fold by mentions (`[geni] addresses = "r1"`) learns here which res_name a folded appearance has.
+        self.consolidation.minted(p, res_name)
         previous = self._minted_for_person.get(p)
         self._minted_res_names.add(res_name)
         if previous is None:
@@ -4735,7 +4737,7 @@ class TerraformGenerator:
                     fr_union, filename=filename,
                     is_consolidated=self._any_in_move_list(
                         fr_target, fr_profile.res_name,
-                    ) or fr_target in self.consolidation.profile_move_list.values(),
+                    ) or self.consolidation.is_target(fr_target),
                 )
 
             # Ascending-role unions: a visible MOTHER/FATHER member of
@@ -6672,6 +6674,7 @@ class TerraformGenerator:
             ),
         )
         stub.minted_for = HeadOf(household)
+        self.consolidation.minted(household, stub_res_name)
         self._emit_profile(filename, stub)
         self._stub_for_household.setdefault(id(household), (household, stub_res_name))
         return stub_res_name

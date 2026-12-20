@@ -201,11 +201,13 @@ def village_modules(village_dir: str | Path, year: int | list[int] | None = None
                     skipped: list[tuple[Path, Exception]] | None = None, *,
                     admit_all_unreviewed: bool = False,
                     seen: list[tuple[str, Any, ratchet.RecordPrint]] | None = None,
+                    warn: bool = True,
                     ) -> Iterator[tuple[Path, ModuleType]]:
     """(dsl_path, module) for every DSL file under `village_dir/[0-9]{4}/*.py`, years
     then files in name order, each module's unreviewed records admitted by the
     village's ratchet (`admit_listed`). A file that fails to import is skipped with a
-    warning on stderr and, when `skipped` is given, appended to it as `(path, exception)`.
+    warning on stderr (not with `warn` false: a walk made again says nothing its first said) and, when `skipped`
+    is given, appended to it as `(path, exception)`.
 
     The walk `discover_records` sorts into the translator's order, and the one the
     records export takes as it is."""
@@ -226,8 +228,9 @@ def village_modules(village_dir: str | Path, year: int | list[int] | None = None
             try:
                 module = load_module(dsl_file)
             except Exception as exc:
-                print(f"warning: skipping {dsl_file}: {type(exc).__name__}: {exc}",
-                      file=sys.stderr)
+                if warn:
+                    print(f"warning: skipping {dsl_file}: {type(exc).__name__}: {exc}",
+                          file=sys.stderr)
                 if skipped is not None:
                     skipped.append((dsl_file, exc))
                 continue
@@ -257,6 +260,7 @@ def discover_records(village_dir: str, year: int | list[int] | None = None,
                      seen: list[tuple[str, Any, ratchet.RecordPrint]] | None = None,
                      ids: RecordIds | None = None,
                      untranslated: list[tuple[Path, str, object]] | None = None,
+                     warn: bool = True,
                      ) -> Iterator[tuple[Path, str, object]]:
     """Yield (dsl_path, module_name, records_object) triples for every
     DSL-defined records container under `village_dir/[0-9]{4}/*.py`,
@@ -267,7 +271,8 @@ def discover_records(village_dir: str, year: int | list[int] | None = None,
 
     DSL files that fail to import (e.g. `Unrecognized patronymic` errors in
     old census data) are skipped with a warning on stderr so a single broken
-    file doesn't abort a full-village run. When `skipped` is provided, each
+    file doesn't abort a full-village run (`warn` false: without it, a walk made
+    again saying nothing its first said). When `skipped` is provided, each
     skipped file is appended as `(path, exception)` so callers can fail the
     run loudly (see `main --strict`) — a missing import silently dropping
     every record in a file is otherwise easy to miss.
@@ -292,7 +297,7 @@ def discover_records(village_dir: str, year: int | list[int] | None = None,
     beside = tuple(kind.set_type for kind in dsl.kinds if not kind.translated)
     discovered: list[tuple[Path, str, object]] = []
     for dsl_file, module in village_modules(village_dir, year, skipped,
-                                            admit_all_unreviewed=admit_all_unreviewed, seen=seen):
+                                            admit_all_unreviewed=admit_all_unreviewed, seen=seen, warn=warn):
         if ids is not None:
             ids.walk(record_namespace(module), _file_in(village_dir, dsl_file))
         for attr_name, value in record_sets(vars(module), translated).items():

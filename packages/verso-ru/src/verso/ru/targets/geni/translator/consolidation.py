@@ -3,6 +3,10 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     pass
+from verso.core.folds.index import persona_slots
+from verso.core.records.ids import records_of
+from verso.ru.messages import t
+from verso.ru.targets.geni.translator.keys import FoldRefused
 from verso.ru.targets.geni.translator.res_names import _strip_last_name_token
 
 
@@ -24,6 +28,22 @@ class Consolidation:
     `unions_to_consolidate` maps the target consolidated-union res_name to
     hints (`undocumented_partner`, `undocumented_children`, `exclude_children`,
     `override`) applied after merging.
+
+    `mentions` folds a village addressed by its records' ids (`[geni] addresses = "r1"`) whose `legacy` is all
+    gone by its persons' mentions instead of `profile_move_list`: a persona's id (a household's implied head `<household>/head`) →
+    the id of the person whose fold it is in. The move list is then the translation's own: the feed claims each
+    record's personas (`claim_records`), the generator names each appearance's res_name as it mints it
+    (`minted`), and a claimed appearance's res_name folds into its person — by that string alone, no spelling
+    alias, no surname token stripped. A res_name minted for a folded and an unfolded appearance alike, or for two
+    persons' appearances, is refused (`FoldRefused`).
+
+    A lookup answers what the move list holds when it is asked. A res_name asked before the appearance it folds
+    was minted (a union fold's `undocumented_children` naming a later record) was answered «not folded», which a
+    move list known in advance would not answer: it is noted (`late`), and the translation is made again
+    (`verso.ru.pipeline.translate.settle`) with `known`, the move list the first one completed. Such a second
+    translation answers every lookup from the start, and holds every appearance it mints to the list (`minted`,
+    `check_known`): it is the translation of a move list of the mentions' res_names, known in advance, as is a
+    first translation nothing was asked early of.
     """
     profile_move_list: dict[str, Any] = field(default_factory=dict)
     union_move_list_v2: dict[str, Any] = field(default_factory=dict)
@@ -57,6 +77,12 @@ class Consolidation:
     # per-record merges — overrides still win. Mirrors legacy
     # `profiles_to_consolidate[*]['additional_info']`.
     profile_additional_info: dict[str, Any] = field(default_factory=dict)
+
+    # A village addressed by its records' ids: its folds by its persons' mentions (see the class's docstring);
+    # None folds by `profile_move_list`.
+    mentions: dict[str, str] | None = None
+    # A fold by mentions made again: the move list the first translation completed (see the class's docstring).
+    known: dict[str, str] | None = None
 
     # Per-target terraform lifecycle ignore_changes attribute lists —
     # `profiles_to_consolidate[*]['lifecycle_ignore_changes']`. The escape
@@ -99,7 +125,15 @@ class Consolidation:
         ("nesterovich", "nestorovich"),
     )
 
+    @property
+    def by_mentions(self) -> bool:
+        """Whether the folds are the persons' mentions (`mentions`), not the move list's res_names."""
+        return self.mentions is not None
+
     def __post_init__(self):
+        if self.mentions is not None:
+            self._post_init_by_mentions()
+            return
         # Config keys that actually MATCHED a produced res_name during this
         # translation, reported as their ORIGINAL spelling (not the alias or
         # stripped form that did the matching). A config entry absent from
@@ -152,6 +186,113 @@ class Consolidation:
         # included.
         self._targets: frozenset[str] = frozenset(self.profile_move_list.values())
 
+    def _post_init_by_mentions(self) -> None:
+        """`__post_init__` of a fold by mentions: the move list starts empty and grows as the translation mints;
+        the union names keep their spelling aliases (they are res_names still)."""
+        assert self.mentions is not None
+        self.hit_profile_keys = set()
+        self.hit_union_keys = set()
+        self._profile_key_origin = {}
+        self._union_key_origin = {k: k for k in self.union_move_list_v2}
+        for old_tok, new_tok in self._RES_NAME_SPELLING_ALIASES:
+            for key, target in list(self.union_move_list_v2.items()):
+                if old_tok in key:
+                    alias = key.replace(old_tok, new_tok)
+                    if alias != key and alias not in self.union_move_list_v2:
+                        self.union_move_list_v2[alias] = target
+                        self._union_key_origin[alias] = self._union_key_origin.get(key, key)
+        self._stripped_index = {}
+        self.profile_move_list = dict(self.known) if self.known is not None else {}
+        self._profile_key_origin = {k: k for k in self.profile_move_list}
+        self._targets = frozenset(self.mentions.values())
+        # The appearances the feed claimed for a fold, by identity: (the object, the person's id).
+        self._claimed: dict[int, tuple[object, str]] = {}
+        # Every res_name a lookup missed, and every res_name minted for an appearance no fold claims.
+        self._asked: set[str] = set()
+        self._unfolded: set[str] = set()
+        # The res_names a lookup missed before the appearance they fold was minted; those of `known` minted again.
+        self.late: set[str] = set()
+        self._minted_known: set[str] = set()
+
+    def claim(self, appearance: object, persona: str) -> None:
+        """A fold by mentions: `appearance` (a DSL person, or a household for its implied head) is the persona
+        `persona`; the one a person mentions is its person's fold."""
+        if self.mentions is None:
+            return
+        person = self.mentions.get(persona)
+        if person is not None:
+            self._claimed[id(appearance)] = (appearance, person)
+
+    def claim_records(self, record_set: object, ids: Any) -> None:
+        """`claim` every persona of a record set (and every record as a household, for its implied head) by the
+        ids `ids` counted; a record it did not count is passed over. Nothing in a fold by `profile_move_list`."""
+        if self.mentions is None:
+            return
+        for record in records_of(record_set):
+            try:
+                record_id = ids(record)
+            except KeyError:
+                continue
+            self.claim(record, f"{record_id}/head")
+            for role, slot, who in persona_slots(record):
+                self.claim(who, ids.persona(record, role, slot))
+
+    def minted(self, appearance: object, res_name: str) -> None:
+        """A fold by mentions: the generator minted `res_name` for `appearance`. A claimed one's res_name joins
+        the move list, to its person (one a lookup already missed is noted `late`); refused (`FoldRefused`)
+        where an appearance of the other kind, or another person's, holds it — and, made again (`known`), where it
+        is not what the first translation minted. Nothing in a fold by `profile_move_list`."""
+        if self.mentions is None:
+            return
+        held = self._claimed.get(id(appearance))
+        folded = self.profile_move_list.get(res_name)
+        if held is None or held[0] is not appearance:
+            if folded is not None:
+                raise FoldRefused(str(t("geni.keys.fold_shared", res_name=res_name, person=folded)))
+            self._unfolded.add(res_name)
+            return
+        person = held[1]
+        if folded is not None and folded != person:
+            raise FoldRefused(str(t("geni.keys.fold_two_persons", res_name=res_name, first=folded,
+                                        second=person)))
+        if res_name in self._unfolded:
+            raise FoldRefused(str(t("geni.keys.fold_shared", res_name=res_name, person=person)))
+        if self.known is not None:
+            if folded is None:
+                raise FoldRefused(str(t("geni.keys.fold_unsettled", res_name=res_name, person=person)))
+            self._minted_known.add(res_name)
+            return
+        if res_name in self._asked:
+            self.late.add(res_name)
+        self.profile_move_list[res_name] = person
+        self._profile_key_origin[res_name] = res_name
+
+    def check_mentions(self, ids: Any) -> None:
+        """A fold by mentions, after a walk of every record (`ids` counted them): each mention names a persona of a
+        record walked, or the role a record implies (`<record>/head`) — refused (`FoldRefused`) otherwise: a stale id
+        would fold nothing, in silence. A mention of a record the translation was not fed is dormant, not stale."""
+        if self.mentions is None:
+            return
+        from verso.core import plugins
+        rules = plugins.folds()
+        implies = rules.implies if rules is not None else None
+        held: set[str] = set()
+        for record, record_id in ids.records():
+            for role, slot, _ in persona_slots(record):
+                held.add(ids.persona(record, role, slot))
+            for role in (implies(record) if implies is not None else {}):
+                held.add(f"{record_id}/{role}")
+        for mention in sorted(set(self.mentions) - held):
+            raise FoldRefused(str(t("geni.keys.fold_stale", mention=mention, person=self.mentions[mention])))
+
+    def check_known(self) -> None:
+        """A fold by mentions made again (`known`), after its translation: every res_name of the first one was
+        minted again, for its person — refused (`FoldRefused`) otherwise."""
+        if self.known is None:
+            return
+        for res_name in sorted(set(self.known) - self._minted_known):
+            raise FoldRefused(str(t("geni.keys.fold_unsettled", res_name=res_name, person=self.known[res_name])))
+
     def _match(self, res_name: str) -> tuple[str, str] | None:
         """(the move-list key `res_name` matched, its consolidated target), or
         None if no unambiguous match. Tries, in order:
@@ -159,10 +300,15 @@ class Consolidation:
           2. stripped res_name against literal profile_move_list;
           3. literal res_name against the stripped_index.
         Ambiguous stripped entries (value None) are treated as a miss so
-        the profile stays in its per-year file.
+        the profile stays in its per-year file. A fold by mentions: the
+        literal lookup alone, a miss remembered (`minted`).
         """
         if res_name in self.profile_move_list:
             return res_name, self.profile_move_list[res_name]
+        if self.mentions is not None:
+            if self.known is None:
+                self._asked.add(res_name)
+            return None
         stripped = _strip_last_name_token(res_name)
         if stripped != res_name and stripped in self.profile_move_list:
             return stripped, self.profile_move_list[stripped]
