@@ -8,6 +8,7 @@ be re-derived by hand each consolidation cycle.
 
 from __future__ import annotations
 
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -435,10 +436,11 @@ def test_normalize_sort_of_a_missing_config_is_refused(tmp_path: Path, monkeypat
     assert exit_.value.code == f"{missing}: no such config: nothing to sort"
 
 
-_KEYED = '{"resource_changes": [%s]}' % ", ".join(
-    '{"address": "geni_profile.p[\\"%s\\"]", "mode": "managed", "type": "geni_profile", "name": "p", '
-    '"index": "%s", "change": {"actions": ["update"], "before": {"id": "profile-1"}, "after": {"id": "profile-1"}}}'
-    % (k, k) for k in ("r1:Обломовка/99-9-999/1872/birth/19/godfather", "r1:Обломовка/99-9-999/1872/birth/20/father"))
+_KEYED = json.dumps({"resource_changes": [
+    {"address": f'geni_profile.p["{k}"]', "mode": "managed", "type": "geni_profile", "name": "p", "index": k,
+     "change": {"actions": ["update"], "before": {"id": "profile-1"}, "after": {"id": "profile-1"}}}
+    for k in ("r1:Обломовка/99-9-999/1872/birth/19/godfather", "r1:Обломовка/99-9-999/1872/birth/20/father")]},
+    ensure_ascii=False)
 
 
 def test_detector_refuses_r1(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
