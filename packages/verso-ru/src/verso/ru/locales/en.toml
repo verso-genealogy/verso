@@ -1320,7 +1320,7 @@ pair = "«возраст N и M»"
 parents_1920 = "«родители: Имя (N) и Имя (M)»"
 
 [cli.merge_plan]
-by_mentions = "{village}: its folds are its persons' mentions, which only a translation reads — merge-plan does not read them; run it while legacy stands"
+by_mentions = "{village}: its folds are its persons' mentions, which only a translation reads; run merge-plan while legacy stands"
 
 [familio.lint_kin]
 by_mentions = "FKN001: {village} not checked — its folds are its persons' mentions, which only a translation reads"
