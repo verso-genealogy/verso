@@ -17,6 +17,9 @@ Usage:
 
 Rewrites `{village}/terraform/geni/*.tf` and `{village}/generate_config_names.py`
 in place. Run with `--apply` to persist; omit for a dry-run preview.
+
+A village addressed by its records' ids (`[geni] addresses = "r1"`) has no res_names
+to pair: it is refused, exit 1, nothing read or written.
 """
 from __future__ import annotations
 
@@ -25,6 +28,9 @@ import re
 import sys
 from collections import defaultdict
 from pathlib import Path
+
+from verso.core.corpus_data import addresses_mode
+from verso.ru.messages import t
 
 
 # _YYYY_MM_DD_{first}_{middle}_{last}_{document}_{record}_{role}[_suffix]
@@ -469,6 +475,9 @@ def _extra_config_renames(
 
 def run(village: str, translator_dir: Path, apply: bool,
         docs_only: bool = False) -> int:
+    if addresses_mode(village) == "r1":
+        print(t("r1_refused.canonicalize_legacy_tf", village=village), file=sys.stderr)
+        return 1
     legacy_dir = Path(village) / "terraform" / "geni"
     if not legacy_dir.is_dir():
         print(f"no terraform dir for village {village}", file=sys.stderr)
@@ -554,7 +563,7 @@ def run(village: str, translator_dir: Path, apply: bool,
     return 0
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--village", required=True)
     ap.add_argument("--translator-dir", type=Path, default=Path("/tmp/tf-out"))
@@ -562,7 +571,7 @@ def main() -> int:
     ap.add_argument("--docs-only", action="store_true",
                     help="Only rename document res_names; skip profile + "
                          "move_list cascades (useful when those oscillate).")
-    args = ap.parse_args()
+    args = ap.parse_args(argv)
     return run(args.village, args.translator_dir, args.apply, args.docs_only)
 
 

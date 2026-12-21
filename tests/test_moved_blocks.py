@@ -325,3 +325,15 @@ class NameListResNames(unittest.TestCase):
         pairs, unpaired = mb.pair_profiles(plan)
         self.assertEqual(pairs, [])
         self.assertEqual(len(unpaired), 1)
+
+
+def test_moved_blocks_refuses_r1(tmp_path, capsys):
+    """A village addressed by its records' ids has no renames to pair: a re-read name is an `update` of its key. The
+    command refuses before it reads a plan (none is there), naming what replaces it."""
+    village = tmp_path / "Обломовка"
+    village.mkdir()
+    (village / "village.toml").write_text('schema = 1\n[geni]\naddresses = "r1"\n', encoding="utf-8")
+    assert mb.main(["--village", str(village)]) == 1
+    err = capsys.readouterr().err
+    assert "r1-move" in err and "verify-plan" in err
+    assert not (village / "terraform" / "geni" / mb.AUTO_FILE).exists()

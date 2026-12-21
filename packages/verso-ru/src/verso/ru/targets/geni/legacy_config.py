@@ -28,7 +28,7 @@ from typing import Any
 
 from verso.core import places
 from verso.core.corpus_data import addresses_mode
-from verso.core.folds.load import fold_files, read_folds
+from verso.core.folds.load import fold_files, fold_source, read_folds
 from verso.core.folds.model import FoldError, FoldErrors, Folds, Implied, Mention, Person
 from verso.core.targets.geni import GeniDate, GeniEvent, GeniProfile, GeniUnion
 from verso.core.targets.geni.layer import GENI_FILE, KNOWN, GeniEntry, GeniLayer, load_geni_layer
@@ -243,7 +243,7 @@ def fold_text(village_dir: Path, folds: Folds, layer: GeniLayer) -> str:
     root = Path(village_dir)
     unnamed = {p.id for p in folds.persons} - {e.person for e in layer.entries}
     paths = [*fold_files(root), *([root / GENI_FILE] if (root / GENI_FILE).is_file() else [])]
-    return "".join(_without_ids(p.read_text(encoding="utf-8"), unnamed) for p in paths)
+    return "".join(_without_ids(fold_source(p), unnamed) for p in paths)
 
 
 def _without_ids(text: str, ids: Collection[str]) -> str:

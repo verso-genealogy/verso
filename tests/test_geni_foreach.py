@@ -704,3 +704,67 @@ def test_r1_a_fold_source_in_the_configs_older_spelling(tmp_path: Path):
     gone = address.absorbed("geni_profile", father["m7"])
     assert _blocks((tmp_path / "r1" / _MOVED_FILE).read_text(encoding="utf-8")) == [
         ("moved", _p(father["m3"]), _p("ilarion_x")), ("moved", _p(father["m7"]), gone), ("removed", gone)]
+
+
+@pytest.mark.usefixtures("no_fmt")
+def test_r1_state_blocks_chain_after_the_hand_batches(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """A hand batch beside the keyed tree (`_moved_person_ids.tf`: a person's id renamed, its profile's key moved) and
+    the fold's `moved` into that person's new key: Terraform refuses two `moved` into one address, so the fold's is
+    chained after the batch, which stays as written (keeper → old id → new id). A `moved` from the batch's own source
+    elsewhere cannot be chained: refused, exit 2, its addresses named."""
+    out = tmp_path / "out"
+    batch = (f'# by hand\nmoved {{\n  from = {_p("foma_brjukvin")}\n  to   = {_p("foma_lukich_brjukvin")}\n}}\n')
+    with _zamanilovka(tmp_path) as v:
+        out.mkdir()
+        (out / "_moved_person_ids.tf").write_text(batch, encoding="utf-8")
+        assert _generate(v, out) == 0
+        assert (out / "_moved_person_ids.tf").read_text(encoding="utf-8") == batch
+        folds = _blocks((out / _MOVED_FILE).read_text(encoding="utf-8"))
+        assert ("moved", _p(_FATHER), _p("foma_brjukvin")) in folds
+        assert not any(b[0] == "moved" and b[2] == _p("foma_lukich_brjukvin") for b in folds)
+        (out / "_moved_r1_fix.tf").write_text(f'moved {{\n  from = {_p(_FATHER)}\n  to   = {_p("x")}\n}}\n',
+                                               encoding="utf-8")
+        assert _generate(v, tmp_path / "again") == 0             # another directory: its own batches
+        assert _generate(v, out) == 2
+    assert f"{_p(_FATHER)}: два moved из одного адреса" in capsys.readouterr().err
+
+
+def test_r1_a_moved_out_of_a_declared_address_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """A `moved` whose `from` the tree declares again (a forget of a key then taken back, a rename into an id a pending
+    rename leaves): Terraform refuses the plan, the moved object still existing. `verso generate-tf` says so first,
+    exit 2, the block and its file named — of a hand batch or of the tree's own state blocks."""
+    out = tmp_path / "out"
+    with _zamanilovka(tmp_path) as v:
+        out.mkdir()
+        (out / "_moved_r1_fix.tf").write_text(
+            f'moved {{\n  from = {_p("ignatij_brjukvin")}\n  to   = geni_profile.absorbed_0123456789ab\n}}\n',
+            encoding="utf-8")
+        capsys.readouterr()
+        assert _generate(v, out) == 2
+        err = capsys.readouterr().err
+        assert _p("ignatij_brjukvin") in err and "_moved_r1_fix.tf" in err and "объявляет этот адрес снова" in err
+
+
+def test_r1_two_hand_moves_into_one_address_are_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """Two `moved` of the hand batches into one address: Terraform refuses the plan («Ambiguous move statements»), and
+    the chain would only redirect one of them silently. `verso generate-tf` refuses first, exit 2, both named — within
+    one file or across two."""
+    out = tmp_path / "out"
+    into = _p("r1:Заманиловка/12-3-45/1849/marriage/3/witness1")
+    with _zamanilovka(tmp_path) as v:
+        out.mkdir()
+        (out / "_moved_manual_profiles.tf").write_text(
+            f"moved {{\n  from = {_p('zz_a')}\n  to   = {into}\n}}\n\nmoved {{\n  from = {_p('zz_b')}\n  to   = {into}\n}}\n",
+            encoding="utf-8")
+        capsys.readouterr()
+        assert _generate(v, out) == 2
+        err = capsys.readouterr().err
+        assert f"{into}: в него ведут два ручных moved" in err and _p("zz_a") in err and _p("zz_b") in err
+        (out / "_moved_manual_profiles.tf").write_text(f"moved {{\n  from = {_p('zz_a')}\n  to   = {into}\n}}\n",
+                                                       encoding="utf-8")
+        assert _generate(v, out) == 0
+        (out / "_moved_r1_fix.tf").write_text(f"moved {{\n  from = {_p('zz_b')}\n  to   = {into}\n}}\n",
+                                              encoding="utf-8")
+        assert _generate(v, out) == 2
+        err = capsys.readouterr().err
+        assert "_moved_manual_profiles.tf" in err and "_moved_r1_fix.tf" in err

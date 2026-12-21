@@ -56,7 +56,7 @@
 | `verso folds-check` | `verso.ru.folds.check` | folds-check: a village's folds loaded and checked — what a corpus's CI runs. |
 | `verso folds-index` | `verso.ru.folds.index_cli` | folds-index: write a village's index of personas to its cache, for the editor's fold rule (PRS001). |
 | `verso folds-migrate` | `verso.ru.folds.migrate` | folds-migrate: a village's `generate_config_names.py` written as person folds — `persons/*.py` and `geni.py`. |
-| `verso folds-repin` | `verso.ru.folds.slugs` | folds-repin: a slug the records no longer give, rewritten — a reading correction a person has confirmed. |
+| [`verso folds-repin`](../persons.md#repairing-a-stale-slug) | `verso.ru.folds.slugs` | folds-repin: a slug the records no longer give, rewritten — a reading correction a person has confirmed; and a person's id renamed. |
 | [`verso generate-familio-tf`](../familio.md#a-family-tree-on-familio) | `verso.ru.cli.generate_familio_tf` | Generate `familio_*.tf` for a village's blood-relatives. |
 | [`verso generate-tf`](../geni.md#writing-the-tree) | `verso.ru.cli.generate_tf` | Generate terraform `.tf` files for a village from its DSL Python records. |
 | `verso generate-timeline` | `verso.ru.cli.generate_timeline` | Render a village's blood-relatives as a genealogy timeline — one HTML page. |
@@ -71,7 +71,9 @@
 | [`verso names`](../workspace.md#the-names-lexicon) | `verso.ru.cli.names` | Add, remove, check and explain a name in the names layers; `layer-diff` writes a layer from the old tables. |
 | [`verso names-csv`](../workspace.md#from-the-old-table-to-a-layer) | `verso.ru.linters.names_csv` | Integrity check for `names.csv` itself — the table, not the DSL that reads it; deprecated, removed in 0.2. |
 | `verso notes` | `verso.ru.cli.notes` | Mark an AI's `#` notes of the DSL, and keep the researcher's own (`verso.ru.dsl.ai_notes`). |
+| [`verso r1-forget`](../geni.md#a-corrected-record-id) | `verso.ru.cli.r1_forget` | r1-forget: a key gone from the translation let go of, its live Geni resource kept — in a village keyed by its records' ids (`[geni] addresses = "r1"`). |
 | `verso r1-migrate` | `verso.ru.cli.r1_migrate` | r1-migrate: one batch of `moved` that carries a village's state from its labels to its records' ids. |
+| [`verso r1-move`](../geni.md#a-corrected-record-id) | `verso.ru.cli.r1_move` | r1-move: a corrected record's id, or a mention's, carries the keys that grew from it — in a village keyed by its records' ids (`[geni] addresses = "r1"`). |
 | `verso r1-rekey` | `verso.ru.cli.r1_rekey` | r1-rekey: a village's repeats tagged, its godparents' sexes written, and the ids that move with them. |
 | [`verso reconcile`](../consolidating.md#finding-people-to-join) | `verso.ru.consolidation.reconcile` | Find the canonical a name-list entry or an external card is a duplicate of. |
 | [`verso remove-duplicates`](../workspace.md#from-the-old-table-to-a-layer) | `verso.ru.cli.remove_duplicates` | Remove duplicate records from names.csv using smart deduplication; deprecated, removed in 0.2. |
@@ -82,7 +84,7 @@
 | [`verso split-couples`](../consolidating.md#finding-people-to-join) | `verso.ru.consolidation.split_couples` | Flag one couple spread over two or more unions held by DIFFERENT profiles. |
 | [`verso stale`](../geni.md#drift-and-stale) | `verso.ru.cli.stale` | Fail when a GENERATED artifact is stale with respect to its DSL source. |
 | [`verso stale-claims`](../checks.md#across-records-before-consolidation) | `verso.ru.consolidation.stale_claims` | Flag a comment that calls a record the earliest one, when an earlier record of the same person is now in the corpus. |
-| [`verso stale-moved`](../geni.md#folds-that-have-landed) | `verso.ru.consolidation.stale_moved` | SMB001 — consolidation entries whose `moved` / `removed` blocks no longer address anything in terraform state. |
+| [`verso stale-moved`](../geni.md#folds-that-have-landed) | `verso.ru.cli.stale_moved` | SMB001 — consolidation entries whose `moved` / `removed` blocks no longer address anything in terraform state. |
 | `verso stale-notes` | `verso.ru.notes.stale_notes` | Notes a proofread has made stale. |
 | [`verso stale-stubs`](../consolidating.md#checking-the-config) | `verso.ru.consolidation.stale_stubs` | CST001/CST002 — consolidation-config entries that name a record the DSL no longer produces. |
 | [`verso statuses-toml`](../workspace.md#the-corpuss-data) | `verso.ru.cli.statuses_toml` | The workspace's corpus statuses as `statuses.toml`. |

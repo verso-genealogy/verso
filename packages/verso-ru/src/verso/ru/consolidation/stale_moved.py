@@ -40,6 +40,10 @@ the next apply and a destroyed Geni profile.
 A `removed` on an in-state address is load-bearing on its own, even when the
 `moved` source is long gone.
 
+**A village keyed by its records' ids** (`[geni] addresses = "r1"`) is `verso stale-moved`'s
+(`verso.ru.cli.stale_moved`): it builds the village's keyed tree, which this module — a library under the commands —
+does not; `state_addresses` reads a keyed state for it. Run on such a village, this module's `main` refuses (exit 2).
+
 Run:
     python3 -m verso.ru.consolidation.stale_moved --village Горюхино
     python3 -m verso.ru.consolidation.stale_moved --village Маниловка --json
@@ -52,13 +56,16 @@ import json
 import re
 import subprocess
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, NamedTuple
 
+from verso.core.corpus_data import addresses_mode
 from verso.core.pipeline.config import CONFIG_FILE, ConsolidationBlock, consolidation_state_blocks, load_config
 from verso.ru.consolidation.fold_writer import folds_village, prune_moved, report
 from verso.core.tools import tool
 from verso.core.targets.geni import address
+from verso.ru.messages import t
 
 CODE = "SMB001"
 
@@ -200,12 +207,9 @@ def prune_source(src: str, canonicals: set[str]) -> tuple[str, list[str]]:
     return out, skipped + _comment_notes(out, canonicals)
 
 
-def read_state(village: str) -> set[str]:
-    """`geni_profile.*` addresses in the village's terraform state.
-
-    `state list` reads the S3 state object directly — no refresh, no provider
-    calls, so it needs neither Geni auth nor a plan.
-    """
+def state_list(village: str) -> list[str]:
+    """`terraform state list` of the village's module: it reads the S3 state object directly — no refresh, no
+    provider calls, so it needs neither Geni auth nor a plan."""
     module = Path(village) / "terraform" / "geni"
     proc = subprocess.run(
         [tool("terraform"), f"-chdir={module}", "state", "list"],
@@ -215,7 +219,38 @@ def read_state(village: str) -> set[str]:
         raise SystemExit(
             f"`terraform state list` failed in {module}:\n{proc.stderr.strip()}"
         )
-    return {address.loose_name(ln.strip()) for ln in proc.stdout.splitlines() if ln.strip().startswith("geni_profile.")}
+    return proc.stdout.splitlines()
+
+
+def read_state(village: str) -> set[str]:
+    """`geni_profile.*` addresses in the village's terraform state, by name."""
+    return {address.loose_name(ln.strip()) for ln in state_list(village) if ln.strip().startswith("geni_profile.")}
+
+
+# ── a village keyed by its records' ids ───────────────────────────────────────────────────────────────────────────
+
+def _written(a: address.Address) -> str:
+    if a.key is None:
+        return f"{a.rtype}.{a.label}"
+    try:
+        return f"{a.rtype}.{a.label}[{address.hcl_string(a.key)}]"
+    except ValueError:                          # a key no tool writes: as Terraform printed it
+        return f"{a.rtype}.{a.label}[{json.dumps(a.key, ensure_ascii=False)}]"
+
+
+def state_addresses(lines: Iterable[str]) -> set[str]:
+    """The Geni resources of a `terraform state list`, each as HCL writes its address (`geni_profile.p["…"]`, a label):
+    every instance apart, its key read back from Terraform's escapes; a data source, a module's resource, a line of no
+    address are none."""
+    out: set[str] = set()
+    for line in lines:
+        try:
+            a = address.parse(line.strip())
+        except ValueError:
+            continue
+        if a.rtype.startswith("geni_"):
+            out.add(_written(a))
+    return out
 
 
 def _load_config(village: str) -> Any:
@@ -223,7 +258,8 @@ def _load_config(village: str) -> Any:
     return load_config(Path(village) / CONFIG_FILE)
 
 
-def main(argv: list[str] | None = None) -> int:
+def parser() -> argparse.ArgumentParser:
+    """The command's arguments, `verso stale-moved`'s in either addressing."""
     ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
     ap.add_argument("--village", required=True)
     ap.add_argument("--json", action="store_true", help="machine-readable output")
@@ -235,7 +271,14 @@ def main(argv: list[str] | None = None) -> int:
                     help="DELETE `generate_moved_block`/`keeper` from every inert "
                          "entry (rewrites generate_config_names.py). Regenerate and "
                          "diff afterwards: only _moved_consolidated_profiles.tf may move")
-    args = ap.parse_args(argv)
+    return ap
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parser().parse_args(argv)
+    if addresses_mode(Path(args.village)) == "r1":
+        print(t("stale_moved.keyed_here", village=args.village), file=sys.stderr)
+        return 2
 
     blocks = consolidation_state_blocks(_load_config(args.village))
     if args.state_file:

@@ -302,7 +302,7 @@ def test_tree_conflicts_writes_the_folds_it_read_by_a_legacy_config(tmp_path: Pa
         assert not exclude_absorbed  # no report, so no merge left to verify
         return {"foma_lukich_brjukvin": {"profile_names": [CHILD], "generate_moved_block": True}}
 
-    def write_folds(village_dir: Path, entries: dict[str, list[str]]) -> Written:
+    def write_folds(village_dir: Path, entries: dict[str, list[str]], *, held: set[str] | None = None) -> Written:  # noqa: ARG001
         seen.update(village=village_dir, entries=entries)
         return Written()
 
@@ -466,3 +466,244 @@ def test_a_head_stub_keeps_its_record_in_a_fresh_id(tmp_path: Path) -> None:
     with village(tmp_path) as v:
         writer = fw._Writer(v, fw.VillageMap(), ())  # pyright: ignore[reportPrivateUsage]
         assert writer.fresh(HEAD) == "unknown_rs_4_not_recorded_head_of_family"
+
+
+# ── a village keyed by its records' ids ([geni] addresses = "r1") ─────────────────────────────────────────────────
+# While a `legacy` string stands it folds by the strings, and the writer writes them as on a res_name village. Once
+# none stands it folds by the mentions: a new fold is its mentions and a `geni(…)` entry with `moved=True` and its
+# `keeper` — the survivor's mention, whose profile the state holds — and no `legacy`. A plan of such a village names
+# its profiles by their keys: a mention's id (`r1:…`), a household's implied head `<household>/head`, a person's id.
+
+R1_WITNESS = "r1:Заманиловка/12-3-45/1849/marriage/3/witness1"
+R1_GODPARENT = "r1:Заманиловка/12-3-46/1850/birth/m7/godparent1"
+R1_ANNA = "r1:Заманиловка/12-3-46/1850/birth/m7/godparent2"
+R1_FOMA_RS = "r1:Заманиловка/12-3-47/1850/household/4/member2"
+R1_BRIDE = "r1:Заманиловка/12-3-45/1849/marriage/3/bride"
+R1_HEAD = "r1:Заманиловка/12-3-47/1850/household/4/head"
+R1_FATHER = "r1:Заманиловка/12-3-46/1850/birth/m7/father"
+
+
+def _r1(v: Path, *, legacy: bool) -> None:
+    from tests.test_geni_foreach import R1, _GENI
+    from tests.test_r1_folds_by_mentions import _without_legacy
+    (v / "village.toml").write_text(R1, encoding="utf-8")
+    (v / "geni.py").write_text(_GENI if legacy else _without_legacy(_GENI), encoding="utf-8")
+
+
+def _keyed_blocks(v: Path, monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, ...]]:
+    """`verso generate-tf` of the village, and the blocks of its `_moved_consolidated_profiles.tf`."""
+    from tests.test_geni_foreach import _blocks as parse
+    from verso.ru.cli import generate_tf
+
+    def unformatted(_directory: Path) -> None:
+        return None
+    monkeypatch.setattr(generate_tf, "_terraform_fmt", unformatted)
+    assert generate_tf.main(["--village", str(v)]) == 0
+    return parse((v / "terraform" / "geni" / "_moved_consolidated_profiles.tf").read_text(encoding="utf-8"))
+
+
+def _p(key: str) -> str:
+    from verso.core.targets.geni import address
+    return address.render("geni_profile", key)
+
+
+def _absorbed(key: str) -> list[tuple[str, ...]]:
+    from verso.core.targets.geni import address
+    label = address.absorbed("geni_profile", key)
+    return [("moved", _p(key), label), ("removed", label)]
+
+
+def test_fold_writer_r1_no_legacy(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A new fold of a village folding by its mentions, named by the keys a keyed plan gives: the survivor's person
+    takes an id from its name, its entry the survivor's mention for keeper, and no legacy; the tree's state blocks move
+    the keeper onto the person and the other profile out."""
+    with village(tmp_path) as v:
+        _r1(v, legacy=False)
+        written = fw.write_folds(v, {R1_WITNESS: [R1_GODPARENT]})
+        assert written.errors == [] and written.notes == []
+        assert written.status == {R1_WITNESS: "created as savva_kuzmich_chernilkin"}
+        geni = (v / "geni.py").read_text(encoding="utf-8")
+        assert "legacy" not in geni
+        assert (f'geni("savva_kuzmich_chernilkin",\n     keeper="{R1_WITNESS}",\n     moved=True)\n') in geni
+        persons = (v / "persons" / "chernilkin.py").read_text(encoding="utf-8")
+        assert (f'person("savva_kuzmich_chernilkin",\n       mention("{R1_WITNESS}", "savva_kuzmich_chernilkin"),\n'
+                f'       mention("{R1_GODPARENT}", "savva_kuzmich_chernilkin"))') in persons
+        clean(v)
+        found = _keyed_blocks(v, monkeypatch)
+    assert ("moved", _p(R1_WITNESS), _p("savva_kuzmich_chernilkin")) in found
+    assert all(b in found for b in _absorbed(R1_GODPARENT))
+
+
+def test_fold_writer_r1_no_legacy_takes_res_names_too(tmp_path: Path) -> None:
+    """A fold named by res_names, as a plan of labels names it: the same fold."""
+    with village(tmp_path / "keys") as v:
+        _r1(v, legacy=False)
+        fw.write_folds(v, {R1_WITNESS: [R1_GODPARENT]})
+        by_keys = {p: (v / p).read_text(encoding="utf-8") for p in ("geni.py", "persons/chernilkin.py")}
+    with village(tmp_path / "labels") as v:
+        _r1(v, legacy=False)
+        written = fw.write_folds(v, {WITNESS: [GODPARENT]})
+        assert written.status == {WITNESS: "created as savva_kuzmich_chernilkin"}
+        assert {p: (v / p).read_text(encoding="utf-8") for p in by_keys} == by_keys
+
+
+def test_fold_writer_r1_extends_a_fold(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A fold pending (Фома, its keeper written) gets the mention and keeps its keeper; one applied (Агафья: no
+    moved=, no keeper) gets the mention, moved=True and a keeper: the first of its own mentions, whose profile the
+    applied fold moved to the person's key — a moved no state holds the source of, which no fold of two profiles goes
+    without."""
+    with village(tmp_path) as v:
+        _r1(v, legacy=False)
+        written = fw.write_folds(v, {"foma_lukich_brjukvin": [R1_FOMA_RS], "agafija_petrovna_brjukvina": [R1_ANNA]})
+        assert written.errors == [] and written.notes == []
+        assert written.status == {"foma_lukich_brjukvin": "extended", "agafija_petrovna_brjukvina": "extended"}
+        geni = (v / "geni.py").read_text(encoding="utf-8")
+        assert "legacy" not in geni and geni.count(f'keeper="{R1_FATHER}"') == 1
+        assert f'geni("agafija_petrovna_brjukvina", moved=True, keeper="{R1_BRIDE}",' in geni
+        persons = (v / "persons" / "brjukvin.py").read_text(encoding="utf-8")
+        assert f'mention("{R1_FOMA_RS}", "foma_ignatevich_brjukvin")' in persons
+        assert f'mention("{R1_ANNA}", "anna_ivanovna_brjukvina")' in persons
+        clean(v)
+        found = _keyed_blocks(v, monkeypatch)
+    assert ("moved", _p(R1_FATHER), _p("foma_lukich_brjukvin")) in found
+    assert ("moved", _p(R1_BRIDE), _p("agafija_petrovna_brjukvina")) in found
+    for key in (R1_FOMA_RS, R1_ANNA):
+        assert all(b in found for b in _absorbed(key)), key
+
+
+def test_fold_writer_r1_a_pending_fold_of_one_profile_takes_it_for_keeper(tmp_path: Path) -> None:
+    """Игнатий's fold pending, of one profile (the household's head) and no keeper: extended, it is of two, and its
+    keeper is the one its pending moved carries — the head's."""
+    with village(tmp_path) as v:
+        _r1(v, legacy=False)
+        geni = v / "geni.py"
+        geni.write_text(geni.read_text(encoding="utf-8").replace('geni("ignatij_brjukvin", )',
+                                                                 'geni("ignatij_brjukvin", moved=True)'),
+                        encoding="utf-8")
+        written = fw.write_folds(v, {"ignatij_brjukvin": [R1_ANNA]})
+        assert written.errors == [] and written.notes == []
+        assert f'geni("ignatij_brjukvin", moved=True, keeper="{R1_HEAD}")' in geni.read_text(encoding="utf-8")
+        clean(v)
+
+
+def test_fold_writer_r1_fresh_is_the_persons_name(tmp_path: Path) -> None:
+    """A new person's id is its survivor's name as the folds' ids are made (`slug_of`: the slug of its mention), not a
+    res_name stripped of its date and record; an id taken is numbered."""
+    res_name = "_1850_03_04_marfa_ivanovna_brjukvina_mk_births_9_god_parent_2"
+    vm = fw.VillageMap(personas={res_name: ["r1:Заманиловка/12-3-46/1850/birth/m9/godparent2"]},
+                       slug={"r1:Заманиловка/12-3-46/1850/birth/m9/godparent2": "marfa_ivanovna"})
+    with village(tmp_path) as v:
+        _r1(v, legacy=False)
+        writer = fw._Writer(v, vm, ())  # pyright: ignore[reportPrivateUsage]
+        assert writer.fresh(res_name) == "marfa_ivanovna"
+        writer.state.persons["marfa_ivanovna"] = writer.state.persons["ignatij_brjukvin"]
+        assert writer.fresh(res_name) == "marfa_ivanovna_2"
+
+
+def test_fold_writer_r1_fresh_is_no_key_a_pending_moved_leaves(tmp_path: Path) -> None:
+    """An id a pending `moved` still leads out of (`geni_profile.p["<id>"]`, a rename not yet applied, in any hand
+    batch) is taken: the key declared again, Terraform would refuse the plan (the moved object still exists)."""
+    res_name = "_1850_03_04_marfa_ivanovna_brjukvina_mk_births_9_god_parent_2"
+    vm = fw.VillageMap(personas={res_name: ["r1:Заманиловка/12-3-46/1850/birth/m9/godparent2"]},
+                       slug={"r1:Заманиловка/12-3-46/1850/birth/m9/godparent2": "marfa_ivanovna"})
+    with village(tmp_path) as v:
+        _r1(v, legacy=False)
+        geni_dir = v / "terraform" / "geni"
+        geni_dir.mkdir(parents=True, exist_ok=True)
+        (geni_dir / "_moved_person_ids.tf").write_text(
+            '# by hand\nmoved {\n  from = geni_profile.p["marfa_ivanovna"]\n  to   = geni_profile.p["marfa_ivanovna_st"]\n}\n',
+            encoding="utf-8")
+        (geni_dir / "_moved_r1_fix.tf").write_text(
+            '# a recipe\n# moved { from = geni_profile.p["marfa_ivanovna_3"] }\nmoved {\n'
+            '  from = geni_profile.p["marfa_ivanovna_2"]\n  to   = geni_profile.absorbed_0123456789ab\n}\n',
+            encoding="utf-8")
+        writer = fw._Writer(v, vm, ())  # pyright: ignore[reportPrivateUsage]
+        assert writer.fresh(res_name) == "marfa_ivanovna_3"         # a comment names no key
+
+
+def test_fold_writer_r1_fresh_is_no_key_the_state_holds(tmp_path: Path) -> None:
+    """A person struck from the folds while its profile lives (`p["marfa_ivanovna"]` still in the state, never
+    forgotten): a new person of its id would take that live profile and give it another's data. The keys the state
+    holds (`held`, the caller's) are taken; a caller with none, the keys the tree on disk declares stand for them."""
+    res_name = "_1850_03_04_marfa_ivanovna_brjukvina_mk_births_9_god_parent_2"
+    vm = fw.VillageMap(personas={res_name: ["r1:Заманиловка/12-3-46/1850/birth/m9/godparent2"]},
+                       slug={"r1:Заманиловка/12-3-46/1850/birth/m9/godparent2": "marfa_ivanovna"})
+    with village(tmp_path) as v:
+        _r1(v, legacy=False)
+        geni_dir = v / "terraform" / "geni"
+        geni_dir.mkdir(parents=True, exist_ok=True)
+        (geni_dir / "mk_1850_birth.tf").write_text(
+            'locals {\n  geni_profile_mk_1850_birth = {\n    "marfa_ivanovna" = {\n      first_name = "Марфа"\n    }\n  }\n}\n',
+            encoding="utf-8")
+        writer = fw._Writer  # pyright: ignore[reportPrivateUsage]
+        assert writer(v, vm, ()).fresh(res_name) == "marfa_ivanovna_2"              # the tree on disk
+        assert writer(v, vm, (), held={"marfa_ivanovna_2"}).fresh(res_name) == "marfa_ivanovna"   # the state's
+        assert writer(v, vm, (), held={"marfa_ivanovna", "marfa_ivanovna_2"}).fresh(res_name) == "marfa_ivanovna_3"
+
+
+def test_fold_writer_r1_legacy_standing_is_as_a_res_name_villages(tmp_path: Path) -> None:
+    """While `legacy` stands a keyed village folds by its strings: a fold written there is byte for byte the one a
+    village of labels gets, named by its res_names or by its keys."""
+    folds = {"savva_kuzmich_chernilkin": [WITNESS, GODPARENT], "foma_lukich_brjukvin": [FOMA_RS]}
+
+    def texts(v: Path) -> dict[str, str]:
+        return {str(p.relative_to(v)): p.read_text(encoding="utf-8") for p in [v / "geni.py", *(v / "persons").iterdir()]}
+
+    with village(tmp_path / "labels") as v:
+        written = fw.write_folds(v, folds)
+        assert written.errors == [] and written.notes == [] and written.files
+        labels, status = texts(v), written.status
+    with village(tmp_path / "keyed") as v:
+        _r1(v, legacy=True)
+        assert fw.write_folds(v, folds).status == status
+        assert texts(v) == labels
+    with village(tmp_path / "keys") as v:
+        _r1(v, legacy=True)
+        written = fw.write_folds(v, {"savva_kuzmich_chernilkin": [R1_WITNESS, R1_GODPARENT],
+                                     "foma_lukich_brjukvin": [R1_FOMA_RS]})
+        assert written.errors == [] and written.notes == []
+        assert texts(v) == labels
+
+
+@pytest.mark.parametrize(("why", "folds", "said"), [
+    ("two_candidates", {"savva_k": [R1_WITNESS, R1_GODPARENT]}, "savva_k: не сказано, какой профиль остаётся"),
+    ("unknown_key", {"savva_k": ["r1:Заманиловка/12-3-46/1850/birth/m9/child"]}, "no record mints it"),
+    ("nameless_survivor", {R1_HEAD: [R1_ANNA]}, f"{R1_HEAD}: выживший безымянен"),
+    ("pending_two_profiles", {"agafija_petrovna_brjukvina": [R1_ANNA]},
+     "agafija_petrovna_brjukvina: не сказано, какой профиль остаётся"),
+    ("absorbed_entry", {R1_WITNESS: [R1_GODPARENT, "r1:Заманиловка/12-3-46/1850/birth/m7/child"]},
+     "verso r1-forget savva_fomich_brjukvin"),
+])
+def test_fold_writer_r1_refuses(tmp_path: Path, why: str, folds: dict[str, list[str]], said: str) -> None:
+    """What cannot be decided is refused, never guessed: two profiles and no survivor named, a key no record mints, a
+    survivor with no name to make an id of (a household's implied head), a pending fold of two profiles with no keeper
+    — which of its profiles survives the fold is not written —, a person with a `geni(…)` entry absorbed."""
+    with village(tmp_path) as v:
+        _r1(v, legacy=False)
+        geni = v / "geni.py"
+        text = geni.read_text(encoding="utf-8")
+        if why == "nameless_survivor":
+            text = text.replace('geni("ignatij_brjukvin", )\n', "")
+            persons = v / "persons" / "brjukvin.py"
+            person = ('person("ignatij_brjukvin",\n'
+                      '       implied("r1:Заманиловка/12-3-47/1850/household/4", "head", "nil_ignatevich_brjukvin"),\n'
+                      '       known=[Known(Name(given="Игнатий"))])')
+            persons.write_text(persons.read_text(encoding="utf-8").replace(person, ""), encoding="utf-8")
+        elif why == "absorbed_entry":
+            add(v, "persons/brjukvin.py", 'person("savva_fomich_brjukvin",\n'
+                                          '       mention("r1:Заманиловка/12-3-46/1850/birth/m7/child", '
+                                          '"savva_fomich_brjukvin"))')
+            text += '\ngeni("savva_fomich_brjukvin", moved=True)\n'
+        elif why == "pending_two_profiles":
+            text = text.replace('geni("agafija_petrovna_brjukvina",\n     )',
+                                'geni("agafija_petrovna_brjukvina", moved=True)')
+        geni.write_text(text, encoding="utf-8")
+        before = texts_of(v)
+        written = fw.write_folds(v, folds, absorb={"savva_fomich_brjukvin"} if why == "absorbed_entry" else ())
+        assert written.files == [] and len(written.notes) == 1, written.notes
+        assert said in written.notes[0]
+        assert texts_of(v) == before
+
+
+def texts_of(v: Path) -> dict[str, str]:
+    return {str(p.relative_to(v)): p.read_text(encoding="utf-8") for p in sorted(v.rglob("*.py"))}

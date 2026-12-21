@@ -857,7 +857,9 @@ def main() -> int:
         elif fold_dir is not None:
             print(f"\n--write: writing {len(new_entries)} canonical fold(s) into "
                   f"{fold_dir.name}'s persons/ and geni.py …")
-            written = write_folds(fold_dir, {k: e["profile_names"] for k, e in new_entries.items()})
+            # A keyed village's new person id is no profile's key the state holds (None: no state read).
+            written = write_folds(fold_dir, {k: e["profile_names"] for k, e in new_entries.items()},
+                                  held=set(guid_to_res.values()) if guid_to_res else None)
             print(fold_report(written))
             if written.errors:
                 return 1

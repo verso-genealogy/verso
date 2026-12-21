@@ -105,7 +105,35 @@ A corrected reading renames a persona, and every fold of it fails with «stale s
 `verso folds-repin --village V` lists each one with its file and line, the id, the slug written and the slug the
 record gives. Check each against its record, then run `--yes`, which rewrites exactly those literals. A shifted id
 that now names another persona is listed the same way, so the check against the record matters. An id that names
-no persona is never touched: correct it by hand.
+no persona is never touched: correct it by hand. A slug is no Terraform key, so this rewrite moves no resource.
+
+## Renaming a person's id
+
+In a village keyed by its records' ids (`[geni] addresses = "r1"`) the id of a person with a `geni()` entry is its
+profile's key (`geni_profile.p["<id>"]`): once applied it is frozen, and a corrected reading of the name is an
+update of the profile, not a new id.
+
+```bash
+verso folds-repin --village V --person OLD=NEW          # list, change nothing
+terraform -chdir=V/terraform/geni state pull > state.json
+verso folds-repin --village V --person OLD=NEW --state state.json --yes    # rewrite, and write the moved
+```
+
+It lists every string literal of `persons/*.py` and `geni.py` that is the id — `person()`, `different()`,
+`geni()`, a list that names the profile — with its file and line; a mention's slug and an implied pin are not
+references and stay. NEW is checked as the loader checks an id (a word, no other person holding it) before
+anything is written. With `--yes` it rewrites them and, for a person with a `geni()` entry, writes
+`moved { from = geni_profile.p["OLD"] to = geni_profile.p["NEW"] }` into `terraform/geni/_moved_person_ids.tf`, sorted
+and chained after the other `_moved_*.tf`; a person keyed by a persona moves no key and gets no `moved`. Run again,
+it writes the same. `--yes` needs `--state` (`terraform state pull`'s JSON): a NEW whose key the state holds — a
+person struck from the folds whose profile is still live, never forgotten — would give that live profile OLD's
+data. It refuses, exit 1, nothing written: `--yes` without `--state`, a NEW whose key the state holds, a res_name
+village (there the id is the label of the
+profile and of its unions), an unknown OLD, a NEW that is taken or no id, a fold still pending (`moved=True`), a
+pinned profile (`lifecycle_ignore_changes`), a migration batch not yet applied (`_moved_r1.tf`), `familio_kin.py`
+or `terraform/familio/` naming OLD, NEW's key the `from` of a pending `moved` (a rename or a forget not applied:
+declared again, Terraform refuses the plan — apply it and `verso stale-moved --prune` first), and a `moved` that
+cannot be chained.
 
 ## In the editor: PRS001
 

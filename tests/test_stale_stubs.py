@@ -221,3 +221,43 @@ def test_format_report_names_the_entry_and_its_declaring_construct():
     assert "_1875_x_mk_births_15_mother" in report
     assert 'profiles_to_consolidate["a"]' in report
     assert "folds nothing" in report
+
+
+# --- a village keyed by its records' ids ([geni] addresses = "r1") -----------
+# Its `legacy` strings and its config stay res_names, and so does the corpus the suggestion is matched against (the
+# translation's res_names, `GeniKeys.legacy_name`): a key is never read as a res_name.
+
+_KEY = "r1:Обломовка/99-9-999/1834/census/25/member24"
+
+
+def test_suggest_never_reads_a_key_as_a_res_name():
+    corpus = {"_1834_02_20_daniil_vasilevich_rs_25_24_family_member", _KEY,
+              "r1:Обломовка/99-9-999/1909/marriage/2#couple"}
+    assert suggest(_KEY, corpus) is None
+    assert suggest("r1:Обломовка/99-9-999/1909/marriage/2#parents", corpus) is None
+    assert suggest("_1834_00_00_daniil_vasilevich_rs_25_24_family_member", corpus) == \
+        "_1834_02_20_daniil_vasilevich_rs_25_24_family_member"
+    # A key whose last two segments a union res_name's record marker could be taken for.
+    assert suggest("ivan_and_marfa_member24_2_1909", {"r1:x/2_1909", "ivan_and_marfa_2_1909"}) == \
+        "ivan_and_marfa_2_1909"
+
+
+def test_suggestion_on_a_keyed_village_is_the_res_name_one(tmp_path, capsys):
+    """Заманиловка (invented) with a config entry whose bride was re-read: `--suggest` names the same record under
+    its new spelling, the same bytes whether the village is keyed by its records' ids or not."""
+    from tests.ru import folds_fixture
+    from verso.ru.consolidation import stale_stubs
+
+    with folds_fixture.village(tmp_path, legacy=True, new=False) as v:
+        config = v / "generate_config_names.py"
+        config.write_text(config.read_text(encoding="utf-8").replace(
+            "_1849_01_20_agafija_petrovna_brjukvina_mk_marriages_3_bride",
+            "_1849_01_20_agafija_petrova_brjukvina_mk_marriages_3_bride"), encoding="utf-8")
+        assert stale_stubs.main(["--village", str(v), "--suggest"]) == 0
+        res_name = capsys.readouterr().out
+        (v / "village.toml").write_text('schema = 1\n[geni]\naddresses = "r1"\n', encoding="utf-8")
+        assert stale_stubs.main(["--village", str(v), "--suggest"]) == 0
+        keyed = capsys.readouterr().out
+    assert keyed == res_name
+    assert keyed.splitlines() == ["CST001\tLOST-FOLD\t_1849_01_20_agafija_petrova_brjukvina_mk_marriages_3_bride\t"
+                                  "_1849_01_20_agafija_petrovna_brjukvina_mk_marriages_3_bride"]

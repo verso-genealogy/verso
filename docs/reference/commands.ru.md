@@ -56,7 +56,7 @@
 | `verso folds-check` | `verso.ru.folds.check` | folds-check: своды села загружены и проверены — то, что запускает CI корпуса. |
 | `verso folds-index` | `verso.ru.folds.index_cli` | folds-index: пишет индекс персон села в кэш, для правила сводов в редакторе (PRS001). |
 | `verso folds-migrate` | `verso.ru.folds.migrate` | folds-migrate: `generate_config_names.py` села, переписанный сводами лиц — `persons/*.py` и `geni.py`. |
-| `verso folds-repin` | `verso.ru.folds.slugs` | folds-repin: метка, которой записи больше не дают, переписана — исправление чтения, подтверждённое человеком. |
+| [`verso folds-repin`](../persons.ru.md#устаревшая-метка) | `verso.ru.folds.slugs` | folds-repin: метка, которой записи больше не дают, переписана — исправление чтения, подтверждённое человеком; и переименование id лица. |
 | [`verso generate-familio-tf`](../familio.ru.md#семейное-дерево-на-familio) | `verso.ru.cli.generate_familio_tf` | Пишет `familio_*.tf` для кровных родственников села. |
 | [`verso generate-tf`](../geni.ru.md#как-пишется-дерево) | `verso.ru.cli.generate_tf` | Пишет Terraform-файлы `.tf` села из его записей на Python-DSL. |
 | `verso generate-timeline` | `verso.ru.cli.generate_timeline` | Рисует кровных родственников села как генеалогическую хронологию — одна HTML-страница. |
@@ -71,7 +71,9 @@
 | [`verso names`](../workspace.ru.md#словарь-имён) | `verso.ru.cli.names` | Добавляет, удаляет, проверяет и объясняет имя в слоях имён; `layer-diff` пишет слой из старых таблиц. |
 | [`verso names-csv`](../workspace.ru.md#от-старой-таблицы-к-слою) | `verso.ru.linters.names_csv` | Проверка целостности самого `names.csv` — таблицы, а не DSL, который её читает; устарела, уйдёт в 0.2. |
 | `verso notes` | `verso.ru.cli.notes` | Помечает заметки ИИ `#` в DSL и ведёт список своих заметок исследователя (`verso.ru.dsl.ai_notes`). |
+| [`verso r1-forget`](../geni.ru.md#исправленный-id-записи) | `verso.ru.cli.r1_forget` | r1-forget: ключ, которого больше нет в переводе, отпускается, живой ресурс на Geni остаётся — в селе с ключами по id записей (`[geni] addresses = "r1"`). |
 | `verso r1-migrate` | `verso.ru.cli.r1_migrate` | r1-migrate: одна порция `moved`, которая переводит стейт села от его меток к id его записей. |
+| [`verso r1-move`](../geni.ru.md#исправленный-id-записи) | `verso.ru.cli.r1_move` | r1-move: исправленный id записи или упоминания переносит выросшие из него ключи — в селе с ключами по id записей (`[geni] addresses = "r1"`). |
 | `verso r1-rekey` | `verso.ru.cli.r1_rekey` | r1-rekey: метки повторов номеров села, пол его восприемников и id, которые с ними меняются. |
 | [`verso reconcile`](../consolidating.ru.md#кого-соединить) | `verso.ru.consolidation.reconcile` | Находит сведённого человека, дублем которого является строка именного списка или внешняя карточка. |
 | [`verso remove-duplicates`](../workspace.ru.md#от-старой-таблицы-к-слою) | `verso.ru.cli.remove_duplicates` | Удаляет повторяющиеся строки из names.csv умным удалением дублей; устарела, уйдёт в 0.2. |
@@ -82,7 +84,7 @@
 | [`verso split-couples`](../consolidating.ru.md#кого-соединить) | `verso.ru.consolidation.split_couples` | Отмечает одну пару, разнесённую по двум и более союзам, которые держат РАЗНЫЕ профили. |
 | [`verso stale`](../geni.ru.md#дрейф-и-устаревание) | `verso.ru.cli.stale` | Падает, когда СГЕНЕРИРОВАННЫЙ артефакт устарел относительно своего DSL-источника. |
 | [`verso stale-claims`](../checks.ru.md#между-записями-до-консолидации) | `verso.ru.consolidation.stale_claims` | Отмечает комментарий, называющий запись самой ранней, когда в корпусе уже есть более ранняя запись того же человека. |
-| [`verso stale-moved`](../geni.ru.md#своды-которые-уже-применены) | `verso.ru.consolidation.stale_moved` | SMB001 — записи сведения, чьи блоки `moved` / `removed` больше не указывают ни на что в состоянии Terraform. |
+| [`verso stale-moved`](../geni.ru.md#своды-которые-уже-применены) | `verso.ru.cli.stale_moved` | SMB001 — записи сведения, чьи блоки `moved` / `removed` больше не указывают ни на что в состоянии Terraform. |
 | `verso stale-notes` | `verso.ru.notes.stale_notes` | Пометки, устаревшие после вычитки. |
 | [`verso stale-stubs`](../consolidating.ru.md#проверка-конфига) | `verso.ru.consolidation.stale_stubs` | CST001/CST002 — записи конфига сведения, называющие запись, которой DSL больше не даёт. |
 | [`verso statuses-toml`](../workspace.ru.md#данные-корпуса) | `verso.ru.cli.statuses_toml` | Статусы корпуса рабочего пространства в виде `statuses.toml`. |

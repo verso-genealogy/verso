@@ -186,6 +186,63 @@ sorts the pairs:
 Without `--dry-run` it writes the AUTO blocks; plan again and the deletes should be gone. It exits 0
 whatever it found: read the REVIEW and UNPAIRED lists.
 
+A village keyed by its records' ids (`[geni] addresses = "r1"`) has no renames: a re-read name is an
+`update` of its key. `verso moved-blocks` refuses it (exit 1, no plan read); a corrected record number,
+sex, shelfmark or year is `verso r1-move`, and people moved between a record's slots are caught by
+`verso verify-plan` (`identity_shift`). `verso canonicalize-legacy-tf`, which pairs by res_name too,
+refuses it as well.
+
+## A corrected record id
+
+In a village keyed by its records' ids a key moves with its record's id: a corrected number, sex (`…/birth/m7` →
+`…/birth/f7`), shelfmark or book's year, or a mention's slot corrected (`…/witness1` → `…/witness2`). Correct the DSL
+first, then:
+
+```
+verso r1-move --village V OLD NEW            # print the moved blocks and the ids to rewrite, change nothing
+terraform -chdir=V/terraform/geni state pull > state.json
+verso r1-move --village V OLD NEW --write --state state.json    # rewrite, and write the moved blocks
+```
+
+OLD and NEW are both a record's id or both a mention's. Every key that grew from NEW moves from the key OLD gave it:
+the record's mentions' profiles, its document, its unions (`<record>#<kind>`; a mention's, `<record>#<role>`), and a
+persona a pending fold still names. A fold's profile is its person's id, which does not move. Every id that names OLD
+in `persons/*.py` and `geni.py`, and every pin of `union_keys.tsv`, is rewritten (`#` notes kept); the blocks go into
+`terraform/geni/_moved_r1_fix.tf`, chained after the other `_moved_*.tf`. Run again, it writes the same bytes. A
+`geni_union` whose `union_names` spell the record's number is corrected by hand: they are labels. Refused, exit 1,
+nothing written: a village not keyed, ids of different levels, `--write` without `--state`, the migration's batch
+pending, OLD still in the DSL (or its slot taken by someone else), NEW not in it, a key the state holds, a key a
+pending `moved` leads out of, a key another `moved` already leads
+into, a `moved` that cannot be chained.
+
+`--write` reads the state (`terraform state pull`'s JSON) and never moves into a key it already holds: that key is
+another resource's, which the plan would destroy, its place taken by the record moved. That is a shift — № 4 read as
+№ 5 and № 3 as № 4, both applied: `r1-move 3 4` is refused. Carry it one record at a time, from the end whose new id is
+free: correct № 4 → № 5 alone, `r1-move`, apply, `verso stale-moved --prune`; then № 3 → № 4. A key of NEW that a
+pending `moved` of a hand batch still leads out of (a forget, another move not applied) is refused too — declared
+again, Terraform refuses the plan: take the correction back, apply the batch, prune it, correct again.
+
+A key gone from the translation — a record removed from the DSL, two unions folded into one — is let go of, its
+Geni resource kept:
+
+```
+verso r1-forget --village V KEY…             # print the blocks, change nothing
+verso r1-forget --village V KEY… --write     # write them
+```
+
+For each KEY the pair `moved { from = <type>.<l>["KEY"] to = <type>.absorbed_<12 hex> }` and `removed { from =
+<type>.absorbed_<12 hex> lifecycle { destroy = false } }` joins the same file: a key with `#` is a union's (a card's
+`#scan-<n>` a document's), a record's id a document's, a mention's or a person's id a profile's. A key still in the
+translation, or of no such form, is refused; one forgotten already is left as it is.
+
+`verso generate-tf` writes the keyed tree's own state blocks (`_moved_consolidated_profiles.tf`,
+`_moved_pinned_profiles.tf`) chained after these batches — every other `_moved_*.tf` of the tree's directory, which
+stays as written: a fold into a person's id renamed (`verso folds-repin --person`) goes the keeper → the old id → the
+new. A `moved` that cannot be chained after them (two from one address, a cycle) is refused, exit 2, and so is
+any `moved`, a batch's or the tree's own, out of an address the tree declares again: Terraform would refuse the
+plan, the moved object still existing. Two hand `moved` into one address are refused too (Terraform's «ambiguous
+move statements»): a hand block is chained as it is written, or not at all.
+
 ## Folds that have landed
 
 A config entry with `generate_moved_block: True` writes a `moved` from its keeper to the person's
@@ -206,6 +263,28 @@ lists, and `--prune` deletes `generate_moved_block` and `keeper` from every iner
 Prune is a choice, not a cleanup that must happen: the blocks cost nothing at plan time and are the way
 back if the state is ever rolled back. After pruning, regenerate: only
 `_moved_consolidated_profiles.tf` may change.
+
+In a village keyed by its records' ids (`[geni] addresses = "r1"`) it builds the keyed tree, as `verso generate-tf`
+does, and holds its keys to the state, each instance apart (`geni_profile.p["a"]` and `geni_profile.p["b"]` are two).
+What the state still needs is what it reaches: the addresses it holds, followed along every `moved` — of every
+`_moved_*.tf` beside the tree (a `_moved_manual_profiles.tf` by hand among them, the set `verso generate-tf` chains)
+and of the tree's own, together. A block whose source (a `removed`'s label) is reached is load-bearing though the
+state does not hold it — a link of a chain not applied (`r1-move 3 4`, then `4 5`; a person renamed twice), a fold
+whose keeper a pending move carries —; only what nothing in the state reaches is inert:
+
+- a fold's blocks are the keyed tree's — the keeper's `moved` from its mention's key, each other source's `moved` to
+  `geni_profile.absorbed_<12 hex>` and its `removed`; `--prune` takes `moved=` and `keeper=` off an inert fold's
+  `geni(…)`, and a fold no longer pending needs no keeper;
+- the hand batches — the migration's `_moved_r1.tf`, `_moved_r1_fix.tf` (`verso r1-move`, `verso r1-forget`) and
+  `_moved_person_ids.tf` (`verso folds-repin --person`) — block by block, an absorbed pair with its source. `--prune`
+  drops the inert blocks and deletes a file it empties; a hand file no tool of ours writes is read for reach and never
+  rewritten, and `_moved_r1_reverse.tf.off` and `r1-map.tsv` it never touches;
+- a union built from more than one source whose key the state holds is pinned by `--prune` in `union_keys.tsv`,
+  where no line pins it yet, so that a source with a smaller key joining it later moves no key. A pin already there
+  wins; a line naming another key for the union is refused, exit 1, nothing written.
+
+A plain run lists all three, `--json` adds `batches` and `pins`, `--strict` exits 1 on an inert fold or block, and a
+keyed tree that cannot be built is said, exit 2.
 
 It needs the state, so it runs where the backend is reachable, not in CI.
 
@@ -290,7 +369,12 @@ duplicate's Geni id to its Terraform profile (from the state: `terraform state p
 the village's folds or its config, and prints, per conflict, the `geni profile compare` and
 `geni profile merge` to run and the fold to add. `--write`, after the merges on Geni, writes the folds
 that are certain (AUTO): into the village's `persons/` and `geni.py`, or into `generate_config_names.py`
-for a village that keeps one; it checks each merge happened first and refuses one that did not.
+for a village that keeps one; it checks each merge happened first and refuses one that did not. In a village
+keyed by its records' ids (`[geni] addresses = "r1"`) the state names a profile by its key, and a fold is written as
+the village folds: by `legacy` while a string stands, as above; once none does, as the person's mentions and a
+`geni(…)` entry with `moved=True` and a `keeper`, the id of the survivor's mention (a new person's id is made of its
+name, and is never a profile's key the state holds — a person struck while its profile lives —, nor one a pending
+`moved` leads out of), with no `legacy`. A fold whose survivor cannot be told is left to a person.
 `--config` is the config's path, a relative one taken from `--village`; on a village that writes its folds the
 default names no file, and the folds are read and written, as they are for a `generate_config_names.py.legacy`
 named there (on such a village the `.legacy` is never written). A fold between two persons the village already
