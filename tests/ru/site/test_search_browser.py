@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import fcntl
 import functools
-import itertools
 import http.server
+import itertools
 import json
 import os
 import re
@@ -201,20 +201,26 @@ def _dom(address: str, tmp_path: Path, ready: str = _ANSWERED) -> str:
     log = profile / "browser.log"
     commands_in, commands = (_high(fd) for fd in os.pipe())             # the browser reads its commands on fd 3,
     answers, answers_out = (_high(fd) for fd in os.pipe())              # writes its answers on fd 4
-    with log.open("wb") as errors:
-        pid = os.posix_spawn(chrome, [
-            chrome, "--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
-            f"--user-data-dir={profile}", "--remote-debugging-pipe", "about:blank"], os.environ, setsid=True,
-            file_actions=[(os.POSIX_SPAWN_OPEN, 0, os.devnull, os.O_RDONLY, 0),
-                          (os.POSIX_SPAWN_DUP2, errors.fileno(), 1), (os.POSIX_SPAWN_DUP2, errors.fileno(), 2),
-                          (os.POSIX_SPAWN_DUP2, commands_in, 3), (os.POSIX_SPAWN_DUP2, answers_out, 4)])
+    try:
+        with log.open("wb") as errors:
+            pid = os.posix_spawn(chrome, [
+                chrome, "--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+                f"--user-data-dir={profile}", "--remote-debugging-pipe", "about:blank"], os.environ, setsid=True,
+                setsigdef=(signal.SIGPIPE,),                            # as subprocess gives it: Python ignores it
+                file_actions=[(os.POSIX_SPAWN_OPEN, 0, os.devnull, os.O_RDONLY, 0),
+                              (os.POSIX_SPAWN_DUP2, errors.fileno(), 1), (os.POSIX_SPAWN_DUP2, errors.fileno(), 2),
+                              (os.POSIX_SPAWN_DUP2, commands_in, 3), (os.POSIX_SPAWN_DUP2, answers_out, 4)])
+    except BaseException:
+        for fd in (commands_in, commands, answers, answers_out):
+            os.close(fd)
+        raise
     os.close(commands_in)
     os.close(answers_out)
     seen: list[str] = []
     why: BaseException | None = None
     try:
         page = _page(_DevTools(commands, answers, time.monotonic() + 120), address, ready, seen)
-    except (TimeoutError, OSError) as error:
+    except Exception as error:                     # the browser's log says more than where the conversation stopped
         page, why = None, error
     finally:
         status = _ended(pid)
@@ -263,7 +269,7 @@ class _DevTools:
 
 
 def _page(devtools: _DevTools, address: str, ready: str, seen: list[str]) -> str:
-    """The page at `address`, opened in a tab of its own, once `ready` is true of it; what was seen is kept."""
+    """The page at `address`, opened in a tab of its own, once `ready` is true of it; the last seen is kept in `seen`."""
     target = devtools("Target.createTarget", url=address)
     assert target is not None, "the browser opened no tab"
     attached = devtools("Target.attachToTarget", targetId=target["targetId"], flatten=True)
@@ -273,7 +279,7 @@ def _page(devtools: _DevTools, address: str, ready: str, seen: list[str]) -> str
         answer = devtools("Runtime.evaluate", attached["sessionId"], expression=expression, returnByValue=True)
         value = ((answer or {}).get("result") or {}).get("value")      # a page between two documents answers none
         if isinstance(value, list) and len(value) == 2:
-            seen.append(value[1])
+            seen[:] = [value[1]]
             if value[0]:
                 return value[1]
         if time.monotonic() > devtools.deadline:
