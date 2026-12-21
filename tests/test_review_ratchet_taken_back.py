@@ -436,3 +436,44 @@ def test_a_village_without_a_tree_may_list_part_of_a_name_list(tmp_path: Path, m
     wanted.write_text(f"{entry['r1_id']}\n", encoding="utf-8")
     assert v.ratchet("--extend", "--records", str(wanted)) == 0
     assert [e.label for e in v.listed()] == ["listed_person 1, л. 1"]
+
+
+# ---------------------------------------------------------------- what the second review found
+
+
+def test_on_r1_addresses_each_record_answers_for_its_own_document(village: Village):
+    # Two documents of one res_name have two keys: the one state holds lists its record alone.
+    twin = BIRTHS.replace('"Тестовка", "Покровская", 1887', '"Тестовка", "Покровская", 1887, tag="b"')
+    (village.dir / "1887" / "t_other_births_1887.py").write_text(
+        _flip(twin, 'birth(2, Gender.MALE, 17, 18,'), encoding="utf-8")
+    village.edit(BIRTH_FILE, lambda s: _flip(s, 'birth(2, Gender.MALE, 17, 18,'))
+    rows = village.report("--state-file", village.state())
+    assert len({r["document"] for r in rows}) == 1 and len({r["r1_id"] for r in rows}) == 2
+    state = village.root / "state.txt"
+    state.write_text(f'geni_document.d["{rows[0]["r1_id"]}"]\n', encoding="utf-8")
+    decided = {r["r1_id"]: r["decision"] for r in village.report("--state-file", str(state))}
+    assert decided == {rows[0]["r1_id"]: "listed", rows[1]["r1_id"]: "held: not in state"}
+
+
+def test_unreviewed_cards_that_cannot_be_paired_are_named(village: Village, capsys: pytest.CaptureFixture[str]):
+    (village.dir / CARD_FILE).write_text(textwrap.dedent('''\
+        from verso.ru.dsl import external_source_records, person, wwi_record
+
+        cards = external_source_records("Тестовка", *[
+            wwi_record(person("Иванъ"), source_url=f"https://example.org/cards/{n}/", reviewed=False)
+            for n in (201, 202)])
+    '''), encoding="utf-8")
+    capsys.readouterr()
+    village.report("--state-file", village.state())
+    assert CARD_FILE in capsys.readouterr().err
+
+
+def test_a_row_and_a_card_in_one_wrapper_do_not_print_each_other():
+    both = textwrap.dedent('''\
+        x = death_records("Т", 1915,
+            death(1, Gender.MALE, 5, 6, deceased=person("Ѳома"), age=40),
+            wwi_record(person("Иванъ"), source_url="https://example.org/cards/301/", rank="рядовой"))
+    ''')
+    rows, cards = ratchet.record_prints(both), ratchet.apart_prints(both)
+    assert ratchet.apart_prints(_flip(both, 'deceased=person("Ѳома"),')) == cards
+    assert ratchet.record_prints(_flip(both, 'source_url="https://example.org/cards/301/",')) == rows

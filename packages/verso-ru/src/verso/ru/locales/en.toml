@@ -1496,6 +1496,7 @@ not_of_village = { one = "  {count} id of the TSV names no record of this villag
 listed_already = { one = "  {count} record named is listed already", other = "  {count} records named are listed already" }
 list_split = "{document}: a name list's {entries} unlisted entries share this document — name them all, or none (a held entry changes its text)"
 not_written = "{list_name}: not written"
+cards_unpaired = "  ⚠ {file}: {n} unreviewed cards cannot be paired with their calls (built otherwise than one call each): no list can name them, so they are held"
 not_taken_back = "{rid}: no such record unreviewed and unlisted — not flipped yet, or listed already"
 taken_back = { one = "{village}: {count} line lists a record {base} held reviewed (taken back)", other = "{village}: {count} lines list records {base} held reviewed (taken back)" }
 

@@ -235,6 +235,8 @@ class TerraformGenerator:
         self._document_for_record: dict[object, str] = {}
         # The documents one record set shares among its records (a name list's): `document_is_shared`.
         self._shared_documents: set[str] = set()
+        # The record set whose one document a record's is (a name list's entry): `document_set_for`.
+        self._document_set_for_record: dict[object, object] = {}
         # The birth date each emitted profile carried INTO the fold, by the
         # res_name it was emitted under, one entry per emission — the value a
         # `birth.date` ignore entry is compared with in `_emit_profile` and
@@ -1881,6 +1883,11 @@ class TerraformGenerator:
         declaration of the same name is renamed `…_2` in
         `_uniquify_resource_headers`; this is the name before that."""
         return self._document_for_record.get(record)
+
+    def document_set_for(self, record: object) -> object | None:
+        """The record set whose one document `record`'s is (a name list's, for its entry), else None: the
+        record's document is its own."""
+        return self._document_set_for_record.get(record)
 
     def document_counts(self) -> Counter[str]:
         """How many records each document res_name was minted for: more than one for a name list's (shared)
@@ -4169,6 +4176,7 @@ class TerraformGenerator:
         # the roster the document's text is.
         for e in listed:
             self._document_for_record[e] = doc_res_name
+            self._document_set_for_record[e] = records
         self._shared_documents.add(doc_res_name)
         doc_projects = self._projects_for_location(village)
         self._declared[filename].append(

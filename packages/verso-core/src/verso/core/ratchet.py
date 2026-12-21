@@ -269,8 +269,8 @@ def apart_prints(source: str, calls: CallDialect | None = None) -> list[RecordPr
 
 def _prints(tree: ast.Module, dialect: CallDialect, calls: Mapping[str, RecordCall]) -> list[RecordPrint]:
     found, held = _walk(tree, calls)
-    # A statement that builds records of either walk is no constant of the other: a card's print does not
-    # move when a row beside it is taken back, nor a row's when a card is. A file of one walk's records alone
+    # A statement — or an argument of a wrapper — that builds records of either walk is no part of the
+    # other's print: a card's print does not move when a row beside it is taken back, nor a row's when a card is. A file of one walk's records alone
     # (every file of a corpus: rows and cards are written apart) prints as before.
     other = {**dialect.calls, **dialect.apart}
     builds = held if other.keys() == calls.keys() else held | _walk(tree, other)[1]
@@ -281,7 +281,7 @@ def _prints(tree: ast.Module, dialect: CallDialect, calls: Mapping[str, RecordCa
     for call, around in found:
         for c in around:
             if id(c) not in contexts:
-                contexts[id(c)] = _dump(_as_context(c, dialect, held))
+                contexts[id(c)] = _dump(_as_context(c, dialect, builds))
         parts = [*constants, *(contexts[id(c)] for c in around), _dump(_without_flag(call))]
         digest = hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()[:16]
         out.append(RecordPrint(_name(call) or "?", call.lineno, digest, _label(call, around, dialect, calls)))
@@ -385,7 +385,7 @@ def pair_listed(source: str, module: Any, where: str = "", calls: CallDialect | 
     """Every record the village's list may name, beside its print: the rows (`pair`), then the records
     listed apart (`CallDialect.apart`, a card), each paired in a walk of its own. Cards that cannot be paired
     (built otherwise than one call each) are left out, not refused: the rows keep their pairing, as before
-    cards were listed, and such a card is never seen to be listed."""
+    cards were listed, and such a card is never listed — held; `--seed` and `--extend` name such files."""
     dialect = _dialect(calls)
     out = _pair(record_prints(source, dialect), runtime_records(vars(module)), where, dialect.calls)
     if dialect.apart:

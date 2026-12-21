@@ -166,27 +166,41 @@ def state_documents(village_dir: Path, state_file: str | None) -> set[str]:
     return {address.loose_name(ln.strip()) for ln in text.splitlines() if ln.strip().startswith("geni_document.")}
 
 
-def document_keys(gen: object, ids: object) -> dict[str, str]:
-    """Each geni_document res_name the run declared → the key it has in a village on r1 addresses
-    (`geni_document.d["r1:…"]`): its record's id, a name list's set id; a card's first scan's alone, as the
-    seed names a card by it."""
-    from verso.ru.targets.geni.translator.provenance import DocumentOf
+def unpaired_cards(village_dir: Path) -> list[tuple[str, int]]:
+    """(file, unreviewed cards) of each DSL file whose cards cannot be paired with their calls (built otherwise
+    than one call each): `ratchet.pair_listed` leaves them out, so no list can name them — held, every one."""
+    from verso.core.pipeline.load import dsl_files, load_module
 
-    out: dict[str, str] = {}
-    for d in gen.declarations():  # type: ignore[attr-defined]
-        of = d.obj
-        if d.rtype != "geni_document" or not isinstance(of, DocumentOf) or of.scan != 1:
+    out = []
+    for path in dsl_files(village_dir):
+        source = path.read_text(encoding="utf-8")
+        if not ratchet.apart_prints(source) and "_record(" not in source:
             continue
         try:
-            out.setdefault(d.label, ids.document(of.subject) if of.of_set else ids(of.subject))  # type: ignore[attr-defined,operator]
-        except KeyError:
+            cards = ratchet.runtime_apart(vars(load_module(path)))
+        except Exception:  # a file that does not load is the loader's to report
             continue
+        if len(cards) != len(ratchet.apart_prints(source)):
+            held = sum(ratchet.unreviewed(c) for c in cards)
+            if held:
+                out.append((path.relative_to(village_dir).as_posix(), held))
     return out
 
 
-def in_state(doc: str | None, documents: set[str], keys: dict[str, str]) -> bool:
-    """Whether terraform state holds the document `doc`, under its res_name or its r1 key."""
-    return doc is not None and (doc in documents or keys.get(doc) in documents)
+def _say_unpaired(village_dir: Path) -> None:
+    for file, n in unpaired_cards(village_dir):
+        print(t("cli.review_ratchet.cards_unpaired", file=file, n=n), file=sys.stderr)
+
+
+def document_key(gen: object, ids: object, record: object) -> str | None:
+    """The key `record`'s document has in a village on r1 addresses (`geni_document.d["r1:…"]`): its own id
+    (a card's first scan's alike), or the id of the record set whose one document it shares (a name list's) —
+    each record's own, so two records whose documents share a res_name never answer for each other."""
+    try:
+        of = gen.document_set_for(record)  # type: ignore[attr-defined]
+        return ids.document(of) if of is not None else ids(record)  # type: ignore[attr-defined,operator]
+    except KeyError:
+        return None
 
 
 def seed(village_dir: Path, state_file: str | None) -> int:
@@ -201,7 +215,6 @@ def seed(village_dir: Path, state_file: str | None) -> int:
     seen: list[tuple[str, object, ratchet.RecordPrint]] = []
     ids = RecordIds.for_village(village_dir)
     gen, _ = translate_village(village_dir, strict=True, admit_all_unreviewed=True, seen=seen, ids=ids)
-    keys = document_keys(gen, ids)
     named = Counter(gen.document_minted_for(r) for _, r, _ in seen)
     entries: list[ratchet.Entry] = []
     held: Counter[str] = Counter()
@@ -211,13 +224,14 @@ def seed(village_dir: Path, state_file: str | None) -> int:
         if doc is None:
             nameless += 1
             held[file] += 1
-        elif in_state(doc, documents, keys):
+        elif document_key(gen, ids, record) in documents or doc in documents:
             entries.append(ratchet.Entry(file, p.fingerprint, p.label))
             shared += named[doc] > 1 and not gen.document_is_shared(doc)
         else:
             held[file] += 1
     if entries:
         path.write_text(ratchet.format_list(entries, ratchet.read_header(path)), encoding="utf-8")
+    _say_unpaired(village_dir)
     print(t("cli.review_ratchet.seeded", village=village_dir.name, unreviewed=len(seen), listed=len(entries), list_name=path.name, held=sum(held.values())))
     if nameless:
         print(t("cli.review_ratchet.nameless", nameless=nameless))
@@ -261,7 +275,6 @@ def extend(village_dir: Path, state_file: str | None, records_file: str | None,
     ids = RecordIds.for_village(village_dir)
     seen: list[tuple[str, object, ratchet.RecordPrint]] = []
     gen, _ = translate_village(village_dir, strict=True, admit_all_unreviewed=True, seen=seen, ids=ids)
-    keys = document_keys(gen, ids)
     minted = gen.document_counts()
 
     # The records a line already stands for: of two with one print, the one not named is it.
@@ -302,7 +315,7 @@ def extend(village_dir: Path, state_file: str | None, records_file: str | None,
             decision = "listed"
         elif doc is None:
             decision = "held: no document"
-        elif keys.get(doc) in documents:
+        elif document_key(gen, ids, record) in documents:
             decision = "listed"
         elif doc in documents and (is_shared or minted[doc] == 1):
             decision = "listed"
@@ -327,6 +340,7 @@ def extend(village_dir: Path, state_file: str | None, records_file: str | None,
             "r1_id\tfile\tlabel\tfingerprint\tdocument\tdecision\n"
             + "".join("\t".join(r) + "\n" for r in rows), encoding="utf-8")
     held = Counter(r[1] for r in rows if r[5] != "listed")
+    _say_unpaired(village_dir)
     print(t("cli.review_ratchet.extended", village=village_dir.name, had=len(entries), listed=len(added),
             held=sum(held.values()), list_name=path.name))
     for file, n in sorted(held.items()):
