@@ -230,18 +230,15 @@ def union_side_forms(layer: GeniLayer) -> tuple[list[tuple[UnionEntry, str]], li
 
 
 def _refuse_union_form(layer: GeniLayer) -> None:
-    """The union side of a keyed village follows its profiles': res_names while a `legacy` string stands, keys once
-    none is left — of one form, the other refused (`FoldErrors`), each name with its fold's site. A fold's person id
-    and a managed source (`data.…`) are of both; a village with no `geni(…)` entry has no profiles' form to follow, and
-    its union side is of one form or the other."""
+    """The union side of a keyed village is of one form: res_names, or — once no `legacy` string stands — keys. A key
+    beside a `legacy` string, or keys and res_names together, are refused (`FoldErrors`), each name with its fold's
+    site. A union side in res_names with no `legacy` left reads as before keys were (`verso r1-finish` writes it in
+    keys). A fold's person id and a managed source (`data.…`) are of both forms."""
     keyed, plain = union_side_forms(layer)
     errors: list[FoldError] = []
     if keyed and legacy_stands(layer):
         errors = [FoldError(u.site, t("folds.adapter.union_key_beside_legacy", fold=u.key, name=name))
                   for u, name in keyed]
-    elif plain and layer.entries and not legacy_stands(layer):
-        errors = [FoldError(u.site, t("folds.adapter.union_res_name_without_legacy", fold=u.key, name=name))
-                  for u, name in plain]
     elif keyed and plain:
         errors = [FoldError(plain[0][0].site, t("folds.adapter.union_mixed", key=keyed[0][1], name=plain[0][1]))]
     if errors:
@@ -258,9 +255,9 @@ def build(folds: Folds, layer: GeniLayer, text: str = "", *, by_mentions: bool =
     the village folds by its strings as the res_name addresses do (the translation holds them to the mentions,
     `check_geni_layer`), and `fold_mentions` is None, as without `by_mentions`.
 
-    `by_mentions`, the union side follows the profiles' (`_refuse_union_form`): `keyed_unions` says it is written in
-    keys — `union_move_list_v2` then maps a union's key to its fold, and the hints name profiles by key
-    (`Consolidation.keyed_unions`)."""
+    `by_mentions`, the union side is of one form (`_refuse_union_form`): `keyed_unions` says it is written in keys —
+    `union_move_list_v2` then maps a union's key to its fold, and the hints name profiles by key
+    (`Consolidation.keyed_unions`); in res_names it reads as before."""
     persons = {p.id: p for p in folds.persons}
     carried = {e.person for e in layer.entries}
     errors = [FoldError(p.site, t("folds.adapter.unread_options", id=p.id)) for p in folds.persons

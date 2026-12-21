@@ -2538,7 +2538,6 @@ place_target = "places: {event}: принять его могут {count} соб
 mention_twice = "{id} уже в персоне {person} ({site})"
 mixed = "своды села с адресами по id записей — либо его legacy, либо его упоминания, не то и другое: у {without} legacy нет, у {legacy} есть — верните legacy первым или уберите его у вторых"
 union_key_beside_legacy = "geni_union {fold}: {name} — ключ, а legacy ещё стоит: пока он стоит, свод союзов называет союзы и профили по res_name"
-union_res_name_without_legacy = "geni_union {fold}: {name} — res_name, а legacy уже нет: свод союзов называет союзы и профили ключами"
 union_mixed = "своды союзов называют либо ключами ({key}), либо по res_name ({name}) — одно или другое"
 
 [geni.keys]

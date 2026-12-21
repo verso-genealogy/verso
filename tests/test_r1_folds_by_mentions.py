@@ -631,21 +631,32 @@ def test_r1_union_side_by_keys_reads_in_every_translation(tmp_path: Path):
 
 
 @pytest.mark.usefixtures("no_fmt")
-@pytest.mark.parametrize(("legacy", "name", "said"), [
-    (True, _UNIONS["foma_lukich_brjukvin_and_agafija_petrovna_m3_1849"], "ключ, а legacy ещё стоит"),
-    (False, "foma_lukich_brjukvin_and_agafija_petrovna_m3_1849", "res_name, а legacy уже нет"),
-], ids=["a-key-beside-legacy", "a-res-name-without-it"])
-def test_r1_a_union_side_of_the_other_form_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str],
-                                                      legacy: bool, name: str, said: str):
-    """The union side follows the profiles': res_names while `legacy` stands, keys once it is gone — a name of the other
-    form is refused wherever the folds are read, with its site."""
+def test_r1_a_union_side_in_res_names_without_legacy_reads_as_before(tmp_path: Path):
+    """`legacy` gone by hand, the union side left in res_names: read as before keys were (`verso r1-finish` writes it in
+    keys) — the tree the village gives with legacy, byte for byte."""
+    from verso.core.pipeline.config import village_config
+    plain = _without_legacy(_GENI)
+    for name, key in _UNIONS.items():
+        plain = plain.replace(f'"{key}"', f'"{name}"')
+    assert "legacy" not in plain and all(f'"{name}"' in plain for name in _UNIONS)
+    with _zamanilovka(tmp_path) as v:
+        assert _generate(v, tmp_path / "legacy") == 0
+        (v / "geni.py").write_text(plain, encoding="utf-8")
+        assert not village_config(v).keyed_unions
+        assert _generate(v, tmp_path / "plain") == 0
+    assert _tree(tmp_path / "plain") == _tree(tmp_path / "legacy")
+
+
+@pytest.mark.usefixtures("no_fmt")
+def test_r1_a_union_key_beside_legacy_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """While `legacy` stands the union side is res_names: a key there is refused wherever the folds are read, with its
+    site."""
     from verso.core.folds.model import FoldErrors
     from verso.core.pipeline.config import village_config
-    geni = _GENI if legacy else _without_legacy(_GENI)
-    one, other = (_UNIONS["foma_lukich_brjukvin_and_agafija_petrovna_m3_1849"], name) if not legacy else \
-        ("foma_lukich_brjukvin_and_agafija_petrovna_m3_1849", name)
-    assert f'"{one}"' in geni
-    with _zamanilovka(tmp_path, geni.replace(f'"{one}"', f'"{other}"')) as v:
+    said = "ключ, а legacy ещё стоит"
+    one, name = "foma_lukich_brjukvin_and_agafija_petrovna_m3_1849", _UNIONS["foma_lukich_brjukvin_and_agafija_petrovna_m3_1849"]
+    assert f'"{one}"' in _GENI
+    with _zamanilovka(tmp_path, _GENI.replace(f'"{one}"', f'"{name}"')) as v:
         with pytest.raises(FoldErrors, match=said) as raised:
             village_config(v)
         assert "geni.py:" in str(raised.value.errors[0].site) or raised.value.errors[0].site is not None

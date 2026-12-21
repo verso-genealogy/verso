@@ -2423,7 +2423,6 @@ place_target = "places: {event}: {count} events of the person's known=/fixed= co
 mention_twice = "{id} is already in person {person} ({site})"
 mixed = "the folds of a village addressed by its records' ids are its legacy strings or its mentions, never both: {without} have no legacy, {legacy} do — give the former their legacy back, or remove it from the latter"
 union_key_beside_legacy = "geni_union {fold}: {name} is a key, but legacy still stands — while it stands, a union fold names unions and profiles by res_name"
-union_res_name_without_legacy = "geni_union {fold}: {name} is a res_name, but no legacy is left — a union fold names unions and profiles by key"
 union_mixed = "the union folds name by keys ({key}) or by res_names ({name}), one or the other"
 
 [geni.keys]

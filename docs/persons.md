@@ -99,8 +99,9 @@ profiles of its hints by res_name; once it is gone, by key: a union in `union_na
 (`<record>#<kind>`, `r1:…/marriage/3#couple`), a profile in `undocumented_partner`, `undocumented_children` and
 `exclude_children` by a mention's id (`…/head` for a household's implied head) or a fold's person id; a managed
 source (`data.…`) stays as it is. The fold's own name, `geni_union`'s first argument, is no address — its key is
-the tree's — and stays as written. A name of the other form is refused wherever the folds are read, and a key that no
-record of the village holds by every command that translates it. `verso r1-finish` writes both sides so and drops
+the tree's — and stays as written. Once `legacy` is gone the union side may still be res_names, read as before (`verso
+r1-finish` writes them in keys); a key beside a `legacy` string, or keys and res_names together, are refused wherever
+the folds are read, and a key that no record of the village holds by every command that translates it. `verso r1-finish` writes both sides so and drops
 every `legacy`, the tree held byte for byte ([finishing a migration](geni.md#finishing-a-migration)).
 
 A fact's place is a place of the corpus. One that is not, such as a soldier's place of death abroad, stays out of
