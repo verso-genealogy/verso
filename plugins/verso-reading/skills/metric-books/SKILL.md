@@ -66,8 +66,15 @@ verso scans spread $FR --folio 64об --band 0.41 0.63 --out $SC/spread_64об.j
   drops the счётъ and мѣсяцъ columns: same output size, bigger glyphs. ч. 1 keeps «Имена родившихся» beside the
   parents, ч. 3 keeps the age column, ч. 2 spans nearly the whole leaf.
 - **`spread`, never two separate crops.** It takes the same y-band from both halves and stacks them: the row at a
-  height on top is the same record as the row at that height below. Aligning by eye attributes another family's
-  godparents.
+  height on top is the same record as the row at that height below — while both leaves lie level and are framed alike
+  (one photograph of the spread, or two shot the same way). Aligning by eye attributes another family's godparents.
+  Check the height against the ruling: follow the line between records across the gutter and the records above and
+  below. If the rows do not meet, count instead: the k-th ruled record below the column titles on the recto is the
+  k-th on the verso (a record carried over from the previous spread counts too); cut it with
+  `zoom --folio <recto> --box … --angle auto`, the box named on the leaf as it lies. If the count still leaves the
+  row open, write the godparents or sureties in the record the ruling makes likelier, each name with «?», and say in
+  `comment=` which other record they may belong to; a published village's record goes to the owner on a proofsheet
+  (`kind = "spread"`).
 - **Checking a DSL номер needs `--with-count`**: the счётъ column the presets drop is the only thing saying WHICH
   record a row is. Read the column HEADER first: ч. 1 runs two series side by side (boys | girls), so «№ 15» is in a
   year twice, and the DSL's `(number, Gender)` says which.
