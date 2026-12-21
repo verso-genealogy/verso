@@ -68,6 +68,12 @@ verso scans spread $FR --folio 64об --band 0.41 0.63 --out $SC/spread_64об.j
 - **`spread`, never two separate crops.** It takes the same y-band from both halves and stacks them: the row at a
   height on top is the same record as the row at that height below. Aligning by eye attributes another family's
   godparents.
+- **The ruling decides, not the height.** The same height is the same record only while both pages lie level with
+  equal margins; a skewed frame, a curled gutter or a different top margin shifts a row by a line or more. Before a
+  godparent or surety goes to a record, follow the ruling between records across the gutter and check the record
+  above and below on both pages. If the rows do not meet, cut the recto on its own (`zoom --box`) by its own
+  ruling. If the ruling still does not settle the row, the godparent stays out of the DSL and the `# ai:` note says
+  why.
 - **Checking a DSL номер needs `--with-count`**: the счётъ column the presets drop is the only thing saying WHICH
   record a row is. Read the column HEADER first: ч. 1 runs two series side by side (boys | girls), so «№ 15» is in a
   year twice, and the DSL's `(number, Gender)` says which.
