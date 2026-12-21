@@ -2422,6 +2422,8 @@ unread_options = "{id}: options with no geni(…) — no target reads them"
 place_target = "places: {event}: {count} events of the person's known=/fixed= could take it, not one with no place"
 mention_twice = "{id} is already in person {person} ({site})"
 mixed = "the folds of a village addressed by its records' ids are its legacy strings or its mentions, never both: {without} have no legacy, {legacy} do — give the former their legacy back, or remove it from the latter"
+union_key_beside_legacy = "geni_union {fold}: {name} is a key, but legacy still stands — while it stands, a union fold names unions and profiles by res_name"
+union_mixed = "the union folds name by keys ({key}) or by res_names ({name}), one or the other"
 
 [geni.keys]
 minted_twice = "one appearance minted two profiles: {first} and {second}"
@@ -2456,6 +2458,8 @@ fold_two_persons = "{res_name}: the res_name of appearances of two persons, {fir
 fold_unsettled = "{res_name}: the second translation of the folds by mentions does not mint it for {person}, as the first did"
 fold_stale = "{mention}: a mention of {person} that no record of the village holds — `verso folds-check` says why"
 keeper_not_folded = "{person}: keeper {keeper} is none of its mentions the translation gives a profile"
+union_key_stale = "geni_union {fold}: the key {key} names no record of the village"
+profile_key_stale = "geni_union {fold}: the key {key} names no persona of a record of the village"
 
 [folds.geni_check]
 unreached = "{mention}: its profile {res_name} is folded by «{found}», not by this person's legacy"
@@ -2712,6 +2716,35 @@ nothing = "{old} → {new}: no key grew from it, nothing names it: nothing to do
 ask = "nothing written: check the blocks and the lines, then --write"
 refused = "{village}: refused, nothing written — {why}"
 written = "written: {path} and the ids; next: verso generate-tf, a plan, verso verify-plan"
+
+[cli.extras]
+dsl_tools = "{command} rewrites the DSL with libcst, the extra [dsl-tools]: pip install 'verso-ru[dsl-tools]'"
+
+[cli.r1_finish]
+description = "A keyed village's folds taken off res_names: legacy dropped, keepers and the union side written in keys, r1-map.tsv deleted ([geni] addresses = \"r1\")."
+help_village = "the village's directory"
+help_write = "write it: geni.py rewritten, terraform/geni/r1-map.tsv deleted"
+unmigrated = "{village}: its resources are addressed by res_name, not by keys — run verso r1-migrate first"
+not_keyed = "{village}: not keyed — only a village with [geni] addresses = \"r1\" folds by its mentions: switch it first"
+migration = "{path}: the migration's batch is not applied — apply it first (verso stale-moved --prune removes it then)"
+translate = "the translation cannot be built: {why}"
+warned = "the keyed tree warns, and a keeper written out would silence it for good:\n{warnings}"
+keeper_pinned = "geni(\"{person}\"): the committed {file} keeps {keeper}, not {default}. If the state holds it so (verso verify-plan), write keeper=\"{keeper}\" in its geni(…), run verso generate-tf, then this again"
+no_key = "{what} {name}: no key of the translation answers this res_name"
+two_keys = "{what} {name}: two keys answer this res_name — {first} and {second}"
+no_union = "{what} {name}: no union of the translation has this res_name"
+union_moves = "{name}: by its keys the union would fold into {now}, not {was}"
+order = "geni(\"{person}\"): its legacy stands in another order than its mentions ({mentions}) — without legacy its state blocks would change order. Write legacy in that order, run verso generate-tf, then this again"
+map_disagrees = "{label}: {map} takes it to {held}, the translation to {key}. The translation is the source of truth: check {map}"
+left = "{path}: still res_names after the rewrite — write them as string literals in the call, then again:\n{names}"
+moved = "the tree would move after the edit: {files}"
+finished = "{village}: finished already — no legacy and no res_name of the union side in geni.py, nothing to do"
+map_left = "{path} is left from the migration: nothing reads it now, delete it by hand"
+planned = "legacy dropped: {legacy}; keepers in keys: {keepers}; names of the union side in keys: {names}; the tree is the same, byte for byte"
+delete = "to delete: {path}"
+ask = "nothing written: check the edit, then --write"
+refused = "{village}: refused, nothing written — {why}"
+written = "written: {path}; next: verso generate-tf (the same bytes), commit"
 
 [cli.r1_forget]
 description = "A key gone from the translation let go of, its Geni resource kept ([geni] addresses = \"r1\")."

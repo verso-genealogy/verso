@@ -208,8 +208,9 @@ OLD and NEW are both a record's id or both a mention's. Every key that grew from
 the record's mentions' profiles, its document, its unions (`<record>#<kind>`; a mention's, `<record>#<role>`), and a
 persona a pending fold still names. A fold's profile is its person's id, which does not move. Every id that names OLD
 in `persons/*.py` and `geni.py`, and every pin of `union_keys.tsv`, is rewritten (`#` notes kept); the blocks go into
-`terraform/geni/_moved_r1_fix.tf`, chained after the other `_moved_*.tf`. Run again, it writes the same bytes. A
-`geni_union` whose `union_names` spell the record's number is corrected by hand: they are labels. Refused, exit 1,
+`terraform/geni/_moved_r1_fix.tf`, chained after the other `_moved_*.tf`. Run again, it writes the same bytes. While
+`legacy` stands, a `geni_union` whose `union_names` spell the record's number is corrected by hand: they are labels;
+once it is gone they are keys (`<record>#<kind>`), rewritten with the rest. Refused, exit 1,
 nothing written: a village not keyed, ids of different levels, `--write` without `--state`, the migration's batch
 pending, OLD still in the DSL (or its slot taken by someone else), NEW not in it, a key the state holds, a key a
 pending `moved` leads out of, a key another `moved` already leads
@@ -242,6 +243,46 @@ new. A `moved` that cannot be chained after them (two from one address, a cycle)
 any `moved`, a batch's or the tree's own, out of an address the tree declares again: Terraform would refuse the
 plan, the moved object still existing. Two hand `moved` into one address are refused too (Terraform's «ambiguous
 move statements»): a hand block is chained as it is written, or not at all.
+
+## Finishing a migration
+
+A migrated village still folds by its `legacy` strings, and its `r1-map.tsv` maps its old labels to their keys. Once
+the migration's batch is applied (and `_moved_r1.tf` pruned, or left with no block), the res_names are taken off:
+
+```
+verso r1-finish --village V            # print the edit of geni.py, change nothing
+verso r1-finish --village V --write    # write it, and delete terraform/geni/r1-map.tsv
+```
+
+Every `legacy=[…]` is dropped. A keeper written as a res_name becomes its mention's id, and a pending fold
+(`moved=True`) of two profiles or more with no keeper gets the first `legacy` string's written out, so its `moved`
+starts where it did. A `geni_union`'s `union_names` become its unions' keys (`<record>#<kind>`; a res_name two unions
+were minted as gives both) and its hints' profiles a mention's id; a fold's person id, a managed source (`data.…`) and
+the fold's own name stay as written. `#` notes are kept: one inside a dropped list moves before the argument that
+follows it.
+
+The map is the village's translation as it stands: the label each appearance was minted as, the unions each union
+name gathered. Where `r1-map.tsv` stands, it is held to it: a row that takes a res_name elsewhere than its key or its
+fold's is refused. The edit is translated before anything is written, and its keyed tree (the generated files, the
+folds' state blocks, the raw translation) is held to the bytes before: a byte that moves refuses it. The command
+writes `geni.py` and deletes `r1-map.tsv`, nothing else — not `_moved_r1_reverse.tf.off`, not the state. A village with
+no `legacy` and no res_name of the union side left is finished: said so, exit 0, nothing written, so a run again
+changes nothing. A village whose `legacy` was removed by hand, its union side left in res_names (read as before), is
+not: the command writes that side in keys. A keyed village with no tree, or with no `geni()` entry, is finished the
+same way.
+
+Refused, exit 1, nothing written: a village not keyed (with a tree, `verso r1-migrate` comes first; without one, the
+switch, since only a keyed village folds by its mentions), the migration's batch pending, a keyed tree that cannot be
+built, a res_name of `legacy`, a keeper or the union side that no key answers (or two do), a union the keys would fold
+elsewhere, a pending fold whose `legacy` stands in another order than its mentions (its state blocks would change
+order: write `legacy` in the mentions' order, `verso generate-tf`, then again), a keyed tree that warns (a keeper
+written out would silence a «keeper-pin» warning for good: the keeper the committed `_moved_consolidated_profiles.tf`
+keeps is named, to write by hand once the state is checked), a row of `r1-map.tsv` that disagrees, a res_name the
+rewrite cannot reach (not a string literal of the call), an edit whose tree moves a byte. Without libcst (the extra
+`[dsl-tools]`) it says so, exit 1, as `verso r1-move` does.
+
+After it `_moved_r1_reverse.tf.off` is a way back only with the finish and the migration both reverted in git (it is
+written against the res_name tree), and only while no key has moved since (`verso r1-move`, `verso r1-forget`).
 
 ## Folds that have landed
 

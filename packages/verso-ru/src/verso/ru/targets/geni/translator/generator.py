@@ -1087,7 +1087,7 @@ class TerraformGenerator:
         # populated from `unions_to_consolidate`'s `union_names` lists).
         if (
             not is_consolidated
-            and self.consolidation.union_redirect_target(union.res_name) is not None
+            and self.consolidation.union_redirect(union) is not None
         ):
             is_consolidated = True
         if not is_consolidated:
@@ -1146,7 +1146,7 @@ class TerraformGenerator:
         # Compute target res_name.
         v2 = self.consolidation.union_move_list_v2
         v2_targets = set(v2.values())
-        redirected = self.consolidation.union_redirect_target(union.res_name)
+        redirected = self.consolidation.union_redirect(union)
         v2_redirect = redirected is not None
         if redirected is not None:
             target = redirected
@@ -1604,8 +1604,11 @@ class TerraformGenerator:
         # Apply `unions_to_consolidate` hints (undocumented_partner,
         # undocumented_children, exclude_children, override).
         hint = self.consolidation.unions_to_consolidate.get(target, {})
+        # A union side written in keys (no legacy left) names its profiles by key: each reads as its res_name.
+        name_of = self.consolidation.profile_name
         undoc_partner = hint.get("undocumented_partner")
         if undoc_partner:
+            undoc_partner = name_of(undoc_partner)
             # When the consolidated target name has the form
             # `<husband>_and_<wife>` and `undoc_partner` matches the
             # husband part (the prefix before `_and_`), assign it to
@@ -1650,17 +1653,18 @@ class TerraformGenerator:
             # resource" at plan time). move_to_new_name is a no-op for names
             # that are not consolidated.
             existing.children = (existing.children or set()) | {
-                self.consolidation.move_to_new_name(name)
+                self.consolidation.move_to_new_name(name_of(name))
                 for name in hint["undocumented_children"]
             }
         if "exclude_children" in hint:
             # Same reasoning as undocumented_children: the exclusion has to be
             # expressed in the same namespace as `existing.children`, which
             # holds canonical names after consolidation.
+            excluded = [name_of(name) for name in hint["exclude_children"]]
             existing.children = (existing.children or set()) - {
                 self.consolidation.move_to_new_name(name)
-                for name in hint["exclude_children"]
-            } - set(hint["exclude_children"])
+                for name in excluded
+            } - set(excluded)
         # Union override: legacy `compare_events(consolidated_union, union,
         # override, [], "marriage")`
         # unconditionally replaces the union's marriage `.date` and/or

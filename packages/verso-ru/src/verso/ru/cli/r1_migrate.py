@@ -244,7 +244,8 @@ def pins(unions: Iterable[tuple[str, tuple[str, ...]]], existing: Mapping[str, t
 class KeyedTree:
     """A village translated and keyed as `[geni] addresses = "r1"` writes it: the translation (`gen`, its `ids`), its
     keys, its tree, the pins it was keyed with, and the `moved` (from, to) and `removed` (from) of the state blocks the
-    keyed tree's generator writes (the folds', the pinned profiles'), with its keeper-pin warnings."""
+    keyed tree's generator writes (the folds', the pinned profiles'), with its keeper-pin warnings and the texts of the
+    two files (`state_files`: name → text, the folds' left out of a village with no config)."""
     gen: Any
     ids: Any
     keys: Any
@@ -253,14 +254,15 @@ class KeyedTree:
     moved: list[tuple[str, str]]
     removed: list[str]
     warnings: list[str]
+    state_files: Mapping[str, str] = field(default_factory=dict)
 
 
 def keyed_tree(village: Path, pins: Mapping[str, tuple[str, ...]] | None = None, *,
-               declared: bool = True) -> tuple[KeyedTree | None, list[Refusal]]:
+               declared: bool = True, translated: tuple[Any, Any] | None = None) -> tuple[KeyedTree | None, list[Refusal]]:
     """The village's keyed tree, translated as `verso generate-tf` translates a keyed village (strict, its folds held
-    to the translation), keyed with `pins` (None: its `union_keys.tsv`); None and the refusals (`load`, `keys`) where
-    it cannot be built — a `moved` out of an address it declares among them, unless `declared` is False
-    (`generate_tf.keyed_state_blocks`)."""
+    to the translation) — or of `translated`, (the translation, its ids) made so already —, keyed with `pins` (None:
+    its `union_keys.tsv`); None and the refusals (`load`, `keys`) where it cannot be built — a `moved` out of an
+    address it declares among them, unless `declared` is False (`generate_tf.keyed_state_blocks`)."""
     from verso.core.pipeline.config import village_config
     from verso.core.pipeline.folds import village_identity
     from verso.core.records.ids import RecordIds
@@ -270,13 +272,16 @@ def keyed_tree(village: Path, pins: Mapping[str, tuple[str, ...]] | None = None,
     from verso.ru.targets.geni.translator.keys import GenerationError, GeniKeys, read_union_keys
 
     geni_dir = village / "terraform" / "geni"
-    ids = RecordIds.for_village(village)
-    try:
-        gen, _ = translate_village(village, strict=True, ids=ids)
-    except RuntimeError as e:
-        return None, [Refusal("load", str(t("cli.r1_migrate.load", why=str(e))))]
-    except GenerationError as e:                # a fold by mentions that cannot be made
-        return None, [Refusal("keys", str(t("cli.r1_migrate.keys", why=str(e))))]
+    if translated is not None:
+        gen, ids = translated
+    else:
+        ids = RecordIds.for_village(village)
+        try:
+            gen, _ = translate_village(village, strict=True, ids=ids)
+        except RuntimeError as e:
+            return None, [Refusal("load", str(t("cli.r1_migrate.load", why=str(e))))]
+        except GenerationError as e:                # a fold by mentions that cannot be made
+            return None, [Refusal("keys", str(t("cli.r1_migrate.keys", why=str(e))))]
     from verso.ru.targets.geni.legacy_config import geni_layer_findings
     refused = geni_layer_findings(village, gen, ids, keyed=True)   # what the keyed tree's generate-tf refuses
     if refused:
@@ -297,7 +302,9 @@ def keyed_tree(village: Path, pins: Mapping[str, tuple[str, ...]] | None = None,
         more, gone, _ = _blocks(text)
         generated += more
         generated_removed += gone
-    return KeyedTree(gen, ids, keys, tree, held, generated, generated_removed, warnings), []
+    state_files = {**({"_moved_consolidated_profiles.tf": folds} if folds is not None else {}),
+                   foreach.PINNED_MOVED_FILE: pinned}
+    return KeyedTree(gen, ids, keys, tree, held, generated, generated_removed, warnings, state_files), []
 
 
 def migrate(village: Path, state: Mapping[str, Any]) -> Migration:

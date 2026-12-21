@@ -31,7 +31,7 @@ from verso.core.corpus_data import addresses_mode
 from verso.core.folds.load import fold_files, fold_source, read_folds
 from verso.core.folds.model import FoldError, FoldErrors, Folds, Implied, Mention, Person
 from verso.core.targets.geni import GeniDate, GeniEvent, GeniProfile, GeniUnion
-from verso.core.targets.geni.layer import GENI_FILE, KNOWN, GeniEntry, GeniLayer, load_geni_layer
+from verso.core.targets.geni.layer import GENI_FILE, KNOWN, GeniEntry, GeniLayer, UnionEntry, load_geni_layer
 from verso.ru.folds.calls import options_of
 from verso.ru.folds.vocabulary import (Baptism, Birth, Burial, CauseOfDeath, Date, Death, Fact, Name, Occupation,
                                        Residence, Sex)
@@ -196,6 +196,55 @@ def _refuse_mixed(folds: Folds, layer: GeniLayer) -> None:
         legacy=named([e.person for e in layer.entries if e.legacy])))])
 
 
+_KEY_PREFIX = "r1:"
+
+
+def _union_side(u: UnionEntry) -> tuple[list[str], list[str]]:
+    """A union fold's union names, and the profiles its hints name."""
+    partner = (u.undocumented_partner,) if u.undocumented_partner else ()
+    return list(u.union_names), [*u.undocumented_children, *u.exclude_children, *partner]
+
+
+def union_side_keyed(layer: GeniLayer) -> bool:
+    """Whether the union side of a layer is written in keys: a union by its key (`<record>#<kind>`), a profile by a
+    mention's id — every such name starts `r1:`."""
+    return any(name.startswith(_KEY_PREFIX) for u in layer.unions for names in _union_side(u) for name in names)
+
+
+def union_side_forms(layer: GeniLayer) -> tuple[list[tuple[UnionEntry, str]], list[tuple[UnionEntry, str]]]:
+    """The names of a layer's union side written as keys, and those written as res_names, each with its fold, in
+    order: a fold's person id and a managed source (`data.…`) are neither — of both forms."""
+    persons = {e.person for e in layer.entries}
+    keyed: list[tuple[UnionEntry, str]] = []
+    plain: list[tuple[UnionEntry, str]] = []
+    for u in layer.unions:
+        unions, profiles = _union_side(u)
+        for name in unions:
+            (keyed if name.startswith(_KEY_PREFIX) else plain).append((u, name))
+        for name in profiles:
+            if name.startswith(_KEY_PREFIX):
+                keyed.append((u, name))
+            elif not name.startswith("data.") and name not in persons:
+                plain.append((u, name))
+    return keyed, plain
+
+
+def _refuse_union_form(layer: GeniLayer) -> None:
+    """The union side of a keyed village is of one form: res_names, or — once no `legacy` string stands — keys. A key
+    beside a `legacy` string, or keys and res_names together, are refused (`FoldErrors`), each name with its fold's
+    site. A union side in res_names with no `legacy` left reads as before keys were (`verso r1-finish` writes it in
+    keys). A fold's person id and a managed source (`data.…`) are of both forms."""
+    keyed, plain = union_side_forms(layer)
+    errors: list[FoldError] = []
+    if keyed and legacy_stands(layer):
+        errors = [FoldError(u.site, t("folds.adapter.union_key_beside_legacy", fold=u.key, name=name))
+                  for u, name in keyed]
+    elif keyed and plain:
+        errors = [FoldError(plain[0][0].site, t("folds.adapter.union_mixed", key=keyed[0][1], name=plain[0][1]))]
+    if errors:
+        raise FoldErrors(errors)
+
+
 def build(folds: Folds, layer: GeniLayer, text: str = "", *, by_mentions: bool = False) -> SimpleNamespace:
     """The namespace a reader of `generate_config_names.py` reads, from the folds and the layer.
 
@@ -204,7 +253,11 @@ def build(folds: Folds, layer: GeniLayer, text: str = "", *, by_mentions: bool =
     person's order), and `fold_mentions` maps every such key to its person — what the translator folds by
     (`Consolidation.mentions`). A mention two persons claim is refused (`FoldErrors`). While a `legacy` string stands,
     the village folds by its strings as the res_name addresses do (the translation holds them to the mentions,
-    `check_geni_layer`), and `fold_mentions` is None, as without `by_mentions`."""
+    `check_geni_layer`), and `fold_mentions` is None, as without `by_mentions`.
+
+    `by_mentions`, the union side is of one form (`_refuse_union_form`): `keyed_unions` says it is written in keys —
+    `union_move_list_v2` then maps a union's key to its fold, and the hints name profiles by key
+    (`Consolidation.keyed_unions`); in res_names it reads as before."""
     persons = {p.id: p for p in folds.persons}
     carried = {e.person for e in layer.entries}
     errors = [FoldError(p.site, t("folds.adapter.unread_options", id=p.id)) for p in folds.persons
@@ -216,6 +269,8 @@ def build(folds: Folds, layer: GeniLayer, text: str = "", *, by_mentions: bool =
     fold_mentions: dict[str, str] | None = None
     if by_mentions and legacy_stands(layer):
         _refuse_mixed(folds, layer)
+    if by_mentions:
+        _refuse_union_form(layer)
     if by_mentions and not legacy_stands(layer):
         errors = _claimed_twice(folds)
         if errors:
@@ -230,7 +285,8 @@ def build(folds: Folds, layer: GeniLayer, text: str = "", *, by_mentions: bool =
     union_move_list_v2 = {name: key for key, entry in unions.items() for name in entry.get("union_names", [])}
     return SimpleNamespace(profiles_to_consolidate=profiles, unions_to_consolidate=unions,
                            profile_move_list=profile_move_list, union_move_list_v2=union_move_list_v2,
-                           fold_mentions=fold_mentions, __text__=text)
+                           fold_mentions=fold_mentions,
+                           keyed_unions=fold_mentions is not None and union_side_keyed(layer), __text__=text)
 
 
 def fold_text(village_dir: Path, folds: Folds, layer: GeniLayer) -> str:
@@ -442,14 +498,17 @@ def _check_unions(layer: GeniLayer, gen: Any) -> list[FoldError]:
     cons = gen.consolidation
     errors: list[FoldError] = []
     produced = set(gen.canonical_profiles()) | gen.minted_res_names()
+    # A union side written in keys: a hint's key reads as the res_name its appearance was minted as.
+    minted_name = cons.minted_name if getattr(cons, "keyed_unions", False) else None
     for u in layer.unions:
         for name in u.union_names:
             if name not in cons.hit_union_keys:
                 errors.append(FoldError(u.site, t("folds.geni_check.dead_union", name=name)))
         for name in (*u.exclude_children, *u.undocumented_children,
                      *((u.undocumented_partner,) if u.undocumented_partner else ())):
-            if not name.startswith("data.") and name not in produced and name not in cons.profile_move_list \
-                    and not cons.is_target(name):
+            read = minted_name(name) if minted_name is not None else name
+            if read is None or (not read.startswith("data.") and read not in produced
+                                and read not in cons.profile_move_list and not cons.is_target(read)):
                 errors.append(FoldError(u.site, t("folds.geni_check.no_profile", name=name)))
     return errors
 
@@ -480,9 +539,11 @@ def geni_layer_findings(village_dir: Path, gen: Any, ids: Any, *, keyed: bool | 
     if errors:
         return errors
     layer = load_geni_layer(village_dir, folds)
-    if keyed and legacy_stands(layer):
+    if keyed:
         try:
-            _refuse_mixed(folds, layer)
+            if legacy_stands(layer):
+                _refuse_mixed(folds, layer)
+            _refuse_union_form(layer)
         except FoldErrors as e:
             return list(e.errors)
     personas, records = translated_objects(gen, ids)

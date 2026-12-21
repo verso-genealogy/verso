@@ -72,6 +72,17 @@ class Refused(Exception):
     """Why a recipe is refused: the catalog's text."""
 
 
+def without_libcst(command: str) -> bool:
+    """Whether libcst (the extra `[dsl-tools]`) is missing — said so for `command`, on stderr: a rewriting command then
+    exits 1 before it reads a village."""
+    try:
+        import libcst  # noqa: F401 — whether it imports
+    except ImportError:
+        print(t("cli.extras.dsl_tools", command=command), file=sys.stderr)
+        return True
+    return False
+
+
 def level(id_: str) -> str | None:
     """What an id of rule r1 names, by its segments as `ids.parse` reads them (a year where the third is all digits):
     `book` (a record set's document), `record`, `mention`; None for no such id."""
@@ -360,6 +371,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--write", action="store_true", help=str(t("cli.r1_move.help_write")))
     args = ap.parse_args(argv)
     village: Path = args.village
+    if without_libcst("verso r1-move"):
+        return 1
     try:
         fix = plan_move(village, args.old, args.new, _state(args.state, args.write))
     except Refused as why:

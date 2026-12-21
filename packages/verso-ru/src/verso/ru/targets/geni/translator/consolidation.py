@@ -44,6 +44,15 @@ class Consolidation:
     translation answers every lookup from the start, and holds every appearance it mints to the list (`minted`,
     `check_known`): it is the translation of a move list of the mentions' res_names, known in advance, as is a
     first translation nothing was asked early of.
+
+    `keyed_unions` (a fold by mentions whose union side is written in keys): `union_move_list_v2` maps the key of a
+    union a fold gathers (`<record>#<kind>`, the keys its sources take: `keys.union_source_keys`) to the fold, and the
+    hints of `unions_to_consolidate` name profiles by key — a mention's id (`r1:…/<role><slot>`, an implied head
+    `<record>/head`), a fold's person id, a managed source (`data.…`). A union is redirected by its own sources' keys
+    (`union_redirect`), and a hint's key reads as the res_name minted for the appearance it names (`profile_name`), so
+    the translation is the one its res_names made. A hint asked of before its appearance is minted is noted `late`, as
+    a res_name is, and the translation made again with `known_names`, the res_name each key took the first time. A key
+    no record of the village answers is refused after the walk (`check_mentions`).
     """
     profile_move_list: dict[str, Any] = field(default_factory=dict)
     union_move_list_v2: dict[str, Any] = field(default_factory=dict)
@@ -83,6 +92,10 @@ class Consolidation:
     mentions: dict[str, str] | None = None
     # A fold by mentions made again: the move list the first translation completed (see the class's docstring).
     known: dict[str, str] | None = None
+    # A fold by mentions whose union side names unions and profiles by key (see the class's docstring), and, made
+    # again, the res_name each key took in the first translation.
+    keyed_unions: bool = False
+    known_names: dict[str, str] | None = None
 
     # Per-target terraform lifecycle ignore_changes attribute lists —
     # `profiles_to_consolidate[*]['lifecycle_ignore_changes']`. The escape
@@ -131,6 +144,8 @@ class Consolidation:
         return self.mentions is not None
 
     def __post_init__(self):
+        # Every union `union_redirect` was asked of, by identity: (the union, the fold it was sent to, or None).
+        self.redirected: dict[int, tuple[object, str | None]] = {}
         if self.mentions is not None:
             self._post_init_by_mentions()
             return
@@ -194,13 +209,19 @@ class Consolidation:
         self.hit_union_keys = set()
         self._profile_key_origin = {}
         self._union_key_origin = {k: k for k in self.union_move_list_v2}
-        for old_tok, new_tok in self._RES_NAME_SPELLING_ALIASES:
+        for old_tok, new_tok in self._RES_NAME_SPELLING_ALIASES if not self.keyed_unions else ():
             for key, target in list(self.union_move_list_v2.items()):
                 if old_tok in key:
                     alias = key.replace(old_tok, new_tok)
                     if alias != key and alias not in self.union_move_list_v2:
                         self.union_move_list_v2[alias] = target
                         self._union_key_origin[alias] = self._union_key_origin.get(key, key)
+        # The union side by keys: every appearance of the records walked by its key (a DSL person by its persona's
+        # id, a household by `<record>/head`), the res_name minted for each key, the keys a hint asked of before it.
+        self._ids: Any = None
+        self._keyed: dict[int, tuple[object, str]] = {}
+        self._name_of_key: dict[str, str] = {}
+        self._asked_keys: set[str] = set()
         self._stripped_index = {}
         self.profile_move_list = dict(self.known) if self.known is not None else {}
         self._profile_key_origin = {k: k for k in self.profile_move_list}
@@ -228,14 +249,20 @@ class Consolidation:
         ids `ids` counted; a record it did not count is passed over. Nothing in a fold by `profile_move_list`."""
         if self.mentions is None:
             return
+        self._ids = ids
         for record in records_of(record_set):
             try:
                 record_id = ids(record)
             except KeyError:
                 continue
             self.claim(record, f"{record_id}/head")
+            if self.keyed_unions:
+                self._keyed[id(record)] = (record, f"{record_id}/head")
             for role, slot, who in persona_slots(record):
-                self.claim(who, ids.persona(record, role, slot))
+                persona = ids.persona(record, role, slot)
+                self.claim(who, persona)
+                if self.keyed_unions:
+                    self._keyed.setdefault(id(who), (who, persona))
 
     def minted(self, appearance: object, res_name: str) -> None:
         """A fold by mentions: the generator minted `res_name` for `appearance`. A claimed one's res_name joins
@@ -244,6 +271,8 @@ class Consolidation:
         is not what the first translation minted. Nothing in a fold by `profile_move_list`."""
         if self.mentions is None:
             return
+        if self.keyed_unions:
+            self._minted_key(appearance, res_name)
         held = self._claimed.get(id(appearance))
         folded = self.profile_move_list.get(res_name)
         if held is None or held[0] is not appearance:
@@ -267,6 +296,76 @@ class Consolidation:
         self.profile_move_list[res_name] = person
         self._profile_key_origin[res_name] = res_name
 
+    def _minted_key(self, appearance: object, res_name: str) -> None:
+        """The union side by keys: `res_name` minted for `appearance` is the res_name of its key (the first minted for
+        it, as the generator keeps); a key a hint asked of before is noted `late`, and one the first translation
+        minted otherwise is refused (`FoldRefused`)."""
+        held = self._keyed.get(id(appearance))
+        if held is None or held[0] is not appearance:
+            return
+        key = held[1]
+        if key in self._name_of_key:
+            return
+        self._name_of_key[key] = res_name
+        if self.known_names is not None:
+            if key in self.known_names and self.known_names[key] != res_name:
+                raise FoldRefused(str(t("geni.keys.fold_unsettled", res_name=self.known_names[key], person=key)))
+        elif key in self._asked_keys:
+            self.late.add(key)
+
+    def profile_name(self, name: str) -> str:
+        """The res_name a union fold's hint names a profile by: `name` as written, but a key of the union side by keys
+        (`r1:…`), which reads as the res_name minted for its appearance — the first translation's (`known_names`)
+        before it is minted again, else the key itself, noted (`late`: the translation is made again)."""
+        if not self.keyed_unions or not name.startswith("r1:"):
+            return name
+        found = self._name_of_key.get(name)
+        if found is None and self.known_names is not None:
+            found = self.known_names.get(name)
+        if found is not None:
+            return found
+        if self.known_names is None:
+            self._asked_keys.add(name)
+        return name
+
+    def names_of_keys(self) -> dict[str, str]:
+        """The union side by keys: the res_name each appearance's key was minted as (a translation made again reads
+        its hints by them: `known_names`)."""
+        return dict(self._name_of_key)
+
+    def minted_name(self, name: str) -> str | None:
+        """`profile_name` after the translation, asking nothing: the res_name a hint's key was minted as, None for a
+        key no appearance minted (a name not of the union side by keys: itself)."""
+        if not self.keyed_unions or not name.startswith("r1:"):
+            return name
+        return self._name_of_key.get(name)
+
+    def union_redirect(self, union: object) -> str | None:
+        """`union_redirect_target` of a union: by its res_name, or, the union side by keys, by the keys its sources take
+        (the first a fold names, a hit recorded by that key). Every union asked of is remembered with the fold it was
+        sent to (`redirected`): what the res_names of a union side are held to as keys."""
+        if not self.keyed_unions:
+            target = self.union_redirect_target(getattr(union, "res_name", ""))
+        else:
+            target = None
+            for key in self._union_keys(union):
+                if key in self.union_move_list_v2:
+                    self.hit_union_keys.add(key)
+                    target = self.union_move_list_v2[key]
+                    break
+        self.redirected.setdefault(id(union), (union, target))
+        return target
+
+    def _union_keys(self, union: object) -> list[str]:
+        """The keys a union's sources take (`keys.union_source_keys`), none for one that cannot be keyed."""
+        from verso.ru.targets.geni.translator.keys import GenerationError, union_source_keys
+        if self._ids is None:
+            return []
+        try:
+            return union_source_keys(union, self._ids, self._keyed)
+        except (GenerationError, KeyError):
+            return []
+
     def check_mentions(self, ids: Any) -> None:
         """A fold by mentions, after a walk of every record (`ids` counted them): each mention names a persona of a
         record walked, or the role a record implies (`<record>/head`) — refused (`FoldRefused`) otherwise: a stale id
@@ -284,6 +383,23 @@ class Consolidation:
                 held.add(f"{record_id}/{role}")
         for mention in sorted(set(self.mentions) - held):
             raise FoldRefused(str(t("geni.keys.fold_stale", mention=mention, person=self.mentions[mention])))
+        if self.keyed_unions:
+            self._check_union_keys(ids, held)
+
+    def _check_union_keys(self, ids: Any, held: set[str]) -> None:
+        """The union side by keys, after a walk of every record: each union key names a record of the village, each
+        hint's key a persona of one (or the role a record implies) — refused (`FoldRefused`) otherwise, as a stale
+        mention is. A key of a record that holds no such union folds nothing: `check_geni_layer` says it."""
+        records = {record_id for _, record_id in ids.records()}
+        for key, fold in self.union_move_list_v2.items():
+            if key.partition("#")[0] not in records:
+                raise FoldRefused(str(t("geni.keys.union_key_stale", fold=fold, key=key)))
+        for fold, hint in self.unions_to_consolidate.items():
+            partner = hint.get("undocumented_partner")
+            for name in (*hint.get("undocumented_children", ()), *hint.get("exclude_children", ()),
+                         *((partner,) if partner else ())):
+                if name.startswith("r1:") and name not in held:
+                    raise FoldRefused(str(t("geni.keys.profile_key_stale", fold=fold, key=name)))
 
     def check_known(self) -> None:
         """A fold by mentions made again (`known`), after its translation: every res_name of the first one was
@@ -341,6 +457,11 @@ class Consolidation:
     def _record_profile_hit(self, matched_key: str) -> None:
         self.hit_profile_keys.add(
             self._profile_key_origin.get(matched_key, matched_key))
+
+    def union_name_written(self, res_name: str) -> str:
+        """The name a fold of unions writes for a union's res_name: itself, or the spelling of `union_move_list_v2` it
+        stands in for (a spelling alias)."""
+        return self._union_key_origin.get(res_name, res_name)
 
     def union_redirect_target(self, res_name: str) -> str | None:
         """The `union_move_list_v2` target for a per-record union's res_name,

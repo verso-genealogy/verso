@@ -215,7 +215,6 @@ def test_prune_r1_keeps_a_fold_a_pending_move_reaches(tmp_path: Path, capsys: py
         state = _pending(v)
         written = _state_json(tmp_path / "pending.json", state)
         _edit(v / _MARRIAGES, "marriage(3, 20,", "marriage(4, 20,")
-        _edit(v / "geni.py", "agafija_petrovna_m3_1849", "agafija_petrovna_m4_1849")
         assert _write(v, _M3, _M4, written) == 0
         _edit(v / _BIRTHS_FILE, "birth(7, Gender.MALE, 4, 5,\n                       child=person(\"Савва\"),",
               "birth(7, Gender.FEMALE, 4, 5,\n                       child=person(\"Анна\"),")
@@ -241,10 +240,8 @@ def test_prune_r1_keeps_a_chain_the_state_reaches(tmp_path: Path):
         state = _pending(v)
         written = _state_json(tmp_path / "pending.json", state)
         _edit(v / _MARRIAGES, "marriage(3, 20,", "marriage(4, 20,")
-        _edit(v / "geni.py", "agafija_petrovna_m3_1849", "agafija_petrovna_m4_1849")
         assert _write(v, _M3, _M4, written) == 0
         _edit(v / _MARRIAGES, "marriage(4, 20,", "marriage(5, 20,")
-        _edit(v / "geni.py", "agafija_petrovna_m4_1849", "agafija_petrovna_m5_1849")
         assert _write(v, _M4, m5, written) == 0
         before = _moves((v / _FIX_FILE).read_text(encoding="utf-8"))
         assert (_d(_M4), _d(m5)) in before
@@ -290,7 +287,6 @@ def test_prune_r1_follows_a_hand_file_it_never_rewrites(tmp_path: Path, capsys: 
         state = (applied - {w3}) | {older}
         assert generate_tf.main(["--village", str(v)]) == 0
         _edit(v / _MARRIAGES, "marriage(3, 20,", "marriage(4, 20,")
-        _edit(v / "geni.py", "agafija_petrovna_m3_1849", "agafija_petrovna_m4_1849")
         assert _write(v, _M3, _M4, _state_json(tmp_path / "s.json", state)) == 0
         before = _moves((v / _FIX_FILE).read_text(encoding="utf-8"))
         assert (w3, w4) in before

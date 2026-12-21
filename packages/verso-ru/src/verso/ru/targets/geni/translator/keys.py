@@ -171,10 +171,12 @@ class GeniKeys:
 
     def __init__(self, keyed: list[_Keyed], profiles: Mapping[int, tuple[object, str]],
                  canonicals: Mapping[str, str], gen: Any, minted: Mapping[str, str] | None = None,
-                 sources: Mapping[str, tuple[str, ...]] | None = None) -> None:
+                 sources: Mapping[str, tuple[str, ...]] | None = None,
+                 minted_all: Mapping[str, tuple[str, ...]] | None = None) -> None:
         self._keyed = keyed
         self._sources = dict(sources or {})
         self._minted = dict(minted or {})
+        self._minted_all = dict(minted_all or {k: (v,) for k, v in self._minted.items()})
         self._profiles = profiles
         self._produced: frozenset[str] | None = None
         self._canonicals = canonicals
@@ -239,15 +241,18 @@ class GeniKeys:
                 profiles[id(minted_for)] = (minted_for, k.key)
         canonicals = {k.decl.label: k.key for k in keyed if k.decl.canonical and k.decl.rtype == "geni_profile"}
         minted: dict[str, str] = {}
+        every: dict[str, list[str]] = {}
         # A fold's config may spell a res_name as it was minted before a rename (the consolidation's spelling
         # aliases, a surname token stripped): its string reaches the appearance as the fold does.
         consolidation = getattr(gen, "consolidation", None)
 
         def mint(label: str, key: str) -> None:
-            minted.setdefault(label, key)
             written = consolidation.config_name_for(label) if consolidation is not None else None
-            if written is not None:
-                minted.setdefault(written, key)
+            for name in (label, *([written] if written is not None else [])):
+                minted.setdefault(name, key)
+                held = every.setdefault(name, [])
+                if key not in held:
+                    held.append(key)
         for who, persona in personas.values():
             label = gen.profile_minted_for(who)
             if label is not None:
@@ -256,7 +261,8 @@ class GeniKeys:
             label = gen.stub_minted_for(record)
             if label is not None:
                 mint(label, f"{record_id}/head")
-        return cls(keyed, profiles, canonicals, gen, minted, union_sources)
+        return cls(keyed, profiles, canonicals, gen, minted, union_sources,
+                   {name: tuple(held) for name, held in every.items()})
 
     def declared(self) -> list[tuple[str, str, str, str]]:
         """(file, type, label as written, key) of every declaration: files in sorted order, each in emission
@@ -286,6 +292,11 @@ class GeniKeys:
         KeyError."""
         return self._minted[label]
 
+    def minted_labels(self) -> dict[str, tuple[str, ...]]:
+        """Every label a profile was minted as for an appearance (and its spelling in the fold's config), with every
+        key it was minted under, in order: `minted_key` answers the first; a label of two keys answers no one key."""
+        return dict(self._minted_all)
+
     def produced(self, key: str) -> bool:
         """Whether a profile was minted for one appearance under the key `key` (a persona's id, a household's
         implied head `<household>/head`), folded or not: a mention the translation gave a profile."""
@@ -303,6 +314,12 @@ class GeniKeys:
         """The label (as written) the key's resource has today: the map of the migration. A key nothing holds is a
         KeyError."""
         return self._legacy[(rtype, key)]
+
+
+def personas_of(gen: Any, ids: RecordIds) -> dict[int, tuple[object, str]]:
+    """id of a DSL person → (the person, its persona id), of every record the translation was fed and `ids` counted:
+    what `union_source_keys` reads a union's mentions by."""
+    return _personas(gen, ids)[0]
 
 
 def _personas(gen: Any, ids: RecordIds) -> tuple[dict[int, tuple[object, str]], dict[str, object]]:
@@ -406,7 +423,18 @@ def _union_key(d: Declaration, ids: RecordIds, personas: Mapping[int, tuple[obje
 def _union_sources(d: Declaration, ids: RecordIds, personas: Mapping[int, tuple[object, str]], where: str,
                    folds: _FoldPartners | None = None) -> list[str]:
     """The keys a union's sources would take, each once, in its order."""
-    sources: tuple[object, ...] = getattr(d.obj, "key_sources", ())
+    kinds = folds.kind if folds is not None and d.canonical else None
+    return union_source_keys(d.obj, ids, personas, where, kinds)
+
+
+def union_source_keys(union: object, ids: RecordIds, personas: Mapping[int, tuple[object, str]], where: str = "",
+                      kinds: Any = None) -> list[str]:
+    """The keys a union's sources (`key_sources`) would take, `<record>#<kind>`, each once, in its order: what a fold
+    of unions names a union it gathers by, once its village is keyed and its `legacy` gone. `personas` maps a DSL
+    person's id to (the person, its persona id); `kinds` (a fold's `_FoldPartners.kind`) builds a roll's kind from the
+    fold's partners. A union with no source, or one of a person no persona is, is a `GenerationError`; one of a record
+    `ids` did not count a KeyError."""
+    sources: tuple[object, ...] = getattr(union, "key_sources", ())
     if not sources:
         raise GenerationError(str(t("geni.keys.no_source", where=where)))
     keys: list[str] = []
@@ -423,8 +451,8 @@ def _union_sources(d: Declaration, ids: RecordIds, personas: Mapping[int, tuple[
         else:
             raise GenerationError(str(t("geni.keys.no_source", where=where)))
         record = ids(source.record)
-        if folds is not None and d.canonical and kind.startswith("family-"):
-            kind = folds.kind(record, d.obj, kind)
+        if kinds is not None and kind.startswith("family-"):
+            kind = kinds(record, union, kind)
         keys.append(f"{record}#{kind}")
     return list(dict.fromkeys(keys))
 
