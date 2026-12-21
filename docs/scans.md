@@ -239,6 +239,26 @@ A crop with no remembered window and no `row` or `box` is refused; a `row = [N, 
 A crop with `collapsed = true` is folded behind its caption, alone or within its `group`; a whole leaf (`page`) is
 collapsed, and crops to compare share a `group`.
 
+`check` prints one line a finding, its code first (`C5 q2.crop[1]: …`), refusals before warnings. A C1 in the spec's
+structure ends the check after the parse: C8, C9, the records and the frames are not checked. Past the parse every crop
+is checked, and a crop reports its first refusal (and C7 beside it).
+
+| Code | When |
+|---|---|
+| C1 | the spec's structure, or a crop's value: a key unknown, missing or of the wrong type or value; two keys that exclude each other; a question id or an option key used twice; no question; a question with nothing to answer with |
+| C2 | an `r1` id is not in the records export |
+| C3 | no album named, or none found for the record's year (or the record has no year); the album unknown or ambiguous; its stanza's `form` none a `column` crop knows |
+| C4 | the album has no frames directory or more than one; its frames lack the leaf, or the leaf facing a `spread`'s |
+| C5 | nothing to cut: a `record` crop names no record, or has no remembered window and no `row` (a `box` crop names its window outright); a `row` for a record whose leaf is not known and no `folio`; a `piece` beyond the number of the record's windows; a `spread` with no `band` and no window; a `page` mark whose record has no window on that leaf |
+| C6 | a guessed `row` at the reading scale (a `zoom` of 4 or more, or no `zoom` and `scale = "reading"`) without `guess_ok = true` |
+| C7 | a crop with a `role` in a `reading` question at `scale = "overview"` and no `zoom` (a `page` aside) |
+| C8 | a `reading` question without a fact of `role = "current"`, or without one of `role = "proposed"` |
+| C9 | a question other than `free` without `pro`, or with neither `con` nor `none_found = true` |
+| W1 | a guessed `row` below the reading scale: check it on the contact sheet |
+| W2 | an album taken by the year alone: no title or frames directory carries the record's case |
+| W3 | no frames root (`--frames`) to check the leaves against |
+| W4 | a hint template (`--export-hint`, `--remember-hint`) that does not fill |
+
 Prose fields take `**bold**` and `` `code` `` and nothing else. Any edit of a spec changes its hash; raise `rev` when a
 question the owner may have answered changes.
 

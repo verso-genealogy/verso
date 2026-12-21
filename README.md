@@ -35,7 +35,8 @@ pip install "verso-ru[xlsx,dsl-tools,sheets] @ git+https://github.com/verso-gene
 ```
 
 Python 3.14+. The extras: `xlsx` — the Familio справочник (openpyxl); `dsl-tools` — rewriting DSL files,
-`verso upgrade-dsl` (libcst); `sheets` — the Google Sheets importer.
+`verso upgrade-dsl` (libcst); `sheets` — the Google Sheets importer. CI tests 3.14 and 3.15. verso-app, the review
+page built on this library, needs 3.15+.
 
 The library ships no corpus, but it ships a base names lexicon (`[names] base = "ru"`: given names,
 patronymics and their old spellings). A corpus is a directory with a `verso.toml` that names its
@@ -127,6 +128,7 @@ cards — and write what they say into the DSL.
 | `verso-reading:metric-books` | a year of a metric book: is the дело whole, where the parts begin, legible crops, reading in two tiers |
 | `verso-reading:census` | a family in a revision or confession list by its age fingerprint, then its households |
 | `verso-reading:agri-census-1917` | the 1917 household cards |
+| `verso-reading:proofsheet` | a sheet of questions with crops for the owner: a disputed reading, a fold; the answers read back |
 | `verso-reading:transcription` | the transcribe-first route: a reviewable `.txt` of a page |
 | `verso-reading:names` | the names lexicon and its lint findings |
 
@@ -134,6 +136,8 @@ Its agents are `verso-reading:dsl-writer` (a scan straight to the DSL) and `vers
 (reading that writes no DSL). The plugin names no corpus: the project's AGENTS.md says where its rules,
 regional notes and frames are. The skills work in other agents too, through skills.sh. See
 [the plugin](plugins/verso-reading/README.md) — and [what it costs in context](plugins/verso-reading/README.md#what-it-costs).
+Its skills and agents run `verso scans` on the frames on disk ([the scan tools](docs/scans.md)) and ask a village's
+[village.db](docs/reference/village-db.md) whether a surname is one its records hold, and who died before a revision.
 
 Which model reads such scans how well, and at what price, is measured in
 [an article](https://verso-genealogy.github.io/articles/en/models/) on
@@ -160,8 +164,8 @@ public name to be removed or renamed lives one minor version beside its successo
 
 - Guides: [the workspace](docs/workspace.md) · [the DSL](docs/dsl.md) · [the rules of a record](docs/writing-records.md) · [the checks](docs/checks.md) · [plugins](docs/plugins.md) · [the interface's language](docs/i18n.md)
   · [records JSON](docs/records-json.md) · [a village's site](docs/site.md) · [the review ratchet](docs/review-ratchet.md) · [from the DSL to Geni](docs/geni.md)
-  · [the святцы](docs/svyatcy.md) · [Familio](docs/familio.md) · [archives and sources](docs/archives.md)
-  · [consolidation](docs/consolidating.md) · [person folds](docs/persons.md)
+  · [GEDCOM export](docs/gedcom.md) · [the святцы](docs/svyatcy.md) · [Familio](docs/familio.md) · [archives and sources](docs/archives.md) · [the scan tools](docs/scans.md)
+  · [consolidation](docs/consolidating.md) · [person folds](docs/persons.md) · [village.db, the search index](docs/reference/village-db.md)
   · [compatibility](docs/compatibility.md)
 - Reference, written from the code: [commands](docs/reference/commands.md) ·
   [workspace keys](docs/reference/workspace-keys.md) · [linters](docs/reference/linters.md) ·
