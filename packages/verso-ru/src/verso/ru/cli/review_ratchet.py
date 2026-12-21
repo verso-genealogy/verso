@@ -10,6 +10,7 @@ The list names the unreviewed records already on Geni. Every other
     python3 -m verso.ru.cli.review_ratchet --village "Глуповы Горы" --drop FILE:FINGERPRINT
     python3 -m verso.ru.cli.review_ratchet --village "Глуповы Горы" --rebind FILE  # edited, kept unreviewed
     python3 -m verso.ru.cli.review_ratchet --village "Глуповы Горы" --seed [--state-file F]
+    python3 -m verso.ru.cli.review_ratchet --village "Глуповы Горы" --extend [--state-file F] [--records TSV]
 
 The check fails on every line that does not stand for an unreviewed record of
 its file, as it reads now:
@@ -33,7 +34,21 @@ its file, as it reads now:
 `--seed` writes the list once, for a village that has none: an unreviewed
 record is listed when the geni_document it emits is in terraform state (read
 with `state list` — no refresh, no Geni auth), so «already on Geni» is what
-the state says, not what the DSL hopes.
+the state says, not what the DSL hopes. A card's document is its first scan's;
+a name list's entries share the list's, so they are listed all or none — a held
+entry would take its line out of the document's text.
+
+`--extend` adds to a list that exists the records taken back: reviewed until
+now, unreviewed from this commit, and on Geni by the same rule — the lines it
+has are kept as they are. `--records TSV` narrows it to the records whose r1 id
+opens a line of the file (the flip a maintainer was asked for); a village with
+no Geni tree of its own (`terraform/geni`) needs it, and there every record it
+names is listed: the list keeps on the translation what the other targets
+publish from it (Familio) and what the folds name. `--report TSV` writes what
+was decided for each record, `--dry-run` writes no list. `--base` accepts such
+a line: the base commit's source of its file prints its record the same and
+states it reviewed (`ratchet.taken_back`), so the line lets nothing new onto
+Geni.
 """
 from __future__ import annotations
 
@@ -42,7 +57,6 @@ import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
-
 from verso.core import ratchet
 from verso.core.tools import tool
 from verso.ru.messages import t
@@ -65,7 +79,7 @@ def village_findings(village_dir: Path) -> list[ratchet.Finding]:
                        for e in lines)
             continue
         try:
-            pairs = ratchet.pair(path.read_text(encoding="utf-8"), load_module(path), where=file)
+            pairs = ratchet.pair_listed(path.read_text(encoding="utf-8"), load_module(path), where=file)
         except Exception as exc:  # a file that does not load holds nobody to the list
             out.extend(ratchet.Finding("missing", e, str(t("cli.review_ratchet.file_unreadable", error=type(exc).__name__, detail=exc)))
                        for e in lines)
@@ -85,10 +99,24 @@ def _labels(source: str | None, file: str) -> dict[tuple[str, str], str]:
     if source is None:
         return {}
     try:
-        prints = ratchet.record_prints(source)
+        prints = [*ratchet.record_prints(source), *ratchet.apart_prints(source)]
     except SyntaxError:
         return {}
     return {(file, p.fingerprint): p.label for p in prints}
+
+
+def reviewed_at_base(ref: str, village_dir: Path, files: set[str]) -> dict[str, list[str]]:
+    """file → the prints of the records `ref`'s source of the file states reviewed (`ratchet.stated_flags`)."""
+    out: dict[str, list[str]] = {}
+    for file in files:
+        source = _git_show(ref, village_dir / file)
+        if source is None:
+            continue
+        try:
+            out[file] = [p.fingerprint for p, flag in ratchet.stated_flags(source) if flag is True]
+        except SyntaxError:
+            continue
+    return out
 
 
 def rebound_lines(village_dir: Path, ref: str, base: list[ratchet.Entry],
@@ -159,7 +187,7 @@ def seed(village_dir: Path, state_file: str | None) -> int:
             held[file] += 1
         elif doc in documents:
             entries.append(ratchet.Entry(file, p.fingerprint, p.label))
-            shared += named[doc] > 1
+            shared += named[doc] > 1 and not gen.document_is_shared(doc)
         else:
             held[file] += 1
     if entries:
@@ -171,6 +199,76 @@ def seed(village_dir: Path, state_file: str | None) -> int:
         print(t("cli.review_ratchet.shared_name", count=shared))
     for file, n in sorted(held.items()):
         print(t("cli.review_ratchet.held_in_file", file=file, n=n))
+    return 0
+
+
+def _wanted(records_file: str) -> set[str]:
+    """The r1 ids that open the lines of a TSV (a header and other lines are skipped), without `r1:`."""
+    out = set()
+    for raw in Path(records_file).read_text(encoding="utf-8").splitlines():
+        first = raw.split("\t", 1)[0].strip()
+        if first.startswith("r1:"):
+            out.add(first.removeprefix("r1:"))
+    return out
+
+
+def extend(village_dir: Path, state_file: str | None, records_file: str | None,
+           report_file: str | None, dry_run: bool) -> int:
+    """Add the records taken back to the village's list (`--extend`); keep the lines it has."""
+    from verso.core.records.ids import RecordIds
+    from verso.ru.pipeline.translate import translate_village
+
+    path = list_path(village_dir)
+    entries = ratchet.read_list(path)
+    has_tree = (village_dir / "terraform" / "geni").is_dir()
+    if not has_tree and state_file is None and records_file is None:
+        print(t("cli.review_ratchet.extend_needs_records", village=village_dir.name), file=sys.stderr)
+        return 2
+    wanted = _wanted(records_file) if records_file else None
+    documents = state_documents(village_dir, state_file) if (has_tree or state_file) else None
+    ids = RecordIds.for_village(village_dir)
+    seen: list[tuple[str, object, ratchet.RecordPrint]] = []
+    gen, _ = translate_village(village_dir, strict=True, admit_all_unreviewed=True, seen=seen, ids=ids)
+    have = Counter((e.file, e.fingerprint) for e in entries)
+    added: list[ratchet.Entry] = []
+    rows: list[tuple[str, str, str, str, str, str]] = []
+    found: set[str] = set()
+    for file, record, p in seen:
+        if have[(file, p.fingerprint)] > 0:
+            have[(file, p.fingerprint)] -= 1
+            continue
+        rid = ids(record).removeprefix("r1:")
+        if wanted is not None and rid not in wanted:
+            continue
+        found.add(rid)
+        doc = gen.document_minted_for(record)
+        if documents is None:
+            decision = "listed"
+        elif doc is None:
+            decision = "held: no document"
+        elif doc in documents:
+            decision = "listed"
+        else:
+            decision = "held: not in state"
+        if decision == "listed":
+            added.append(ratchet.Entry(file, p.fingerprint, p.label))
+        rows.append((f"r1:{rid}", file, p.label, p.fingerprint, doc or "", decision))
+    missing = sorted(wanted - found) if wanted is not None else []
+    if report_file:
+        Path(report_file).write_text(
+            "r1_id\tfile\tlabel\tfingerprint\tdocument\tdecision\n"
+            + "".join("\t".join(r) + "\n" for r in rows), encoding="utf-8")
+    held = Counter(r[1] for r in rows if r[5] != "listed")
+    print(t("cli.review_ratchet.extended", village=village_dir.name, had=len(entries), listed=len(added),
+            held=sum(held.values()), list_name=path.name))
+    for file, n in sorted(held.items()):
+        print(t("cli.review_ratchet.held_in_file", file=file, n=n))
+    for rid in missing:
+        print(t("cli.review_ratchet.not_taken_back", rid=f"r1:{rid}"), file=sys.stderr)
+    if missing:
+        return 1
+    if added and not dry_run:
+        path.write_text(ratchet.format_list([*entries, *added], ratchet.read_header(path)), encoding="utf-8")
     return 0
 
 
@@ -188,7 +286,7 @@ def rebind(village_dir: Path, path: Path, entries: list[ratchet.Entry], files: l
         if file not in lines or not dsl.is_file():
             print(t("cli.review_ratchet.no_lines_of_file", file=file), file=sys.stderr)
             return 2
-        pairs = ratchet.pair(dsl.read_text(encoding="utf-8"), load_module(dsl), where=file)
+        pairs = ratchet.pair_listed(dsl.read_text(encoding="utf-8"), load_module(dsl), where=file)
         mine, why = ratchet.rebind(lines[file], [(ratchet.unreviewed(r), p) for r, p in pairs])
         refused += why
         swap = iter(mine)
@@ -220,12 +318,19 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--rebind", action="append", default=[], metavar="FILE",
                     help="repoint the file's changed lines at the records edited without a review")
     ap.add_argument("--seed", action="store_true", help="write the list once, from terraform state")
-    ap.add_argument("--state-file", help="a `terraform state list` dump for --seed")
+    ap.add_argument("--state-file", help="a `terraform state list` dump for --seed and --extend")
+    ap.add_argument("--extend", action="store_true",
+                    help="add the records taken back (reviewed until now) that are on Geni; keep the list's lines")
+    ap.add_argument("--records", metavar="TSV", help="--extend: only the records whose r1 id opens a line of TSV")
+    ap.add_argument("--report", metavar="TSV", help="--extend: write what was decided for each record")
+    ap.add_argument("--dry-run", action="store_true", help="--extend: write no list")
     args = ap.parse_args(argv)
 
     village_dir = Path(args.village)
     if args.seed:
         return seed(village_dir, args.state_file)
+    if args.extend:
+        return extend(village_dir, args.state_file, args.records, args.report, args.dry_run)
 
     path = list_path(village_dir)
     entries = ratchet.read_list(path)
@@ -258,9 +363,20 @@ def main(argv: list[str] | None = None) -> int:
         if base is not None:
             kept = Counter((e.file, e.fingerprint)
                            for e in rebound_lines(village_dir, args.base, base, entries))
+            new = []
             for e in ratchet.added(base, entries):
                 if kept[(e.file, e.fingerprint)] > 0:
                     kept[(e.file, e.fingerprint)] -= 1
+                    continue
+                new.append(e)
+            back = Counter((e.file, e.fingerprint) for e in ratchet.taken_back(
+                new, reviewed_at_base(args.base, village_dir, {e.file for e in new})))
+            if back:
+                print(t("cli.review_ratchet.taken_back", village=village_dir.name, count=sum(back.values()),
+                        base=args.base))
+            for e in new:
+                if back[(e.file, e.fingerprint)] > 0:
+                    back[(e.file, e.fingerprint)] -= 1
                     continue
                 findings.append(ratchet.Finding("added", e, str(t("cli.review_ratchet.line_not_in_base", base=args.base))))
     if not findings:

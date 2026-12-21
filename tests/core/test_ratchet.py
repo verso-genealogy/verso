@@ -74,7 +74,7 @@ def test_the_flag_and_the_leaf_are_the_cores_conventions():
     """The review flag and the лист are read on the records too (`unreviewed`, the records
     JSON's review states and page runs): a dialect cannot rename them in the source alone."""
     from dataclasses import fields
-    assert {f.name for f in fields(CallDialect)} == {"calls", "page_label", "gender", "sexes", "reading_flags"}
+    assert {f.name for f in fields(CallDialect)} == {"calls", "page_label", "gender", "sexes", "reading_flags", "apart"}
     assert (ratchet.FLAG, ratchet.PAGE) == ("reviewed", "page")
 
 

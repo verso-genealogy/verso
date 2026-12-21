@@ -184,9 +184,10 @@ def admit_listed(dsl_file: Path, village_dir: Path, module: Any,
     lines = listed.get(rel)
     if not lines and not admit_all:
         return
-    if not any(ratchet.unreviewed(r) for r in ratchet.runtime_records(vars(module))):
+    namespace = vars(module)
+    if not any(ratchet.unreviewed(r) for r in [*ratchet.runtime_records(namespace), *ratchet.runtime_apart(namespace)]):
         return
-    pairs = ratchet.pair(dsl_file.read_text(encoding="utf-8"), module, where=rel)
+    pairs = ratchet.pair_listed(dsl_file.read_text(encoding="utf-8"), module, where=rel)
     if not admit_all:
         ratchet.admit(pairs, (e.fingerprint for e in lines or ()))
         return

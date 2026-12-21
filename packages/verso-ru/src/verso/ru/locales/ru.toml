@@ -1292,6 +1292,10 @@ behind = "\nСписок отстал от вычитки: verso review-ratchet 
 file_gone = "файла нет — если переименован, поправьте путь"
 file_unreadable = "файл не читается: {error}: {detail}"
 line_not_in_base = "строки нет в {base}: список только убывает"
+extend_needs_records = "у {village} нет дерева Geni (terraform/geni): назовите записи для списка через --records или дайте --state-file"
+extended = "{village}: строк оставлено {had}; возвращено в невычитанные и на Geni {listed} → {list_name}; держится {held}"
+not_taken_back = "{rid}: такой записи нет среди невычитанных вне списка — ещё не помечена или уже в списке"
+taken_back = { one = "{village}: {count} строка — запись, которую {base} держал вычитанной (возвращена в невычитанные)", few = "{village}: {count} строки — записи, которые {base} держал вычитанными (возвращены в невычитанные)", many = "{village}: {count} строк — записи, которые {base} держал вычитанными (возвращены в невычитанные)", other = "{village}: {count} строки — записи, которые {base} держал вычитанными (возвращены в невычитанные)" }
 
 [cli.statuses_toml]
 description = "Статусы корпуса рабочей области (statuses.py) как statuses.toml"

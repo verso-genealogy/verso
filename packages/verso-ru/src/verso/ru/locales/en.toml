@@ -1490,6 +1490,10 @@ behind = "\nThe list lags behind the review: verso review-ratchet --village \"{v
 file_gone = "no such file — if it was renamed, fix the path"
 file_unreadable = "the file does not read: {error}: {detail}"
 line_not_in_base = "{base} has no such line: the list only shrinks"
+extend_needs_records = "{village} has no Geni tree (terraform/geni): name the records to list with --records, or give --state-file"
+extended = "{village}: {had} lines kept; taken back and on Geni {listed} → {list_name}; held {held}"
+not_taken_back = "{rid}: no such record unreviewed and unlisted — not flipped yet, or listed already"
+taken_back = { one = "{village}: {count} line lists a record {base} held reviewed (taken back)", other = "{village}: {count} lines list records {base} held reviewed (taken back)" }
 
 [cli.statuses_toml]
 description = "The workspace's corpus statuses (statuses.py) as statuses.toml"

@@ -22,7 +22,9 @@ hand), never because its record changed: an unreviewed record that no longer
 matches its line would leave Geni — its profiles gone from the tree, and the
 next plan destroying them — so the check fails and says so, and the fix is to
 review the record or revert the edit. `--base` fails a line the base commit did
-not have.
+not have — but for a record taken back: one the base commit held reviewed under
+the same print, so already on its way to Geni (`taken_back`, `--extend`). Such a
+line lets nothing new onto Geni; it only says that what is there was not read.
 
 **Or rebind it, deliberately.** A maintainer may correct a listed record without
 reviewing it — a misreading found on the scan, the rest of the record still
@@ -36,6 +38,10 @@ never grows the list, and cannot carry a line over to another record.
 Pure: source text and record objects in, findings out. The loaders call
 `admit` (`verso.core.pipeline.load.discover_records`, the death-age loader); I/O
 is the CLI's.
+
+**A card is listed apart.** A record that is no row of Verso's — a catalogue card copied from a
+database — is fingerprinted by a walk of its own (`CallDialect.apart`, `apart_prints`), so the rows'
+prints, and Verso's pairing of rows with records (`runtime_records`), stay as they were.
 
 **The calls are the plugin's**: which calls are a record, what numbers one, its sex,
 how its лист is labelled and the words a roll says to Verso alone are the DSL's `CallDialect`
@@ -73,6 +79,7 @@ class RecordCall:
     record_type: str                 # the class of the record it builds (`Birth`)
     number: str = "record_num"       # the parameter its number goes by, given by keyword
     sexed: bool = False              # its second argument (or `gender=`) is the record's sex
+    keyed: bool = False              # numbered by its keyword alone: its first argument is no number (a card's person)
 
 
 @dataclass(frozen=True)
@@ -84,6 +91,9 @@ class CallDialect:
     sexes: Mapping[str, str] = field(default_factory=dict[str, str])   # a sex's constant → its letter in a label
     # A record set's words on how Verso reads it: the translator reads none, so no print holds them.
     reading_flags: frozenset[str] = frozenset()
+    # The calls the ratchet lists that are no row of Verso's (a catalogue card): fingerprinted in a walk of
+    # their own (`apart_prints`), so no row's print changes; their records are the kinds marked `apart`.
+    apart: Mapping[str, RecordCall] = field(default_factory=dict[str, RecordCall])
 
 
 def _dialect(calls: CallDialect | None) -> CallDialect:
@@ -158,11 +168,10 @@ def _dump(node: object) -> str:
 _Found = tuple[ast.Call, tuple[ast.Call, ...]]
 
 
-def _walk(tree: ast.AST, dialect: CallDialect) -> tuple[list[_Found], set[int]]:
+def _walk(tree: ast.AST, calls: Mapping[str, RecordCall]) -> tuple[list[_Found], set[int]]:
     """One walk of `tree`: every record call in source order with the calls around it, and the ids of every
     node that is a record call or holds one — what `ast.walk` would find below each node, asked once rather
     than once a wrapper and a record."""
-    calls = dialect.calls
     found: list[_Found] = []
     held: set[int] = set()
     stack: list[ast.Call] = []
@@ -216,10 +225,14 @@ def _kw(call: ast.Call, name: str) -> ast.AST | None:
     return next((k.value for k in call.keywords if k.arg == name), None)
 
 
-def _label(call: ast.Call, around: Sequence[ast.Call], dialect: CallDialect) -> str:
+def _label(call: ast.Call, around: Sequence[ast.Call], dialect: CallDialect,
+           calls: Mapping[str, RecordCall]) -> str:
     func = _name(call) or "?"
-    spec = dialect.calls[func]
-    num = _literal(call.args[0]) if call.args else _literal(_kw(call, spec.number))
+    spec = calls[func]
+    if spec.keyed:
+        num = _literal(_kw(call, spec.number))
+    else:
+        num = _literal(call.args[0]) if call.args else _literal(_kw(call, spec.number))
     gender = None
     if spec.sexed:
         gender = _literal(call.args[1]) if len(call.args) > 1 else _literal(_kw(call, dialect.gender))
@@ -238,10 +251,20 @@ def _label(call: ast.Call, around: Sequence[ast.Call], dialect: CallDialect) -> 
 
 def record_prints(source: str, calls: CallDialect | None = None) -> list[RecordPrint]:
     """Every record call of a DSL file, in source order, with its fingerprint — read in
-    `calls`, else in the workspace's DSL's dialect."""
+    `calls`, else in the workspace's DSL's dialect. The rows: a card's call is not one (`apart_prints`)."""
     dialect = _dialect(calls)
-    tree = ast.parse(source)
-    found, held = _walk(tree, dialect)
+    return _prints(ast.parse(source), dialect, dialect.calls)
+
+
+def apart_prints(source: str, calls: CallDialect | None = None) -> list[RecordPrint]:
+    """Every call of a DSL file the ratchet lists apart (`CallDialect.apart`: a card), in source order, with
+    its fingerprint — taken as a row's is, in a walk that sees no row, so no row's print moves."""
+    dialect = _dialect(calls)
+    return _prints(ast.parse(source), dialect, dialect.apart) if dialect.apart else []
+
+
+def _prints(tree: ast.Module, dialect: CallDialect, calls: Mapping[str, RecordCall]) -> list[RecordPrint]:
+    found, held = _walk(tree, calls)
     constants = [_dump(stmt) for stmt in tree.body
                  if isinstance(stmt, (ast.Assign, ast.AnnAssign)) and id(stmt) not in held]
     contexts: dict[int, str] = {}  # a wrapper's context, the same for every record under it
@@ -252,14 +275,52 @@ def record_prints(source: str, calls: CallDialect | None = None) -> list[RecordP
                 contexts[id(c)] = _dump(_as_context(c, dialect, held))
         parts = [*constants, *(contexts[id(c)] for c in around), _dump(_without_flag(call))]
         digest = hashlib.sha256("\x1f".join(parts).encode("utf-8")).hexdigest()[:16]
-        out.append(RecordPrint(_name(call) or "?", call.lineno, digest, _label(call, around, dialect)))
+        out.append(RecordPrint(_name(call) or "?", call.lineno, digest, _label(call, around, dialect, calls)))
     return out
+
+
+#: A record's flag as its source writes it: `True`/`False`, or `None` where the source does not say so
+#: plainly (a name, a `**` mapping on the way): only a literal is read, and anything else is not a yes.
+def stated_flags(source: str, calls: CallDialect | None = None) -> list[tuple[RecordPrint, bool | None]]:
+    """Every record call of a DSL file — the rows, then the calls listed apart — beside the flag its source
+    resolves for it, innermost first as the record sets resolve it (the record, its `page()`, its record
+    set; unstated everywhere: `True`, every record set's default). Read without loading the file, so a base
+    commit's source answers too (`taken_back`)."""
+    dialect = _dialect(calls)
+    tree = ast.parse(source)
+    out: list[tuple[RecordPrint, bool | None]] = []
+    for mapping in (dialect.calls, dialect.apart):
+        if not mapping:
+            continue
+        found, _ = _walk(tree, mapping)
+        for p, (call, around) in zip(_prints(tree, dialect, mapping), found, strict=True):
+            out.append((p, _stated(call, around)))
+    return out
+
+
+def _stated(call: ast.Call, around: Sequence[ast.Call]) -> bool | None:
+    for c in (call, *reversed(around)):
+        if any(k.arg is None for k in c.keywords):      # `**mapping`: what it holds is not read here
+            return None
+        node = _kw(c, FLAG)
+        if node is None:
+            continue
+        if isinstance(node, ast.Constant) and node.value is None:
+            continue                                    # `reviewed=None`: not stated, the next one out says
+        if isinstance(node, ast.Constant) and isinstance(node.value, bool):
+            return node.value
+        return None
+    return True
 
 
 # ---------------------------------------------------------------- records
 
 def _ratcheted() -> list[plugins.RecordKind]:
     return [kind for kind in plugins.dsl().kinds if kind.ratcheted]
+
+
+def _apart() -> list[plugins.RecordKind]:
+    return [kind for kind in plugins.dsl().kinds if kind.apart]
 
 
 def runtime_sets(namespace: Mapping[str, object]) -> list[Any]:
@@ -284,19 +345,47 @@ def runtime_records(namespace: Mapping[str, object]) -> list[Any]:
     return out
 
 
+def runtime_apart(namespace: Mapping[str, object]) -> list[Any]:
+    """Every record of a loaded DSL module the ratchet lists apart (a card: the kinds marked `apart`), in
+    the order its record sets hold them — source order, as `runtime_records`."""
+    from verso.core.records.sets import record_sets
+
+    kinds = _apart()
+    out: list[Any] = []
+    for value in record_sets(namespace, tuple(kind.set_type for kind in kinds)).values():
+        kind = next(k for k in kinds if isinstance(value, k.set_type))
+        out.extend(getattr(value, kind.records))
+    return out
+
+
 def pair(source: str, module: Any, where: str = "", calls: CallDialect | None = None
          ) -> list[tuple[Any, RecordPrint]]:
     """Each record of a loaded module beside the print of the call that made
     it. Refuses rather than guesses: a file that builds records some other way
-    than one call each cannot be held to its list line by line."""
+    than one call each cannot be held to its list line by line. The rows only:
+    `pair_listed` adds the records listed apart."""
     dialect = _dialect(calls)
-    prints = record_prints(source, dialect)
-    records = runtime_records(vars(module))
+    return _pair(record_prints(source, dialect), runtime_records(vars(module)), where, dialect.calls)
+
+
+def pair_listed(source: str, module: Any, where: str = "", calls: CallDialect | None = None
+                ) -> list[tuple[Any, RecordPrint]]:
+    """Every record the village's list may name, beside its print: the rows (`pair`), then the records
+    listed apart (`CallDialect.apart`, a card), each paired in a walk of its own."""
+    dialect = _dialect(calls)
+    out = _pair(record_prints(source, dialect), runtime_records(vars(module)), where, dialect.calls)
+    if dialect.apart:
+        out += _pair(apart_prints(source, dialect), runtime_apart(vars(module)), where, dialect.apart)
+    return out
+
+
+def _pair(prints: list[RecordPrint], records: list[Any], where: str, calls: Mapping[str, RecordCall]
+          ) -> list[tuple[Any, RecordPrint]]:
     if len(prints) != len(records):
         raise RatchetError(f"{where}: {len(prints)} record calls, {len(records)} records built — "
                            "the file cannot be paired with its ratchet lines")
     for record, p in zip(records, prints, strict=True):
-        if type(record).__name__ != dialect.calls[p.func].record_type:
+        if type(record).__name__ != calls[p.func].record_type:
             raise RatchetError(f"{where}:{p.line}: {p.func}() paired with a {type(record).__name__}")
     return list(zip(records, prints, strict=True))
 
@@ -474,6 +563,20 @@ def added(base: Iterable[Entry], now: Iterable[Entry]) -> list[Entry]:
         if left[e.fingerprint] > 0:
             left[e.fingerprint] -= 1
         else:
+            out.append(e)
+    return out
+
+
+def taken_back(added_: Iterable[Entry], reviewed_at_base: Mapping[str, Iterable[str]]) -> list[Entry]:
+    """The added lines that stand for a record taken back: one the base commit's source of the line's file
+    (`reviewed_at_base`: file → the prints of its records the base source states reviewed, `stated_flags`)
+    printed the same and held reviewed — already on its way to Geni then, so listing it adds nothing there.
+    One base record answers one line; an edited record has another print and is no such line."""
+    pool = Counter((file, fp) for file, fps in reviewed_at_base.items() for fp in fps)
+    out = []
+    for e in added_:
+        if pool[(e.file, e.fingerprint)] > 0:
+            pool[(e.file, e.fingerprint)] -= 1
             out.append(e)
     return out
 

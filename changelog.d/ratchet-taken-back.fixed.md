@@ -1,0 +1,1 @@
+- `--seed` names a card's document (its first scan's) and a name list's entries (the list's, shared), so a card or a list entry on Geni is listed rather than held; the shared-document warning leaves a name list's entries out (`TerraformGenerator.document_is_shared`).

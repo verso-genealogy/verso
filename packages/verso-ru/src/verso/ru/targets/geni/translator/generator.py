@@ -233,6 +233,8 @@ class TerraformGenerator:
         # document is never folded, so it names its record alone. Additive
         # like `_minted_for_person`: nothing here reads it.
         self._document_for_record: dict[object, str] = {}
+        # The documents one record set shares among its records (a name list's): `document_is_shared`.
+        self._shared_documents: set[str] = set()
         # The birth date each emitted profile carried INTO the fold, by the
         # res_name it was emitted under, one entry per emission — the value a
         # `birth.date` ignore entry is compared with in `_emit_profile` and
@@ -1874,10 +1876,15 @@ class TerraformGenerator:
 
     def document_minted_for(self, record: object) -> str | None:
         """The geni_document res_name this run emitted for one DSL record
-        (a birth, marriage, death or household), else None. A later
+        (a birth, marriage, death, household, card — its first scan's — or a
+        name list's entry — the list's, shared), else None. A later
         declaration of the same name is renamed `…_2` in
         `_uniquify_resource_headers`; this is the name before that."""
         return self._document_for_record.get(record)
+
+    def document_is_shared(self, res_name: str) -> bool:
+        """Whether `res_name` is one document of a whole record set's (a name list's), every entry's alike."""
+        return res_name in self._shared_documents
 
     def section_minted_for(self, person: object) -> str | None:
         """The about section one appearance's profile was minted with, as it
@@ -3963,6 +3970,8 @@ class TerraformGenerator:
             doc_res_name = generate_res_name(
                 f"{r.kind.value} {fio} {r.res_key} {year or ''}".strip()
             )
+            # The card's proof: the first of its documents when it re-hosts several scans.
+            self._document_for_record[r] = doc_res_name
             # The document body is the re-hosted scan when a scan_file is given,
             # else a snapshot of the catalog source_url. `file` and `source_url`
             # are mutually exclusive on the provider (ExactlyOneOf). The content
@@ -4039,9 +4048,11 @@ class TerraformGenerator:
 
         doc_profiles: list[str] = []
         roster_lines: list[str] = []
+        listed: list[object] = []
         for e in records.entries:
             if not admitted(e):
                 continue
+            listed.append(e)
             residence = e.person.residence or village
             birth_location = _location(residence)
             by = e.birth_year(year)
@@ -4149,6 +4160,11 @@ class TerraformGenerator:
         doc_res_name = generate_res_name(
             f"{records.document_type} {village} {year} {records.district or ''}".strip()
         )
+        # Every entry's document is the list's, one for all of them: a held entry takes its line out of
+        # the roster the document's text is.
+        for e in listed:
+            self._document_for_record[e] = doc_res_name
+        self._shared_documents.add(doc_res_name)
         doc_projects = self._projects_for_location(village)
         self._declared[filename].append(
             Declaration(filename, "geni_document", doc_res_name, DocumentOf(records, of_set=True)))
