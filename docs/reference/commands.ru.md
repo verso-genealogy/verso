@@ -71,6 +71,7 @@
 | [`verso names`](../workspace.ru.md#словарь-имён) | `verso.ru.cli.names` | Добавляет, удаляет, проверяет и объясняет имя в слоях имён; `layer-diff` пишет слой из старых таблиц. |
 | [`verso names-csv`](../workspace.ru.md#от-старой-таблицы-к-слою) | `verso.ru.linters.names_csv` | Проверка целостности самого `names.csv` — таблицы, а не DSL, который её читает; устарела, уйдёт в 0.2. |
 | `verso notes` | `verso.ru.cli.notes` | Помечает заметки ИИ `#` в DSL и ведёт список своих заметок исследователя (`verso.ru.dsl.ai_notes`). |
+| [`verso r1-finish`](../geni.ru.md#завершение-миграции) | `verso.ru.cli.r1_finish` | r1-finish: своды села на ключах снимаются с res_name — каждый `legacy=[…]` в `geni.py` убран, хранители и свод союзов записаны ключами — а дерево то же, байт в байт. |
 | [`verso r1-forget`](../geni.ru.md#исправленный-id-записи) | `verso.ru.cli.r1_forget` | r1-forget: ключ, которого больше нет в переводе, отпускается, живой ресурс на Geni остаётся — в селе с ключами по id записей (`[geni] addresses = "r1"`). |
 | `verso r1-migrate` | `verso.ru.cli.r1_migrate` | r1-migrate: одна порция `moved`, которая переводит стейт села от его меток к id его записей. |
 | [`verso r1-move`](../geni.ru.md#исправленный-id-записи) | `verso.ru.cli.r1_move` | r1-move: исправленный id записи или упоминания переносит выросшие из него ключи — в селе с ключами по id записей (`[geni] addresses = "r1"`). |

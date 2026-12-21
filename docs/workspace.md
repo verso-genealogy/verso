@@ -290,7 +290,8 @@ and its settings, `<village>/village.toml`, read from the village's own director
   `r1-map.tsv` (the batch back is the first write's) refuse it (exit 1). A union two records
   share by a coincidence of labels is pinned in `union_keys.tsv` by hand. The plan after it is to be moves alone:
   `verso verify-plan --moves-only`. After it a corrected record's id is carried by `verso r1-move`, and a key gone from
-  the translation let go of by `verso r1-forget` ([a corrected record id](geni.md#a-corrected-record-id));
+  the translation let go of by `verso r1-forget` ([a corrected record id](geni.md#a-corrected-record-id)), and its
+  `legacy` taken off, `r1-map.tsv` with it, by `verso r1-finish` ([finishing a migration](geni.md#finishing-a-migration));
 - `[export]` — `derived_persons`, the targets that emit the persons a fold derives without a record writing
   them (a household's head the roll leaves out): `["geni", "familio"]` when not written — the core's;
 - `[records]` — `r1_tags = true`: the village's repeated numbers state their tags (`tag=`) and its godparents are

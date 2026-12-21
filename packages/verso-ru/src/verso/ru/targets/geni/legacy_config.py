@@ -31,7 +31,7 @@ from verso.core.corpus_data import addresses_mode
 from verso.core.folds.load import fold_files, fold_source, read_folds
 from verso.core.folds.model import FoldError, FoldErrors, Folds, Implied, Mention, Person
 from verso.core.targets.geni import GeniDate, GeniEvent, GeniProfile, GeniUnion
-from verso.core.targets.geni.layer import GENI_FILE, KNOWN, GeniEntry, GeniLayer, load_geni_layer
+from verso.core.targets.geni.layer import GENI_FILE, KNOWN, GeniEntry, GeniLayer, UnionEntry, load_geni_layer
 from verso.ru.folds.calls import options_of
 from verso.ru.folds.vocabulary import (Baptism, Birth, Burial, CauseOfDeath, Date, Death, Fact, Name, Occupation,
                                        Residence, Sex)
@@ -199,7 +199,7 @@ def _refuse_mixed(folds: Folds, layer: GeniLayer) -> None:
 _KEY_PREFIX = "r1:"
 
 
-def _union_side(u: Any) -> tuple[list[str], list[str]]:
+def _union_side(u: UnionEntry) -> tuple[list[str], list[str]]:
     """A union fold's union names, and the profiles its hints name."""
     partner = (u.undocumented_partner,) if u.undocumented_partner else ()
     return list(u.union_names), [*u.undocumented_children, *u.exclude_children, *partner]
@@ -211,14 +211,12 @@ def union_side_keyed(layer: GeniLayer) -> bool:
     return any(name.startswith(_KEY_PREFIX) for u in layer.unions for names in _union_side(u) for name in names)
 
 
-def _refuse_union_form(layer: GeniLayer) -> None:
-    """The union side of a keyed village follows its profiles': res_names while a `legacy` string stands, keys once
-    none is left — of one form, the other refused (`FoldErrors`), each name with its fold's site. A fold's person id
-    and a managed source (`data.…`) are of both; a village with no `geni(…)` entry has no profiles' form to follow, and
-    its union side is of one form or the other."""
+def union_side_forms(layer: GeniLayer) -> tuple[list[tuple[UnionEntry, str]], list[tuple[UnionEntry, str]]]:
+    """The names of a layer's union side written as keys, and those written as res_names, each with its fold, in
+    order: a fold's person id and a managed source (`data.…`) are neither — of both forms."""
     persons = {e.person for e in layer.entries}
-    keyed: list[tuple[Any, str]] = []
-    plain: list[tuple[Any, str]] = []
+    keyed: list[tuple[UnionEntry, str]] = []
+    plain: list[tuple[UnionEntry, str]] = []
     for u in layer.unions:
         unions, profiles = _union_side(u)
         for name in unions:
@@ -228,6 +226,15 @@ def _refuse_union_form(layer: GeniLayer) -> None:
                 keyed.append((u, name))
             elif not name.startswith("data.") and name not in persons:
                 plain.append((u, name))
+    return keyed, plain
+
+
+def _refuse_union_form(layer: GeniLayer) -> None:
+    """The union side of a keyed village follows its profiles': res_names while a `legacy` string stands, keys once
+    none is left — of one form, the other refused (`FoldErrors`), each name with its fold's site. A fold's person id
+    and a managed source (`data.…`) are of both; a village with no `geni(…)` entry has no profiles' form to follow, and
+    its union side is of one form or the other."""
+    keyed, plain = union_side_forms(layer)
     errors: list[FoldError] = []
     if keyed and legacy_stands(layer):
         errors = [FoldError(u.site, t("folds.adapter.union_key_beside_legacy", fold=u.key, name=name))

@@ -458,6 +458,11 @@ class Consolidation:
         self.hit_profile_keys.add(
             self._profile_key_origin.get(matched_key, matched_key))
 
+    def union_name_written(self, res_name: str) -> str:
+        """The name a fold of unions writes for a union's res_name: itself, or the spelling of `union_move_list_v2` it
+        stands in for (a spelling alias)."""
+        return self._union_key_origin.get(res_name, res_name)
+
     def union_redirect_target(self, res_name: str) -> str | None:
         """The `union_move_list_v2` target for a per-record union's res_name,
         or None. Records the hit so `stale_stubs` can tell a config entry that
