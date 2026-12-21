@@ -23,7 +23,7 @@ from verso.core.records.ids import RecordIds
 
 
 def consolidated_facts(village_dir: Path, *,
-                       strict: bool = False) -> tuple[AssertionSet, Any, Any]:
+                       strict: bool = False, lists: tuple[str, ...] = ("geni",)) -> tuple[AssertionSet, Any, Any]:
     """Every assertion of a village, read from the SAME objects the translation
     read, plus the bridge from an appearance to its consolidated profile.
 
@@ -33,6 +33,8 @@ def consolidated_facts(village_dir: Path, *,
 
     `strict` fails when a DSL file did not import, as the familio generator
     asks — its records, and any kin among them, would otherwise be missing.
+    `lists`: the ratchet's lists that admit an unreviewed record — the familio
+    generator reads Familio's beside Geni's (`village_modules`).
 
     Each persona is named by its records-JSON id (rule r1), counted in the
     same walk: the village's files as the records export reads them.
@@ -46,7 +48,7 @@ def consolidated_facts(village_dir: Path, *,
 
     ids = RecordIds.for_village(village_dir)
     beside: list[tuple[str, Any]] = []
-    gen, _ = translate_village(village_dir, strict=strict, ids=ids, untranslated=beside)
+    gen, _ = translate_village(village_dir, strict=strict, ids=ids, untranslated=beside, lists=lists)
     slots = SlotIndex()
     assertions = assertions_of([*gen.fed_sources, *beside], village=village_dir.name, slots=slots, ids=ids)
     return AssertionSet(assertions), gen, slots

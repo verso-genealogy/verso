@@ -477,3 +477,75 @@ def test_a_row_and_a_card_in_one_wrapper_do_not_print_each_other():
     rows, cards = ratchet.record_prints(both), ratchet.apart_prints(both)
     assert ratchet.apart_prints(_flip(both, 'deceased=person("Ѳома"),')) == cards
     assert ratchet.record_prints(_flip(both, 'source_url="https://example.org/cards/301/",')) == rows
+
+
+# ---------------------------------------------------------------- Familio's list
+
+
+def _profiles_of_birth(v: Village, n: int) -> set[str]:
+    """The canonicals the births' record `n` folds its people into, as the Familio state would name its kin."""
+    from verso.core.records.ids import RecordIds
+    from verso.ru.pipeline.translate import translate_village
+    seen: list[tuple[str, object, ratchet.RecordPrint]] = []
+    gen, _ = translate_village(v.dir, admit_all_unreviewed=True, seen=seen, ids=RecordIds.for_village(v.dir))
+    record = next(r for f, r, p in seen if f == BIRTH_FILE and p.label.startswith(f"birth {n} "))
+    return {gen.resolve_canonical(name) for person in review_ratchet._people(record, set())
+            if (name := gen.profile_minted_for(person)) is not None}
+
+
+def _familio_state(v: Village, kin: set[str]) -> str:
+    path = v.root / "familio-state.txt"
+    path.write_text("".join(f"familio_person.{k}\n" for k in sorted(kin)), encoding="utf-8")
+    return str(path)
+
+
+def test_familios_list_admits_its_records_to_familios_translation_alone(village: Village):
+    village.edit(BIRTH_FILE, lambda s: _flip(s, 'birth(2, Gender.MALE, 17, 18,'))
+    second = ratchet.record_prints((village.dir / BIRTH_FILE).read_text(encoding="utf-8"))[1]
+    (village.dir / ratchet.FAMILIO.file).write_text(
+        ratchet.format_list([ratchet.Entry(BIRTH_FILE, second.fingerprint, second.label)], ratchet.FAMILIO.header),
+        encoding="utf-8")
+
+    def births(lists: tuple[str, ...]) -> list[bool]:
+        for path, _, records in discover_records(str(village.dir), lists=lists):
+            if path.name == Path(BIRTH_FILE).name:
+                assert isinstance(records, BirthRecords)
+                return [admitted(r) for r in records.records]
+        raise AssertionError("no births")
+    assert births(("geni",)) == [True, False, True]
+    assert births(("geni", "familio")) == [True, True, True]
+    assert village.ratchet() == 0
+
+
+def test_extend_lists_on_familio_what_names_a_kin_familio_holds(village: Village):
+    village.edit(BIRTH_FILE, lambda s: _flip(_flip(s, 'birth(2, Gender.MALE, 17, 18,'), 'birth(3, Gender.MALE, 20, 21,'))
+    kin = _profiles_of_birth(village, 2) - _profiles_of_birth(village, 3)
+    assert kin
+    state = _familio_state(village, kin)
+    assert village.ratchet("--target", "familio", "--extend", "--state-file", state) == 0
+    assert [e.label for e in ratchet.read_list(village.dir / ratchet.FAMILIO.file)] == ["birth 2 м, л. 341об"]
+    assert (village.dir / ratchet.FAMILIO.file).read_text(encoding="utf-8").startswith(ratchet.FAMILIO.header)
+    assert not (village.dir / ratchet.LIST_FILE).exists()
+
+
+def test_a_new_familio_list_takes_only_records_taken_back(village: Village):
+    village.edit(BIRTH_FILE, lambda s: _flip(s, 'birth(3, Gender.MALE, 20, 21,'))
+    village.commit("birth 3 held before")
+    village.edit(BIRTH_FILE, lambda s: _flip(s, 'birth(2, Gender.MALE, 17, 18,'))
+    prints = ratchet.record_prints((village.dir / BIRTH_FILE).read_text(encoding="utf-8"))
+    path = village.dir / ratchet.FAMILIO.file
+    path.write_text(ratchet.format_list([ratchet.Entry(BIRTH_FILE, prints[1].fingerprint, prints[1].label)],
+                                        ratchet.FAMILIO.header), encoding="utf-8")
+    assert village.ratchet("--base", "HEAD") == 0                      # birth 2: reviewed at HEAD
+    path.write_text(ratchet.format_list([ratchet.Entry(BIRTH_FILE, p.fingerprint, p.label) for p in prints[1:]],
+                                        ratchet.FAMILIO.header), encoding="utf-8")
+    assert village.ratchet("--base", "HEAD") == 1                      # birth 3: held at HEAD already
+
+
+def test_a_review_strikes_the_record_off_every_list(tmp_path: Path):
+    entry = ratchet.Entry("1900/a.py", "f1", "birth 1")
+    for held in ratchet.HELD_LISTS.values():
+        (tmp_path / held.file).write_text(ratchet.format_list([entry], held.header), encoding="utf-8")
+    ratchet.strike(tmp_path, "1900/a.py", "f1")
+    assert all(ratchet.read_list(tmp_path / h.file) == [] for h in ratchet.HELD_LISTS.values())
+    assert (tmp_path / ratchet.FAMILIO.file).read_text(encoding="utf-8") == ratchet.FAMILIO.header

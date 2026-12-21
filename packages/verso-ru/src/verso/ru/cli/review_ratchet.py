@@ -63,16 +63,22 @@ from verso.ru.messages import t
 from verso.core.targets.geni import address
 
 
-def list_path(village_dir: Path) -> Path:
-    return village_dir / ratchet.LIST_FILE
+def list_path(village_dir: Path, held: ratchet.HeldList = ratchet.GENI) -> Path:
+    return village_dir / held.file
 
 
-def village_findings(village_dir: Path) -> list[ratchet.Finding]:
-    """The findings of every line of the village's list, file by file."""
+def _new_header(path: Path, held: ratchet.HeldList) -> str:
+    """The header to write `path` with: its own, else the list's (`HeldList.header`) for a new one."""
+    header = ratchet.read_header(path)
+    return held.header if header is None else header
+
+
+def village_findings(village_dir: Path, held: ratchet.HeldList = ratchet.GENI) -> list[ratchet.Finding]:
+    """The findings of every line of the village's list (Geni's, else `held`'s), file by file."""
     from verso.core.pipeline.load import load_module
 
     out: list[ratchet.Finding] = []
-    for file, lines in ratchet.by_file(ratchet.read_list(list_path(village_dir))).items():
+    for file, lines in ratchet.by_file(ratchet.read_list(list_path(village_dir, held))).items():
         path = village_dir / file
         if not path.is_file():
             out.extend(ratchet.Finding("missing", e, str(t("cli.review_ratchet.file_gone")))
@@ -137,9 +143,9 @@ def rebound_lines(village_dir: Path, ref: str, base: list[ratchet.Entry],
     return ratchet.rebound(new, removed, label_now, label_base)
 
 
-def base_list(village_dir: Path, ref: str) -> list[ratchet.Entry] | None:
+def base_list(village_dir: Path, ref: str, held: ratchet.HeldList = ratchet.GENI) -> list[ratchet.Entry] | None:
     """The list as `ref` has it, or None when `ref` has none (the seeding commit)."""
-    rel = list_path(village_dir).as_posix()
+    rel = list_path(village_dir, held).as_posix()
     proc = subprocess.run(["git", "show", f"{ref}:{rel}"], capture_output=True, text=True, check=False)
     if proc.returncode != 0:
         return None
@@ -151,19 +157,60 @@ def base_list(village_dir: Path, ref: str) -> list[ratchet.Entry] | None:
     return entries
 
 
-def state_documents(village_dir: Path, state_file: str | None) -> set[str]:
-    """The geni_document res_names in the village's terraform state."""
+def state_names(village_dir: Path, state_file: str | None, module: str = "geni",
+                prefix: str = "geni_document.") -> set[str]:
+    """The names of the resources of type `prefix` in the village's terraform state of `module`
+    (`terraform/<module>`): read with `state list` there, or from a dump of it (`state_file`)."""
     if state_file:
         text = Path(state_file).read_text(encoding="utf-8")
     else:
-        module = village_dir / "terraform" / "geni"
-        proc = subprocess.run([tool("terraform"), f"-chdir={module}", "state", "list"],
+        where = village_dir / "terraform" / module
+        proc = subprocess.run([tool("terraform"), f"-chdir={where}", "state", "list"],
                               capture_output=True, text=True, check=False)
         if proc.returncode != 0:
-            raise SystemExit(f"`terraform state list` failed in {module} — run it where the module "
+            raise SystemExit(f"`terraform state list` failed in {where} — run it where the module "
                              f"is initialised and pass --state-file:\n{proc.stderr.strip()}")
         text = proc.stdout
-    return {address.loose_name(ln.strip()) for ln in text.splitlines() if ln.strip().startswith("geni_document.")}
+    return {address.loose_name(ln.strip()) for ln in text.splitlines() if ln.strip().startswith(prefix)}
+
+
+def state_documents(village_dir: Path, state_file: str | None) -> set[str]:
+    """The geni_document res_names in the village's terraform state."""
+    return state_names(village_dir, state_file)
+
+
+def state_kin(village_dir: Path, state_file: str | None) -> set[str]:
+    """The kin of the village's Familio module in its state: each `familio_person`'s name, the canonical it
+    projects (`<village>/familio_kin.py`)."""
+    return state_names(village_dir, state_file, "familio", "familio_person.")
+
+
+def _people(value: object, seen: set[int], depth: int = 0) -> list[object]:
+    """Every person a record names, however deep (a census member's relatives): its `Person`s, walked through
+    lists and the DSL's own objects."""
+    from verso.ru.domain import Person
+
+    if id(value) in seen or depth > 4:
+        return []
+    seen.add(id(value))
+    if isinstance(value, Person):
+        return [value]
+    if isinstance(value, (list, tuple)):
+        return [p for item in value for p in _people(item, seen, depth + 1)]
+    if type(value).__module__.startswith("verso.ru.") and hasattr(value, "__dict__"):
+        return [p for item in vars(value).values() for p in _people(item, seen, depth + 1)]
+    return []
+
+
+def kin_of(gen: object, record: object, kin: set[str]) -> str | None:
+    """A kin on Familio (`kin`, `state_kin`) whom `record` names: a profile it mints — a person of it, or a
+    household's head stub — that folds into a canonical Familio holds; else None."""
+    minted = [gen.profile_minted_for(person) for person in _people(record, set())]  # type: ignore[attr-defined]
+    minted.append(gen.stub_minted_for(record))  # type: ignore[attr-defined]
+    for name in minted:
+        if name is not None and (canonical := gen.resolve_canonical(name)) in kin:  # type: ignore[attr-defined]
+            return canonical
+    return None
 
 
 def unpaired_cards(village_dir: Path) -> list[tuple[str, int]]:
@@ -203,15 +250,16 @@ def document_key(gen: object, ids: object, record: object) -> str | None:
         return None
 
 
-def seed(village_dir: Path, state_file: str | None) -> int:
+def seed(village_dir: Path, state_file: str | None, target: ratchet.HeldList = ratchet.GENI) -> int:
     from verso.core.records.ids import RecordIds
     from verso.ru.pipeline.translate import translate_village
 
-    path = list_path(village_dir)
+    path = list_path(village_dir, target)
     if ratchet.read_list(path):
         print(t("cli.review_ratchet.seeded_already", path=path), file=sys.stderr)
         return 2
-    documents = state_documents(village_dir, state_file)
+    on_familio = target is ratchet.FAMILIO
+    documents = state_kin(village_dir, state_file) if on_familio else state_documents(village_dir, state_file)
     seen: list[tuple[str, object, ratchet.RecordPrint]] = []
     ids = RecordIds.for_village(village_dir)
     gen, _ = translate_village(village_dir, strict=True, admit_all_unreviewed=True, seen=seen, ids=ids)
@@ -221,7 +269,12 @@ def seed(village_dir: Path, state_file: str | None) -> int:
     nameless = shared = 0
     for file, record, p in seen:
         doc = gen.document_minted_for(record)
-        if doc is None:
+        if on_familio:
+            if kin_of(gen, record, documents) is not None:
+                entries.append(ratchet.Entry(file, p.fingerprint, p.label))
+            else:
+                held[file] += 1
+        elif doc is None:
             nameless += 1
             held[file] += 1
         elif document_key(gen, ids, record) in documents or doc in documents:
@@ -230,9 +283,11 @@ def seed(village_dir: Path, state_file: str | None) -> int:
         else:
             held[file] += 1
     if entries:
-        path.write_text(ratchet.format_list(entries, ratchet.read_header(path)), encoding="utf-8")
+        path.write_text(ratchet.format_list(entries, _new_header(path, target)), encoding="utf-8")
     _say_unpaired(village_dir)
-    print(t("cli.review_ratchet.seeded", village=village_dir.name, unreviewed=len(seen), listed=len(entries), list_name=path.name, held=sum(held.values())))
+    said = dict(village=village_dir.name, unreviewed=len(seen), listed=len(entries), list_name=path.name,
+                held=sum(held.values()))
+    print(t("cli.review_ratchet.seeded_familio", **said) if on_familio else t("cli.review_ratchet.seeded", **said))
     if nameless:
         print(t("cli.review_ratchet.nameless", nameless=nameless))
     if shared:
@@ -253,25 +308,30 @@ def _wanted(records_file: str) -> set[str]:
 
 
 def extend(village_dir: Path, state_file: str | None, records_file: str | None,
-           report_file: str | None, dry_run: bool) -> int:
+           report_file: str | None, dry_run: bool, target: ratchet.HeldList = ratchet.GENI) -> int:
     """Add the records taken back to the village's list (`--extend`); keep the lines it has.
 
     A record is listed when state holds its document — under its r1 key, or under its res_name when no other
     record of the village mints a document of that name (a later one is renamed `…_2`, and which of the two
     state holds cannot be told: held, to be checked by hand). A name list's entries share one document, so
     they are listed together: naming some of them and not the others is refused where state is read. Nothing is written when an
-    id named is not taken back (still reviewed) or a list would be split."""
+    id named is not taken back (still reviewed) or a list would be split.
+
+    Familio's list (`target`): a record is on Familio when a profile it mints folds into a kin Familio's state
+    holds (`kin_of`); a village with no Familio module names its records as above."""
     from verso.core.records.ids import RecordIds
     from verso.ru.pipeline.translate import translate_village
 
-    path = list_path(village_dir)
+    path = list_path(village_dir, target)
     entries = ratchet.read_list(path)
-    has_tree = (village_dir / "terraform" / "geni").is_dir()
+    on_familio = target is ratchet.FAMILIO
+    has_tree = (village_dir / "terraform" / ("familio" if on_familio else "geni")).is_dir()
     if not has_tree and state_file is None and records_file is None:
         print(t("cli.review_ratchet.extend_needs_records", village=village_dir.name), file=sys.stderr)
         return 2
     wanted = _wanted(records_file) if records_file else None
-    documents = state_documents(village_dir, state_file) if (has_tree or state_file) else None
+    reader = state_kin if on_familio else state_documents
+    documents = reader(village_dir, state_file) if (has_tree or state_file) else None
     ids = RecordIds.for_village(village_dir)
     seen: list[tuple[str, object, ratchet.RecordPrint]] = []
     gen, _ = translate_village(village_dir, strict=True, admit_all_unreviewed=True, seen=seen, ids=ids)
@@ -305,7 +365,7 @@ def extend(village_dir: Path, state_file: str | None, records_file: str | None,
     for file, record, p in unlisted:
         rid = ids(record).removeprefix("r1:")
         doc = gen.document_minted_for(record)
-        is_shared = doc is not None and gen.document_is_shared(doc)
+        is_shared = not on_familio and doc is not None and gen.document_is_shared(doc)
         if is_shared and doc is not None:
             shared.setdefault(doc, []).append(rid)
         if wanted is not None and rid not in wanted:
@@ -313,6 +373,9 @@ def extend(village_dir: Path, state_file: str | None, records_file: str | None,
         found.add(rid)
         if documents is None:
             decision = "listed"
+        elif on_familio:
+            doc = kin_of(gen, record, documents)
+            decision = "listed" if doc is not None else "held: no kin on Familio"
         elif doc is None:
             decision = "held: no document"
         elif document_key(gen, ids, record) in documents:
@@ -341,8 +404,9 @@ def extend(village_dir: Path, state_file: str | None, records_file: str | None,
             + "".join("\t".join(r) + "\n" for r in rows), encoding="utf-8")
     held = Counter(r[1] for r in rows if r[5] != "listed")
     _say_unpaired(village_dir)
-    print(t("cli.review_ratchet.extended", village=village_dir.name, had=len(entries), listed=len(added),
-            held=sum(held.values()), list_name=path.name))
+    said = dict(village=village_dir.name, had=len(entries), listed=len(added), held=sum(held.values()),
+                list_name=path.name)
+    print(t("cli.review_ratchet.extended_familio", **said) if on_familio else t("cli.review_ratchet.extended", **said))
     for file, n in sorted(held.items()):
         print(t("cli.review_ratchet.held_in_file", file=file, n=n))
     if listed_already & (wanted or set()):
@@ -359,7 +423,7 @@ def extend(village_dir: Path, state_file: str | None, records_file: str | None,
     if dry_run:
         print(t("cli.review_ratchet.not_written", list_name=path.name))
     elif added:
-        path.write_text(ratchet.format_list([*entries, *added], ratchet.read_header(path)), encoding="utf-8")
+        path.write_text(ratchet.format_list([*entries, *added], _new_header(path, target)), encoding="utf-8")
     return 0
 
 
@@ -398,48 +462,25 @@ def report(findings: list[ratchet.Finding]) -> None:
         print(f"{f.kind:8} {e.file}  {e.label}  [{e.fingerprint}] — {f.note}")
 
 
-def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
-    ap.add_argument("--village", required=True)
-    ap.add_argument("--base", help="fail on a line this git ref's list does not have")
-    ap.add_argument("--prune", action="store_true",
-                    help="strike the lines whose record is reviewed or gone (stale, gone)")
-    ap.add_argument("--drop", action="append", default=[], metavar="FILE:FINGERPRINT",
-                    help="strike one line by hand — a record reviewed by hand with an edit")
-    ap.add_argument("--rebind", action="append", default=[], metavar="FILE",
-                    help="repoint the file's changed lines at the records edited without a review")
-    ap.add_argument("--seed", action="store_true", help="write the list once, from terraform state")
-    ap.add_argument("--state-file", help="a `terraform state list` dump for --seed and --extend")
-    ap.add_argument("--extend", action="store_true",
-                    help="add the records taken back (reviewed until now) that are on Geni; keep the list's lines")
-    ap.add_argument("--records", metavar="TSV", help="--extend: only the records whose r1 id opens a line of TSV")
-    ap.add_argument("--report", metavar="TSV", help="--extend: write what was decided for each record")
-    ap.add_argument("--dry-run", action="store_true", help="--extend: write no list")
-    args = ap.parse_args(argv)
-
-    village_dir = Path(args.village)
-    if args.seed:
-        return seed(village_dir, args.state_file)
-    if args.extend:
-        return extend(village_dir, args.state_file, args.records, args.report, args.dry_run)
-
-    path = list_path(village_dir)
+def check(village_dir: Path, held: ratchet.HeldList, args: argparse.Namespace) -> int:
+    """One list's rebind, prune or drop, check and `--base` comparison (`main`)."""
+    path = list_path(village_dir, held)
     entries = ratchet.read_list(path)
     if args.rebind:
-        code = rebind(village_dir, path, entries, args.rebind)
-        if code:
-            return code
-        entries = ratchet.read_list(path)
+        mine = [f for f in args.rebind if any(e.file == f for e in entries)]
+        if mine:
+            code = rebind(village_dir, path, entries, mine)
+            if code:
+                return code
+            entries = ratchet.read_list(path)
     if args.prune or args.drop:
         gone: Counter[tuple[str, str]] = Counter()
         for spec in args.drop:
             file, _, fingerprint = spec.rpartition(":")
-            if not any(e.file == file and e.fingerprint == fingerprint for e in entries):
-                print(t("cli.review_ratchet.no_line", spec=spec), file=sys.stderr)
-                return 2
-            gone[(file, fingerprint)] += 1
+            if any(e.file == file and e.fingerprint == fingerprint for e in entries):
+                gone[(file, fingerprint)] += 1
         if args.prune:
-            for f in village_findings(village_dir):
+            for f in village_findings(village_dir, held):
                 if f.prunable:
                     gone[(f.entry.file, f.entry.fingerprint)] += 1
         kept = ratchet.drop(entries, gone)
@@ -448,9 +489,13 @@ def main(argv: list[str] | None = None) -> int:
         print(t("cli.review_ratchet.pruned", village=village_dir.name, struck=len(entries) - len(kept), left=len(kept)))
         entries = kept
 
-    findings = village_findings(village_dir) if entries else []
+    findings = village_findings(village_dir, held) if entries else []
     if args.base:
-        base = base_list(village_dir, args.base)
+        base = base_list(village_dir, args.base, held)
+        if base is None and held is not ratchet.GENI:
+            # Familio's list has no seeding commit of its own: a line the base lacks is a record taken back,
+            # or refused — from its first line (Geni's lists were seeded from state before the rule).
+            base = []
         if base is not None:
             kept = Counter((e.file, e.fingerprint)
                            for e in rebound_lines(village_dir, args.base, base, entries))
@@ -471,12 +516,62 @@ def main(argv: list[str] | None = None) -> int:
                     continue
                 findings.append(ratchet.Finding("added", e, str(t("cli.review_ratchet.line_not_in_base", base=args.base))))
     if not findings:
-        print(t("cli.review_ratchet.ok", village=village_dir.name, count=len(entries)))
+        if held is ratchet.FAMILIO:
+            print(t("cli.review_ratchet.ok_familio", village=village_dir.name, count=len(entries)))
+        else:
+            print(t("cli.review_ratchet.ok", village=village_dir.name, count=len(entries)))
         return 0
     report(findings)
     if all(f.prunable for f in findings):
         print(t("cli.review_ratchet.behind", village=village_dir.name))
     return 1
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=(__doc__ or "").split("\n")[0])
+    ap.add_argument("--village", required=True)
+    ap.add_argument("--target", choices=sorted(ratchet.HELD_LISTS),
+                    help="the list: Geni's (unreviewed_on_geni.tsv) or Familio's (unreviewed_on_familio.tsv); "
+                         "--seed and --extend default to Geni's, the check and its writers take every list the "
+                         "village has")
+    ap.add_argument("--base", help="fail on a line this git ref's list does not have")
+    ap.add_argument("--prune", action="store_true",
+                    help="strike the lines whose record is reviewed or gone (stale, gone)")
+    ap.add_argument("--drop", action="append", default=[], metavar="FILE:FINGERPRINT",
+                    help="strike one line by hand — a record reviewed by hand with an edit")
+    ap.add_argument("--rebind", action="append", default=[], metavar="FILE",
+                    help="repoint the file's changed lines at the records edited without a review")
+    ap.add_argument("--seed", action="store_true", help="write the list once, from terraform state")
+    ap.add_argument("--state-file", help="a `terraform state list` dump for --seed and --extend")
+    ap.add_argument("--extend", action="store_true",
+                    help="add the records taken back (reviewed until now) that are on the target; keep the list's lines")
+    ap.add_argument("--records", metavar="TSV", help="--extend: only the records whose r1 id opens a line of TSV")
+    ap.add_argument("--report", metavar="TSV", help="--extend: write what was decided for each record")
+    ap.add_argument("--dry-run", action="store_true", help="--extend: write no list")
+    args = ap.parse_args(argv)
+
+    village_dir = Path(args.village)
+    target = ratchet.HELD_LISTS[args.target or "geni"]
+    if args.seed:
+        return seed(village_dir, args.state_file, target)
+    if args.extend:
+        return extend(village_dir, args.state_file, args.records, args.report, args.dry_run, target)
+
+    # Geni's list always (a village without one reads as holding nothing); Familio's where the village has one.
+    scope = ([target] if args.target else
+             [ratchet.GENI, *(h for h in ratchet.HELD_LISTS.values()
+                              if h is not ratchet.GENI and list_path(village_dir, h).exists())])
+    lines = {h.target: ratchet.read_list(list_path(village_dir, h)) for h in scope}
+    for spec in args.drop:
+        file, _, fingerprint = spec.rpartition(":")
+        if not any(e.file == file and e.fingerprint == fingerprint for es in lines.values() for e in es):
+            print(t("cli.review_ratchet.no_line", spec=spec), file=sys.stderr)
+            return 2
+    for file in args.rebind:
+        if not any(e.file == file for es in lines.values() for e in es) or not (village_dir / file).is_file():
+            print(t("cli.review_ratchet.no_lines_of_file", file=file), file=sys.stderr)
+            return 2
+    return max(check(village_dir, h, args) for h in scope)
 
 
 if __name__ == "__main__":

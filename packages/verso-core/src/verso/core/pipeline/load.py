@@ -170,7 +170,8 @@ def dsl_files(village: Path) -> list[Path]:
 
 def admit_listed(dsl_file: Path, village_dir: Path, module: Any,
                  listed: dict[str, list[ratchet.Entry]], *, admit_all: bool = False,
-                 seen: list[tuple[str, Any, ratchet.RecordPrint]] | None = None) -> None:
+                 seen: list[tuple[str, Any, ratchet.RecordPrint]] | None = None,
+                 mark: str = ON_GENI) -> None:
     """Mark `on_geni` on the unreviewed records of one loaded DSL file that the
     village's ratchet lists (`verso.core.ratchet`): unreviewed, already on Geni,
     and unchanged since. Every other unreviewed record stays held.
@@ -179,7 +180,9 @@ def admit_listed(dsl_file: Path, village_dir: Path, module: Any,
     collects each as (file, record, print) — the seeding pass, which asks the
     translation what each would emit before terraform state says what is
     there. Raises `RatchetError` for a file whose calls cannot be paired with
-    its records: guessing which line is which would admit the wrong record."""
+    its records: guessing which line is which would admit the wrong record.
+
+    `mark` is the list's: `on_geni` for Geni's, `on_familio` for Familio's (`ratchet.HELD_LISTS`)."""
     rel = dsl_file.relative_to(village_dir).as_posix()
     lines = listed.get(rel)
     if not lines and not admit_all:
@@ -189,7 +192,7 @@ def admit_listed(dsl_file: Path, village_dir: Path, module: Any,
         return
     pairs = ratchet.pair_listed(dsl_file.read_text(encoding="utf-8"), module, where=rel)
     if not admit_all:
-        ratchet.admit(pairs, (e.fingerprint for e in lines or ()))
+        ratchet.admit(pairs, (e.fingerprint for e in lines or ()), mark)
         return
     for record, p in pairs:
         if ratchet.unreviewed(record):
@@ -203,6 +206,7 @@ def village_modules(village_dir: str | Path, year: int | list[int] | None = None
                     admit_all_unreviewed: bool = False,
                     seen: list[tuple[str, Any, ratchet.RecordPrint]] | None = None,
                     warn: bool = True,
+                    lists: tuple[str, ...] = ("geni",),
                     ) -> Iterator[tuple[Path, ModuleType]]:
     """(dsl_path, module) for every DSL file under `village_dir/[0-9]{4}/*.py`, years
     then files in name order, each module's unreviewed records admitted by the
@@ -211,10 +215,15 @@ def village_modules(village_dir: str | Path, year: int | list[int] | None = None
     is given, appended to it as `(path, exception)`.
 
     The walk `discover_records` sorts into the translator's order, and the one the
-    records export takes as it is."""
+    records export takes as it is.
+
+    `lists` names the village's lists that admit an unreviewed record (`ratchet.HELD_LISTS`): Geni's, which
+    every translation reads, and Familio's beside it for Familio's translation alone — a record on Familio
+    and not on Geni reaches the one and is held from the other."""
     root = Path(village_dir)
     plugins.dsl()          # a workspace without its plugin is refused here, not file by file
-    listed = ratchet.by_file(ratchet.read_list(root / ratchet.LIST_FILE))
+    held = [ratchet.HELD_LISTS[name] for name in lists]
+    listed = [(h.mark, ratchet.by_file(ratchet.read_list(root / h.file))) for h in held]
     year_dirs = sorted(
         d for d in root.iterdir()
         if d.is_dir() and d.name.isdigit() and len(d.name) == 4
@@ -235,8 +244,11 @@ def village_modules(village_dir: str | Path, year: int | list[int] | None = None
                 if skipped is not None:
                     skipped.append((dsl_file, exc))
                 continue
-            admit_listed(dsl_file, root, module, listed,
-                         admit_all=admit_all_unreviewed, seen=seen)
+            if admit_all_unreviewed:
+                admit_listed(dsl_file, root, module, {}, admit_all=True, seen=seen)
+            else:
+                for mark, by_file in listed:
+                    admit_listed(dsl_file, root, module, by_file, mark=mark)
             yield dsl_file, module
 
 
@@ -262,6 +274,7 @@ def discover_records(village_dir: str, year: int | list[int] | None = None,
                      ids: RecordIds | None = None,
                      untranslated: list[tuple[Path, str, object]] | None = None,
                      warn: bool = True,
+                     lists: tuple[str, ...] = ("geni",),
                      ) -> Iterator[tuple[Path, str, object]]:
     """Yield (dsl_path, module_name, records_object) triples for every
     DSL-defined records container under `village_dir/[0-9]{4}/*.py`,
@@ -298,7 +311,8 @@ def discover_records(village_dir: str, year: int | list[int] | None = None,
     beside = tuple(kind.set_type for kind in dsl.kinds if not kind.translated)
     discovered: list[tuple[Path, str, object]] = []
     for dsl_file, module in village_modules(village_dir, year, skipped,
-                                            admit_all_unreviewed=admit_all_unreviewed, seen=seen, warn=warn):
+                                            admit_all_unreviewed=admit_all_unreviewed, seen=seen, warn=warn,
+                                            lists=lists):
         if ids is not None:
             ids.walk(record_namespace(module), _file_in(village_dir, dsl_file))
         for attr_name, value in record_sets(vars(module), translated).items():

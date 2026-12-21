@@ -1497,6 +1497,9 @@ listed_already = { one = "  {count} record named is listed already", other = "  
 list_split = "{document}: a name list's {entries} unlisted entries share this document — name them all, or none (a held entry changes its text)"
 not_written = "{list_name}: not written"
 cards_unpaired = "  ⚠ {file}: {n} unreviewed cards cannot be paired with their calls (built otherwise than one call each): no list can name them, so they are held"
+ok_familio = "{village}: the ratchet holds — unreviewed on Familio {count}"
+seeded_familio = "{village}: unreviewed {unreviewed}; on Familio (a kin in state) {listed} → {list_name}; held {held}"
+extended_familio = "{village}: {had} lines kept; taken back and on Familio {listed} → {list_name}; held {held}"
 not_taken_back = "{rid}: no such record unreviewed and unlisted — not flipped yet, or listed already"
 taken_back = { one = "{village}: {count} line lists a record {base} held reviewed (taken back)", other = "{village}: {count} lines list records {base} held reviewed (taken back)" }
 

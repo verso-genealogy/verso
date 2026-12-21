@@ -63,6 +63,7 @@ from pathlib import Path
 from typing import Any
 
 from verso.core import plugins
+from verso.core.targets.familio import held as familio_held
 from verso.core.targets.geni.held import HEADER, LIST_FILE, ON_GENI
 from verso.core.messages import t
 
@@ -103,6 +104,22 @@ class CallDialect:
 def _dialect(calls: CallDialect | None) -> CallDialect:
     return calls if calls is not None else plugins.dsl().calls
 
+
+
+@dataclass(frozen=True)
+class HeldList:
+    """One target's list of the unreviewed records already published there: its file in the village, the mark
+    the loader sets on a record it admits, the header a new list is written with."""
+    target: str
+    file: str
+    mark: str
+    header: str
+
+
+GENI = HeldList("geni", LIST_FILE, ON_GENI, HEADER)
+# Familio's: read only for Familio's translation (`verso.core.pipeline.load.village_modules(lists=…)`).
+FAMILIO = HeldList("familio", familio_held.LIST_FILE, familio_held.ON_FAMILIO, familio_held.HEADER)
+HELD_LISTS: dict[str, HeldList] = {GENI.target: GENI, FAMILIO.target: FAMILIO}
 
 
 class RatchetError(Exception):
@@ -412,15 +429,15 @@ def unreviewed(record: Any) -> bool:
     return getattr(record, FLAG, None) is False
 
 
-def admit(pairs: Iterable[tuple[Any, RecordPrint]], fingerprints: Iterable[str]) -> int:
-    """Mark `on_geni` on the unreviewed records the list names, one record per
-    line; return how many. A record already reviewed needs no line."""
+def admit(pairs: Iterable[tuple[Any, RecordPrint]], fingerprints: Iterable[str], mark: str = ON_GENI) -> int:
+    """Mark `mark` (`on_geni`; Familio's list: `on_familio`) on the unreviewed records the list names, one record
+    per line; return how many. A record already reviewed needs no line."""
     left = Counter(fingerprints)
     n = 0
     for record, p in pairs:
         if unreviewed(record) and left[p.fingerprint] > 0:
             left[p.fingerprint] -= 1
-            setattr(record, ON_GENI, True)
+            setattr(record, mark, True)
             n += 1
     return n
 
@@ -453,16 +470,21 @@ def format_list(entries: Iterable[Entry], header: str | None = None) -> str:
     return (HEADER if header is None else header) + "".join(f"{e.file}\t{e.fingerprint}\t{e.label}\n" for e in entries)
 
 
-def listed(village_dir: Path, rel: str) -> list[str]:
-    """The fingerprints the village's list holds for the DSL file `rel`
+def listed(village_dir: Path, rel: str, list_file: str = LIST_FILE) -> list[str]:
+    """The fingerprints the village's list (Geni's, else `list_file`) holds for the DSL file `rel`
     («1900/manilovka_births_1900.py»), in the list's order."""
-    return [e.fingerprint for e in read_list(village_dir / LIST_FILE) if e.file == rel]
+    return [e.fingerprint for e in read_list(village_dir / list_file) if e.file == rel]
 
 
 def strike(village_dir: Path, rel: str, fingerprint: str) -> None:
-    """One line of `rel` off the village's list — its record is reviewed now —
-    written in place through a temporary file."""
-    path = village_dir / LIST_FILE
+    """One line of `rel` off each of the village's lists that holds it — its record is reviewed now, and
+    reviewed it is on every target — written in place through a temporary file."""
+    for held in HELD_LISTS.values():
+        if fingerprint in listed(village_dir, rel, held.file):
+            _strike(village_dir / held.file, rel, fingerprint)
+
+
+def _strike(path: Path, rel: str, fingerprint: str) -> None:
     kept = drop(read_list(path), {(rel, fingerprint): 1})
     tmp = path.with_name(path.name + ".review-tmp")
     tmp.write_bytes(format_list(kept, read_header(path)).encode("utf-8"))
