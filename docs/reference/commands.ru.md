@@ -68,7 +68,7 @@
 | `verso migrate-statuses` | `verso.ru.cli.migrate_statuses` | Переводит DSL-файлы на константы статусов. |
 | [`verso moved-blocks`](../geni.ru.md#переименованная-запись) | `verso.ru.consolidation.moved_blocks` | Превращает пары удаление+создание, вызванные переименованием, в блоки `moved {}`. |
 | [`verso name-variants`](../consolidating.ru.md#кого-соединить) | `verso.ru.consolidation.name_variants` | Отмечает несведённую запись, чью ФАМИЛИЮ уже носит сведённый человек с этим именем. |
-| [`verso names`](../workspace.ru.md#словарь-имён) | `verso.ru.cli.names` | Добавляет, удаляет, проверяет и объясняет имя в слоях имён; `layer-diff` пишет слой из старых таблиц. |
+| [`verso names`](../workspace.ru.md#словарь-имён) | `verso.ru.cli.names` | Добавляет, удаляет, проверяет и объясняет имя в слоях имён; `layer-diff` пишет слой из старых таблиц; `explain` работает и без рабочего пространства, по базовому словарю из пакета. |
 | [`verso names-csv`](../workspace.ru.md#от-старой-таблицы-к-слою) | `verso.ru.linters.names_csv` | Проверка целостности самого `names.csv` — таблицы, а не DSL, который её читает; устарела, уйдёт в 0.2. |
 | `verso notes` | `verso.ru.cli.notes` | Помечает заметки ИИ `#` в DSL и ведёт список своих заметок исследователя (`verso.ru.dsl.ai_notes`). |
 | [`verso r1-finish`](../geni.ru.md#завершение-миграции) | `verso.ru.cli.r1_finish` | r1-finish: своды села на ключах снимаются с res_name — каждый `legacy=[…]` в `geni.py` убран, хранители и свод союзов записаны ключами — а дерево то же, байт в байт. |
@@ -90,7 +90,7 @@
 | [`verso stale-stubs`](../consolidating.ru.md#проверка-конфига) | `verso.ru.consolidation.stale_stubs` | CST001/CST002 — записи конфига сведения, называющие запись, которой DSL больше не даёт. |
 | [`verso statuses-toml`](../workspace.ru.md#данные-корпуса) | `verso.ru.cli.statuses_toml` | Статусы корпуса рабочего пространства в виде `statuses.toml`. |
 | [`verso strip-dead-overrides`](../consolidating.ru.md#проверка-конфига) | `verso.ru.consolidation.strip_dead_overrides` | Кодмод: удаляет мёртвые поля `override` (ROV001) из конфига села. |
-| [`verso svyatcy`](../svyatcy.ru.md) | `verso.ru.cli.svyatcy` | Святцы: импортирует таблицу и отвечает на вопросы при чтении скана. |
+| [`verso svyatcy`](../svyatcy.ru.md) | `verso.ru.cli.svyatcy` | Святцы: импортирует таблицу и отвечает на вопросы при чтении скана; `near` и `dates` работают и без рабочего пространства, по таблице из пакета. |
 | [`verso translit`](../workspace.ru.md#правила-транслитерации) | `verso.ru.cli.translit` | Показывает, добавляет, удаляет и проверяет правила транслитерации; переносит старый `transliteration.toml` корпуса в слой. |
 | [`verso tree-conflicts`](../geni.ru.md#конфликты-дерева) | `verso.ru.consolidation.tree_conflicts` | Разбирает **конфликты дерева** Geni и переносит их разрешение обратно в своды села или в его конфиг. |
 | [`verso triage-unions`](../consolidating.ru.md#по-плану) | `verso.ru.consolidation.triage_unions` | Разбирает удаления и пересоздания geni_union в плане со сведением. |
