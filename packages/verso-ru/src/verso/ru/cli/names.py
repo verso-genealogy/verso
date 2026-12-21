@@ -1,4 +1,4 @@
-"""Add, remove, check and explain a name in the names layers; `layer-diff` writes a layer from the old tables.
+"""Add, remove, check and explain a name in the names layers; `layer-diff` writes a layer from the old tables; `explain` also runs without a workspace, on the base the package ships.
 
     verso names add --gender Ж --name Евфрасиния --base Ефросиния --genitive Евфрасинии --source "Горюхино 1917"
     verso names remove --gender Ж --name Евфрасиния

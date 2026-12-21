@@ -1,4 +1,4 @@
-"""The святцы: import the table, and ask it while reading a scan.
+"""The святцы: import the table, and ask it while reading a scan; `near` and `dates` also run without a workspace.
 
     python3 -m verso.ru.cli.svyatcy near 1850-04-16 --gender F --like Мария
     python3 -m verso.ru.cli.svyatcy dates Агапия --gender F

@@ -60,7 +60,7 @@
 "migrate-statuses" = { en = "Migrate DSL files to use statuses constants.", ru = "Переводит DSL-файлы на константы статусов." }
 "moved-blocks" = { en = "Turn a plan's rename-induced destroy+create pairs into `moved {}` blocks.", ru = "Превращает пары удаление+создание, вызванные переименованием, в блоки `moved {}`." }
 "name-variants" = { en = "Flag a loose record whose SURNAME the canonical of that name already carries.", ru = "Отмечает несведённую запись, чью ФАМИЛИЮ уже носит сведённый человек с этим именем." }
-"names" = { en = "Add, remove, check and explain a name in the names layers; `layer-diff` writes a layer from the old tables.", ru = "Добавляет, удаляет, проверяет и объясняет имя в слоях имён; `layer-diff` пишет слой из старых таблиц." }
+"names" = { en = "Add, remove, check and explain a name in the names layers; `layer-diff` writes a layer from the old tables; `explain` also runs without a workspace, on the base the package ships.", ru = "Добавляет, удаляет, проверяет и объясняет имя в слоях имён; `layer-diff` пишет слой из старых таблиц; `explain` работает и без рабочего пространства, по базовому словарю из пакета." }
 "notes" = { en = "Mark an AI's `#` notes of the DSL, and keep the researcher's own (`verso.ru.dsl.ai_notes`).", ru = "Помечает заметки ИИ `#` в DSL и ведёт список своих заметок исследователя (`verso.ru.dsl.ai_notes`)." }
 "names-csv" = { en = "Integrity check for `names.csv` itself — the table, not the DSL that reads it; deprecated, removed in 0.2.", ru = "Проверка целостности самого `names.csv` — таблицы, а не DSL, который её читает; устарела, уйдёт в 0.2." }
 "reconcile" = { en = "Find the canonical a name-list entry or an external card is a duplicate of.", ru = "Находит сведённого человека, дублем которого является строка именного списка или внешняя карточка." }
@@ -77,7 +77,7 @@
 "stale-stubs" = { en = "CST001/CST002 — consolidation-config entries that name a record the DSL no longer produces.", ru = "CST001/CST002 — записи конфига сведения, называющие запись, которой DSL больше не даёт." }
 "statuses-toml" = { en = "The workspace's corpus statuses as `statuses.toml`.", ru = "Статусы корпуса рабочего пространства в виде `statuses.toml`." }
 "strip-dead-overrides" = { en = "Codemod: delete ROV001 dead `override` fields from a village config.", ru = "Кодмод: удаляет мёртвые поля `override` (ROV001) из конфига села." }
-"svyatcy" = { en = "The святцы: import the table, and ask it while reading a scan.", ru = "Святцы: импортирует таблицу и отвечает на вопросы при чтении скана." }
+"svyatcy" = { en = "The святцы: import the table, and ask it while reading a scan; `near` and `dates` also run without a workspace.", ru = "Святцы: импортирует таблицу и отвечает на вопросы при чтении скана; `near` и `dates` работают и без рабочего пространства." }
 "translit" = { en = "Show, add, remove and check the transliteration's rules; move the corpus's old `transliteration.toml` into a layer.", ru = "Показывает, добавляет, удаляет и проверяет правила транслитерации; переносит старый `transliteration.toml` корпуса в слой." }
 "tree-conflicts" = { en = "Triage Geni **tree conflicts** and wire their resolution back into the village's folds or its config.", ru = "Разбирает **конфликты дерева** Geni и переносит их разрешение обратно в своды села или в его конфиг." }
 "triage-unions" = { en = "Triage the geni_union deletes/replaces in a consolidation plan.", ru = "Разбирает удаления и пересоздания geni_union в плане со сведением." }

@@ -68,7 +68,7 @@
 | `verso migrate-statuses` | `verso.ru.cli.migrate_statuses` | Migrate DSL files to use statuses constants. |
 | [`verso moved-blocks`](../geni.md#a-renamed-record) | `verso.ru.consolidation.moved_blocks` | Turn a plan's rename-induced destroy+create pairs into `moved {}` blocks. |
 | [`verso name-variants`](../consolidating.md#finding-people-to-join) | `verso.ru.consolidation.name_variants` | Flag a loose record whose SURNAME the canonical of that name already carries. |
-| [`verso names`](../workspace.md#the-names-lexicon) | `verso.ru.cli.names` | Add, remove, check and explain a name in the names layers; `layer-diff` writes a layer from the old tables. |
+| [`verso names`](../workspace.md#the-names-lexicon) | `verso.ru.cli.names` | Add, remove, check and explain a name in the names layers; `layer-diff` writes a layer from the old tables; `explain` also runs without a workspace, on the base the package ships. |
 | [`verso names-csv`](../workspace.md#from-the-old-table-to-a-layer) | `verso.ru.linters.names_csv` | Integrity check for `names.csv` itself — the table, not the DSL that reads it; deprecated, removed in 0.2. |
 | `verso notes` | `verso.ru.cli.notes` | Mark an AI's `#` notes of the DSL, and keep the researcher's own (`verso.ru.dsl.ai_notes`). |
 | [`verso r1-finish`](../geni.md#finishing-a-migration) | `verso.ru.cli.r1_finish` | r1-finish: a keyed village's folds taken off its res_names — every `legacy=[…]` of `geni.py` dropped, its keepers and its union side written in keys — with its tree the same, byte for byte. |
@@ -90,7 +90,7 @@
 | [`verso stale-stubs`](../consolidating.md#checking-the-config) | `verso.ru.consolidation.stale_stubs` | CST001/CST002 — consolidation-config entries that name a record the DSL no longer produces. |
 | [`verso statuses-toml`](../workspace.md#the-corpuss-data) | `verso.ru.cli.statuses_toml` | The workspace's corpus statuses as `statuses.toml`. |
 | [`verso strip-dead-overrides`](../consolidating.md#checking-the-config) | `verso.ru.consolidation.strip_dead_overrides` | Codemod: delete ROV001 dead `override` fields from a village config. |
-| [`verso svyatcy`](../svyatcy.md) | `verso.ru.cli.svyatcy` | The святцы: import the table, and ask it while reading a scan. |
+| [`verso svyatcy`](../svyatcy.md) | `verso.ru.cli.svyatcy` | The святцы: import the table, and ask it while reading a scan; `near` and `dates` also run without a workspace. |
 | [`verso translit`](../workspace.md#the-transliterations-rules) | `verso.ru.cli.translit` | Show, add, remove and check the transliteration's rules; move the corpus's old `transliteration.toml` into a layer. |
 | [`verso tree-conflicts`](../geni.md#tree-conflicts) | `verso.ru.consolidation.tree_conflicts` | Triage Geni **tree conflicts** and wire their resolution back into the village's folds or its config. |
 | [`verso triage-unions`](../consolidating.md#from-a-plan) | `verso.ru.consolidation.triage_unions` | Triage the geni_union deletes/replaces in a consolidation plan. |
