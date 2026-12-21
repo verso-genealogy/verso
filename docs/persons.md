@@ -94,6 +94,14 @@ and a `moved=True` fold of two profiles or more must write it: the first mention
 `legacy` order kept. A mention that no record of the village holds is refused by every command that translates the
 village. `verso merge-plan` refuses such a village and FKN001 says it did not check it: neither translates.
 
+The union folds follow the persons' folds. While `legacy` stands, a `geni_union` names the unions it gathers and the
+profiles of its hints by res_name; once it is gone, by key: a union in `union_names` by the key its record gives it
+(`<record>#<kind>`, `r1:…/marriage/3#couple`), a profile in `undocumented_partner`, `undocumented_children` and
+`exclude_children` by a mention's id (`…/head` for a household's implied head) or a fold's person id; a managed
+source (`data.…`) stays as it is. The fold's own name, `geni_union`'s first argument, is no address — its key is
+the tree's — and stays as written. A name of the other form is refused wherever the folds are read, and a key that no
+record of the village holds by every command that translates it.
+
 A fact's place is a place of the corpus. One that is not, such as a soldier's place of death abroad, stays out of
 `persons/`: the event is written there without a place, and `geni(…, places={"death": '''…'''})` gives its raw
 location body to Geni. The body goes to the person's one `known=` or `fixed=` event of that kind that has no place;

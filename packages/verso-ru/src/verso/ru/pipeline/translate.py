@@ -34,7 +34,7 @@ def _ignore_event_date(profile, event_name: str):
     return event.date if event is not None else None
 
 
-def make_consolidation(gcn, *, known: dict[str, str] | None = None):
+def make_consolidation(gcn, *, known: dict[str, str] | None = None, known_names: dict[str, str] | None = None):
     """Build a `Consolidation` from a village's `generate_config_names` module.
 
     Extracts the per-target preference / override / additional_info / ignore
@@ -45,7 +45,8 @@ def make_consolidation(gcn, *, known: dict[str, str] | None = None):
 
     A village addressed by its records' ids folds by its persons' mentions (`gcn.fold_mentions`,
     `Consolidation.mentions`) once its `legacy` is gone; `known`, the move list a first translation of them completed
-    (`settle`)."""
+    (`settle`), and `known_names` the res_name each key of a union side written in keys (`gcn.keyed_unions`) took
+    in it."""
     from verso.ru.targets.geni.translator import Consolidation
 
     profile_preferences: dict[str, Any] = {}
@@ -112,6 +113,8 @@ def make_consolidation(gcn, *, known: dict[str, str] | None = None):
     return Consolidation(
         mentions=dict(mentions) if mentions is not None else None,
         known=known if mentions is not None else None,
+        keyed_unions=mentions is not None and bool(getattr(gcn, "keyed_unions", False)),
+        known_names=known_names if mentions is not None else None,
         profile_move_list=merged_move_list,
         union_move_list_v2=dict(getattr(gcn, "union_move_list_v2", {})),
         unions_to_consolidate=dict(getattr(gcn, "unions_to_consolidate", {})),
@@ -133,7 +136,8 @@ def settle(gen, village_dir, config: Any = None):
     if not c.by_mentions or c.known is not None or not c.late:
         return None
     return make_consolidation(config if config is not None else village_config(Path(village_dir)),
-                              known=dict(c.profile_move_list))
+                              known=dict(c.profile_move_list),
+                              known_names=c.names_of_keys() if c.keyed_unions else None)
 
 
 def feed_all_records(gen, village_dir, years: list[int] | None,

@@ -2537,6 +2537,9 @@ unread_options = "{id}: свойства без geni(…) — их не чита
 place_target = "places: {event}: принять его могут {count} событий known=/fixed= лица, а нужно одно без места"
 mention_twice = "{id} уже в персоне {person} ({site})"
 mixed = "своды села с адресами по id записей — либо его legacy, либо его упоминания, не то и другое: у {without} legacy нет, у {legacy} есть — верните legacy первым или уберите его у вторых"
+union_key_beside_legacy = "geni_union {fold}: {name} — ключ, а legacy ещё стоит: пока он стоит, свод союзов называет союзы и профили по res_name"
+union_res_name_without_legacy = "geni_union {fold}: {name} — res_name, а legacy уже нет: свод союзов называет союзы и профили ключами"
+union_mixed = "своды союзов называют либо ключами ({key}), либо по res_name ({name}) — одно или другое"
 
 [geni.keys]
 minted_twice = "одно упоминание дало два профиля: {first} и {second}"
@@ -2571,6 +2574,8 @@ fold_two_persons = "{res_name}: это res_name упоминаний двух л
 fold_unsettled = "{res_name}: повторный перевод сводов по упоминаниям не даёт его для {person}, как первый"
 fold_stale = "{mention}: упоминание лица {person}, которого нет ни в одной записи села, — почему, скажет `verso folds-check`"
 keeper_not_folded = "{person}: keeper {keeper} — не из упоминаний, которым перевод даёт профиль"
+union_key_stale = "geni_union {fold}: ключ {key} не называет записи села"
+profile_key_stale = "geni_union {fold}: ключ {key} не называет персоны записи села"
 
 [folds.geni_check]
 unreached = "{mention}: его профиль {res_name} сводит «{found}», а не legacy этой персоны"

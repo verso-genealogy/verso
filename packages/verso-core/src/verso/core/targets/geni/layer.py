@@ -80,7 +80,7 @@ class GeniEntry:
 
 @dataclass(frozen=True)
 class UnionEntry:
-    """One union fold: the union res_names it gathers under `key`, and its options."""
+    """One union fold: the unions it gathers under `key` (their res_names, or their keys), and its options."""
     key: str
     union_names: tuple[str, ...] = ()
     exclude_children: tuple[str, ...] = ()
@@ -164,7 +164,9 @@ def geni(person_id: str, *, legacy: Sequence[str] = (), keeper: str | None = Non
 def geni_union(key: str, *, union_names: Sequence[str] = (), exclude_children: Sequence[str] = (),
                undocumented_children: Sequence[str] = (), undocumented_partner: str | None = None,
                override: GeniUnion | None = None) -> UnionEntry:
-    """A union fold: the union res_names gathered under `key`, and its options as today's `unions_to_consolidate`."""
+    """A union fold: the unions gathered under `key`, and its options as today's `unions_to_consolidate` — the unions
+    and the hints' profiles by res_name, or, in a village addressed by its records' ids whose `legacy` is gone, by key
+    (a union's `<record>#<kind>`, a mention's id); `key` is the fold's name either way."""
     where = site()
     if override is not None and not isinstance(override, GeniUnion):  # pyright: ignore[reportUnnecessaryIsInstance]
         raise FoldError(where, t("geni_layer.not_a_union", value=repr(override)))

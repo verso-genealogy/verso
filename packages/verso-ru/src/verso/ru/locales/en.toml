@@ -2422,6 +2422,9 @@ unread_options = "{id}: options with no geni(…) — no target reads them"
 place_target = "places: {event}: {count} events of the person's known=/fixed= could take it, not one with no place"
 mention_twice = "{id} is already in person {person} ({site})"
 mixed = "the folds of a village addressed by its records' ids are its legacy strings or its mentions, never both: {without} have no legacy, {legacy} do — give the former their legacy back, or remove it from the latter"
+union_key_beside_legacy = "geni_union {fold}: {name} is a key, but legacy still stands — while it stands, a union fold names unions and profiles by res_name"
+union_res_name_without_legacy = "geni_union {fold}: {name} is a res_name, but no legacy is left — a union fold names unions and profiles by key"
+union_mixed = "the union folds name by keys ({key}) or by res_names ({name}), one or the other"
 
 [geni.keys]
 minted_twice = "one appearance minted two profiles: {first} and {second}"
@@ -2456,6 +2459,8 @@ fold_two_persons = "{res_name}: the res_name of appearances of two persons, {fir
 fold_unsettled = "{res_name}: the second translation of the folds by mentions does not mint it for {person}, as the first did"
 fold_stale = "{mention}: a mention of {person} that no record of the village holds — `verso folds-check` says why"
 keeper_not_folded = "{person}: keeper {keeper} is none of its mentions the translation gives a profile"
+union_key_stale = "geni_union {fold}: the key {key} names no record of the village"
+profile_key_stale = "geni_union {fold}: the key {key} names no persona of a record of the village"
 
 [folds.geni_check]
 unreached = "{mention}: its profile {res_name} is folded by «{found}», not by this person's legacy"

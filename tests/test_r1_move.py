@@ -69,10 +69,9 @@ def _edit(path: Path, old: str, new: str) -> None:
 
 
 def _renumber(v: Path) -> None:
-    """The marriage read № 3 is № 4: the DSL corrected, and the union's res_name `geni.py` folds it by (a label, which
-    the record's number is part of: by hand)."""
+    """The marriage read № 3 is № 4: the DSL corrected (the union fold of `geni.py` names its union by key, which
+    `r1-move` carries)."""
     _edit(v / _MARRIAGES, "marriage(3, 20,", "marriage(4, 20,")
-    _edit(v / "geni.py", "agafija_petrovna_m3_1849", "agafija_petrovna_m4_1849")
 
 
 def _texts(v: Path) -> dict[str, str]:
@@ -318,7 +317,6 @@ def test_r1_move_refuses_a_shift(tmp_path: Path, capsys: pytest.CaptureFixture[s
         assert _texts(v) == before
         # the recipe: № 4 → № 5 first (№ 3 as it was), applied; then № 3 → № 4
         _edit(v / _MARRIAGES, "marriage(4, 20,", "marriage(3, 20,")
-        _edit(v / "geni.py", "agafija_petrovna_m4_1849", "agafija_petrovna_m3_1849")
         assert _write(v, _M4, _M5, state) == 0
         after_five = _instances(v)
         _prune(v, tmp_path, after_five)
@@ -352,7 +350,6 @@ def test_r1_move_refuses_into_a_key_a_pending_moved_leaves(tmp_path: Path, capsy
         assert f'{_M4}"]: из него ведёт ожидающий moved' in err and "stale-moved --prune" in err
         assert _texts(v) == before
         _edit(v / _MARRIAGES, "marriage(4, 20,", "marriage(3, 20,")      # the correction taken back: applied, pruned
-        _edit(v / "geni.py", "agafija_petrovna_m4_1849", "agafija_petrovna_m3_1849")
         _prune(v, tmp_path, forgotten)
         _renumber(v)
         assert _write(v, _M3, _M4) == 0

@@ -406,7 +406,18 @@ def _union_key(d: Declaration, ids: RecordIds, personas: Mapping[int, tuple[obje
 def _union_sources(d: Declaration, ids: RecordIds, personas: Mapping[int, tuple[object, str]], where: str,
                    folds: _FoldPartners | None = None) -> list[str]:
     """The keys a union's sources would take, each once, in its order."""
-    sources: tuple[object, ...] = getattr(d.obj, "key_sources", ())
+    kinds = folds.kind if folds is not None and d.canonical else None
+    return union_source_keys(d.obj, ids, personas, where, kinds)
+
+
+def union_source_keys(union: object, ids: RecordIds, personas: Mapping[int, tuple[object, str]], where: str = "",
+                      kinds: Any = None) -> list[str]:
+    """The keys a union's sources (`key_sources`) would take, `<record>#<kind>`, each once, in its order: what a fold
+    of unions names a union it gathers by, once its village is keyed and its `legacy` gone. `personas` maps a DSL
+    person's id to (the person, its persona id); `kinds` (a fold's `_FoldPartners.kind`) builds a roll's kind from the
+    fold's partners. A union with no source, or one of a person no persona is, is a `GenerationError`; one of a record
+    `ids` did not count a KeyError."""
+    sources: tuple[object, ...] = getattr(union, "key_sources", ())
     if not sources:
         raise GenerationError(str(t("geni.keys.no_source", where=where)))
     keys: list[str] = []
@@ -423,8 +434,8 @@ def _union_sources(d: Declaration, ids: RecordIds, personas: Mapping[int, tuple[
         else:
             raise GenerationError(str(t("geni.keys.no_source", where=where)))
         record = ids(source.record)
-        if folds is not None and d.canonical and kind.startswith("family-"):
-            kind = folds.kind(record, d.obj, kind)
+        if kinds is not None and kind.startswith("family-"):
+            kind = kinds(record, union, kind)
         keys.append(f"{record}#{kind}")
     return list(dict.fromkeys(keys))
 

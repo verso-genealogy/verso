@@ -208,8 +208,9 @@ OLD and NEW are both a record's id or both a mention's. Every key that grew from
 the record's mentions' profiles, its document, its unions (`<record>#<kind>`; a mention's, `<record>#<role>`), and a
 persona a pending fold still names. A fold's profile is its person's id, which does not move. Every id that names OLD
 in `persons/*.py` and `geni.py`, and every pin of `union_keys.tsv`, is rewritten (`#` notes kept); the blocks go into
-`terraform/geni/_moved_r1_fix.tf`, chained after the other `_moved_*.tf`. Run again, it writes the same bytes. A
-`geni_union` whose `union_names` spell the record's number is corrected by hand: they are labels. Refused, exit 1,
+`terraform/geni/_moved_r1_fix.tf`, chained after the other `_moved_*.tf`. Run again, it writes the same bytes. While
+`legacy` stands, a `geni_union` whose `union_names` spell the record's number is corrected by hand: they are labels;
+once it is gone they are keys (`<record>#<kind>`), rewritten with the rest. Refused, exit 1,
 nothing written: a village not keyed, ids of different levels, `--write` without `--state`, the migration's batch
 pending, OLD still in the DSL (or its slot taken by someone else), NEW not in it, a key the state holds, a key a
 pending `moved` leads out of, a key another `moved` already leads

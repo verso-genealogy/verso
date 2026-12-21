@@ -29,11 +29,23 @@ _CHILD_LABEL = "_1850_03_04_savva_fomich_mk_births_7_child"
 _LEGACY = re.compile(r"legacy=\[[^\]]*\],?\s*", re.S)
 
 
-def _without_legacy(geni: str, keeper: str | None = _FATHER) -> str:
-    """`geni.py` with every `legacy=[…]` gone and the res_name keeper written as its mention's id (or gone)."""
+# The union fold's res_names and the keys of the unions they name.
+_UNIONS = {"foma_lukich_brjukvin_and_agafija_petrovna_m3_1849": "r1:Заманиловка/12-3-45/1849/marriage/3#couple",
+           "foma_lukich_brjukvin_and_agafija_petrovna_brjukvina_7_1850": "r1:Заманиловка/12-3-46/1850/birth/m7#parents"}
+
+
+def _without_legacy(geni: str, keeper: str | None = _FATHER, v: Path | None = None) -> str:
+    """`geni.py` with every `legacy=[…]` gone, the res_name keeper written as its mention's id (or gone), and the union
+    side in keys: the union fold's names, and (`v` given) every other label of the village's translation as the key of
+    its persona."""
     text = _LEGACY.sub("", geni)
     replaced = f'keeper="{keeper}"' if keeper else ""
-    return text.replace(f'keeper="{_FATHER_LABEL}",\n     ' if not keeper else f'keeper="{_FATHER_LABEL}"', replaced)
+    text = text.replace(f'keeper="{_FATHER_LABEL}",\n     ' if not keeper else f'keeper="{_FATHER_LABEL}"', replaced)
+    for name, key in _UNIONS.items():
+        text = text.replace(f'"{name}"', f'"{key}"')
+    for persona, label in (_minted(v)[0] if v is not None else {}).items():
+        text = text.replace(f'"{label}"', f'"{persona}"')
+    return text
 
 
 def _tree(out: Path) -> dict[str, str]:
@@ -177,7 +189,7 @@ def test_r1_a_union_folds_child_minted_later_is_its_fold(tmp_path: Path, capsys:
         (v / "village.toml").write_text(R1, encoding="utf-8")
         assert _generate(v, tmp_path / "legacy") == 0
         assert capsys.readouterr().err == said             # the reports of one translation, made again
-        (v / "geni.py").write_text(_without_legacy(geni), encoding="utf-8")
+        (v / "geni.py").write_text(_without_legacy(geni, v=v), encoding="utf-8")
         assert _generate(v, tmp_path / "mentions") == 0
         assert capsys.readouterr().err == said
     assert _tree(tmp_path / "legacy") == _tree(tmp_path / "mentions")
@@ -370,7 +382,7 @@ def test_r1_a_second_translation_says_nothing_twice(tmp_path: Path, capsys: pyte
         said = capsys.readouterr().err.count("warning: skipping")
         assert said >= 1
         broken.unlink()
-        (v / "geni.py").write_text(_without_legacy(_a_child_minted_later(v)), encoding="utf-8")
+        (v / "geni.py").write_text(_without_legacy(_a_child_minted_later(v), v=v), encoding="utf-8")
         broken.write_text("raise ValueError('сломано')\n", encoding="utf-8")
         capsys.readouterr()
         assert _generate(v, tmp_path / "out") == 0
@@ -386,7 +398,7 @@ def test_by_mentions_a_second_translation_keeps_the_config_given(tmp_path: Path)
     from verso.core.pipeline.config import village_config
     from verso.core.targets.geni import GeniProfile
     with _zamanilovka(tmp_path) as v:
-        (v / "geni.py").write_text(_without_legacy(_a_child_minted_later(v)), encoding="utf-8")
+        (v / "geni.py").write_text(_without_legacy(_a_child_minted_later(v), v=v), encoding="utf-8")
         config = village_config(v)
         config.profiles_to_consolidate[_PERSON]["override"] = GeniProfile(about="Из другого списка.")
         gen, _ = translate_village(v, config=config)
@@ -573,3 +585,103 @@ def test_r1_without_legacy_a_res_name_keeper_is_said_to_be_a_mention(tmp_path: P
         with pytest.raises(FoldErrors) as raised:
             village_config(v)
     assert _FATHER_LABEL in str(raised.value) and "legacy" not in str(raised.value)
+
+
+# --- the union side by keys, once legacy is gone
+
+_GODPARENT = "r1:Заманиловка/12-3-46/1850/birth/m7/godparent2"
+_MEMBER2 = "r1:Заманиловка/12-3-47/1850/household/4/member2"
+_HINTS = '\ngeni_union("ignatij_brjukvin", undocumented_partner="{partner}", exclude_children=["{child}"])\n'
+
+
+@pytest.mark.usefixtures("no_fmt")
+def test_r1_union_side_by_keys_is_the_legacy_tree(tmp_path: Path):
+    """No legacy: a union fold names its unions by their keys (`<record>#<kind>`), its hints their profiles by theirs (a
+    mention's id) — the tree the village gives with legacy and res_names, byte for byte, the hints acting as before."""
+    with _zamanilovka(tmp_path) as v:
+        labels = _minted(v)[0]
+        assert _generate(v, tmp_path / "bare") == 0
+        hints = _HINTS.format(partner=labels[_GODPARENT], child=labels[_MEMBER2])
+        (v / "geni.py").write_text(_GENI + hints, encoding="utf-8")
+        assert _generate(v, tmp_path / "legacy") == 0
+        keyed = _without_legacy(_GENI + hints, v=v)
+        assert all(f'"{name}"' not in keyed for name in (*_UNIONS, labels[_GODPARENT], labels[_MEMBER2]))
+        assert f'undocumented_partner="{_GODPARENT}"' in keyed and f'"{_UNIONS[next(iter(_UNIONS))]}"' in keyed
+        (v / "geni.py").write_text(keyed, encoding="utf-8")
+        assert _generate(v, tmp_path / "keys") == 0
+    assert _tree(tmp_path / "keys") == _tree(tmp_path / "legacy")
+    head = (tmp_path / "keys" / "consolidated_unions.tf").read_text(encoding="utf-8").split("#head_of_family")[1]
+    assert f'geni_profile.p["{_GODPARENT}"]' in head and _MEMBER2 not in head
+    assert _tree(tmp_path / "bare") != _tree(tmp_path / "keys")
+
+
+@pytest.mark.usefixtures("no_fmt")
+def test_r1_union_side_by_keys_reads_in_every_translation(tmp_path: Path):
+    """The union side by keys is the translation's, whoever asks: `translate_village` folds the unions as generate-tf
+    does, and `verso folds-check --translate` finds nothing."""
+    from verso.ru.folds.check import main as folds_check
+    with _zamanilovka(tmp_path) as v:
+        legacy, _ = translate_village(v)
+        (v / "geni.py").write_text(_without_legacy(_GENI), encoding="utf-8")
+        keyed, _ = translate_village(v)
+        assert keyed.consolidation.keyed_unions and not legacy.consolidation.keyed_unions
+        assert folds_check(["--village", str(v), "--translate"]) == 0
+    assert {k: (u.partner_1, u.partner_2, sorted(u.children or ())) for k, u in keyed.canonical_unions().items()} == \
+        {k: (u.partner_1, u.partner_2, sorted(u.children or ())) for k, u in legacy.canonical_unions().items()}
+
+
+@pytest.mark.usefixtures("no_fmt")
+@pytest.mark.parametrize(("legacy", "name", "said"), [
+    (True, _UNIONS["foma_lukich_brjukvin_and_agafija_petrovna_m3_1849"], "ключ, а legacy ещё стоит"),
+    (False, "foma_lukich_brjukvin_and_agafija_petrovna_m3_1849", "res_name, а legacy уже нет"),
+], ids=["a-key-beside-legacy", "a-res-name-without-it"])
+def test_r1_a_union_side_of_the_other_form_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str],
+                                                      legacy: bool, name: str, said: str):
+    """The union side follows the profiles': res_names while `legacy` stands, keys once it is gone — a name of the other
+    form is refused wherever the folds are read, with its site."""
+    from verso.core.folds.model import FoldErrors
+    from verso.core.pipeline.config import village_config
+    geni = _GENI if legacy else _without_legacy(_GENI)
+    one, other = (_UNIONS["foma_lukich_brjukvin_and_agafija_petrovna_m3_1849"], name) if not legacy else \
+        ("foma_lukich_brjukvin_and_agafija_petrovna_m3_1849", name)
+    assert f'"{one}"' in geni
+    with _zamanilovka(tmp_path, geni.replace(f'"{one}"', f'"{other}"')) as v:
+        with pytest.raises(FoldErrors, match=said) as raised:
+            village_config(v)
+        assert "geni.py:" in str(raised.value.errors[0].site) or raised.value.errors[0].site is not None
+        assert _generate(v, tmp_path / "out") == 2
+    err = capsys.readouterr().err
+    assert said in err and name in err and "geni.py:" in err
+
+
+def test_r1_a_union_side_mixing_keys_and_res_names_is_refused(tmp_path: Path):
+    """A village with no `geni(…)` entry: its union side is of one form or the other, never both."""
+    from verso.core.folds.model import FoldErrors
+    from verso.core.pipeline.config import village_config
+    only = 'from verso.core.targets.geni.layer import geni_union\n\n' \
+           'geni_union("u", union_names=["{}", "foma_lukich_brjukvin_and_agafija_petrovna_brjukvina_7_1850"])\n'
+    with _zamanilovka(tmp_path, only.format(_UNIONS["foma_lukich_brjukvin_and_agafija_petrovna_m3_1849"])) as v:
+        (v / "persons" / "brjukvin.py").write_text("", encoding="utf-8")
+        with pytest.raises(FoldErrors, match="одно или другое"):
+            village_config(v)
+
+
+@pytest.mark.usefixtures("no_fmt")
+@pytest.mark.parametrize(("old", "new", "said"), [
+    ("r1:Заманиловка/12-3-46/1850/birth/m7#parents", "r1:Заманиловка/99-9-999/1850/birth/m7#parents",
+     "не называет записи села"),
+    ("r1:Заманиловка/12-3-46/1850/birth/m7#parents", "r1:Заманиловка/12-3-46/1850/birth/m7#couple",
+     "такого союза не даёт ни одна запись"),
+    (f'"{_GODPARENT}"', '"r1:Заманиловка/12-3-46/1850/birth/m7/sister1"', "не называет персоны записи села"),
+], ids=["no-record", "no-union", "no-persona"])
+def test_r1_an_unknown_key_of_the_union_side_is_refused(tmp_path: Path, capsys: pytest.CaptureFixture[str],
+                                                        old: str, new: str, said: str):
+    """A key of the union side no record of the village answers is refused as a stale mention is; one of a record that
+    holds no such union folds nothing — a dead name, refused by generate-tf."""
+    with _zamanilovka(tmp_path) as v:
+        geni = _without_legacy(_GENI + _HINTS.format(partner=_minted(v)[0][_GODPARENT], child=_MEMBER2), v=v)
+        assert old in geni
+        (v / "geni.py").write_text(geni.replace(old, new), encoding="utf-8")
+        assert _generate(v, tmp_path / "out") == 2
+    err = capsys.readouterr().err
+    assert said in err and new.strip('"') in err
