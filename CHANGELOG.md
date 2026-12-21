@@ -5,6 +5,250 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.83 — 2026-12-21
+
+A village addressed by its records' ids folds its persons by their mentions once its `geni.py` writes no
+`legacy=[…]`. While a `legacy` string stands, the village folds by the strings and its tree is byte for byte the one
+before; the strings must agree with the mentions, and a string folding a household's head stub now also needs the
+person's `implied(…)` of it — refused, with the `implied(…)` to write, where it is missing. Removing `legacy` then
+moves no fold; where a person's mentions stand in another order than its strings, the absorbed pairs of
+`_moved_consolidated_profiles.tf` change order; a moved fold of two profiles or more must write its `keeper` first,
+and a village that keeps `legacy` on some entries and not on others is refused. A village
+without `[geni] addresses = "r1"` moves no byte.
+
+A facts report in Russian moves where it holds a loose `wedding-calendar` signal: the sentence that explains a loose
+ban is reworded. The English catalog, the signal's key and its data move no byte.
+
+### Added
+
+- `verso r1-finish --village V [--write]`: a migrated village (`[geni] addresses = "r1"`) taken off its res_names.
+  Every `legacy=[…]` of `geni.py` is dropped; a keeper written as a res_name becomes its mention's id, and a pending
+  fold (`moved=True`) of two profiles or more with no keeper gets the first `legacy` string's written out; a
+  `geni_union`'s `union_names` become its unions' keys and its hints' profiles a mention's id (`#` notes kept,
+  libcst). The map is the village's translation as it stands; `terraform/geni/r1-map.tsv`, where it stands, is held to
+  it. The edit is translated before a byte is written and its keyed tree (the generated files, the folds' state
+  blocks, the raw translation) held to the bytes before. Without `--write` it prints the edit (a unified diff) and the
+  file it would delete; with it, it writes `geni.py` and deletes `r1-map.tsv` — nothing else, not
+  `_moved_r1_reverse.tf.off`, not the state. A village with no `legacy` and no res_name of the union side left is
+  finished: said so, exit 0, nothing written; one whose `legacy` was removed by hand, its union side left in
+  res_names, is written in keys. Refused, exit 1, nothing written: a village not keyed, the migration's batch pending, a tree that cannot be
+  built, a res_name no key answers (or two do), a union the keys would fold elsewhere, a pending fold whose `legacy`
+  stands in another order than its mentions, a keyed tree that warns (a «keeper-pin»: the keeper the committed
+  `_moved_consolidated_profiles.tf` keeps named), a row of `r1-map.tsv` that disagrees, a res_name the rewrite cannot
+  reach, an edit that moves a byte of the tree. Without libcst (the extra `[dsl-tools]`) `verso r1-finish` and
+  `verso r1-move` say so, exit 1. No output moves: the tree after it is the one before, byte for byte.
+- `GeniKeys.minted_labels()` (every label an appearance was minted as, with every key it was minted under),
+  `keys.personas_of(gen, ids)`, `Consolidation.union_name_written(res_name)`; `r1_migrate.keyed_tree(…,
+  translated=(gen, ids))` keys a translation made already, and its `KeyedTree.state_files` holds the texts of the
+  folds' and the pinned profiles' state blocks.
+- `verso folds-repin --village V --person OLD=NEW [--yes]`: a person's id renamed, in a village keyed by its records'
+  ids (`[geni] addresses = "r1"`), where the id of a person with a `geni()` entry is its profile's key and is frozen
+  once applied. It lists every string literal of `persons/*.py` and `geni.py` that is the id (`person()`,
+  `different()`, `geni()`, a list naming the profile) — a mention's slug and an implied pin stay —, checks NEW as the
+  loader checks an id, and with `--yes` rewrites them and writes
+  `moved { from = geni_profile.p["OLD"] to = geni_profile.p["NEW"] }` into `terraform/geni/_moved_person_ids.tf` (sorted,
+  chained after the other `_moved_*.tf`, the same bytes run again). A person keyed by its persona (no `geni()` entry)
+  moves no key and gets no `moved`, and the command says so. Refused, exit 1, nothing written: a res_name village, an
+  unknown OLD, a NEW taken or no id, a fold pending (`moved=True`), a pinned profile, the migration's batch pending,
+  `familio_kin.py` or `terraform/familio/` naming OLD, a `moved` that cannot be chained. The stale slugs' rewrite (no
+  `--person`) is as before: a slug is no key, in either addressing.
+- `verso r1-move --village V OLD NEW [--write]`: a corrected record's id (its number, sex, shelfmark or book's year) or
+  a mention's (its slot), in a village keyed by its records' ids, carries the keys that grew from it. The DSL says NEW
+  first; the village is translated and keyed with its folds as they will be written — every string literal of
+  `persons/*.py` and `geni.py` naming OLD (a mention, an `implied(…)` record, a keeper) and every pin of
+  `union_keys.tsv` naming it (its key, its sources) rewritten to NEW, `#` notes kept. Each key under NEW — the record's
+  mentions' profiles, its document, its unions `<record>#<kind>`, a mention's own union `<record>#<role>`, a persona a
+  pending fold names — gets `moved { from = <the key under OLD> to = <the key> }` in
+  `terraform/geni/_moved_r1_fix.tf` (sorted, chained after every other `_moved_*.tf` and the keyed tree's state blocks,
+  the same bytes run again); a fold's profile, keyed by its person's id, does not move; an unpinned fold of unions takes
+  the smallest of its sources' keys as they read before and after. Without `--write` it prints the blocks and the
+  literals. Refused, exit 1, nothing written: a res_name village, an id of neither level or the two of different levels
+  (or the same), the migration's batch pending, OLD still in the DSL (a slot another mention took included), NEW not in
+  it, a key another `moved` already leads into, a `moved` that cannot be chained, a tree that cannot be built (a
+  `geni_union`'s `union_names` spelling the old number is corrected by hand: they are labels).
+- `verso.core.folds.load.reading({path: text})`: inside it a load of the folds (`persons/*.py`) and of `geni.py` reads
+  each file given as its text, every other from the disk (`fold_source`) — a tool translates the folds as it will write
+  them before it writes a byte. `keys.parse_union_keys(text, path)` reads `union_keys.tsv`'s text;
+  `r1_migrate.keyed_tree` is the keyed translation `verso r1-migrate` and the recipes share.
+- `verso r1-forget --village V KEY… [--write]`: a key gone from the translation of a village keyed by its records' ids
+  (a record removed from the DSL, two unions folded into one) let go of, its Geni resource kept: for each KEY
+  `moved { from = <type>.<l>["KEY"] to = <type>.absorbed_<12 hex> }` and `removed { from = <type>.absorbed_<12 hex>
+  lifecycle { destroy = false } }` (Terraform takes no `removed` of an instance key), in `_moved_r1_fix.tf` beside
+  `verso r1-move`'s blocks, chained and sorted as they are. The type is the key's: `#` a union's (a card's `#scan-<n>` a
+  document's), a record's or a record set's id a document's, a mention's (a household's `…/head`) or a person's id a
+  profile's. Without `--write` it prints the blocks. A key forgotten already is left as it is (the same bytes run
+  again). Refused, exit 1, nothing written: a res_name village, a key of no such form, a key still in the translation
+  (a resource it declares, or a persona a fold absorbs), the migration's batch pending, a tree that cannot be built, a
+  `moved` that cannot be chained (a key another `moved` takes elsewhere).
+- RLA004 (`relative_attachment_hard`, hard): a record's second relative of a relation one person has only one of, to
+  the same person — two fathers of the groom, two husbands of one godmother. The first stands, each later one is the
+  finding; an unnumbered «восприемница» and «восприемника №2» are one godmother. A reference that settles on no one is
+  RLA001's and is not compared. In a marriage, the bride's husbands and the groom's wives are late by construction (the
+  living spouse is the other party): a widow may name several late husbands, and the rule counts none of them (the
+  translator wires the first to the bride; a later one, and a groom's late wife, stay profiles with no edge). The
+  rule runs on records JSON too (`on_json`) and refuses a hosted write. A corpus that holds such a record fails
+  `dsllint` until one of the two is corrected; the corpus this release was measured on holds none.
+- `ui-v1.json`: an enumeration's members carry `single` where the plugin's hints name the members one person has one
+  of (`single` of `[enums.<name>]`; a member the enumeration lacks is refused, `records.ui.unknown_member`).
+  `relationship` names father, mother, husband and wife; the in-laws, the step- and foster relations and the
+  children stay many. RLA004 reads this one fact, and the review page is to.
+
+### Changed
+
+- A village addressed by its records' ids (`[geni] addresses = "r1"`) whose `legacy=[…]` is all gone names its union
+  folds by key: a `geni_union`'s `union_names` by the key each union's record gives it (`<record>#<kind>`), the
+  profiles of `undocumented_partner`, `undocumented_children` and `exclude_children` by a mention's id (`…/head` for
+  a household's implied head) or a fold's person id. The translation folds a union by its own sources' keys and reads
+  a hint's key as the res_name its appearance is minted as, so the tree is the one the res_names made, byte for byte;
+  a hint naming an appearance minted later makes the translation run again, as a fold by mentions does. While a
+  `legacy` string stands the union side is res_names, as before, and once it is gone res_names still read as before
+  (`verso r1-finish` writes them in keys). A key beside a `legacy` string, or keys and res_names together, are
+  refused wherever the folds are read (every command that translates the village, `verso folds-check`), a key no
+  record of the village holds by every command that translates it, and a key of a record that holds no such union is a dead union name.
+  `verso r1-move` rewrites a keyed union fold's keys with the record's other ids. The fold's name, `geni_union`'s
+  first argument, stays as written: it is no address.
+- A village addressed by its records' ids (`[geni] addresses = "r1"`) whose `geni.py` writes no `legacy=[…]` any
+  more folds by its persons' mentions: the fold of a person with a `geni(…)` entry is the profiles of its mentions'
+  personas (an `implied` head: its household's stub), matched by the res_name each is minted with — no spelling
+  alias, no surname token stripped. A res_name minted for a folded and an unfolded appearance, or for two persons,
+  is refused; one the translation asks of before its appearance is minted (a union fold's `undocumented_children`
+  naming a later record) makes the translation run again with the move list the first run completed, so a lookup
+  never answers otherwise than the finished fold. While any `legacy` string stands, the village folds by them as
+  before, spellings and keepers resolved as before.
+- In that mode, while `legacy` stands, `verso generate-tf` and `verso folds-check --translate` also refuse a
+  `legacy` string that folds a household's head stub its person does not name by `implied(…)`, saying the
+  `implied(…)` to write: the fold the mentions keep once `legacy` is removed. The strings were already held to the
+  mentions (a string reaching a record the person does not mention, a mention no string reaches).
+- Once `legacy` is gone, `_moved_consolidated_profiles.tf` takes a fold's sources from the person's mentions the
+  translation gives a profile, in the person's order. `keeper` is a mention's id, refused unless it is one of those
+  mentions; a `moved=True` fold of two profiles or more that writes none is refused (`verso generate-tf`, `verso
+  folds-check --translate`), since the first mention need not be the profile the `legacy` order kept. A person with
+  a `geni(…)` entry none of whose mentions the translation gives a profile is an error. A mention no record of the
+  village holds is refused by every command that translates the village. `verso merge-plan`, which does not
+  translate, refuses such a village; FKN001 says once that it did not check it.
+- In that mode a `geni(…)` entry of a person with mentions and no `legacy`, beside entries that write it, is refused
+  wherever the folds are read (every command that translates, `verso folds-check`), naming both groups: the village
+  folds by its strings or by its mentions, never by both.
+- `verso r1-migrate` refuses, before it writes anything, a village whose keyed tree `verso generate-tf` would
+  refuse for its folds (a `legacy` string folding a head stub with no `implied(…)`, a mixed village).
+- On a village keyed by its records' ids (`[geni] addresses = "r1"`) `verso moved-blocks` and
+  `verso canonicalize-legacy-tf` refuse, exit 1, before reading a plan or a tree: they pair profiles by the res_name
+  form, and a keyed village has no renames — a re-read name is an `update` of its key; a corrected record number,
+  sex, shelfmark or year is `verso r1-move`, a shift between a record's slots is `verso verify-plan`'s
+  `identity_shift`. A res_name village is as before. `canonicalize_legacy_tf.main` takes `argv`.
+- `merge_plan.record_slot` reads a persona's key (`r1:…/<role><slot>`) as (record id, role); a person's id, a record's
+  id alone and a union's key are no slot (None). `renamed_record` is None for a key: a re-reading moves no key, so
+  `verso merge-plan` over a keyed plan never resolves a merge as a renamed record. A res_name is read as before.
+- `verso stale-stubs --suggest` on a village keyed by its records' ids matches as on a res_name village: the config's
+  entries and the corpus (the translation's res_names) are res_names in both modes. A key (`r1:…`) is neither asked
+  about nor offered — `stale_stubs.suggest` returns None for one and skips one in its corpus, rather than reading its
+  segments as a res_name's record marker.
+- `verso detector` refuses a village keyed by its records' ids (the directory of `--config` or of `--plan`), exit 1,
+  before it reads the plan: a keyed plan names keys, and the detector writes them into a fold's res_names and prints
+  `geni_union.<label>` blocks and `terraform state mv` of labels. There a fold is written by `verso tree-conflicts
+  --write` or by hand, and the state blocks of folds and unions by `verso generate-tf`. `--normalize-sort` reads no
+  plan and works as before. `detector.main` takes `argv` and returns its exit code.
+- The folds' writer (`verso tree-conflicts --write`, `fold_writer.write_folds`) on a village keyed by its records'
+  ids (`[geni] addresses = "r1"`) takes a fold named by keys, as the keyed state names its profiles — a mention's id
+  (`r1:…`), a household's implied head (`<household>/head`) — and reads each as the res_name its profile is minted
+  with; res_names are taken as before. While a `legacy` string stands it writes the fold byte for byte as on a
+  res_name village. Once none does it writes no `legacy`: a new fold is the person's mentions and
+  `geni("<id>", keeper="<the survivor's mention>", moved=True)` — the survivor the fold's key names, or the one
+  profile of the person carried or of the fold —, its id the survivor's name (`verso.ru.folds.rules.slug_of`, the
+  slug of its mention; `_2`… where taken), not a res_name stripped. A fold extended gets the mentions, `moved=True`,
+  and keeps its keeper; where it has none and is of two profiles or more after, it writes one: the survivor named, the
+  one profile of a pending fold, or the first mention of an applied one (its profile is the person's key: the `moved`
+  does nothing). A person with no `geni(…)` entry keeps its id. Not written, a note: two profiles and no survivor
+  named, none, a survivor with no name (a household's implied head), a person with a `geni(…)` entry absorbed. A
+  write is loaded again as the keyed translation reads the folds (a village by `legacy` and by mentions at once is
+  undone).
+- `verso stale-moved` on a village keyed by its records' ids (`[geni] addresses = "r1"`) builds the keyed tree as
+  `verso generate-tf` does and holds its keys to the state (`terraform state list` or `--state-file`), each instance
+  apart (`geni_profile.p["a"]`, `geni_profile.p["b"]`; a data source, a module's resource are none): a fold's blocks
+  are the keyed tree's (`generate_tf.keyed_consolidation_blocks`, the derivation `_moved_consolidated_profiles.tf`
+  is written by), and `--prune` takes `moved=`/`keeper=` off an inert fold's `geni(…)` (a fold no longer pending needs
+  no keeper). The hand batches `_moved_r1.tf`, `_moved_r1_fix.tf` and `_moved_person_ids.tf` are held block by
+  block — a `moved` inert once its source has left the state, an absorbed pair once its label has too —, `--prune`
+  dropping the inert blocks (the file written again by its tool's writer, deleted when emptied; never
+  `_moved_r1_reverse.tf.off` or `r1-map.tsv`). `--prune` also pins in `union_keys.tsv` every union of more than one
+  source whose key the state holds and no line pins (`r1_migrate.pins`; a pin there wins, a line naming another key is
+  refused, exit 1, nothing written), so a smaller source joining later moves no key. A plain run lists the three
+  (`--json`: `batches`, `pins`); `--strict` exits 1 on an inert fold or block; a tree that cannot be built exits 2.
+  The command is `verso.ru.cli.stale_moved` (the plugin's table); `python -m verso.ru.consolidation.stale_moved` on a
+  keyed village refuses, exit 2. A res_name village is as before, byte for byte. `stale_moved.state_addresses`,
+  `stale_moved.state_list`, `stale_moved.parser`, `r1_migrate.render_batch`, `r1_migrate.pins(header=)` and
+  `verso.ru.targets.geni.person_ids` (the file `verso folds-repin --person` writes) are new.
+- `wedding-calendar` explains a loose ban (Tuesdays, Thursdays, Saturdays, the eves of feasts, Meatfare Sunday) in
+  plainer Russian: the church did not marry on these days, yet often did, so the day is worth reading again but may
+  well be right. The key `facts.signal.wedding_calendar.loose_why` and its parameters are unchanged.
+
+### Fixed
+
+- `verso <command>` says the folds' errors — folds that do not load, or a fold by mentions the translation cannot
+  make — one line each, exit 1, where a traceback stood (`verso facts`, `verso generate-timeline`, `verso
+  generate-familio-tf`, `verso review-ratchet` and every other command that translates a village). `verso
+  folds-check --translate` reports a fold the translation cannot make as a finding, and `verso generate-tf` the
+  folds' errors as a list, exit 2.
+- A village folding by its mentions refuses a mention two persons claim wherever its folds are read, not only where
+  they are checked against the records, rather than fold it into the first.
+- A fold by mentions translated again says a skipped DSL file once, and keeps a config given to
+  `translate_village(config=…)`.
+- A keeper that is not the id of one of the person's mentions, in a village with no `legacy` left, is said to be
+  that, not "not among legacy".
+- `verso generate-tf` on a village keyed by its records' ids chains the keyed tree's state blocks
+  (`_moved_consolidated_profiles.tf`, `_moved_pinned_profiles.tf`) after every hand batch beside them (each other
+  `_moved_*.tf` of the tree's directory: the migration's `_moved_r1.tf`, `_moved_r1_fix.tf`, `_moved_person_ids.tf`),
+  which stay as written: a fold's `moved` into an address a batch already leads into — a person's id renamed and a fold
+  into the new id — points at the batch's source (the keeper → the old id → the new), where Terraform refused two
+  `moved` into one address. A `moved` that cannot be chained after them (a fork, a cycle) or a batch block of no
+  managed resource is refused, exit 2. A tree whose blocks share no address with a batch moves no byte.
+  `foreach.chain_moved` takes `after=`.
+- The fold writer of a keyed village takes no new person's id that a pending `moved` of `terraform/geni/_moved_*.tf`
+  still leads out of (`geni_profile.p["<id>"]`: a rename or a forget not yet applied): declared again, Terraform
+  would refuse the plan, the moved object still existing. The id is numbered past it. `verso.ru.targets.geni.batches`
+  (`moves`, `left_keys`) is new.
+- `verso generate-tf` on a keyed village refuses, exit 2, any `moved` — of a hand batch or of the tree's own state
+  blocks — whose `from` is an address the tree declares again (a key forgotten and then taken back by a record's
+  corrected id, a person renamed into an id a pending rename leaves): Terraform's own refusal («Moved object still
+  exists»), said before the plan, the file and the address named.
+- `verso r1-move` reads the state: `--state STATE.json` (`terraform state pull`'s JSON, read as `verso r1-migrate`
+  reads it; `verso.ru.targets.geni.state`), which `--write` needs. A key it would move into that the state already holds is
+  another resource's — moved there, the plan would destroy that one and give its place to the record moved — and is
+  refused, the recipe said: a shift (№ 4 read as № 5 and № 3 as № 4, both applied) is carried one record at a time,
+  from the end whose new id is free, each applied and its blocks pruned before the next. Before, `r1-move 3 4` was
+  taken there and wrote moves into № 4's live keys. A key of NEW, or one it would move into, that a pending `moved` of
+  a hand batch leads out of (a forget, another move not applied) is refused too: Terraform refuses the plan, the
+  moved object still existing. The docstring no longer says a shift is refused as OLD still in the translation.
+- `verso folds-repin --person OLD=NEW` refuses a NEW whose key a pending `moved` of a `_moved_*.tf` leads out of (a
+  rename B → C not yet applied, then A → B), which Terraform would refuse at the plan.
+- `verso stale-moved` reads a keyed tree whose hand batch leads out of an address it declares again (which
+  `verso generate-tf` now refuses), so that the applied block can be pruned; `r1_migrate.keyed_tree(declared=False)`,
+  `generate_tf.keyed_state_blocks(declared=False)`.
+- `verso stale-moved` on a keyed village judges every fold, every hand-batch block and every `removed` by what the
+  state reaches: the addresses it holds closed along every `moved` (the hand batches' and the tree's own state blocks'
+  together, `stale_moved.reached`). A block whose source (a `removed`: its label) is reached is load-bearing though the
+  state does not hold it; only what nothing in the state reaches is inert. Before, a fold whose keeper a pending
+  `r1-move` carried, and a middle link of a pending chain (`r1-move 3 4` then `4 5`; a person renamed twice), were
+  judged inert and pruned, and the live resource landed on a key nothing declared: destroyed.
+- `verso stale-moved` on a keyed village follows the state along every hand batch — each `_moved_*.tf` but the
+  tree's own, a `_moved_manual_profiles.tf` written by hand among them —, the set `verso generate-tf` and
+  `verso r1-move` chain after, from one definition (`verso.ru.targets.geni.batches.hand_files`, `GENERATED`). Before,
+  it read the three files of our tools alone, and pruned a fix's link the state reached through a hand file: the live
+  resource destroyed. A hand file no tool of ours writes is read for reach and never rewritten.
+- `verso generate-tf` on a keyed village refuses, exit 2, two hand `moved` into one address — in one `_moved_*.tf` or
+  across two — and any hand `moved` the chain would write otherwise than it is written: Terraform refuses the plan
+  («Ambiguous move statements»), and the chain redirected one of them silently.
+- `verso r1-move` holds a block it wrote already to the state too: run again over a state that holds its target (the
+  block applied since, or written over a state out of date), it is refused, the block named as written already.
+- `verso folds-repin --person OLD=NEW` reads the state: `--state STATE.json` (`terraform state pull`'s JSON), which
+  `--yes` needs, and a NEW whose key the state holds is refused — a person struck from `persons/*.py` and `geni.py`
+  while its profile still lives, never forgotten: renamed into, the live profile would take OLD's data, where the plan
+  showed a destroy before. `verso.ru.targets.geni.state` (`held`, `read`) is the reader `verso r1-move` shares.
+- The fold writer of a keyed village takes no new person id that is a profile's key the state holds:
+  `write_folds(held=)`, which `verso tree-conflicts --write` gives from the `terraform state pull` it reads already.
+  A caller with no state — or a tree-conflicts whose state pull failed — falls back to the keys the tree on disk
+  declares (`foreach.keys_declared`), which miss a person struck after the tree was last generated.
+
 ## 0.1.82 — 2026-12-20
 
 A corpus's output moves nowhere by this alone: a record without `tag=` keeps its id, and a village without
