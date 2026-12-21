@@ -462,7 +462,7 @@ A finding's level is its code's severity in `hosted.toml`: `refuse` (a hard chec
 `"error"`, `warn` (an advisory one) is `"warn"`. Two cases lower an `"error"` to `"warn"`, because
 what the rule found rests on a partial reading:
 
-- **No names table (H7).** A workspace that configures no names lexicon (no `[names] layers`, and no `names.csv` in a file of schema ≤ 5) gives a code whose `needs` holds `names` a
+- **No names table.** A workspace that configures no names lexicon (no `[names] layers`, and no `names.csv` in a file of schema ≤ 5) gives a code whose `needs` holds `names` a
   warning, never a raise. A name the rule cannot look up is taken as valid, a sex as not known, a
   patronymic as agreeing, so the finding that rests on it is not made — and a rule that needs the
   replay finds nothing more (`NoReplay`: the persons it builds are validated against the table). Any
@@ -517,7 +517,7 @@ none is in a real corpus today:
 - *Aliases of one constant.* Several status or cause constants of one text: the JSON names the one that
   sorts last, `dsllint` the one the author wrote — only the name a fix offers differs (`estates`,
   `redundancy`, `names`).
-- *No table.* H7 and the estates level above (`names`, `estates`, `redundancy`).
+- *No table.* The two levels above, no names table and no estates (`names`, `estates`, `redundancy`).
 
 ### How agreement is held
 

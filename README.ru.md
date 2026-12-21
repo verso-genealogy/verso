@@ -34,7 +34,8 @@ pip install "verso-ru[xlsx,dsl-tools,sheets] @ git+https://github.com/verso-gene
 ```
 
 Нужен Python 3.14+. Дополнения (extras): `xlsx` — справочник Familio (openpyxl); `dsl-tools` — переписывание
-файлов DSL, `verso upgrade-dsl` (libcst); `sheets` — импорт из Google Sheets.
+файлов DSL, `verso upgrade-dsl` (libcst); `sheets` — импорт из Google Sheets. CI проверяет 3.14 и 3.15.
+verso-app, страница вычитки, построенная на этой библиотеке, требует 3.15+.
 
 Корпуса в библиотеке нет, но есть базовый словарь имён (`[names] base = "ru"`: имена, отчества и их
 старые написания). Корпус — это каталог с файлом `verso.toml`, где названы его сёла, его собственный
@@ -127,6 +128,7 @@ births = birth_records(
 | `verso-reading:metric-books` | год метрической книги: цело ли дело, где начинаются части, читаемые кропы, чтение в два прохода |
 | `verso-reading:census` | семья в ревизской сказке или исповедной росписи по возрастам, затем её дворы |
 | `verso-reading:agri-census-1917` | подворные карточки 1917 года |
+| `verso-reading:proofsheet` | лист вопросов владельцу с кропами: спорное чтение, свод; ответы читаются обратно |
 | `verso-reading:transcription` | путь через транскрипцию: `.txt` страницы для вычитки |
 | `verso-reading:names` | словарь имён и замечания линтеров к именам |
 
@@ -134,6 +136,8 @@ births = birth_records(
 записи в DSL). Корпуса плагин не знает: где правила, региональные заметки и кадры, говорит AGENTS.md
 проекта. Скиллы работают и в других агентах, через skills.sh. См. [плагин](plugins/verso-reading/README.md)
 (на английском) — и [чего он стоит в контексте](plugins/verso-reading/README.md#what-it-costs).
+Его скиллы и агенты запускают `verso scans` на кадрах, лежащих на диске ([инструменты сканов](docs/scans.ru.md)), и
+спрашивают [village.db](docs/reference/village-db.ru.md) села, есть ли фамилия в его записях и кто умер до ревизии.
 
 Какая модель как читает такие сканы и сколько это стоит, измерено в
 [статье](https://verso-genealogy.github.io/articles/models/) на [сайте статей](https://verso-genealogy.github.io/articles/).
@@ -159,8 +163,8 @@ births = birth_records(
 
 - Руководства: [рабочее пространство](docs/workspace.ru.md) · [DSL](docs/dsl.ru.md) · [правила записи](docs/writing-records.ru.md) · [проверки](docs/checks.ru.md) · [плагины](docs/plugins.ru.md) · [язык интерфейса](docs/i18n.ru.md)
   · [JSON записей](docs/records-json.ru.md) · [сайт села](docs/site.ru.md) · [храповик вычитки](docs/review-ratchet.ru.md) · [от DSL до Geni](docs/geni.ru.md)
-  · [святцы](docs/svyatcy.ru.md) · [Familio](docs/familio.ru.md) · [архивы и источники](docs/archives.ru.md)
-  · [сведение](docs/consolidating.ru.md) · [своды лиц](docs/persons.ru.md)
+  · [экспорт в GEDCOM](docs/gedcom.ru.md) · [святцы](docs/svyatcy.ru.md) · [Familio](docs/familio.ru.md) · [архивы и источники](docs/archives.ru.md) · [инструменты сканов](docs/scans.ru.md)
+  · [сведение](docs/consolidating.ru.md) · [своды лиц](docs/persons.ru.md) · [village.db, поисковый индекс](docs/reference/village-db.ru.md)
   · [совместимость](docs/compatibility.ru.md)
 - Справочник, собранный из кода: [команды](docs/reference/commands.ru.md) ·
   [ключи рабочего пространства](docs/reference/workspace-keys.ru.md) · [линтеры](docs/reference/linters.ru.md) ·
