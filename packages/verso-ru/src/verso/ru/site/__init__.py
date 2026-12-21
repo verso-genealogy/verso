@@ -22,11 +22,12 @@ from verso.ru.site.errors import SiteError
 from verso.ru.site.records import Ui
 from verso.ru.site.shell import RESERVED, Context
 
-# The library's own files, under assets/: the stylesheet, the search, the theme, the fonts the stylesheet draws with,
-# each beside its licence (SIL OFL 1.1), and the licence of GitHub's mark in the footer (Octicons, MIT); NOTICE names them.
+# The library's own files, under assets/: the stylesheet, the search, the theme, Verso's icon (the tab's), the fonts
+# the stylesheet draws with, each beside its licence (SIL OFL 1.1), and the licence of GitHub's mark in the footer
+# (Octicons, MIT); NOTICE names the fonts and GitHub's mark (the icon is the App's own drawing).
 FONTS = ("onest.woff2", "cormorant-garamond-italic.woff2", "jetbrains-mono.woff2", "noto-sans-old.woff2",
          "OFL-Onest.txt", "OFL-CormorantGaramond.txt", "OFL-JetBrainsMono.txt", "OFL-NotoSans.txt")
-ASSETS = ("site.css", "search.js", "theme.js", "LICENSE.octicons.txt", *(f"fonts/{name}" for name in FONTS))
+ASSETS = ("site.css", "search.js", "theme.js", "icon.svg", "LICENSE.octicons.txt", *(f"fonts/{name}" for name in FONTS))
 __all__ = ["RESERVED", "BuildError", "Built", "SiteError", "build"]
 
 

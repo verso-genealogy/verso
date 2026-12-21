@@ -30,6 +30,7 @@ def test_a_built_site_holds_no_dead_end(file_node: dict[str, Any], tmp_path: Pat
     assert (built.books, built.records, built.unreviewed) == (9, 17, 2)
     made = set(_digest(tmp_path / "site"))
     assert {"index.html", "404.html", "robots.txt", "sitemap.xml", "assets/site.css", "assets/search.js", "assets/theme.js",
+            "assets/icon.svg",
             "search/index.html", "search/index.json", "books/index.html", "years/1900/index.html",
             "books/manilovka/47-9-755/1900/birth/index.html", "cards/manilovka/wwi/index.html",
             "names/Сидоров/index.html", "patronymics/Иванов/index.html", "patronymics/-/index.html"} <= made

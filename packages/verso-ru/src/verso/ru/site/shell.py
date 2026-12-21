@@ -17,6 +17,7 @@ E = html.escape
 CSS = "assets/site.css"
 SEARCH_JS = "assets/search.js"
 THEME_JS = "assets/theme.js"
+ICON = "assets/icon.svg"   # Verso's icon, the tab's: the App's drawing (verso-app: brand/verso-icon.svg)
 # The directories the site keeps for itself: no page of prose may take one.
 RESERVED = frozenset({"assets", "books", "cards", "years", "names", "patronymics", "search", "about"})
 
@@ -71,6 +72,7 @@ def page(title: str, body: str, *, ctx: Context, path: str, head: str = "", scri
     return (f'<!doctype html>\n<html lang="{E(ctx.lang)}">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             f'<title>{full}</title>\n{head}<link rel="stylesheet" href="{up}{CSS}">\n'   # a <base> before the links it resolves
+            f'<link rel="icon" href="{up}{ICON}" type="image/svg+xml">\n'
             f'<script src="{up}{THEME_JS}"></script>\n{canonical}</head>\n'
             f'<body>\n<header class="top" id="{TOP}"><a class="brand" href="{up or "./"}">{name}</a>'
             f'<nav aria-label="{E(str(t("site.nav.label")))}">{nav}</nav>{search}{theme}</header>\n<main>\n{body}\n</main>\n{_footer(ctx, up, top)}{tail}\n</body>\n</html>\n')
