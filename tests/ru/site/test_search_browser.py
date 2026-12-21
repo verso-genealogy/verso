@@ -1,5 +1,5 @@
 """The site's search (`assets/search.js`) in a real browser: a headless Chrome opens the built search page, served
-over HTTP as a host would serve it, and the test reads the page it leaves. The index is the test's own — invented
+over HTTP as a host would serve it, and the test reads the page once the search has answered (`_dom`). The index is the test's own — invented
 names that hold every pre-reform letter the search folds — so the script's folding of a query is compared with
 Python's folding of the index (`model.fold`), which the build writes.
 
@@ -8,16 +8,20 @@ skipped, but not on CI (`CI` set), whose runners have one.
 """
 from __future__ import annotations
 
+import fcntl
 import functools
 import http.server
+import itertools
 import json
 import os
 import re
+import select
 import shutil
-import subprocess
+import signal
 import sys
 import tempfile
 import threading
+import time
 from collections.abc import Iterator
 from html import unescape
 from pathlib import Path
@@ -111,7 +115,14 @@ _DRIVER = """<!doctype html><meta charset="utf-8"><title>driver</title><pre id="
 <iframe id="page" src="search/?q=%D1%84%D0%B5%D0%B4%D0%BE%D1%80&source=no-such"></iframe>
 <script>
 var frame = document.getElementById("page");
-function later(then) { setTimeout(then, 400); }
+// The next step once the search has answered: its status no longer the loading line. Looked at after the task
+// that set the filter, so that the answer to it, which follows within that task's microtasks, is in.
+function answered(then) {
+  setTimeout(function look() {
+    var status = frame.contentDocument.getElementById("status");
+    if (status.textContent === status.dataset.loading) { setTimeout(look, 25); } else { then(); }
+  }, 0);
+}
 frame.addEventListener("load", function () {
   var page = frame.contentDocument, seen = {};
   function look(step) {
@@ -119,20 +130,20 @@ frame.addEventListener("load", function () {
                    address: decodeURIComponent(frame.contentWindow.location.search),
                    results: page.querySelectorAll("#results li").length };
   }
-  later(function () {
+  answered(function () {
     look("loaded");
     seen.loaded.source = page.getElementById("source").selectedIndex;
     var source = page.getElementById("source");
     source.value = "census";
     source.dispatchEvent(new Event("change", { bubbles: true }));
-    later(function () {
+    answered(function () {
       look("changed");
       page.getElementById("from").value = "1800";
       page.getElementById("village").value = "Заманиловка";
       page.getElementById("reviewed").checked = true;
       page.getElementById("q").value = "шкатулкин";
       page.getElementById("search").requestSubmit();
-      later(function () {
+      answered(function () {
         look("submitted");
         document.getElementById("out").textContent = JSON.stringify(seen);
       });
@@ -166,21 +177,124 @@ class _Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def _dom(address: str, tmp_path: Path) -> str:
-    """The page at `address` as the browser leaves it once its scripts ran."""
+# What a page of the search is done with: its script ran and the search answered — the status is no longer the
+# loading line («Читаю указатель…»), which the script sets before it fetches the index.
+_ANSWERED = """document.readyState === "complete" && (function (status) {
+  return status !== null && status.textContent !== status.dataset.loading;
+}(document.getElementById("status")))"""
+
+
+def _dom(address: str, tmp_path: Path, ready: str = _ANSWERED) -> str:
+    """The page at `address` as the browser holds it once `ready`, a script's expression, is true of it.
+
+    The test waits for the page itself, in real time, not for Chrome to judge it done (`--virtual-time-budget`
+    and `--dump-dom`): on a busy machine that budget ran out before the search had answered, and a browser that
+    printed the page could still end with exit 2 when its teardown outlasted its own watchdog (about 10 s on macOS).
+    So the browser is asked over its DevTools pipe, and ended, every process of it, once the page is read."""
     chrome = _chrome()
     if chrome is None:
         if os.environ.get("CI"):
             pytest.fail("no Chrome on a CI runner: the search's browser test cannot run")
         pytest.skip("no Chrome here")
     assert chrome is not None
-    profile = tempfile.mkdtemp(prefix="chrome-", dir=tmp_path)     # a profile a run: no lock left by the last
-    ran = subprocess.run(
-        [chrome, "--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
-         f"--user-data-dir={profile}", "--virtual-time-budget=10000", "--dump-dom", address],
-        capture_output=True, text=True, timeout=120, check=False)
-    assert ran.returncode == 0, f"Chrome exited {ran.returncode}: {ran.stderr[-2000:]}"
-    return ran.stdout
+    profile = Path(tempfile.mkdtemp(prefix="chrome-", dir=tmp_path))     # a profile a run: no lock left by the last
+    log = profile / "browser.log"
+    commands_in, commands = (_high(fd) for fd in os.pipe())             # the browser reads its commands on fd 3,
+    answers, answers_out = (_high(fd) for fd in os.pipe())              # writes its answers on fd 4
+    try:
+        with log.open("wb") as errors:
+            pid = os.posix_spawn(chrome, [
+                chrome, "--headless=new", "--no-sandbox", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+                f"--user-data-dir={profile}", "--remote-debugging-pipe", "about:blank"], os.environ, setsid=True,
+                setsigdef=(signal.SIGPIPE,),                            # as subprocess gives it: Python ignores it
+                file_actions=[(os.POSIX_SPAWN_OPEN, 0, os.devnull, os.O_RDONLY, 0),
+                              (os.POSIX_SPAWN_DUP2, errors.fileno(), 1), (os.POSIX_SPAWN_DUP2, errors.fileno(), 2),
+                              (os.POSIX_SPAWN_DUP2, commands_in, 3), (os.POSIX_SPAWN_DUP2, answers_out, 4)])
+    except BaseException:
+        for fd in (commands_in, commands, answers, answers_out):
+            os.close(fd)
+        raise
+    os.close(commands_in)
+    os.close(answers_out)
+    seen: list[str] = []
+    why: BaseException | None = None
+    try:
+        page = _page(_DevTools(commands, answers, time.monotonic() + 120), address, ready, seen)
+    except Exception as error:                     # the browser's log says more than where the conversation stopped
+        page, why = None, error
+    finally:
+        status = _ended(pid)
+        os.close(commands)
+        os.close(answers)
+    assert page is not None, (f"the page was not ready ({why!r}, the browser's status {status}); "
+                              f"the page last seen: {seen[-1][-1500:] if seen else None}\n"
+                              f"the browser's log: {log.read_text(errors='replace')[-1500:]}")
+    return page
+
+
+def _high(fd: int) -> int:
+    """`fd` moved above the descriptors a spawned process is given (0–4), so that none is its own target."""
+    moved = fcntl.fcntl(fd, fcntl.F_DUPFD_CLOEXEC, 10)
+    os.close(fd)
+    return moved
+
+
+class _DevTools:
+    """Chrome's DevTools protocol over the pipe `--remote-debugging-pipe` opens: a command written, its answer
+    read; the events between are not the test's. Every read gives up at `deadline`."""
+
+    def __init__(self, commands: int, answers: int, deadline: float) -> None:
+        self.deadline = deadline
+        self._commands, self._answers, self._read, self._ids = commands, answers, b"", itertools.count(1)
+
+    def __call__(self, method: str, session: str | None = None, **params: Any) -> dict[str, Any] | None:
+        """The result of `method` — None when the browser refused it."""
+        ask = next(self._ids)
+        message = {"id": ask, "method": method, "params": params} | ({"sessionId": session} if session else {})
+        out = memoryview(json.dumps(message).encode() + b"\0")
+        while out:
+            out = out[os.write(self._commands, out):]
+        while True:
+            while b"\0" not in self._read:
+                left = self.deadline - time.monotonic()
+                if left <= 0 or not select.select([self._answers], [], [], left)[0]:
+                    raise TimeoutError(f"no answer to {method}")
+                if not (chunk := os.read(self._answers, 1 << 16)):
+                    raise EOFError(f"the browser closed its pipe before it answered {method}")
+                self._read += chunk
+            line, _, self._read = self._read.partition(b"\0")
+            answer = json.loads(line)
+            if answer.get("id") == ask:
+                return None if "error" in answer else answer["result"]
+
+
+def _page(devtools: _DevTools, address: str, ready: str, seen: list[str]) -> str:
+    """The page at `address`, opened in a tab of its own, once `ready` is true of it; the last seen is kept in `seen`."""
+    target = devtools("Target.createTarget", url=address)
+    assert target is not None, "the browser opened no tab"
+    attached = devtools("Target.attachToTarget", targetId=target["targetId"], flatten=True)
+    assert attached is not None, "the browser gave no session of the tab"
+    expression = f"[Boolean({ready}), document.documentElement.outerHTML]"
+    while True:
+        answer = devtools("Runtime.evaluate", attached["sessionId"], expression=expression, returnByValue=True)
+        value = ((answer or {}).get("result") or {}).get("value")      # a page between two documents answers none
+        if isinstance(value, list) and len(value) == 2:
+            seen[:] = [value[1]]
+            if value[0]:
+                return value[1]
+        if time.monotonic() > devtools.deadline:
+            raise TimeoutError("the page was never ready")
+        time.sleep(0.05)
+
+
+def _ended(pid: int) -> int:
+    """The browser and every process of its group gone, killed — its profile is thrown away, and a shutdown it was
+    asked for could outlast its watchdog too; how it ended (its exit code, or minus the signal that ended it)."""
+    try:
+        os.killpg(pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):     # nothing of it alive: macOS says EPERM when all that is left
+        pass                                            # is the browser's own exit, not yet collected
+    return os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
 
 
 def _search(page: str, query: str, tmp_path: Path, narrow: dict[str, str] | None = None,
@@ -264,7 +378,8 @@ def test_a_filter_changed_searches_again_and_the_address_keeps_it(served: str, t
     """A choice the page does not offer reads «any»; a filter set on the page searches again at once; a year outside
     the site's does not stop the form; and the address names the query and every filter set: a search is a link to
     send."""
-    dom = _dom(served.removesuffix("search/") + "driver.html", tmp_path)
+    dom = _dom(served.removesuffix("search/") + "driver.html", tmp_path,
+               ready='document.getElementById("out") !== null && document.getElementById("out").textContent !== ""')
     out = re.search(r'<pre id="out">(.*?)</pre>', dom, re.S)
     assert out and out.group(1), dom[-2000:]
     seen = json.loads(unescape(out.group(1)))
@@ -274,3 +389,50 @@ def test_a_filter_changed_searches_again_and_the_address_keeps_it(served: str, t
     assert seen["submitted"]["status"] == "Найдено: 1 из 2." and seen["submitted"]["results"] == 1
     assert dict(parse_qsl(seen["submitted"]["address"].removeprefix("?"))) == {
         "q": "шкатулкин", "from": "1800", "source": "census", "village": "Заманиловка", "reviewed": "1"}
+
+
+def test_the_page_is_read_when_ready_whatever_the_browser_does_after(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                                    ) -> None:
+    """The page is read once it is ready, not before — a page between two documents answers nothing, and an event
+    may come between the answers — and then taken as it is, whatever the browser does next: here it ends as Chrome's
+    teardown watchdog ends it (exit 2), leaving a child that holds its pipes; no process of it is left behind."""
+    child, script, browser = tmp_path / "child.pid", tmp_path / "browser.py", tmp_path / "browser"
+    script.write_text(f"""import json, os, pathlib, subprocess, sys
+held = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], pass_fds=(3, 4))
+pathlib.Path({str(child)!r}).write_text(str(held.pid))
+pages = iter([None, [False, "<html><p>loading</p></html>"], [True, "<html><p>answered</p></html>"]])
+read = b""
+while True:
+    while b"\\0" not in read:
+        read += os.read(3, 65536)
+    line, _, read = read.partition(b"\\0")
+    ask, page = json.loads(line), None
+    if ask["method"] == "Target.createTarget":
+        answer = {{"id": ask["id"], "result": {{"targetId": "tab"}}}}
+    elif ask["method"] == "Target.attachToTarget":
+        answer = {{"id": ask["id"], "result": {{"sessionId": "session"}}}}
+    elif (page := next(pages)) is None:
+        answer = {{"id": ask["id"], "error": {{"message": "Cannot find context"}}}}
+    else:
+        answer = {{"id": ask["id"], "result": {{"result": {{"type": "object", "value": page}}}}}}
+    os.write(4, json.dumps({{"method": "Page.frameNavigated", "params": {{}}}}).encode() + b"\\0")
+    os.write(4, json.dumps(answer).encode() + b"\\0")
+    if page and page[0]:
+        sys.exit(2)
+""", encoding="utf-8")
+    browser.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$@"\n', encoding="utf-8")
+    browser.chmod(0o755)
+    monkeypatch.setattr(sys.modules[__name__], "_chrome", lambda: str(browser))
+    started = time.monotonic()
+    assert _dom("http://127.0.0.1:9/", tmp_path) == "<html><p>answered</p></html>"
+    assert time.monotonic() - started < 30
+    pid = int(child.read_text())
+    deadline = time.monotonic() + 10
+    while time.monotonic() < deadline:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            break
+        time.sleep(0.05)
+    else:
+        pytest.fail(f"the browser's child {pid} outlived the page")
