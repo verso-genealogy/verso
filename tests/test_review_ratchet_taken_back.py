@@ -20,6 +20,7 @@ from verso.core import ratchet
 from verso.core.pipeline.load import discover_records
 from verso.ru.cli import review_ratchet
 from verso.ru.dsl.calls import CALLS
+from verso.ru.dsl.records.births import BirthRecords
 from verso.ru.dsl.records.reviewed import admitted
 
 BIRTHS = '''\
@@ -82,16 +83,27 @@ def _flip(source: str, needle: str) -> str:
 # ---------------------------------------------------------------- the prints
 
 
-def test_a_card_is_printed_apart_and_no_row_print_moves():
-    mixed = BIRTHS + "\n" + CARDS.split("\n\n", 1)[1]
+def test_a_card_is_printed_apart_and_a_rows_file_prints_as_before():
     without = ratchet.CallDialect(calls=CALLS.calls, page_label=CALLS.page_label, sexes=CALLS.sexes,
                                   reading_flags=CALLS.reading_flags)
-    assert ratchet.record_prints(mixed) == ratchet.record_prints(mixed, without)
-    assert [p.func for p in ratchet.record_prints(mixed)] == ["birth", "birth", "birth"]
-    cards = ratchet.apart_prints(mixed)
+    assert ratchet.record_prints(BIRTHS) == ratchet.record_prints(BIRTHS, without)
+    assert ratchet.apart_prints(BIRTHS) == []
+    cards = ratchet.apart_prints(CARDS)
     assert [p.label for p in cards] == ["wwi_record https://example.org/cards/101/",
                                         "wwi_record https://example.org/cards/102/"]
-    assert ratchet.apart_prints(mixed, without) == []
+    assert ratchet.apart_prints(CARDS, without) == []
+
+
+def test_in_one_file_a_row_and_a_card_do_not_print_each_other():
+    mixed = BIRTHS + "\n" + CARDS.split("\n\n", 1)[1]
+    rows, cards = ratchet.record_prints(mixed), ratchet.apart_prints(mixed)
+    row_flipped = _flip(mixed, 'birth(2, Gender.MALE, 17, 18,')
+    card_flipped = _flip(mixed, 'source_url="https://example.org/cards/102/",')
+    assert ratchet.apart_prints(row_flipped) == cards
+    assert ratchet.record_prints(card_flipped) == rows
+    edited = mixed.replace('rank="рядовой",\n               date=EventDate(1915, Month.MAY',
+                           'rank="ефрейтор",\n               date=EventDate(1915, Month.MAY')
+    assert ratchet.record_prints(edited) == rows
 
 
 def test_a_cards_flag_does_not_count_and_what_it_says_does():
@@ -105,6 +117,9 @@ def test_a_cards_flag_does_not_count_and_what_it_says_does():
 
 
 @pytest.mark.parametrize(("source", "expected"), [
+    # Spliced from outside its set: the set whose flag it takes is not around it in the source.
+    ('[death(1)]\ny = death_records(1, *x, reviewed=False)', [None]),
+    ('page("1", birth(1), reviewed=False)', [None]),
     ('birth_records(1, page("1", birth(1, reviewed=False)))', [False]),
     ('birth_records(1, page("1", birth(1)), reviewed=False)', [False]),
     ('birth_records(1, page("1", birth(1), reviewed=False), reviewed=True)', [False]),
@@ -176,7 +191,7 @@ class Village:
         out: dict[str, list[bool]] = {}
         for path, _, records in discover_records(str(self.dir)):
             items = getattr(records, "records", None) or getattr(records, "entries", None) or []
-            out[path.relative_to(self.dir).as_posix()] = [admitted(r) for r in items]
+            out.setdefault(path.relative_to(self.dir).as_posix(), []).extend(admitted(r) for r in items)
         return out
 
 
@@ -242,13 +257,31 @@ def test_extend_narrowed_to_the_records_named(village: Village):
     assert [e.label for e in village.listed()] == ["birth 2 м, л. 341об"]
 
 
+def _birth_id(v: Village, n: int) -> str:
+    from verso.core.records.ids import RecordIds
+    ids = RecordIds.for_village(v.dir)
+    for _path, _, records in discover_records(str(v.dir), ids=ids):
+        if isinstance(records, BirthRecords):
+            return ids(records.records[n - 1])
+    raise AssertionError("no births")
+
+
 def test_extend_refuses_a_record_named_that_is_not_taken_back(village: Village):
-    rows_before = village.report("--state-file", village.state())
-    assert rows_before == []                   # nothing unreviewed yet
     wanted = village.root / "flip.tsv"
-    wanted.write_text("r1:Тестовка/nowhere/1887/birth/m9\n", encoding="utf-8")
+    wanted.write_text(f"{_birth_id(village, 1)}\n", encoding="utf-8")    # reviewed still
     assert village.ratchet("--extend", "--records", str(wanted), "--state-file", village.state()) == 1
     assert not (village.dir / ratchet.LIST_FILE).exists()
+
+
+def test_extend_skips_the_ids_of_another_village(village: Village, capsys: pytest.CaptureFixture[str]):
+    _take_back(village)
+    docs = [r["document"] for r in village.report("--state-file", village.state())]
+    wanted = village.root / "flip.tsv"
+    wanted.write_text(f"{_birth_id(village, 2)}\nr1:Заречье/1-2-3/1887/birth/m1\n", encoding="utf-8")
+    capsys.readouterr()
+    assert village.ratchet("--extend", "--records", str(wanted), "--state-file", village.state(*docs)) == 0
+    assert [e.label for e in village.listed()] == ["birth 2 м, л. 341об"]
+    assert "\n  1 " in capsys.readouterr().out          # one id skipped, in whichever language
 
 
 def test_dry_run_writes_no_list(village: Village):
@@ -326,3 +359,80 @@ def test_the_check_reads_a_listed_card_as_a_row(village: Village):
 def test_fixture_texts_are_whole_files():
     for text in (BIRTHS, CARDS, VOTERS):
         compile(textwrap.dedent(text), "<fixture>", "exec")
+
+
+# ---------------------------------------------------------------- what the review of the change found
+
+
+def test_state_on_r1_addresses_names_a_document_by_its_record(village: Village):
+    # A village on r1 addresses keeps `geni_document.d["r1:…"]` in state: the record's id, the list's set id.
+    _take_back(village)
+    rows = village.report("--state-file", village.state())
+    birth = next(r for r in rows if r["label"].startswith("birth"))
+    state = village.root / "state.txt"
+    state.write_text(f'geni_document.d["{birth["r1_id"]}"]\n', encoding="utf-8")
+    decided = {r["label"]: r["decision"] for r in village.report("--state-file", str(state))}
+    assert decided["birth 2 м, л. 341об"] == "listed"
+    assert decided["wwi_record https://example.org/cards/102/"] == "held: not in state"
+
+
+def test_naming_part_of_a_name_list_is_refused(village: Village):
+    _take_back(village)
+    rows = village.report("--state-file", village.state())
+    entry = next(r for r in rows if r["label"].startswith("listed_person 1"))
+    wanted = village.root / "flip.tsv"
+    wanted.write_text(f"{entry['r1_id']}\n", encoding="utf-8")
+    assert village.ratchet("--extend", "--records", str(wanted), "--state-file", village.state(entry["document"])) == 1
+    assert not (village.dir / ratchet.LIST_FILE).exists()
+
+
+def test_a_second_run_over_the_same_records_is_quiet(village: Village):
+    _take_back(village)
+    rows = village.report("--state-file", village.state())
+    wanted = village.root / "flip.tsv"
+    wanted.write_text("".join(f"{r['r1_id']}\n" for r in rows), encoding="utf-8")
+    state = village.state(*(r["document"] for r in rows))
+    assert village.ratchet("--extend", "--records", str(wanted), "--state-file", state) == 0
+    before = (village.dir / ratchet.LIST_FILE).read_text(encoding="utf-8")
+    assert village.ratchet("--extend", "--records", str(wanted), "--state-file", state) == 0
+    assert (village.dir / ratchet.LIST_FILE).read_text(encoding="utf-8") == before
+
+
+def test_a_document_name_two_records_mint_is_held(village: Village):
+    # Two births of one name and number in two files mint one document name; the module renames the later one
+    # `…_2`, and which of the two state holds cannot be told from the name.
+    twin = BIRTHS.replace('"Тестовка", "Покровская", 1887', '"Тестовка", "Покровская", 1887, tag="b"')
+    (village.dir / "1887" / "t_other_births_1887.py").write_text(
+        _flip(twin, 'birth(2, Gender.MALE, 17, 18,'), encoding="utf-8")
+    village.edit(BIRTH_FILE, lambda s: _flip(s, 'birth(2, Gender.MALE, 17, 18,'))
+    rows = village.report("--state-file", village.state())
+    docs = {r["document"] for r in rows}
+    assert len(rows) == 2 and len(docs) == 1
+    decided = [r["decision"] for r in village.report("--state-file", village.state(*docs))]
+    assert decided == ["held: document name shared with another record"] * 2
+
+
+def test_cards_that_cannot_be_paired_leave_the_rows_paired(village: Village):
+    mixed = _flip(BIRTHS, 'birth(1, Gender.FEMALE, 9, 10,') + textwrap.dedent('''
+        from verso.ru.dsl import external_source_records, wwi_record
+
+        cards = external_source_records("Тестовка", *[
+            wwi_record(person("Иванъ"), source_url=f"https://example.org/cards/{n}/") for n in (201, 202)])
+    ''')
+    (village.dir / BIRTH_FILE).write_text(mixed, encoding="utf-8")
+    first = ratchet.record_prints(mixed)[0]
+    (village.dir / ratchet.LIST_FILE).write_text(
+        ratchet.format_list([ratchet.Entry(BIRTH_FILE, first.fingerprint, first.label)]), encoding="utf-8")
+    assert village.admitted()[BIRTH_FILE] == [True, True, True, True, True]   # three births, two cards
+    assert review_ratchet.village_findings(village.dir) == []
+
+
+def test_a_village_without_a_tree_may_list_part_of_a_name_list(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.chdir(tmp_path)
+    v = Village(tmp_path, tree=False)
+    _take_back(v)
+    entry = next(r for r in v.report("--state-file", v.state()) if r["label"].startswith("listed_person 1"))
+    wanted = tmp_path / "flip.tsv"
+    wanted.write_text(f"{entry['r1_id']}\n", encoding="utf-8")
+    assert v.ratchet("--extend", "--records", str(wanted)) == 0
+    assert [e.label for e in v.listed()] == ["listed_person 1, л. 1"]

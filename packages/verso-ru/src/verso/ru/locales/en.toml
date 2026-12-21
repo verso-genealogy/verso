@@ -1492,6 +1492,10 @@ file_unreadable = "the file does not read: {error}: {detail}"
 line_not_in_base = "{base} has no such line: the list only shrinks"
 extend_needs_records = "{village} has no Geni tree (terraform/geni): name the records to list with --records, or give --state-file"
 extended = "{village}: {had} lines kept; taken back and on Geni {listed} → {list_name}; held {held}"
+not_of_village = { one = "  {count} id of the TSV names no record of this village (another village's): skipped", other = "  {count} ids of the TSV name no record of this village (another village's): skipped" }
+listed_already = { one = "  {count} record named is listed already", other = "  {count} records named are listed already" }
+list_split = "{document}: a name list's {entries} unlisted entries share this document — name them all, or none (a held entry changes its text)"
+not_written = "{list_name}: not written"
 not_taken_back = "{rid}: no such record unreviewed and unlisted — not flipped yet, or listed already"
 taken_back = { one = "{village}: {count} line lists a record {base} held reviewed (taken back)", other = "{village}: {count} lines list records {base} held reviewed (taken back)" }
 

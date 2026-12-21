@@ -26,6 +26,8 @@ CALLS = CallDialect(
     apart={"wwi_record": RecordCall("ExternalSourceRecord", number="source_url", keyed=True),
            "wwii_record": RecordCall("ExternalSourceRecord", number="source_url", keyed=True),
            "criminal_record": RecordCall("ExternalSourceRecord", number="source_url", keyed=True)},
+    sets=frozenset({"birth_records", "marriage_records", "death_records", "census_records", "name_list_records",
+                    "external_source_records"}),
 )
 
 # The calls that are a record, by name: Verso's rows, the describe catalog's record functions.

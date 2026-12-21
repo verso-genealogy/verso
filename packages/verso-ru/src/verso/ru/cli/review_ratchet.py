@@ -166,7 +166,31 @@ def state_documents(village_dir: Path, state_file: str | None) -> set[str]:
     return {address.loose_name(ln.strip()) for ln in text.splitlines() if ln.strip().startswith("geni_document.")}
 
 
+def document_keys(gen: object, ids: object) -> dict[str, str]:
+    """Each geni_document res_name the run declared → the key it has in a village on r1 addresses
+    (`geni_document.d["r1:…"]`): its record's id, a name list's set id; a card's first scan's alone, as the
+    seed names a card by it."""
+    from verso.ru.targets.geni.translator.provenance import DocumentOf
+
+    out: dict[str, str] = {}
+    for d in gen.declarations():  # type: ignore[attr-defined]
+        of = d.obj
+        if d.rtype != "geni_document" or not isinstance(of, DocumentOf) or of.scan != 1:
+            continue
+        try:
+            out.setdefault(d.label, ids.document(of.subject) if of.of_set else ids(of.subject))  # type: ignore[attr-defined,operator]
+        except KeyError:
+            continue
+    return out
+
+
+def in_state(doc: str | None, documents: set[str], keys: dict[str, str]) -> bool:
+    """Whether terraform state holds the document `doc`, under its res_name or its r1 key."""
+    return doc is not None and (doc in documents or keys.get(doc) in documents)
+
+
 def seed(village_dir: Path, state_file: str | None) -> int:
+    from verso.core.records.ids import RecordIds
     from verso.ru.pipeline.translate import translate_village
 
     path = list_path(village_dir)
@@ -175,7 +199,9 @@ def seed(village_dir: Path, state_file: str | None) -> int:
         return 2
     documents = state_documents(village_dir, state_file)
     seen: list[tuple[str, object, ratchet.RecordPrint]] = []
-    gen, _ = translate_village(village_dir, strict=True, admit_all_unreviewed=True, seen=seen)
+    ids = RecordIds.for_village(village_dir)
+    gen, _ = translate_village(village_dir, strict=True, admit_all_unreviewed=True, seen=seen, ids=ids)
+    keys = document_keys(gen, ids)
     named = Counter(gen.document_minted_for(r) for _, r, _ in seen)
     entries: list[ratchet.Entry] = []
     held: Counter[str] = Counter()
@@ -185,7 +211,7 @@ def seed(village_dir: Path, state_file: str | None) -> int:
         if doc is None:
             nameless += 1
             held[file] += 1
-        elif doc in documents:
+        elif in_state(doc, documents, keys):
             entries.append(ratchet.Entry(file, p.fingerprint, p.label))
             shared += named[doc] > 1 and not gen.document_is_shared(doc)
         else:
@@ -214,7 +240,13 @@ def _wanted(records_file: str) -> set[str]:
 
 def extend(village_dir: Path, state_file: str | None, records_file: str | None,
            report_file: str | None, dry_run: bool) -> int:
-    """Add the records taken back to the village's list (`--extend`); keep the lines it has."""
+    """Add the records taken back to the village's list (`--extend`); keep the lines it has.
+
+    A record is listed when state holds its document — under its r1 key, or under its res_name when no other
+    record of the village mints a document of that name (a later one is renamed `…_2`, and which of the two
+    state holds cannot be told: held, to be checked by hand). A name list's entries share one document, so
+    they are listed together: naming some of them and not the others is refused where state is read. Nothing is written when an
+    id named is not taken back (still reviewed) or a list would be split."""
     from verso.core.records.ids import RecordIds
     from verso.ru.pipeline.translate import translate_village
 
@@ -229,31 +261,67 @@ def extend(village_dir: Path, state_file: str | None, records_file: str | None,
     ids = RecordIds.for_village(village_dir)
     seen: list[tuple[str, object, ratchet.RecordPrint]] = []
     gen, _ = translate_village(village_dir, strict=True, admit_all_unreviewed=True, seen=seen, ids=ids)
+    keys = document_keys(gen, ids)
+    minted = gen.document_counts()
+
+    # The records a line already stands for: of two with one print, the one not named is it.
+    def named(item: tuple[str, object, ratchet.RecordPrint]) -> bool:
+        return wanted is not None and ids(item[1]).removeprefix("r1:") in wanted
     have = Counter((e.file, e.fingerprint) for e in entries)
+    unlisted: list[tuple[str, object, ratchet.RecordPrint]] = []
+    listed_already: set[str] = set()
+    groups: dict[tuple[str, str], list[tuple[str, object, ratchet.RecordPrint]]] = {}
+    for item in seen:
+        groups.setdefault((item[0], item[2].fingerprint), []).append(item)
+    for key, items in groups.items():
+        n = have[key]
+        for item in sorted(items, key=named):          # the unnamed ones take the lines first
+            if n > 0:
+                n -= 1
+                listed_already.add(ids(item[1]).removeprefix("r1:"))
+            else:
+                unlisted.append(item)
+    order = {id(item[1]): k for k, item in enumerate(seen)}
+    unlisted.sort(key=lambda item: order[id(item[1])])
+
     added: list[ratchet.Entry] = []
     rows: list[tuple[str, str, str, str, str, str]] = []
     found: set[str] = set()
-    for file, record, p in seen:
-        if have[(file, p.fingerprint)] > 0:
-            have[(file, p.fingerprint)] -= 1
-            continue
+    shared: dict[str, list[str]] = {}           # a shared document → the unlisted entries it holds
+    shared_listed: set[str] = set()
+    for file, record, p in unlisted:
         rid = ids(record).removeprefix("r1:")
+        doc = gen.document_minted_for(record)
+        is_shared = doc is not None and gen.document_is_shared(doc)
+        if is_shared and doc is not None:
+            shared.setdefault(doc, []).append(rid)
         if wanted is not None and rid not in wanted:
             continue
         found.add(rid)
-        doc = gen.document_minted_for(record)
         if documents is None:
             decision = "listed"
         elif doc is None:
             decision = "held: no document"
-        elif doc in documents:
+        elif keys.get(doc) in documents:
             decision = "listed"
+        elif doc in documents and (is_shared or minted[doc] == 1):
+            decision = "listed"
+        elif doc in documents:
+            decision = "held: document name shared with another record"
         else:
             decision = "held: not in state"
         if decision == "listed":
             added.append(ratchet.Entry(file, p.fingerprint, p.label))
+            if is_shared and doc is not None:
+                shared_listed.add(doc)
         rows.append((f"r1:{rid}", file, p.label, p.fingerprint, doc or "", decision))
-    missing = sorted(wanted - found) if wanted is not None else []
+    # An id the TSV names that is none of this village's records is another village's: the same TSV serves them all.
+    mine = {rid.removeprefix("r1:") for _, rid in ids.records()}
+    missing = sorted((wanted & mine) - found - listed_already) if wanted is not None else []
+    elsewhere = len(wanted - mine) if wanted is not None else 0
+    # Only a document on Geni has a text to keep: a village with no tree splits no list by it.
+    split = [] if documents is None else sorted(doc for doc in shared_listed if len(shared[doc]) != sum(
+        1 for r in rows if r[4] == doc and r[5] == "listed"))
     if report_file:
         Path(report_file).write_text(
             "r1_id\tfile\tlabel\tfingerprint\tdocument\tdecision\n"
@@ -263,11 +331,20 @@ def extend(village_dir: Path, state_file: str | None, records_file: str | None,
             held=sum(held.values()), list_name=path.name))
     for file, n in sorted(held.items()):
         print(t("cli.review_ratchet.held_in_file", file=file, n=n))
+    if listed_already & (wanted or set()):
+        print(t("cli.review_ratchet.listed_already", count=len(listed_already & (wanted or set()))))
+    if elsewhere:
+        print(t("cli.review_ratchet.not_of_village", count=elsewhere))
     for rid in missing:
         print(t("cli.review_ratchet.not_taken_back", rid=f"r1:{rid}"), file=sys.stderr)
-    if missing:
+    for doc in split:
+        print(t("cli.review_ratchet.list_split", document=doc, entries=len(shared[doc])), file=sys.stderr)
+    if missing or split:
+        print(t("cli.review_ratchet.not_written", list_name=path.name), file=sys.stderr)
         return 1
-    if added and not dry_run:
+    if dry_run:
+        print(t("cli.review_ratchet.not_written", list_name=path.name))
+    elif added:
         path.write_text(ratchet.format_list([*entries, *added], ratchet.read_header(path)), encoding="utf-8")
     return 0
 

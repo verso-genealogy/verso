@@ -2,7 +2,7 @@
 import copy
 import re
 from calendar import Month
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
@@ -1881,6 +1881,11 @@ class TerraformGenerator:
         declaration of the same name is renamed `…_2` in
         `_uniquify_resource_headers`; this is the name before that."""
         return self._document_for_record.get(record)
+
+    def document_counts(self) -> Counter[str]:
+        """How many records each document res_name was minted for: more than one for a name list's (shared)
+        and for two records whose documents the module renames apart (`…_2`)."""
+        return Counter(self._document_for_record.values())
 
     def document_is_shared(self, res_name: str) -> bool:
         """Whether `res_name` is one document of a whole record set's (a name list's), every entry's alike."""

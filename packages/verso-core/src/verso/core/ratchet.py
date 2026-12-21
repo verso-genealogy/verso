@@ -23,8 +23,8 @@ matches its line would leave Geni — its profiles gone from the tree, and the
 next plan destroying them — so the check fails and says so, and the fix is to
 review the record or revert the edit. `--base` fails a line the base commit did
 not have — but for a record taken back: one the base commit held reviewed under
-the same print, so already on its way to Geni (`taken_back`, `--extend`). Such a
-line lets nothing new onto Geni; it only says that what is there was not read.
+the same print, so on the base's way to Geni (`taken_back`, `--extend`). Such a
+line sends nothing the base would not have sent; it only says the record was not read.
 
 **Or rebind it, deliberately.** A maintainer may correct a listed record without
 reviewing it — a misreading found on the scan, the rest of the record still
@@ -94,6 +94,10 @@ class CallDialect:
     # The calls the ratchet lists that are no row of Verso's (a catalogue card): fingerprinted in a walk of
     # their own (`apart_prints`), so no row's print changes; their records are the kinds marked `apart`.
     apart: Mapping[str, RecordCall] = field(default_factory=dict[str, RecordCall])
+    # The calls that make a record set (`birth_records`): a record's flag is read from the source only for a
+    # record written inside one (`stated_flags`) — one spliced in from a module-level list or a `page()` kept in
+    # a name resolves against a set the source does not show around it.
+    sets: frozenset[str] = frozenset()
 
 
 def _dialect(calls: CallDialect | None) -> CallDialect:
@@ -265,8 +269,13 @@ def apart_prints(source: str, calls: CallDialect | None = None) -> list[RecordPr
 
 def _prints(tree: ast.Module, dialect: CallDialect, calls: Mapping[str, RecordCall]) -> list[RecordPrint]:
     found, held = _walk(tree, calls)
+    # A statement that builds records of either walk is no constant of the other: a card's print does not
+    # move when a row beside it is taken back, nor a row's when a card is. A file of one walk's records alone
+    # (every file of a corpus: rows and cards are written apart) prints as before.
+    other = {**dialect.calls, **dialect.apart}
+    builds = held if other.keys() == calls.keys() else held | _walk(tree, other)[1]
     constants = [_dump(stmt) for stmt in tree.body
-                 if isinstance(stmt, (ast.Assign, ast.AnnAssign)) and id(stmt) not in held]
+                 if isinstance(stmt, (ast.Assign, ast.AnnAssign)) and id(stmt) not in builds]
     contexts: dict[int, str] = {}  # a wrapper's context, the same for every record under it
     out = []
     for call, around in found:
@@ -285,7 +294,8 @@ def stated_flags(source: str, calls: CallDialect | None = None) -> list[tuple[Re
     """Every record call of a DSL file — the rows, then the calls listed apart — beside the flag its source
     resolves for it, innermost first as the record sets resolve it (the record, its `page()`, its record
     set; unstated everywhere: `True`, every record set's default). Read without loading the file, so a base
-    commit's source answers too (`taken_back`)."""
+    commit's source answers too (`taken_back`). A record not written inside a record set's call
+    (`CallDialect.sets`) is `None`: the set whose flag it takes is not around it in the source."""
     dialect = _dialect(calls)
     tree = ast.parse(source)
     out: list[tuple[RecordPrint, bool | None]] = []
@@ -294,11 +304,13 @@ def stated_flags(source: str, calls: CallDialect | None = None) -> list[tuple[Re
             continue
         found, _ = _walk(tree, mapping)
         for p, (call, around) in zip(_prints(tree, dialect, mapping), found, strict=True):
-            out.append((p, _stated(call, around)))
+            out.append((p, _stated(call, around, dialect.sets)))
     return out
 
 
-def _stated(call: ast.Call, around: Sequence[ast.Call]) -> bool | None:
+def _stated(call: ast.Call, around: Sequence[ast.Call], sets: frozenset[str]) -> bool | None:
+    if not any(_name(c) in sets for c in around):
+        return None
     for c in (call, *reversed(around)):
         if any(k.arg is None for k in c.keywords):      # `**mapping`: what it holds is not read here
             return None
@@ -371,11 +383,16 @@ def pair(source: str, module: Any, where: str = "", calls: CallDialect | None = 
 def pair_listed(source: str, module: Any, where: str = "", calls: CallDialect | None = None
                 ) -> list[tuple[Any, RecordPrint]]:
     """Every record the village's list may name, beside its print: the rows (`pair`), then the records
-    listed apart (`CallDialect.apart`, a card), each paired in a walk of its own."""
+    listed apart (`CallDialect.apart`, a card), each paired in a walk of its own. Cards that cannot be paired
+    (built otherwise than one call each) are left out, not refused: the rows keep their pairing, as before
+    cards were listed, and such a card is never seen to be listed."""
     dialect = _dialect(calls)
     out = _pair(record_prints(source, dialect), runtime_records(vars(module)), where, dialect.calls)
     if dialect.apart:
-        out += _pair(apart_prints(source, dialect), runtime_apart(vars(module)), where, dialect.apart)
+        try:
+            out += _pair(apart_prints(source, dialect), runtime_apart(vars(module)), where, dialect.apart)
+        except RatchetError:
+            pass
     return out
 
 
@@ -570,7 +587,8 @@ def added(base: Iterable[Entry], now: Iterable[Entry]) -> list[Entry]:
 def taken_back(added_: Iterable[Entry], reviewed_at_base: Mapping[str, Iterable[str]]) -> list[Entry]:
     """The added lines that stand for a record taken back: one the base commit's source of the line's file
     (`reviewed_at_base`: file → the prints of its records the base source states reviewed, `stated_flags`)
-    printed the same and held reviewed — already on its way to Geni then, so listing it adds nothing there.
+    printed the same and held reviewed — on the base's way to Geni then, applied or not, so listing it
+    adds nothing the base would not have sent.
     One base record answers one line; an edited record has another print and is no such line."""
     pool = Counter((file, fp) for file, fps in reviewed_at_base.items() for fp in fps)
     out = []
