@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <clipPath id="spine">
+      <rect x="14" y="11" width="12" height="42" rx="3.2"/>
+    </clipPath>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#121520"/>
+  <rect x="3" y="3" width="506" height="506" rx="109" stroke="#f4f3ef" stroke-opacity="0.14" stroke-width="6"/>
+  <g transform="translate(16 24) scale(7.5)">
+    <rect x="14" y="11" width="12" height="42" rx="3.2" fill="#5b82ff"/>
+    <path d="M 45.68 11.00 L 50.32 11.00 Q 54.00 11.00 51.96 14.06 L 28.04 49.94 Q 26.00 53.00 22.32 53.00 L 17.68 53.00 Q 14.00 53.00 16.04 49.94 L 39.96 14.06 Q 42.00 11.00 45.68 11.00 Z" fill="#f4f3ef"/>
+    <path d="M 45.68 11.00 L 50.32 11.00 Q 54.00 11.00 51.96 14.06 L 28.04 49.94 Q 26.00 53.00 22.32 53.00 L 17.68 53.00 Q 14.00 53.00 16.04 49.94 L 39.96 14.06 Q 42.00 11.00 45.68 11.00 Z" fill="#9db6ff" clip-path="url(#spine)"/>
+  </g>
+</svg>

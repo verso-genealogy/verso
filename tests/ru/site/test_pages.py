@@ -329,6 +329,8 @@ def test_a_page_links_within_the_site_by_relative_addresses(site: model.Site, ui
         assert '<html lang="ru">' in page
         assert not [h for h in _hrefs(page) if h.startswith(("/", "http", "//"))], page[:200]
     assert '<link rel="stylesheet" href="../../../../../assets/site.css">' in made[4]
+    assert '<link rel="icon" href="../../../../../assets/icon.svg" type="image/svg+xml">' in made[4]
+    assert '<link rel="icon" href="assets/icon.svg" type="image/svg+xml">' in made[0]               # the front page's own
 
 
 def test_a_surname_gathers_its_mentions_and_its_feminine_form(site: model.Site, ui: Ui, ctx: Context) -> None:
