@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.84 — 2026-12-21
+
+### Fixed
+
+- `verso export-gedcom` on a village that names its godparents by sex (`[records] r1_tags`): an individual is its
+  persona as the records JSON names it (`…/godfather`, `…/godmother`), so its name as written is no longer empty
+  and its `EXID`/`REFN` is the persona's id. A village without the switch moves no byte.
+
 ## 0.1.83 — 2026-12-21
 
 A village addressed by its records' ids folds its persons by their mentions once its `geni.py` writes no
