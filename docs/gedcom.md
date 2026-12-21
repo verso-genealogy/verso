@@ -107,7 +107,8 @@ second word of `GIVN` too, so it survives there.
 A record's `r1` id ([the rule](records-json.md#ids)) is `EXID` in 7, with the `TYPE`
 `https://github.com/verso-genealogy/verso/blob/main/docs/records-json.md#ids`; in 5.5.1 it is `REFN` with `TYPE r1`
 (5.5.1 holds a `REFN`'s `TYPE` to 40 characters, too few for the URI) and `_UID` on the individual. A program that imports the file again can key on it. The pointers (`@I12@`) may
-move when a record is inserted earlier; the ids do not.
+move when a record is inserted earlier; the ids do not. An individual's id is its persona's as the records JSON names it: a village
+that names its godparents by sex (`[records] r1_tags`) has `…/godfather` and `…/godmother` there.
 
 ## What programs do with it
 

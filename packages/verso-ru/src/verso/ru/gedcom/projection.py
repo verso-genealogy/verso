@@ -30,7 +30,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import Any, Literal
 
 from verso.core import places
 from verso.core.targets.gedcom import (
@@ -45,16 +45,13 @@ from verso.ru.facts.model import (
 from verso.ru.gedcom import vocabulary
 from verso.ru.gedcom.events import age_text, age_word, events_of, fact_date, is_number
 from verso.ru.gedcom.families import families_of
-from verso.ru.gedcom.index import Index, InputRefused, record_id_of
+from verso.ru.gedcom.index import Index, InputRefused, NodeIds, record_id_of
 from verso.ru.gedcom.individuals import individual_of
 from verso.ru.gedcom.options import GedcomOptions, Standard
 from verso.ru.gedcom.sources import (
     citation_of, entry_text, kind_of, page_of, repository_of, role_of, source_of, written_name, year_of,
 )
 from verso.ru.pipeline.facts import assertions_of
-
-if TYPE_CHECKING:
-    from verso.core.records.ids import RecordIds
 
 #: Where the `_PATR` extension tag is documented (HEAD.SCHMA of a 7 file).
 PATR_URI = "https://github.com/verso-genealogy/verso/blob/main/docs/gedcom.md#patr"
@@ -316,8 +313,7 @@ def project(files: Sequence[tuple[str, Mapping[str, Any]]], *, village: str,
     index = Index.of(files)
     if files and index.village != village:
         raise InputRefused(f"the files are of {index.village!r}, not {village!r}")
-    found = assertions_of(index.sources, village=village, slots=index.slots, drafts=True,
-                          ids=cast("RecordIds", index.ids))
+    found = assertions_of(index.sources, village=village, slots=index.slots, drafts=True, ids=NodeIds(index))
     believed = AssertionSet(found).believed()
     clergy = {a.subject for a in believed.of(OfficiatedAt)}
     known = places.current()

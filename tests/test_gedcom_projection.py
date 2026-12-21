@@ -77,8 +77,10 @@ def _christening() -> dict[str, Any]:
                                priest=person("Василій", "Ивановъ"))))}
 
 
-def _files() -> list[tuple[str, dict[str, Any]]]:
-    ids = Ids()
+def _files(*, roles_by_sex: bool = False) -> list[tuple[str, dict[str, Any]]]:
+    """The two invented files; `roles_by_sex` encodes them as a village with `[records] r1_tags` does (a godparent
+    `godfather`, `godmother` in its id)."""
+    ids = Ids(roles_by_sex=roles_by_sex)
     first = _json(encode_namespace(fixture.namespace(), village=VILLAGE, file="1900/f.py", sha256="0" * 64,
                                    ids=ids))
     second = _json(encode_namespace(_christening(), village=VILLAGE, file="1900/g.py", sha256="1" * 64, ids=ids))
@@ -814,6 +816,31 @@ def test_godparent_association() -> None:
     (godparent,) = _event(child, "CHR").associations
     assert (godparent.role, godparent.target) == ("GODP", f"{BIRTH}/godparent1")
     assert godparent.role_phrase == vocabulary.word("role.godparent")
+
+
+def test_personas_named_as_the_records_json_names_them() -> None:
+    """A village that names its godparents by sex (`[records] r1_tags`): each individual is the persona the records
+    JSON names, its names, sex and events those of the same persona named by its slot — none lost to an id the
+    file does not hold."""
+    def persons(files: list[tuple[str, dict[str, Any]]]) -> list[str]:
+        return [p["id"] for _, doc in files for r in record_nodes(doc) for p in r["persons"]]
+
+    by_slot, by_sex = _files(), _files(roles_by_sex=True)
+    renamed = dict(zip(persons(by_slot), persons(by_sex), strict=True))
+    assert f"{CHRISTENING}/godfather" in renamed.values()
+    slot, sex = _by_key(_project(by_slot)), _by_key(_project(by_sex))
+    assert set(sex) == {renamed[key] for key in slot}
+    for key, individual in slot.items():
+        named = sex[renamed[key]]
+        assert named.ids[0].value == renamed[key]
+        assert (named.names, named.sex) == (individual.names, individual.sex)
+        assert [e.tag for e in named.events] == [e.tag for e in individual.events]
+    child = sex[f"{CHRISTENING}/child"]
+    (godparent, _priest) = _event(child, "CHR").associations
+    assert godparent.target == f"{CHRISTENING}/godfather"
+    text = write(_project(by_sex, standard="5.5.1")).decode("utf-8")
+    unnamed = write(_project(by_slot, standard="5.5.1")).decode("utf-8").count("\n1 NAME //\n")  # the nameless mother
+    assert text.count("\n1 NAME //\n") == unnamed and f"\n1 REFN {CHRISTENING}/godfather\n" in text
 
 
 def test_officiator_phrase() -> None:
