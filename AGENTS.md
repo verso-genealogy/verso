@@ -182,6 +182,12 @@ each have a Russian translation beside them (`X.ru.md`). Change both in the same
 `tests/repo/test_public_texts.py` fails when the two differ in headings, table rows, code blocks
 (comments aside) or the commands a reader types, or when a translation's link or anchor leads nowhere.
 
+The README's «Documentation» is the index: a new page gets its line there, in both READMEs. By subject: the
+workspace — `docs/workspace.md`, `docs/reference/workspace-keys.md`; the DSL — `docs/dsl.md`,
+`docs/writing-records.md`, `docs/reference/dsl-api.md`; the checks — `docs/checks.md`, `docs/reference/checks.md`,
+`docs/reference/linters.md`; the scans — `docs/scans.md`; village.db — `docs/reference/village-db.md`; Geni —
+`docs/geni.md`; the records JSON — `docs/records-json.md`; what is public — `docs/compatibility.md`.
+
 ## Git
 
 Commit messages in English. Never `--amend` a pushed commit. `.github/workflows/publish.yml` publishes a
