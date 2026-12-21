@@ -152,7 +152,7 @@ def _texts(node: Mapping[str, Any]) -> tuple[str, ...]:
             *(vocabulary.word("ai_note", text=str(n["text"])) for n in node.get(AI_NOTE, ()) if str(n["text"]).strip()))
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)  # compared and hashed as itself: `Index` is neither
 class NodeIds:
     """What `assertions_of` names records and personas by: the ids the file nodes hold — a record's (`Index.ids`),
     a persona's as its node names it (`Index.persona`)."""
