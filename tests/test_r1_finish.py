@@ -14,7 +14,7 @@ import pytest
 
 from tests.ru import folds_fixture
 from tests.test_geni_keys import _minted
-from tests.test_r1_folds_by_mentions import _HINTS, _LEGACY_REVERSED, _MEMBER2, _GODPARENT
+from tests.test_r1_folds_by_mentions import _GODPARENT, _HINTS, _LEGACY_REVERSED, _MEMBER2, _UNIONS, _without_legacy
 from tests.test_r1_migrate import _PROVIDER, _TERRAFORM, _moved_state, _plan, _run, _settle, _settled, _workdir
 from tests.test_r1_migrate import _zamanilovka as _res_name_village
 from verso.ru.cli import generate_tf, r1_finish
@@ -27,6 +27,7 @@ _FATHER_LABEL = "_1850_03_04_foma_lukich_brjukvin_mk_births_7_father"
 _COUPLE = "r1:Заманиловка/12-3-45/1849/marriage/3#couple"
 _PARENTS = "r1:Заманиловка/12-3-46/1850/birth/m7#parents"
 _R1 = 'schema = 1\n[geni]\naddresses = "r1"\n'
+_GROOM = "r1:Заманиловка/12-3-45/1849/marriage/3/groom"
 # A note inside the legacy list, one beside it: both stay.
 _NOTED = _GENI.replace('''geni("agafija_petrovna_brjukvina",
      legacy=["_1849_01_20_agafija_petrovna_brjukvina_mk_marriages_3_bride",''', '''geni("agafija_petrovna_brjukvina",
@@ -315,6 +316,204 @@ def test_a_union_name_takes_every_key_it_answers():
     text = 'geni_union("u", union_names=["a_and_b_1"])\n'
     plan = r1_finish.Finish(union_names={"a_and_b_1": ["r1:x/1#couple", "r1:x/2#couple"]})
     assert r1_finish.rewrite(text, plan) == 'geni_union("u", union_names=["r1:x/1#couple", "r1:x/2#couple"])\n'
+
+
+def test_finish_refuses_a_keeper_the_committed_blocks_pin(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """A fold applied with the groom kept (the committed `_moved_consolidated_profiles.tf`) whose first legacy string is
+    now the father: generate-tf warns «keeper-pin». Written out, the default would silence the warning for good — so it
+    is refused, the warning said, the keeper the committed blocks pin named."""
+    with _migrated(tmp_path, _LEGACY_REVERSED) as v:
+        path = _geni_dir(v) / "_moved_consolidated_profiles.tf"
+        text = path.read_text(encoding="utf-8")
+        assert _FATHER in text and _GROOM in text
+        path.write_text(text.replace(_FATHER, "@@").replace(_GROOM, _FATHER).replace("@@", _GROOM), encoding="utf-8")
+        before = _files(v)
+        capsys.readouterr()
+        assert _finish(v, "--write") == 1
+        assert _files(v) == before
+        err = capsys.readouterr().err
+        assert "keeper-pin" in err and f'keeper="{_GROOM}"' in err and "foma_lukich_brjukvin" in err
+        # The owner writes the keeper the blocks pin (legacy still standing): the warning gone, the finish goes on.
+        geni = (v / "geni.py").read_text(encoding="utf-8").replace("     moved=True,\n",
+                                                                    f'     keeper="{_GROOM}",\n     moved=True,\n', 1)
+        (v / "geni.py").write_text(geni, encoding="utf-8")
+        assert generate_tf.main(["--village", str(v)]) == 0
+        assert "keeper-pin" not in capsys.readouterr().err
+        assert _finish(v, "--write") == 0
+        assert f'keeper="{_GROOM}"' in (v / "geni.py").read_text(encoding="utf-8")
+
+
+def test_finish_converts_a_union_side_left_in_res_names(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """`legacy` removed by hand, the union side left in res_names (read as before): not finished — r1-finish writes it
+    in keys, the tree the same."""
+    plain = _without_legacy(_GENI)
+    for name, key in _UNIONS.items():
+        plain = plain.replace(f'"{key}"', f'"{name}"')
+    with _migrated(tmp_path) as v:
+        (v / "geni.py").write_text(plain, encoding="utf-8")
+        before = _tree(v, tmp_path / "before")
+        capsys.readouterr()
+        assert _finish(v, "--write") == 0
+        text = (v / "geni.py").read_text(encoding="utf-8")
+        after = _tree(v, tmp_path / "after")
+    assert "уже завершено" not in capsys.readouterr().err
+    assert all(f'"{key}"' in text and f'"{name}"' not in text for name, key in _UNIONS.items())
+    assert after == before
+
+
+def test_finish_converts_a_village_with_no_geni_entry(tmp_path: Path):
+    """No `geni(…)` entry at all, a union fold by res_names: written in keys, the translation the same."""
+    from verso.ru.pipeline.translate import translate_village
+    only = ("from verso.core.targets.geni import GeniDate, GeniEvent, GeniUnion\n"
+            "from verso.core.targets.geni.layer import geni_union, location\n\n" + _GENI[_GENI.index("geni_union("):])
+    with folds_fixture.village(tmp_path / "village") as v:
+        (v / "village.toml").write_text(_R1, encoding="utf-8")
+        (v / "geni.py").write_text(only, encoding="utf-8")
+        (v / "persons" / "brjukvin.py").write_text("", encoding="utf-8")     # no person of a geni(…) entry
+        before = dict(translate_village(v)[0].iter_outputs())
+        assert _finish(v, "--write") == 0
+        text = (v / "geni.py").read_text(encoding="utf-8")
+        assert dict(translate_village(v)[0].iter_outputs()) == before
+    assert all(f'"{key}"' in text for key in _UNIONS.values())
+
+
+def test_finish_refuses_a_union_side_it_cannot_rewrite(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """`union_names` given by a name, not written as literals: refused, the res_names left said."""
+    written = ('union_names=["foma_lukich_brjukvin_and_agafija_petrovna_m3_1849",\n'
+               '                        "foma_lukich_brjukvin_and_agafija_petrovna_brjukvina_7_1850"],')
+    assert written in _GENI
+    names = ('_NAMES = ["foma_lukich_brjukvin_and_agafija_petrovna_m3_1849",\n'
+             '          "foma_lukich_brjukvin_and_agafija_petrovna_brjukvina_7_1850"]\n\n')
+    geni = _GENI.replace(written, "union_names=_NAMES,").replace('geni_union("foma', names + 'geni_union("foma', 1)
+    with _migrated(tmp_path, geni) as v:
+        before = _files(v)
+        assert _finish(v, "--write") == 1
+        assert _files(v) == before
+    err = capsys.readouterr().err
+    assert "foma_lukich_brjukvin_and_agafija_petrovna_m3_1849" in err and "union_names" in err
+
+
+@pytest.mark.parametrize("command", ["r1_finish", "r1_move"])
+def test_a_rewriting_command_without_libcst_says_so(tmp_path: Path, capsys: pytest.CaptureFixture[str],
+                                                    monkeypatch: pytest.MonkeyPatch, command: str):
+    """libcst is the extra `[dsl-tools]`: without it the command says so, exit 1, no traceback."""
+    import importlib
+    import sys
+    monkeypatch.setitem(sys.modules, "libcst", None)
+    main = importlib.import_module(f"verso.ru.cli.{command}").main
+    args = ["--village", str(tmp_path)] + (["r1:a/1/2/birth/1", "r1:a/1/2/birth/2"] if command == "r1_move" else [])
+    assert main(args) == 1
+    assert "dsl-tools" in capsys.readouterr().err
+
+
+_REWRITES = {
+    "legacy-first": ('geni(legacy=["a", "b"], person_id="x", moved=True)\n',
+                     'geni(keeper="r1:k/a", person_id="x", moved=True)\n'),
+    "legacy-first-dropped": ('geni(legacy=["a"], person_id="y", moved=True)\n', 'geni(person_id="y", moved=True)\n'),
+    "person-keyword": ('geni(person_id="x", legacy=["a", "b"], moved=True)\n',
+                       'geni(person_id="x", keeper="r1:k/a", moved=True)\n'),
+    "legacy-first-noted": ('geni(\n     # first\n     legacy=["a",  # inside\n             "b"],\n     person_id="y")\n',
+                           'geni(\n     # first\n     # inside\n     person_id="y")\n'),
+    "last-noted": ('geni("y",\n     legacy=["a",  # inside\n             "b"])\n', 'geni("y",\n     # inside\n)\n'),
+    "last-noted-before": ('geni("y",\n     # before\n     legacy=["a"])\n', 'geni("y",\n     # before\n)\n'),
+    "last-plain": ('geni("y",\n     legacy=["a"])\n', 'geni("y")\n'),
+    "union-tuple": ('geni_union("u", union_names=("n1", "n2"))\n',
+                    'geni_union("u", union_names=("r1:u#1", "r1:u#2", "r1:u#3"))\n'),
+    "union-noted": ('geni_union("u", union_names=["n1",  # one\n                        "n2"])\n',
+                    'geni_union("u", union_names=["r1:u#1",  # one\n                        "r1:u#2", "r1:u#3"])\n'),
+}
+
+
+@pytest.mark.parametrize("name", list(_REWRITES))
+def test_the_rewrite(name: str):
+    """The rewrite's edges: the person by keyword, `legacy` first or last, its notes kept, a tuple of union names."""
+    text, expected = _REWRITES[name]
+    plan = r1_finish.Finish(keepers={"x": "r1:k/a"}, union_names={"n1": ["r1:u#1"], "n2": ["r1:u#2", "r1:u#3"]})
+    out = r1_finish.rewrite(text, plan)
+    compile(out, name, "exec")
+    assert out == expected
+
+
+def test_finish_without_the_map(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """No `r1-map.tsv` (deleted, or never written): nothing to hold the plan to, nothing to delete — finished all the
+    same."""
+    with _migrated(tmp_path) as v:
+        (_geni_dir(v) / MAP_FILE).unlink()
+        capsys.readouterr()
+        assert _finish(v, "--write") == 0
+        assert "legacy" not in (v / "geni.py").read_text(encoding="utf-8")
+    assert MAP_FILE not in capsys.readouterr().err
+
+
+def test_finish_refuses_a_partner_named_by_a_folded_res_name(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """`undocumented_partner` naming a profile a fold gathers, by its res_name: the keyed tree refuses it (the name is
+    declared nowhere), and so does the finish, nothing written."""
+    groom = "_1849_01_20_foma_lukich_brjukvin_mk_marriages_3_groom"
+    with _res_name_village(tmp_path / "labels", _GENI) as probe:
+        labels = _minted(probe)[0]
+    with _migrated(tmp_path) as v:
+        (v / "geni.py").write_text(_GENI + _HINTS.format(partner=groom, child=labels[_MEMBER2]), encoding="utf-8")
+        before = _files(v)
+        capsys.readouterr()
+        assert _finish(v, "--write") == 1
+        assert _files(v) == before
+    assert groom in capsys.readouterr().err
+
+
+_STUB = "_1850_00_00_unknown_rs_4_not_recorded_head_of_family"
+_NO_IGNATIJ = _GENI.replace(f'geni("ignatij_brjukvin", legacy=["{_STUB}"])\n', "")
+
+
+@contextmanager
+def _migrated_without_ignatij(tmp_path: Path, geni: str) -> Generator[Path]:
+    """Заманиловка migrated with no fold of the household's head (his person gone): its stub a profile of its own."""
+    assert geni != _GENI
+    with folds_fixture.village(tmp_path / "village") as v:
+        (v / "geni.py").write_text(geni, encoding="utf-8")
+        persons = v / "persons" / "brjukvin.py"
+        text = persons.read_text(encoding="utf-8")
+        persons.write_text(text[:text.index("# Отец Нила")], encoding="utf-8")
+        assert generate_tf.main(["--village", str(v)]) == 0
+        assert _run(v, _settled(v), tmp_path, "--write") == 0
+        (_geni_dir(v) / MOVED_FILE).unlink()
+        assert generate_tf.main(["--village", str(v)]) == 0
+        yield v
+
+
+@pytest.mark.parametrize("geni", [
+    _NO_IGNATIJ + f'\ngeni_union("hh", union_names=["head_of_family_4_1850"], undocumented_partner="{_STUB}", '
+                  'exclude_children=["_1850_00_00_foma_ignatevich_brjukvin_rs_4_2_family_member"])\n',
+    _NO_IGNATIJ.replace("           override=GeniUnion(", f'           undocumented_children=["{_STUB}"],\n'
+                                                         "           override=GeniUnion("),
+], ids=["partner", "children"])
+def test_finish_names_a_head_stub_by_its_household(tmp_path: Path, geni: str):
+    """A hint naming the household's head stub no fold gathers: its key `<household>/head`, the tree the same."""
+    with _migrated_without_ignatij(tmp_path, geni) as v:
+        before = _tree(v, tmp_path / "before")
+        assert _finish(v, "--write") == 0
+        text = (v / "geni.py").read_text(encoding="utf-8")
+        after = _tree(v, tmp_path / "after")
+    assert '"r1:Заманиловка/12-3-47/1850/household/4/head"' in text and _STUB not in text
+    assert after == before
+
+
+_NOTED_CALLS = [
+    'geni("x",\n     legacy=["a"],  # after\n)\n',
+    'geni("x",\n     legacy=["a", "b"], moved=True, keeper="a")\n',
+    'geni("x",\n     legacy=["a",  # first\n             "b"],  # tail\n     moved=True)\n',
+    'geni("x",\n     legacy=[\n         "a",\n         # trailing note in list\n     ],\n     moved=True)\n',
+    'geni(legacy=["a",  # one\n             "b"], person_id="x", moved=True)\n',
+]
+
+
+@pytest.mark.parametrize("text", _NOTED_CALLS)
+def test_the_rewrite_keeps_every_note(text: str):
+    """Whatever the shape of the call, the rewrite parses, drops `legacy` and keeps every `#` note."""
+    import re
+    out = r1_finish.rewrite(text, r1_finish.Finish(keepers={"x": "r1:k/a"}))
+    compile(out, "geni.py", "exec")
+    assert "legacy" not in out
+    assert all(note in out for note in re.findall(r"#[^\n]*", text))
 
 
 # --- terraform ----------------------------------------------------------------------------------------------------

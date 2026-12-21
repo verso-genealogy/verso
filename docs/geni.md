@@ -266,15 +266,20 @@ name gathered. Where `r1-map.tsv` stands, it is held to it: a row that takes a r
 fold's is refused. The edit is translated before anything is written, and its keyed tree (the generated files, the
 folds' state blocks, the raw translation) is held to the bytes before: a byte that moves refuses it. The command
 writes `geni.py` and deletes `r1-map.tsv`, nothing else — not `_moved_r1_reverse.tf.off`, not the state. A village with
-no `legacy` left is finished: said so, exit 0, nothing written, so a run again changes nothing. A keyed village with no
-tree is finished the same way.
+no `legacy` and no res_name of the union side left is finished: said so, exit 0, nothing written, so a run again
+changes nothing. A village whose `legacy` was removed by hand, its union side left in res_names (read as before), is
+not: the command writes that side in keys. A keyed village with no tree, or with no `geni()` entry, is finished the
+same way.
 
 Refused, exit 1, nothing written: a village not keyed (with a tree, `verso r1-migrate` comes first; without one, the
 switch, since only a keyed village folds by its mentions), the migration's batch pending, a keyed tree that cannot be
 built, a res_name of `legacy`, a keeper or the union side that no key answers (or two do), a union the keys would fold
 elsewhere, a pending fold whose `legacy` stands in another order than its mentions (its state blocks would change
-order: write `legacy` in the mentions' order, `verso generate-tf`, then again), a row of `r1-map.tsv` that disagrees,
-an edit whose tree moves a byte.
+order: write `legacy` in the mentions' order, `verso generate-tf`, then again), a keyed tree that warns (a keeper
+written out would silence a «keeper-pin» warning for good: the keeper the committed `_moved_consolidated_profiles.tf`
+keeps is named, to write by hand once the state is checked), a row of `r1-map.tsv` that disagrees, a res_name the
+rewrite cannot reach (not a string literal of the call), an edit whose tree moves a byte. Without libcst (the extra
+`[dsl-tools]`) it says so, exit 1, as `verso r1-move` does.
 
 After it `_moved_r1_reverse.tf.off` is a way back only with the finish and the migration both reverted in git (it is
 written against the res_name tree), and only while no key has moved since (`verso r1-move`, `verso r1-forget`).
