@@ -129,6 +129,8 @@ def test_replay_puts_each_mark_back_where_it_was() -> None:
     (1, "held", ["familio", "familio"]),       # twice
     (1, "held", []),                           # empty
     (0, "reviewed", ["familio"]),              # a reviewed record is on no list
+    (1, "held", [["familio"]]),                # not a list's name at all
+    (1, "held", "familio"),                    # not an array
 ])
 def test_decode_refuses_a_listed_that_does_not_agree(index: int, review: str, listed: list[str]) -> None:
     doc = _json(_encode(_marked()))

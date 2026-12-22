@@ -427,7 +427,7 @@ def _drop_other_marks(namespace: Mapping[str, object]) -> None:
     `load_module` alone — is handed Geni's mark as before, never a list's it did not ask for: Geni's translation
     reads every admitted record, so a record on Familio's list alone must not reach it."""
     marks = [h.mark for h in ratchet.HELD_LISTS.values() if h is not ratchet.GENI]
-    for record in [*ratchet.runtime_records(namespace), *ratchet.runtime_apart(namespace)]:
+    for _, record in walk(namespace):        # every record of every set, whatever its kind: decode marks any
         for mark in marks:
             vars(record).pop(mark, None)
 

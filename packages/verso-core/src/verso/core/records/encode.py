@@ -390,7 +390,7 @@ def mark_listed(record: object, node: Mapping[str, Any]) -> None:
     if isinstance(lists, list):
         marks = dict(HELD_MARKS)
         for target in lists:
-            if target != "geni" and target in marks:
+            if isinstance(target, str) and target != "geni" and target in marks:
                 vars(record)[marks[target]] = True
 
 
