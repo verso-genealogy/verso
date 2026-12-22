@@ -26,7 +26,7 @@ make stamp v=X.Y.Z    # a version into both distributions (their `version` and t
 
 `make ci` and `.github/workflows/ci.yml` say the same thing (`tests/repo/test_kit.py` holds them
 to each other). Python ≥ 3.14; CI tests on 3.14 and 3.15, the versions the classifiers name, and runs the
-standalone tests on 3.14 alone, the version the server runs.
+standalone tests on 3.14 alone, the lowest of them. verso-app needs 3.15, and its server runs 3.15.
 
 ## Layout
 
@@ -182,11 +182,22 @@ each have a Russian translation beside them (`X.ru.md`). Change both in the same
 `tests/repo/test_public_texts.py` fails when the two differ in headings, table rows, code blocks
 (comments aside) or the commands a reader types, or when a translation's link or anchor leads nowhere.
 
-The README's «Documentation» is the index: a new page gets its line there, in both READMEs. By subject: the
-workspace — `docs/workspace.md`, `docs/reference/workspace-keys.md`; the DSL — `docs/dsl.md`,
-`docs/writing-records.md`, `docs/reference/dsl-api.md`; the checks — `docs/checks.md`, `docs/reference/checks.md`,
-`docs/reference/linters.md`; the scans — `docs/scans.md`; village.db — `docs/reference/village-db.md`; Geni —
-`docs/geni.md`; the records JSON — `docs/records-json.md`; what is public — `docs/compatibility.md`.
+The README's «Documentation» is the readers' index: a new page gets its line there, in both READMEs, and here.
+The pages, by subject:
+
+- `docs/workspace.md`, `docs/reference/workspace-keys.md` — a corpus's workspace: `verso.toml`, `village.toml`
+- `docs/dsl.md`, `docs/writing-records.md`, `docs/reference/dsl-api.md` — the DSL, writing a record in it, its facade
+- `docs/checks.md`, `docs/reference/checks.md`, `docs/reference/linters.md` — the checks and the linters' codes
+- `docs/consolidating.md`, `docs/persons.md` — one person across many records; person folds, its new form
+- `docs/review-ratchet.md` — the flag of a record read against its scan, and the list of the unread
+- `docs/scans.md`, `docs/archives.md` — the scan tools; archives and sources
+- `docs/reference/village-db.md` — village.db, the search index
+- `docs/geni.md`, `docs/familio.md`, `docs/gedcom.md`, `docs/site.md` — the targets: Geni, Familio, GEDCOM, the site
+- `docs/records-json.md` — the records JSON (v1)
+- `docs/svyatcy.md` — the святцы, the saints a child's name was taken from
+- `docs/i18n.md`, `docs/plugins.md` — the interface's language; plugins and the registry
+- `docs/reference/commands.md` — every command of `verso`, its module and what it does
+- `docs/compatibility.md` — what is public, and how it changes
 
 ## Git
 
