@@ -3,7 +3,7 @@ name: dsl-writer
 description: "Use this agent to turn a source record — a page SCAN (the default route: read it and write the DSL directly, no transcription first), or a validated `.txt` transcription when one exists — into a Python DSL file of births, marriages, deaths, divorces or census."
 tools: Edit, Write, Skill, Glob, Grep, Read, Bash
 model: opus
-effort: high
+effort: medium
 memory: project
 ---
 
