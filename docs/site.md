@@ -45,7 +45,7 @@ vocabulary gains reaches the page by itself.
   one record each.
 - **Every page says what made it**: the footer's last line, «Generated with Verso», links to Verso's
   repository, with Verso's small logo before the name. The licence and the data repository
-  (`--repo-url`), in the line above it, are the village's.
+  (`--repo-url`), in the line above it, are those of the village's data.
 
 ## The pages and their addresses
 
