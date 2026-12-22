@@ -242,7 +242,9 @@ stays as written: a fold into a person's id renamed (`verso folds-repin --person
 new. A `moved` that cannot be chained after them (two from one address, a cycle) is refused, exit 2, and so is
 any `moved`, a batch's or the tree's own, out of an address the tree declares again: Terraform would refuse the
 plan, the moved object still existing. Two hand `moved` into one address are refused too (Terraform's «ambiguous
-move statements»): a hand block is chained as it is written, or not at all.
+move statements»): a hand block is chained as it is written, or not at all. A comment may stand anywhere in a
+batch (`moved { # why`); a `moved` or `removed` that cannot be read — a side missing, a module's address — is named
+and refused by every command that reads the batches, never passed over.
 
 ## Finishing a migration
 

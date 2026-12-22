@@ -56,10 +56,6 @@ from verso.ru.messages import t
 if TYPE_CHECKING:
     import libcst as cst
 
-_MOVED_BLOCK = re.compile(rf"\bmoved\s*\{{\s*from\s*=\s*(?P<frm>{address.ADDRESS_PATTERN})\s*"
-                          rf"to\s*=\s*(?P<to>{address.ADDRESS_PATTERN})\s*\}}")
-_COMMENT = re.compile(r"^\s*(#|//).*$", re.M)
-
 
 @dataclass(frozen=True)
 class Stale:
@@ -183,12 +179,14 @@ def _person_literals(path: Path, old: str, new: str | None) -> tuple[list[int], 
     return lines, text
 
 
-def _moves(text: str) -> list[tuple[str, str]]:
-    out: list[tuple[str, str]] = []
-    for m in _MOVED_BLOCK.finditer(_COMMENT.sub("", text)):
-        frm, to = address.parse(m["frm"]), address.parse(m["to"])
-        out.append((_written(frm), _written(to)))
-    return out
+def _moves(path: Path) -> list[tuple[str, str]]:
+    """The `moved` of a hand batch, none without the file; `Refused` for a block that cannot be read."""
+    if not path.is_file():
+        return []
+    try:
+        return [(_written(address.parse(frm)), _written(address.parse(to))) for frm, to in batches.read_file(path).moved]
+    except batches.UnreadBlock as error:
+        raise Refused(str(error)) from None
 
 
 def _written(a: address.Address) -> str:
@@ -220,7 +218,7 @@ def plan_rename(village: Path, old: str, new: str, state: Collection[str] | None
     persons = {p.id: p for p in folds.persons}
     geni_dir = village / "terraform" / "geni"
     held_file = geni_dir / PERSON_IDS_FILE
-    held = _moves(held_file.read_text(encoding="utf-8")) if held_file.is_file() else []
+    held = _moves(held_file)
     move = (address.render("geni_profile", old), address.render("geni_profile", new))
     if old not in persons:
         if new in persons and move in held:
@@ -235,7 +233,7 @@ def plan_rename(village: Path, old: str, new: str, state: Collection[str] | None
     if (path := _familio(village, old)) is not None:
         raise Refused(t("folds.cli.person_familio", path=path.relative_to(village), old=old))
     batch = geni_dir / "_moved_r1.tf"
-    if batch.is_file() and _moves(batch.read_text(encoding="utf-8")):
+    if _moves(batch):
         raise Refused(t("folds.cli.person_migration", path=batch.relative_to(village)))
     layer, _ = read_geni_layer(village)
     entry = next((e for e in layer.entries if e.person == old), None)
@@ -252,12 +250,11 @@ def plan_rename(village: Path, old: str, new: str, state: Collection[str] | None
     if keyed and state is not None and move[1] in state:     # a live profile there: renamed into, it is rebranded
         raise Refused(t("folds.cli.person_held", address=move[1], new=new))
     if keyed:
-        for path, frm, to in batches.moves(geni_dir):   # NEW declared where a pending moved leaves: Terraform refuses
-            if frm.rtype == "geni_profile" and frm.key == new:
-                raise Refused(t("folds.cli.person_left", address=_written(frm), to=_written(to),
-                                path=path.relative_to(village).as_posix()))
-        fixed = [m for path in sorted(geni_dir.glob("_moved_*.tf")) if path.name != PERSON_IDS_FILE
-                 for m in _moves(path.read_text(encoding="utf-8"))]
+        pending = [(path, m) for path in sorted(geni_dir.glob("_moved_*.tf")) for m in _moves(path)]
+        for path, (frm, to) in pending:                 # NEW declared where a pending moved leaves: Terraform refuses
+            if frm == move[1]:
+                raise Refused(t("folds.cli.person_left", address=frm, to=to, path=path.relative_to(village).as_posix()))
+        fixed = [m for path, m in pending if path.name != PERSON_IDS_FILE]
         try:
             chained = sorted(foreach.chain_after(fixed, [*held, *([] if move in held else [move])]))
         except GenerationError as error:
