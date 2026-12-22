@@ -539,3 +539,54 @@ def test_a_plan_after_finish_has_no_changes(tmp_path: Path, capsys: pytest.Captu
     assert actions == {"no-op"}
     assert not [c for c in plan["resource_changes"] if c.get("previous_address")]
     shutil.rmtree(tmp_path / "tf", ignore_errors=True)
+
+
+# Twins of 1850: a girl of the same day, number and parents as Савва. Their parents' res_names are one for the two
+# births (the record's number, not its sex), so each answers two keys.
+_TWIN_OLD = '                       god_parent2=person("Анна", "Иванова", "Брюквина"))),'
+_TWIN_NEW = '''                       god_parent2=person("Анна", "Иванова", "Брюквина")),
+                 birth(7, Gender.FEMALE, 4, 5,
+                       child=person("Марфа"),
+                       father=person("Фома", "Лукинъ", "Брюквинъ"),
+                       mother=person("Агафья", "Петрова"))),'''
+
+
+def _twin_mention(role: str, name: str) -> tuple[str, str]:
+    line = f'       mention("r1:Заманиловка/12-3-46/1850/birth/m7/{role}", "{name}"),\n'
+    return line, line + line.replace("/m7/", "/f7/")
+
+
+@contextmanager
+def _migrated_twins(tmp_path: Path) -> Generator[Path]:
+    """Заманиловка with Савва's twin sister, migrated as `_migrated`: Фома's person and Агафья's mention both births
+    (generate-tf refuses a `legacy` string that folds a key its person does not mention)."""
+    with folds_fixture.village(tmp_path / "village") as v:
+        births = v / "1850" / "zamanilovka_births_1850.py"
+        text = births.read_text(encoding="utf-8")
+        assert _TWIN_OLD in text
+        births.write_text(text.replace(_TWIN_OLD, _TWIN_NEW), encoding="utf-8")
+        persons = v / "persons" / "brjukvin.py"
+        text = persons.read_text(encoding="utf-8")
+        for role, name in (("father", "foma_lukich_brjukvin"), ("mother", "agafija_petrovna_brjukvina")):
+            old, new = _twin_mention(role, name)
+            assert old in text
+            text = text.replace(old, new)
+        persons.write_text(text, encoding="utf-8")
+        (v / "geni.py").write_text(_GENI, encoding="utf-8")
+        assert generate_tf.main(["--village", str(v)]) == 0
+        assert _run(v, _settled(v), tmp_path, "--write") == 0
+        (_geni_dir(v) / MOVED_FILE).unlink()
+        assert generate_tf.main(["--village", str(v)]) == 0
+        yield v
+
+
+def test_finish_takes_a_res_name_of_twins_for_every_key_it_answers(tmp_path: Path):
+    """A `legacy` res_name the twins' births share answers two keys, and folds both (each a mention of the fold's
+    person, as generate-tf holds it): the fold by mentions gathers what the res_name did — `legacy` dropped, the tree
+    byte for byte the same."""
+    with _migrated_twins(tmp_path) as v:
+        tree = _tree(v, tmp_path / "tree-before")
+        assert _finish(v, "--write") == 0
+        assert "legacy" not in (v / "geni.py").read_text(encoding="utf-8")
+        assert _tree(v, tmp_path / "tree-after") == tree
+

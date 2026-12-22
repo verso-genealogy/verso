@@ -273,7 +273,9 @@ same way.
 
 Refused, exit 1, nothing written: a village not keyed (with a tree, `verso r1-migrate` comes first; without one, the
 switch, since only a keyed village folds by its mentions), the migration's batch pending, a keyed tree that cannot be
-built, a res_name of `legacy`, a keeper or the union side that no key answers (or two do), a union the keys would fold
+built, a res_name of `legacy`, a keeper or the union side that no key answers (or a hint's that two do: a fold's own
+res_name of two appearances — twins' parents, one res_name for the two births — is one profile, its first key, as the
+tree takes it), a union the keys would fold
 elsewhere, a pending fold whose `legacy` stands in another order than its mentions (its state blocks would change
 order: write `legacy` in the mentions' order, `verso generate-tf`, then again), a keyed tree that warns (a keeper
 written out would silence a «keeper-pin» warning for good: the keeper the committed `_moved_consolidated_profiles.tf`
