@@ -5,6 +5,40 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.89 — 2026-12-22
+
+### Changed
+
+- The plugin `verso-reading`: `dsl-writer` writes the DSL on Opus at effort medium, not high. Measured on Opus 5.6, 30
+  records, two runs at each effort: medium cost 29 % less and left no silent errors, high one (a child's patronymic the
+  library derives from the father is not counted). The records were easy for the model, so a difference on harder pages
+  could have gone unseen. Where Claude Code's `opus` still means 5.5, pass effort
+  high. The `metric-books` and `census` skills say so. No code, no output of a corpus moves.
+- The plugin `verso-reading`: `scan-reader` reads on Opus at effort medium, not high. On the reading benchmark Opus 5.6
+  at medium left 1.5 silent errors per 100 names against 7.3 for Opus 5.5 at high (through the API, on 167 records;
+  whether the model had seen some of them is not ruled out), and as a subagent, on 30 records in two runs, 1.5 and 0.8.
+  Where Claude Code's `opus` still means 5.5, pass effort high: 5.5 reads worse at medium. The `metric-books`, `census` and
+  `transcription` skills say so, and their `EVIDENCE.md` names the version behind each older figure. No code, no output
+  of a corpus moves.
+- The site (`verso site`): the footer of every page ends with a line of its own, «Generated with Verso», linked to
+  Verso's repository, with Verso's small logo (`assets/icon.svg`) before the name. New catalog key
+  `site.footer.made`. The link to the village's own repository now reads «the data repository», so the two are not
+  confused. A corpus's output does not move: only a built site's pages change.
+
+### Fixed
+
+- A `moved` or `removed` block of a hand batch (`_moved_*.tf`) is read wherever its comments stand: one on the
+  opening line (`moved { # why`) or after an address hid the block from `verso r1-migrate`, `r1-move`, `r1-finish`,
+  `stale-moved`, `generate-tf`, `folds-repin --person` and the fold writer. The migration's batch back could then lead
+  two addresses into one, which Terraform refuses, and a rename wrote its file anew without the block. A block that
+  cannot be read is now refused and named, never passed over.
+- `verso folds-repin --person` and `verso stale-moved` refuse a `removed` block in a file they write anew with its
+  `moved` alone (`_moved_person_ids.tf`, `_moved_r1.tf`): it was dropped without a word.
+- `verso r1-finish` refused a village with a pinned profile (`lifecycle_ignore_changes`) once a row of `r1-map.tsv` led
+  one of its fold's res_names to the profile's own resource, `geni_profile.pinned_<hash>`: the row was read as
+  disagreeing with the translation. It is now held to the key the hash is of; a row to another profile's resource is
+  refused as before.
+
 ## 0.1.88 — 2026-12-22
 
 ### Fixed
