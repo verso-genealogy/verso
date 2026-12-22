@@ -303,6 +303,17 @@
       "on_geni"
      ]
     },
+    "listed": {
+     "type": "array",
+     "minItems": 1,
+     "uniqueItems": true,
+     "items": {
+      "enum": [
+       "geni",
+       "familio"
+      ]
+     }
+    },
     "written": {
      "$ref": "#/$defs/written_note"
     },

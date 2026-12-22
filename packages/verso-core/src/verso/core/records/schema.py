@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any
 
 from verso.core.records import PERSONS_FILE, SCHEMA_ID
+from verso.core.records.encode import HELD_MARKS
 from verso.core.records.notes import AI_NOTE, ANCHORS, NOTE
 from verso.core.records.fields import (
     CONTEXT_KEY, PERSON, WRAPPER_KEY, ClassSpec, ListOf, OneOf, TypeSpec, Vocabulary, code, enum_code, factory_params,
@@ -32,6 +33,8 @@ from verso.core.messages import t
 SCHEMA_FILE = "records-v1.json"
 ID_PATTERN = r"^r1:[^/]+(?:/[^/]+)+$"
 REVIEW = ["reviewed", "held", "on_geni"]
+# The held lists a record's `listed` may name (`encode.HELD_MARKS`): written where a list other than Geni's holds it.
+LISTS = [target for target, _ in HELD_MARKS]
 
 _SCALAR: dict[str, list[str]] = {
     "str": ["string"], "int": ["integer"], "bool": ["boolean"], "age": ["integer", "number", "string"],
@@ -188,7 +191,9 @@ def _defs() -> Iterator[tuple[str, dict[str, Any]]]:
         yield f"record_{c}", _closed({
             "id": {"$ref": "#/$defs/id"}, "label": {"type": "string"}, "kind": {"const": c},
             "key": {"type": "string", "minLength": 1, "pattern": "^[^/]+$"},
-            "review": {"enum": REVIEW}, "written": {"$ref": f"#/$defs/written_{c}"},
+            "review": {"enum": REVIEW},
+            "listed": {"type": "array", "minItems": 1, "uniqueItems": True, "items": {"enum": LISTS}},
+            "written": {"$ref": f"#/$defs/written_{c}"},
             "derived": {"$ref": f"#/$defs/derived_{c}"},
             "persons": {"type": "array", "items": {"$ref": "#/$defs/persona"}},
             NOTE: {"$ref": "#/$defs/source_notes"}, AI_NOTE: {"$ref": "#/$defs/source_notes"},
