@@ -232,14 +232,22 @@ def _keyed_folds(gcn: Any, keys: Any, previous_content: str
     return moved, pairs, warnings
 
 
-def keyed_state_blocks(gcn: Any, keys: Any, tree: Any, output_dir: Path, previous: str = "", *,
+def kept_beside(output_dir: Path, tree_dir: Path) -> Path:
+    """The directory a keyed tree's run reads what is kept beside the files it writes from — the hand-written
+    `managed.tf`, the hand batches, the pins its last run carried: the output's own, and the village's `tree_dir` for
+    an output that holds no `.tf` yet. `verso stale` regenerates into an empty directory, and what it finds there must
+    be what a run over the village's own tree writes."""
+    return output_dir if any(output_dir.glob("*.tf")) else tree_dir
+
+
+def keyed_state_blocks(gcn: Any, keys: Any, tree: Any, beside: Path, previous: str = "", *,
                        declared: bool = True) -> tuple[str | None, str, list[str]]:
     """The state blocks of a keyed tree (`[geni] addresses = "r1"`) a full run writes: the folds'
     `_moved_consolidated_profiles.tf` (None for a village with no config) and `_moved_pinned_profiles.tf` (empty: none),
     every `moved` of the two chained (`foreach.chain_moved`: Terraform refuses two into one address) after those of the
-    hand batches of `output_dir` (every other `_moved_*.tf`: the migration's, `verso r1-move`'s, a person's id renamed),
-    which stay as written, and the keeper-pin warnings. `keys` and `tree` are the translation's (`GeniKeys`,
-    `foreach.render_files`); `output_dir` holds the previous pins' file, `previous` the folds' previous file. A `moved`
+    hand batches of `beside`, the directory `kept_beside` names (every other `_moved_*.tf`: the migration's,
+    `verso r1-move`'s, a person's id renamed), which stay as written, and the keeper-pin warnings. `keys` and `tree` are the translation's (`GeniKeys`,
+    `foreach.render_files`); `beside` holds the previous pins' file, `previous` the folds' previous file. A `moved`
     that cannot be chained after them (a fork, a cycle), a batch block of no managed resource, two hand moves into one
     address (Terraform's «ambiguous move statements»; the chain would redirect one silently), or any `moved` out of an
     address the tree declares (Terraform's «moved object still exists», said before the plan; not with `declared`
@@ -251,7 +259,7 @@ def keyed_state_blocks(gcn: Any, keys: Any, tree: Any, output_dir: Path, previou
     hand: list[tuple[str, str]] = []
     written: list[tuple[str, str]] = []           # (file, from) of every moved: none from an address declared
     into: dict[str, list[tuple[str, str]]] = {}    # an address a hand move leads into → (from, file) of each
-    for path in hand_files(output_dir):
+    for path in hand_files(beside):
         moved, _, refused = _blocks(path.read_text(encoding="utf-8"), str(path))
         if refused:
             raise GenerationError(refused[0].text)
@@ -273,7 +281,7 @@ def keyed_state_blocks(gcn: Any, keys: Any, tree: Any, output_dir: Path, previou
     warnings: list[str] = []
     if gcn is not None:
         folds, warnings = build_moved_consolidated_profiles_keyed(gcn, keys, previous)
-    previous_pins = output_dir / foreach.PINNED_MOVED_FILE
+    previous_pins = beside / foreach.PINNED_MOVED_FILE
     pinned = foreach.moved_pinned_tf(
         tree.pinned, previous_pins.read_text(encoding="utf-8") if previous_pins.is_file() else "",
         [key for _, rtype, _, key in keys.declared() if rtype == "geni_profile"])
@@ -403,6 +411,7 @@ def main(argv: list[str] | None = None) -> int:
     village_dir = Path(args.village)
     output_dir = Path(args.output_dir) if args.output_dir else village_dir / "terraform" / "geni"
     output_dir.mkdir(parents=True, exist_ok=True)
+    r1_tree = kept_beside(output_dir, village_dir / "terraform" / "geni")    # before a file is written
 
     # Late import so tests can exercise discovery without pulling translator deps.
     from verso.ru.targets.geni.translator import Consolidation, TerraformGenerator
@@ -523,7 +532,7 @@ def main(argv: list[str] | None = None) -> int:
             # The state blocks are corpus-wide, written by a full run alone (as in the res_name mode).
             if not years:
                 moved_profiles_content, pinned_moved, keeper_warnings = keyed_state_blocks(
-                    gcn, keys, tree, output_dir, prev_content)
+                    gcn, keys, tree, r1_tree, prev_content)
                 for w in keeper_warnings:
                     print(f"warning: {w}", file=sys.stderr)
         except GenerationError as e:
@@ -653,7 +662,7 @@ def main(argv: list[str] | None = None) -> int:
         from verso.ru.targets.geni.translator import foreach
         declared = {name: foreach.locals_declared(content) for name, content in outputs.items()}
         (output_dir / foreach.RESOURCES_FILE).write_text(
-            foreach.resources_tf(declared, managed_unions=foreach.declares_managed_unions(output_dir / "managed.tf")),
+            foreach.resources_tf(declared, managed_unions=foreach.declares_managed_unions(r1_tree / "managed.tf")),
             encoding="utf-8")
     else:
         _drop_generated_resources(output_dir)

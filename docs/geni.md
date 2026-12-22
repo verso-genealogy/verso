@@ -373,7 +373,8 @@ verso stale --village Степанчиково
 `verso stale` generates the Terraform tree into a temporary directory and compares it with the tree's
 files git tracks (which files is git's index: a file not added is not in CI either); it does the same for
 the CSVs committed in the year directories and for `terraform/familio/`. `--tf`, `--csv`, `--familio`
-check one of them. It exits 1 when anything differs; a corpus's CI runs it. It generates with `--strict`
+check one of them. In a village keyed by its records' ids it also names a hand-written file the generator
+reads — `managed.tf`, a `_moved_*.tf` of yours — that git does not track. It exits 1 when anything differs; a corpus's CI runs it. It generates with `--strict`
 and `--fail-on-conflicts`, and it needs Terraform for `terraform fmt`: a check that cannot run — a DSL file
 that does not import, a fold conflict left unpinned, no Terraform, a DSL file that does not export its
 CSVs — says why (the generator's exit code and its last lines, or the file and its error) and exits 1, and

@@ -34,9 +34,11 @@ import traceback
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from verso.core.corpus_data import addresses_mode
 from verso.core.tools import ToolNotFound
 from verso.core.workspace import child_env
 from verso.core.targets.geni.fmt import terraform_fmt
+from verso.ru.targets.geni.batches import hand_files
 
 
 class StaleCheckError(Exception):
@@ -186,6 +188,17 @@ def tf_stale(village: str, tf_dir: Path, fresh_dir: Path,
     return msgs
 
 
+def uncommitted_inputs(village: str, tf_dir: Path, committed: set[str] | None = None) -> list[str]:
+    """The hand-written files a keyed village's generator reads beside its tree (`generate_tf.kept_beside`:
+    `managed.tf`, the hand batches) that git does not hold: read here and absent in CI, whose tree is another."""
+    if addresses_mode(village) != "r1":
+        return []
+    if committed is None:
+        committed = committed_tf_names(tf_dir)
+    read = {path.name for path in (tf_dir / "managed.tf", *hand_files(tf_dir)) if path.is_file()}
+    return [f"{village}: {name} is read by the generator but NOT committed" for name in sorted(read - committed)]
+
+
 def check_tf(village: str, py: str = sys.executable) -> list[str]:
     """Regenerate the village's TF tree into a temp dir and diff it."""
     tf_dir = Path(village) / "terraform" / "geni"
@@ -196,7 +209,7 @@ def check_tf(village: str, py: str = sys.executable) -> list[str]:
         _generate([py, "-m", "verso.ru.cli.generate_tf", "--village", village,
                    "--strict", "--fail-on-conflicts", "--output-dir", str(fresh)], "verso generate-tf")
         _fmt(fresh)
-        return tf_stale(village, tf_dir, fresh)
+        return tf_stale(village, tf_dir, fresh) + uncommitted_inputs(village, tf_dir)
 
 
 # Filenames the FAMILIO generator owns, under <village>/terraform/familio/.
