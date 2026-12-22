@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.88 — 2026-12-22
+
+### Fixed
+
+- `verso stale` no longer calls the tree of a village keyed by its records' ids (`[geni] addresses = "r1"`) stale when
+  it is not: for one whose hand-written `managed.tf` declares unions, or whose hand batch (`_moved_*.tf`) moves into a
+  profile a fold moves into, or whose pin (`lifecycle_ignore_changes`) was lifted beside another. `verso generate-tf --output-dir` into a directory with no `.tf` reads what is kept beside
+  the tree — `managed.tf`, the hand batches, the pins carried last — from the village's own `terraform/geni`. A tree
+  generated where it stands does not change. A `managed.tf` or a hand batch of such a village that git does not hold
+  is named: the check would pass here and fail in CI.
+
 ## 0.1.87 — 2026-12-22
 
 The Terraform tree of a village keyed by its records' ids (`[geni] addresses = "r1"`) is written so that a plan of it
