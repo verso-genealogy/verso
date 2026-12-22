@@ -1,0 +1,1 @@
+- `verso.core.targets.geni.address.ref`: nothing refers to a keyed resource's id by its address any more.

@@ -254,17 +254,21 @@ def test_a_type_no_file_declares_is_a_for_each_over_nothing():
 @pytest.mark.usefixtures("no_fmt")
 @pytest.mark.parametrize("village", [OBLOMOVKA, "Заманиловка"])
 def test_no_map_of_the_module_is_built_an_instance_at_a_time(tmp_path: Path, village: str):
-    """What a plan pays for: Terraform evaluates a block's `for_each` again for every instance, and builds the whole
-    `geni_profile.p` for every local that names it. So `for_each` is a local, never a call, and the one expression over
-    `geni_profile.p` is `local.profile_id` — a big village's plan is linear in its resources."""
+    """What a plan pays for: Terraform evaluates a block again for every instance, its `for_each` too, and builds the
+    whole `geni_profile.p` for every local that names it. So `for_each` is a local and each attribute reads `each.value`
+    alone, never a call over a map of the module, and the one expression over `geni_profile.p` is `local.profile_id`."""
     with _keyed_tree(tmp_path, village) as out:
         files = {p.name: p.read_text(encoding="utf-8") for p in out.glob("*.tf")}
     resources = files[foreach.RESOURCES_FILE]
-    assert set(re.findall(r"^  for_each = (.*)$", resources, re.M)) <= \
-        {*(f"local.all_{rtype}" for rtype in foreach.TYPES), "{}"}
+    blocks = re.findall(r'^resource "(\w+)" "\w" \{\n(.*?)^\}$', resources, re.M | re.S)
+    assert [rtype for rtype, _ in blocks] == list(foreach.TYPES)
+    for rtype, body in blocks:
+        each, *attributes = [" ".join(line.split()) for line in body.splitlines() if line.strip()]
+        assert each in (f"for_each = local.all_{rtype}", "for_each = {}")
+        assert attributes == [f"{name} = try(each.value.{name}, null)" for name in foreach.ATTRIBUTES[rtype]]
     whole = [(name, line.strip()) for name, text in files.items() if not name.startswith("_moved_")
-             for line in text.splitlines() if "geni_profile.p" in line and not line.lstrip().startswith("#")
-             and not re.search(r"geni_profile\.pinned_", line)]
+             for line in text.splitlines() if not line.lstrip().startswith("#")
+             and "geni_profile.p" in re.sub(r"geni_profile\.pinned_[0-9a-f]{12}\b", "", line)]
     assert whole == [(foreach.RESOURCES_FILE, "profile_id = { for key, profile in geni_profile.p : key => profile.id }")]
     assert _KEYED_REF.search("".join(files.values()))
 
