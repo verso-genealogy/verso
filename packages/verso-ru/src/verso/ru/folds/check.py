@@ -21,6 +21,7 @@ from pathlib import Path
 
 from verso.core.folds.model import FoldError, FoldErrors
 from verso.core.pipeline.folds import village_identity
+from verso.core import ratchet
 from verso.core.records.ids import RecordIds
 from verso.core.targets.geni.layer import GENI_FILE, load_geni_layer
 from verso.ru.messages import t
@@ -48,7 +49,7 @@ def findings(village: Path, *, translate: bool = False) -> tuple[list[FoldError]
     from verso.ru.targets.geni.legacy_config import geni_layer_findings
     ids = RecordIds.for_village(village)
     try:
-        gen, _ = translate_village(village, ids=ids)
+        gen, _ = translate_village(village, ids=ids, lists=ratchet.village_lists(village))
     except FoldError as error:                  # a fold by mentions the translation cannot make (`FoldRefused`)
         return [error], list(layer.warnings)
     return geni_layer_findings(village, gen, ids), list(layer.warnings)

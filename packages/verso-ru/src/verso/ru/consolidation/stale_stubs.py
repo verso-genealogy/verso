@@ -54,6 +54,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, NamedTuple
 
+from verso.core import ratchet
 from verso.core.records.ids import ID_SCHEME
 
 BASELINE_NAME = "consolidation_stale_baseline.txt"
@@ -145,7 +146,7 @@ def find_stale(village: str, corpora: dict[str, set[str]] | None = None) -> list
     from verso.ru.pipeline.translate import translate_village
 
     gcn = _load_config(village)
-    gen, _ = translate_village(village, strict=True)
+    gen, _ = translate_village(village, strict=True, lists=ratchet.village_lists(village))
     if corpora is not None:
         corpora["profiles"] = set(gen.canonical_profiles())
         corpora["unions"] = set(gen.canonical_unions())

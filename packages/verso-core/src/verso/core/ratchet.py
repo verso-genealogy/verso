@@ -122,6 +122,13 @@ FAMILIO = HeldList("familio", familio_held.LIST_FILE, familio_held.ON_FAMILIO, f
 HELD_LISTS: dict[str, HeldList] = {GENI.target: GENI, FAMILIO.target: FAMILIO}
 
 
+def village_lists(village_dir: Path | str) -> tuple[str, ...]:
+    """The lists a reader of the folds translates a village with (`village_modules(lists=…)`): Geni's, and every
+    other the village has — a fold rests on what any target publishes, Familio's kin among it."""
+    root = Path(village_dir)
+    return (GENI.target, *(h.target for h in HELD_LISTS.values() if h is not GENI and (root / h.file).exists()))
+
+
 class RatchetError(Exception):
     """A listed file whose record calls cannot be paired with its records."""
 

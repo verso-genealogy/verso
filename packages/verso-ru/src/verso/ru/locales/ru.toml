@@ -1302,6 +1302,7 @@ cards_unpaired = "  ⚠ {file}: невычитанных карточек {n}, �
 ok_familio = "{village}: храповик в порядке — на Familio не вычитано {count}"
 seeded_familio = "{village}: не вычитано {unreviewed}; на Familio (родня в state) {listed} → {list_name}; держится {held}"
 extended_familio = "{village}: строк оставлено {had}; возвращено в невычитанные и на Familio {listed} → {list_name}; держится {held}"
+familio_needs_records = "в список Familio идут только названные записи: --extend --target familio --records TSV (давно удержанная запись может называть родню, не будучи на Familio)"
 not_taken_back = "{rid}: такой записи нет среди невычитанных вне списка — ещё не помечена или уже в списке"
 taken_back = { one = "{village}: {count} строка — запись, которую {base} держал вычитанной (возвращена в невычитанные)", few = "{village}: {count} строки — записи, которые {base} держал вычитанными (возвращены в невычитанные)", many = "{village}: {count} строк — записи, которые {base} держал вычитанными (возвращены в невычитанные)", other = "{village}: {count} строки — записи, которые {base} держал вычитанными (возвращены в невычитанные)" }
 

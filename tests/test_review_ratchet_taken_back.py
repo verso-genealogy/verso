@@ -522,7 +522,11 @@ def test_extend_lists_on_familio_what_names_a_kin_familio_holds(village: Village
     kin = _profiles_of_birth(village, 2) - _profiles_of_birth(village, 3)
     assert kin
     state = _familio_state(village, kin)
-    assert village.ratchet("--target", "familio", "--extend", "--state-file", state) == 0
+    assert village.ratchet("--target", "familio", "--extend", "--state-file", state) == 2       # names no records
+    assert village.ratchet("--target", "familio", "--seed", "--state-file", state) == 2
+    wanted = village.root / "flip.tsv"
+    wanted.write_text(f"{_birth_id(village, 2)}\n{_birth_id(village, 3)}\n", encoding="utf-8")
+    assert village.ratchet("--target", "familio", "--extend", "--records", str(wanted), "--state-file", state) == 0
     assert [e.label for e in ratchet.read_list(village.dir / ratchet.FAMILIO.file)] == ["birth 2 м, л. 341об"]
     assert (village.dir / ratchet.FAMILIO.file).read_text(encoding="utf-8").startswith(ratchet.FAMILIO.header)
     assert not (village.dir / ratchet.LIST_FILE).exists()
@@ -549,3 +553,31 @@ def test_a_review_strikes_the_record_off_every_list(tmp_path: Path):
     ratchet.strike(tmp_path, "1900/a.py", "f1")
     assert all(ratchet.read_list(tmp_path / h.file) == [] for h in ratchet.HELD_LISTS.values())
     assert (tmp_path / ratchet.FAMILIO.file).read_text(encoding="utf-8") == ratchet.FAMILIO.header
+
+
+def test_a_record_a_fold_rests_on_is_in_a_fold():
+    from verso.ru.domain import person
+
+    class Gen:
+        """What `folded_into` asks of the translation: who minted what, and where each name folds."""
+        def __init__(self, minted: dict[int, str], moves: dict[str, str], sources: dict[str, list[str]]):
+            self.minted, self.moves, self.sources = minted, moves, sources
+
+        def profile_minted_for(self, p: object) -> str | None:
+            return self.minted.get(id(p))
+
+        def resolve_canonical(self, name: str) -> str:
+            return self.moves.get(name, name)
+
+        def fold_sources(self, canonical: str) -> list[str]:
+            return self.sources.get(canonical, [])
+
+    class Record:
+        def __init__(self, *people: object):
+            self.people = list(people)
+
+    a, b, c = person("Иванъ"), person("Петръ"), person("Марья")
+    gen = Gen({id(a): "a_1", id(b): "b_1", id(c): "c_1"}, {"a_1": "a"}, {"b_1": ["b_2"]})
+    assert review_ratchet.folded_into(gen, Record(a)) == "a"          # folded into another
+    assert review_ratchet.folded_into(gen, Record(b)) == "b_1"        # the keeper others fold into
+    assert review_ratchet.folded_into(gen, Record(c)) is None         # in no fold

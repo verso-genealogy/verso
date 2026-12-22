@@ -197,9 +197,24 @@ def _people(value: object, seen: set[int], depth: int = 0) -> list[object]:
         return [value]
     if isinstance(value, (list, tuple)):
         return [p for item in value for p in _people(item, seen, depth + 1)]
-    if type(value).__module__.startswith("verso.ru.") and hasattr(value, "__dict__"):
+    # The record itself, whatever its class; below it, the DSL's own objects only (not a book's whole set).
+    if (depth == 0 or type(value).__module__.startswith("verso.ru.")) and hasattr(value, "__dict__"):
         return [p for item in vars(value).values() for p in _people(item, seen, depth + 1)]
     return []
+
+
+def folded_into(gen: object, record: object) -> str | None:
+    """The canonical of a fold a profile `record` mints belongs to (a person fold, `persons/` and `geni.py`) — folded
+    into another, or the keeper others fold into — else None: the fold rests on the record, and holding it would
+    leave the fold's legacy name without its profile."""
+    minted = [gen.profile_minted_for(person) for person in _people(record, set())]  # type: ignore[attr-defined]
+    for name in minted:
+        if name is None:
+            continue
+        canonical = gen.resolve_canonical(name)  # type: ignore[attr-defined]
+        if canonical != name or gen.fold_sources(canonical):  # type: ignore[attr-defined]
+            return canonical
+    return None
 
 
 def kin_of(gen: object, record: object, kin: set[str]) -> str | None:
@@ -376,6 +391,9 @@ def extend(village_dir: Path, state_file: str | None, records_file: str | None,
         elif on_familio:
             doc = kin_of(gen, record, documents)
             decision = "listed" if doc is not None else "held: no kin on Familio"
+            if doc is None and (doc := folded_into(gen, record)) is not None:
+                # Not a kin's, but a fold of the projection's translation rests on it (`folds-check --translate`).
+                decision = "listed: in a fold"
         elif doc is None:
             decision = "held: no document"
         elif document_key(gen, ids, record) in documents:
@@ -386,7 +404,7 @@ def extend(village_dir: Path, state_file: str | None, records_file: str | None,
             decision = "held: document name shared with another record"
         else:
             decision = "held: not in state"
-        if decision == "listed":
+        if decision.startswith("listed"):
             added.append(ratchet.Entry(file, p.fingerprint, p.label))
             if is_shared and doc is not None:
                 shared_listed.add(doc)
@@ -402,7 +420,7 @@ def extend(village_dir: Path, state_file: str | None, records_file: str | None,
         Path(report_file).write_text(
             "r1_id\tfile\tlabel\tfingerprint\tdocument\tdecision\n"
             + "".join("\t".join(r) + "\n" for r in rows), encoding="utf-8")
-    held = Counter(r[1] for r in rows if r[5] != "listed")
+    held = Counter(r[1] for r in rows if not r[5].startswith("listed"))
     _say_unpaired(village_dir)
     said = dict(village=village_dir.name, had=len(entries), listed=len(added), held=sum(held.values()),
                 list_name=path.name)
@@ -486,7 +504,8 @@ def check(village_dir: Path, held: ratchet.HeldList, args: argparse.Namespace) -
         kept = ratchet.drop(entries, gone)
         if len(kept) != len(entries):
             path.write_text(ratchet.format_list(kept, ratchet.read_header(path)), encoding="utf-8")
-        print(t("cli.review_ratchet.pruned", village=village_dir.name, struck=len(entries) - len(kept), left=len(kept)))
+        if path.exists():
+            print(t("cli.review_ratchet.pruned", village=village_dir.name, struck=len(entries) - len(kept), left=len(kept)))
         entries = kept
 
     findings = village_findings(village_dir, held) if entries else []
@@ -552,6 +571,11 @@ def main(argv: list[str] | None = None) -> int:
 
     village_dir = Path(args.village)
     target = ratchet.HELD_LISTS[args.target or "geni"]
+    if target is ratchet.FAMILIO and (args.seed or (args.extend and not args.records)):
+        # A record held for long may name a kin without being on Familio: only the records named — taken back
+        # from reviewed, as CI's --base insists — are known to be in Familio's text.
+        print(t("cli.review_ratchet.familio_needs_records"), file=sys.stderr)
+        return 2
     if args.seed:
         return seed(village_dir, args.state_file, target)
     if args.extend:

@@ -168,14 +168,15 @@ def rewrite_ids(text: str, renames: dict[str, str]) -> str:
     return "".join(out)
 
 
-def rebind_ratchet(village: Path, texts: dict[Path, str], held: dict[Path, list[bool]]) -> str | None:
+def rebind_ratchet(village: Path, texts: dict[Path, str], held: dict[Path, list[bool]],
+                   list_file: str = LIST_FILE) -> str | None:
     """The village's list of the unreviewed records on Geni (`unreviewed_on_geni.tsv`) with each line of an edited
     file on its record's new fingerprint — a tag and a godparent's sex change the call, and a listed record whose
     print no longer matched would leave Geni. A file's calls are the same before and after, one for one, so a
     line goes to the record `admit` gives it: the first unused UNREVIEWED record of its old print (`held`, the
     file's records in the ratchet's order) — a reviewed record of the same print takes no line. None where the
-    village lists none of the files."""
-    path = village / LIST_FILE
+    village lists none of the files. `list_file`: Familio's list is rebound alike (`ratchet.HELD_LISTS`)."""
+    path = village / list_file
     entries = ratchet.read_list(path)
     rels = {file.relative_to(village).as_posix(): file for file in texts}
     if not any(e.file in rels for e in entries):
@@ -240,15 +241,19 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     persons = sorted((village / "persons").glob("*.py")) if (village / "persons").is_dir() else []
     folds = {p: rewrite_ids(p.read_text(encoding="utf-8"), found.renames) for p in persons}
-    try:
-        listed = rebind_ratchet(village, texts, found.held)
-    except ValueError as exc:
-        print(t("cli.r1_rekey.refused", path=village / LIST_FILE, why=str(exc)), file=sys.stderr)
-        return 2
+    lists: dict[str, str] = {}
+    for held_list in ratchet.HELD_LISTS.values():
+        try:
+            listed = rebind_ratchet(village, texts, found.held, held_list.file)
+        except ValueError as exc:
+            print(t("cli.r1_rekey.refused", path=village / held_list.file, why=str(exc)), file=sys.stderr)
+            return 2
+        if listed is not None:
+            lists[held_list.file] = listed
     for file, text in texts.items():
         file.write_text(text, encoding="utf-8")
-    if listed is not None:
-        (village / LIST_FILE).write_text(listed, encoding="utf-8")
+    for name, listed in lists.items():
+        (village / name).write_text(listed, encoding="utf-8")
     moved = 0
     for path, text in folds.items():
         if text != path.read_text(encoding="utf-8"):

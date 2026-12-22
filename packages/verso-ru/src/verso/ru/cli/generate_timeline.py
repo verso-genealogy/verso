@@ -61,7 +61,8 @@ def main(argv: list[str] | None = None) -> int:
     village_dir = Path(args.village)
     output = Path(args.output) if args.output else village_dir / "timeline.html"
 
-    generator, _skipped = translate_village(village_dir, strict=args.strict)
+    # The kin of Familio's projection, so the same translation: a record on Familio's list stays (generate_familio_tf).
+    generator, _skipped = translate_village(village_dir, strict=args.strict, lists=("geni", "familio"))
     kin, parent_overrides, _sources = load_kin(village_dir)
     timeline = project(
         generator.canonical_profiles(),

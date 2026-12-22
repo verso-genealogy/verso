@@ -1884,6 +1884,11 @@ class TerraformGenerator:
         `_uniquify_resource_headers`; this is the name before that."""
         return self._document_for_record.get(record)
 
+    def fold_sources(self, canonical: str) -> list[str]:
+        """The per-record res_names folded into `canonical` (its consolidated sources), the canonical's own aside:
+        empty for a profile no fold gathers. Meaningful after `finalize()`."""
+        return list(self._consolidated_profiles_sources.get(canonical, []))
+
     def document_set_for(self, record: object) -> object | None:
         """The record set whose one document `record`'s is (a name list's, for its entry), else None: the
         record's document is its own."""
