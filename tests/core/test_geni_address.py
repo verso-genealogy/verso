@@ -35,9 +35,9 @@ def test_render_parses_back(rtype: str, key: str):
     assert address.parse(address.render(rtype, key)) == Address(rtype, KIND_LABEL[rtype], key)
 
 
-def test_render_and_ref():
+def test_render():
     assert address.render("geni_profile", GODMOTHER) == f'geni_profile.p["{GODMOTHER}"]'
-    assert address.ref("geni_union", "k") == 'geni_union.u["k"].id'
+    assert address.render("geni_union", "k") == 'geni_union.u["k"]'
     assert address.render("geni_document", "k") == 'geni_document.d["k"]'
 
 

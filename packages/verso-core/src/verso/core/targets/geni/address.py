@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 __all__ = ["ADDRESS_PATTERN", "KIND_LABEL", "NAME_PATTERN", "Address", "absorbed", "change_name", "from_change", "from_state",
-           "hcl_string", "instance_name", "is_identifier", "loose_name", "name", "name_of", "parse", "pinned", "ref",
+           "hcl_string", "instance_name", "is_identifier", "loose_name", "name", "name_of", "parse", "pinned",
            "render"]
 
 #: The label of a kind's one `for_each` block.
@@ -102,11 +102,6 @@ def _unquote(literal: str) -> str:
 def render(rtype: str, key: str) -> str:
     """A keyed resource's address as HCL writes it: `geni_profile.p["…"]`."""
     return f"{rtype}.{KIND_LABEL[rtype]}[{hcl_string(key)}]"
-
-
-def ref(rtype: str, key: str) -> str:
-    """The reference to a keyed resource's id: `geni_profile.p["…"].id`."""
-    return f"{render(rtype, key)}.id"
 
 
 def _hashed(prefix: str, rtype: str, key: str) -> str:

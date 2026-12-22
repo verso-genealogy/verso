@@ -16,17 +16,24 @@ the name in NFC: what must be an HCL identifier is the local's name — letters 
 leading digit behind the prefix (`address.is_identifier`); a stem that still makes none is refused, and so are two files
 whose locals would be one name. A body's lines are indented to their new depth, a heredoc's left as
 they are (`<<-` strips the indent it adds), and a reference to a profile of the module, `geni_profile.<label>.id`,
-becomes `geni_profile.p["<key>"].id` (`address.ref`); the comment above a profile names its key for its label. What
+becomes `local.profile_id["<key>"]` (`PROFILE_IDS`); the comment above a profile names its key for its label. What
 stays as it is: a data source (`data.geni_profile.<x>.id`), and in a union's lists a profile's id on Geni, exactly
 `"profile-<digits>"` (`is_geni_id`) — any other quoted name there is a label the res_name translation wrote as it read
 an id more loosely, and is referenced by its key.
 
 `resources.tf` declares the three resources, `geni_profile.p`, `geni_union.u` and `geni_document.d`, always (a type no
-file declares is a `for_each` over `{}`, so a reference to the resource stays valid): each over the `merge` of its
-type's locals in file order, a village's hand-written unions (`local.geni_union_managed` of its `managed.tf`) last,
+file declares is a `for_each` over `{}`, so a reference to the resource stays valid): each over `local.all_<type>`, the
+`merge` of its type's locals in file order, a village's hand-written unions (`local.geni_union_managed` of its
+`managed.tf`) last,
 with one `try(each.value.<attr>, null)` an attribute any body of its type can carry (`ATTRIBUTES`); a body
 with another is refused (`GenerationError`), as the block would drop it without a word. A key two of the merged maps hold
 would be one resource, the later map's: an output `<type>_keys_once` fails `terraform plan` on it.
+
+Two locals keep a plan linear in the village's resources, where it would be quadratic. Terraform evaluates a block's
+`for_each` again for every instance: a `merge` written there is built as many times as there are resources, a local
+once. And a local that names one `geni_profile.p["<key>"]` has the value of the whole resource built for it, every
+instance: `local.profile_id` (each profile's id by its key) has it built once. A hand-written `managed.tf` may still name
+`geni_profile.p["<key>"].id`: the same id, at that price.
 
 A profile whose body says `lifecycle { ignore_changes = … }` (a fold's `lifecycle_ignore_changes`) cannot be an
 instance of a `for_each` block — the lifecycle is the block's. It is a resource of its own, in the file that declares it
@@ -62,6 +69,7 @@ __all__ = [
     "ATTRIBUTES",
     "MANAGED_UNIONS",
     "PINNED_MOVED_FILE",
+    "PROFILE_IDS",
     "RESOURCES_FILE",
     "TYPES",
     "Tree",
@@ -85,6 +93,8 @@ RESOURCES_FILE = "resources.tf"
 PINNED_MOVED_FILE = "_moved_pinned_profiles.tf"
 #: The local of a village's hand-written unions (its `managed.tf`), merged into `geni_union.u` after the generated ones.
 MANAGED_UNIONS = "geni_union_managed"
+#: The local of every keyed profile's id by its key: what a reference to a profile of the module reads.
+PROFILE_IDS = "profile_id"
 TYPES: tuple[str, ...] = ("geni_profile", "geni_union", "geni_document")
 
 #: Every top-level attribute a body of a type can carry, as its writers write them: `GeniProfile.to_terraform` (the
@@ -151,7 +161,7 @@ def profile_reference(name: str, key_of: Callable[[str], str], pinned: frozenset
     if is_geni_id(name):
         return f'"{name}"'
     key = key_of(name)
-    return f"{address.pinned(key)}.id" if key in pinned else address.ref("geni_profile", key)
+    return f"{address.pinned(key)}.id" if key in pinned else f"local.{PROFILE_IDS}[{address.hcl_string(key)}]"
 
 
 def _is_pinned(block: _Block) -> bool:
@@ -424,12 +434,13 @@ def resources_tf(locals_by_file: Mapping[str, Iterable[str]], *, managed_unions:
     names = [name for filename in sorted(locals_by_file) for name in locals_by_file[filename]]
     out = [_GENERATED,
            "# Every resource of the module, one instance a key; the bodies are the locals of the generated files.", ""]
+    every: list[str] = []
     listed: list[str] = []
     for rtype in TYPES:
         merged = [f"local.{n}" for n in names if n.startswith(f"{rtype}_")]
         if rtype == "geni_union" and managed_unions:
             merged.append(f"local.{MANAGED_UNIONS}")
-        source = "merge(\n" + "".join(f"    {m},\n" for m in merged) + "  )" if merged else "{}"
+        source = f"local.all_{rtype}" if merged else "{}"
         out.append(f'resource "{rtype}" "{address.KIND_LABEL[rtype]}" {{')
         out.append(f"  for_each = {source}")
         out.append("")
@@ -439,12 +450,17 @@ def resources_tf(locals_by_file: Mapping[str, Iterable[str]], *, managed_unions:
         keys = "concat(\n" + "".join(f"    keys({m}),\n" for m in merged) + "  )" if merged else "[]"
         wide = max((len(m) for m in merged), default=0) - len("local.")
         maps = "{\n" + "".join(f"    {m.removeprefix('local.'):<{wide}} = {m}\n" for m in merged) + "  }" if merged else "{}"
+        if merged:
+            every += [f"  all_{rtype} = merge(", *(f"    {m}," for m in merged), "  )"]
         listed += [f"  keys_of_{rtype} = {keys}",
                    f"  keys_twice_of_{rtype} = [for key, held in {{ for key in local.keys_of_{rtype} : key => key... }} :"
                    " key if length(held) > 1]",
                    f"  maps_of_{rtype} = {maps}",
                    f"  held_twice_of_{rtype} = [for key in local.keys_twice_of_{rtype} :"
                    f' "${{key}} (${{join(", ", [for name, map in local.maps_of_{rtype} : name if contains(keys(map), key)])}})"]']
+    out += ["# Each map built once: Terraform evaluates a for_each again for every instance, and builds the whole",
+            "# geni_profile.p for every local that names it.", "locals {", *every,
+            f"  {PROFILE_IDS} = {{ for key, profile in geni_profile.p : key => profile.id }}", "}", ""]
     out += ["# A key two of the merged maps hold: one resource, the later map's. The plan fails on it.", "locals {",
             *listed, "}", ""]
     for rtype in TYPES:

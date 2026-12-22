@@ -29,7 +29,7 @@ from verso.ru.targets.geni.translator.keys import GenerationError
 from verso.ru.targets.geni.translator.resources import _document_resource
 
 R1 = 'schema = 1\n[geni]\naddresses = "r1"\n'
-_KEYED_REF = re.compile(r'geni_profile\.p\[("(?:[^"\\]|\\.)*")\]\.id')
+_KEYED_REF = re.compile(r'local\.profile_id\[("(?:[^"\\]|\\.)*")\]')
 _LABEL_REF = re.compile(r"(?<![\w.])geni_profile\.(?!p\[)[^\s.\[]+\.id")
 _TOP_LEVEL = re.compile(r"^  ([a-z_]+)\s+=", re.M)
 _BLOCK = re.compile(r'^resource "(geni_[a-z_]+)" "[^"]+" \{\n(.*?)^\}', re.M | re.S)
@@ -85,7 +85,7 @@ def test_r1_mode_emits_locals_and_one_resource(tmp_path: Path):
     birth = files["mk_1850_birth.tf"]
     child = "r1:Обломовка/21-4-62/1850/birth/m3/child"
     assert f'    # geni_profile.p["{child}"] Илия Захарович Лежебокин\n    "{child}" = {{\n      gender = "male"' in birth
-    assert f'        geni_profile.p["{child}"].id,' in birth          # the parents' union's child
+    assert f'        local.profile_id["{child}"],' in birth          # the parents' union's child
 
 
 def test_ref_external_exact():
@@ -95,7 +95,7 @@ def test_ref_external_exact():
     assert foreach.profile_reference("data.geni_profile.ivan", key) == "data.geni_profile.ivan.id"
     # A key holding «profile-» is a resource of the module: only `profile-<digits>` is an id on Geni.
     assert foreach.profile_reference("r1:Village/profile-1/birth/m1/child", key) == \
-        'geni_profile.p["r1:Village/profile-1/birth/m1/child"].id'
+        'local.profile_id["r1:Village/profile-1/birth/m1/child"]'
     assert [is_geni_id(n) for n in ("profile-1", "profile-g1", "x_profile-1", "profile-1a")] == \
         [True, False, False, False]
 
@@ -108,7 +108,7 @@ def test_a_union_naming_a_label_the_res_names_read_as_an_id_references_its_key()
     keys = _Keys([("f.tf", "geni_profile", "x_profile-2", "r1:V/1/birth/m1/father"),
                   ("f.tf", "geni_union", "u1", "r1:V/1/birth/m1#parents")])
     out = foreach.render_files([("f.tf", content)], keys).files["f.tf"]
-    assert 'geni_profile.p["r1:V/1/birth/m1/father"].id,' in out
+    assert 'local.profile_id["r1:V/1/birth/m1/father"],' in out
     assert '"profile-77",' in out and "data.geni_profile.k.id," in out
 
 
@@ -246,9 +246,27 @@ def test_the_attribute_lists_are_the_writers():
 
 def test_a_type_no_file_declares_is_a_for_each_over_nothing():
     text = foreach.resources_tf({"mk_1850_birth.tf": ["geni_profile_mk_1850_birth"]})
-    assert "  for_each = merge(\n    local.geni_profile_mk_1850_birth,\n  )" in text
-    assert text.count("  for_each = {}") == 2
+    assert "  all_geni_profile = merge(\n    local.geni_profile_mk_1850_birth,\n  )" in text
+    assert "  for_each = local.all_geni_profile\n" in text and text.count("  for_each = {}") == 2
     assert foreach.is_generated_resources(text)
+
+
+@pytest.mark.usefixtures("no_fmt")
+@pytest.mark.parametrize("village", [OBLOMOVKA, "Заманиловка"])
+def test_no_map_of_the_module_is_built_an_instance_at_a_time(tmp_path: Path, village: str):
+    """What a plan pays for: Terraform evaluates a block's `for_each` again for every instance, and builds the whole
+    `geni_profile.p` for every local that names it. So `for_each` is a local, never a call, and the one expression over
+    `geni_profile.p` is `local.profile_id` — a big village's plan is linear in its resources."""
+    with _keyed_tree(tmp_path, village) as out:
+        files = {p.name: p.read_text(encoding="utf-8") for p in out.glob("*.tf")}
+    resources = files[foreach.RESOURCES_FILE]
+    assert set(re.findall(r"^  for_each = (.*)$", resources, re.M)) <= \
+        {*(f"local.all_{rtype}" for rtype in foreach.TYPES), "{}"}
+    whole = [(name, line.strip()) for name, text in files.items() if not name.startswith("_moved_")
+             for line in text.splitlines() if "geni_profile.p" in line and not line.lstrip().startswith("#")
+             and not re.search(r"geni_profile\.pinned_", line)]
+    assert whole == [(foreach.RESOURCES_FILE, "profile_id = { for key, profile in geni_profile.p : key => profile.id }")]
+    assert _KEYED_REF.search("".join(files.values()))
 
 
 @pytest.mark.usefixtures("no_fmt")
