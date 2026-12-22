@@ -5,6 +5,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.85 — 2026-12-22
+
+### Added
+
+- `verso site`: every page names Verso's icon as the browser tab's (`assets/icon.svg`, the App's drawing «B1 · Мягкий»:
+  a spine and a page leaving it, on a dark tile).
+
+### Changed
+
+- Docs: the README links the scan tools (`docs/scans.md`) and the village.db page (`docs/reference/village-db.md`),
+  lists the GEDCOM export guide in its Documentation, names the `verso-reading:proofsheet` skill, and says CI tests
+  Python 3.14 and 3.15 and verso-app needs 3.15+. The scan tools' guide has a table of `verso scans proofsheet check`'s
+  codes (C1–C9, W1–W4); the records JSON guide drops a bare internal label. A corpus's output does not move.
+
 ## 0.1.84 — 2026-12-21
 
 ### Fixed
