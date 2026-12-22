@@ -75,11 +75,12 @@ def test_every_row_leads_to_a_section_that_speaks_of_its_check():
 
 def test_every_check_a_heading_names_has_its_row_there():
     rows = _rows()
-    for path in sorted((LINTERS / "guide").glob("*.md")):
+    for path in [INDEX, *sorted((LINTERS / "guide").glob("*.md"))]:
+        here = "this file" if path == INDEX else f"[`guide/{path.name}`](guide/{path.name})"
         for heading in _sections(path):
             for check in re.findall(r"`([a-z_]+)`", heading.partition(" — ")[0]):
                 assert check in rows, (path.name, check)
-                assert rows[check][1] == f"[`guide/{path.name}`](guide/{path.name})", (check, path.name, rows[check][1])
+                assert rows[check][1] == here, (check, path.name, rows[check][1])
 
 
 def test_every_guide_file_is_in_the_index():

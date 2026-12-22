@@ -62,8 +62,8 @@ The rules of each check are in `guide/`, beside this file, by subject:
 - [`guide/outside-the-dsl.md`](guide/outside-the-dsl.md) — the two linters that read no DSL: names.csv, the source
 
 Every check `LINTER_CODES` names has its row here, with all its codes (`tests/repo/test_linters_guide.py` holds the
-table to the code and to the sections). A section may speak of fewer codes than its row; a check the guide names only
-in «Other checks» below points there, and a check it names nowhere has a dash. `docs/reference/linters.md`, which
+table to the code and to the sections). A section may speak of fewer codes than its row; a check with no section of its
+own points to «Other checks» below, and a check the guide names nowhere has a dash. `docs/reference/linters.md`, which
 `python -m tools.reference` writes from the code, says what every code checks. Read the row, then the section it names.
 
 | Check | Codes | File | Section |
