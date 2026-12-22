@@ -278,7 +278,9 @@ and its settings, `<village>/village.toml`, read from the village's own director
   built from the records' ids: `verso generate-tf` writes each file's resources as `locals` keyed so, and
   `resources.tf` declares `geni_profile.p`, `geni_union.u` and `geni_document.d` over them, the unions of a
   hand-written `managed.tf`'s `local.geni_union_managed` too; `terraform plan` fails on a key two of them
-  hold, not on one a hand-written map holds twice: Terraform keeps the last) — the core's; every other table is a plugin's
+  hold, not on one a hand-written map holds twice: Terraform keeps the last; a reference to a profile reads
+  `local.profile_id["<key>"]`, which `resources.tf` builds once: in a big village `geni_profile.p["<key>"].id` in a
+  hand-written file costs the plan the whole resource again) — the core's; every other table is a plugin's
   (verso-ru's below), and one no enabled plugin reads is an unknown key. `verso r1-migrate --village DIR --state
   STATE.json --write` moves a village's state (`terraform state pull`) from its labels to its keys: one batch of
   `moved` (`terraform/geni/_moved_r1.tf`, every resource of the state followed along the config's pending `moved` to

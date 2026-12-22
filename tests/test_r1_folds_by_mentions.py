@@ -472,7 +472,7 @@ def test_r1_a_keeper_and_a_hint_in_an_older_spelling_resolve_while_legacy_stands
                                    hint.format(old_mother), encoding="utf-8")
         assert _generate(v, tmp_path / "older") == 0
     unions = (tmp_path / "minted" / "consolidated_unions.tf").read_text(encoding="utf-8")
-    assert 'geni_profile.p["agafija_petrovna_brjukvina"]' in unions.split("#head_of_family")[1]
+    assert 'local.profile_id["agafija_petrovna_brjukvina"]' in unions.split("#head_of_family")[1]
     assert _tree(tmp_path / "older") == _tree(tmp_path / "minted")
 
 
@@ -611,7 +611,7 @@ def test_r1_union_side_by_keys_is_the_legacy_tree(tmp_path: Path):
         assert _generate(v, tmp_path / "keys") == 0
     assert _tree(tmp_path / "keys") == _tree(tmp_path / "legacy")
     head = (tmp_path / "keys" / "consolidated_unions.tf").read_text(encoding="utf-8").split("#head_of_family")[1]
-    assert f'geni_profile.p["{_GODPARENT}"]' in head and _MEMBER2 not in head
+    assert f'local.profile_id["{_GODPARENT}"]' in head and _MEMBER2 not in head
     assert _tree(tmp_path / "bare") != _tree(tmp_path / "keys")
 
 

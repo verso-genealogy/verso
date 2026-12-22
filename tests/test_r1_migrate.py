@@ -243,7 +243,7 @@ def test_managed_unions_are_keyed_and_moved(tmp_path: Path):
     assert batch["geni_union.nil_and_anna_managed"] == address.render("geni_union", key)
     assert managed.startswith("locals {\n  geni_union_managed = {\n")
     assert f"    {address.hcl_string(key)} = {{" in managed
-    assert 'geni_profile.p["r1:Заманиловка/12-3-47/1850/household/4/member1"].id,' in managed
+    assert 'local.profile_id["r1:Заманиловка/12-3-47/1850/household/4/member1"],' in managed
     assert f"{address.pinned('foma_lukich_brjukvin')}.id," in managed          # a pinned profile's own resource
     assert '"profile-1001",' in managed and "# Нил и Анна" in managed
     assert address.render("geni_union", key) in instances
