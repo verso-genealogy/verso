@@ -5,6 +5,70 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.87 — 2026-12-22
+
+The Terraform tree of a village keyed by its records' ids (`[geni] addresses = "r1"`) is written so that a plan of it
+is linear in its resources: a reference to a profile of the `for_each` and `resources.tf` change their text, and
+`verso generate-tf` has to be run again there. No address, no attribute and no value changes, so the regenerated tree
+goes in the commit that moves the pin, and a refreshed `terraform plan` of it must say «No changes» before that
+merges. A village of the `res_name` addresses gets the same bytes as before.
+
+The records JSON says which held lists hold a record: a record on Familio's review list writes `listed` beside
+`review`, and the export reads every held list. A corpus's records JSON moves only where a village has Familio's list
+(`unreviewed_on_familio.tsv`): each record it holds gains `listed`, and the village's `index.json` gains the list as an
+input. Every other export, and every Terraform tree, CSV and Familio module, moves no byte.
+The export now pairs Familio's list with the DSL as it pairs Geni's: a file Familio's list names whose record calls
+cannot be paired with its records stops the export, as it stops Familio's translation and the ratchet's check.
+
+### Added
+
+- Records JSON: `listed` on a record that a held list other than Geni's holds (`["familio"]`, or `["geni", "familio"]`
+  with `review: on_geni`), in the schema, the encoder, decode and replay; `unreviewed_on_familio.tsv` among the
+  index's inputs where it stands.
+
+### Changed
+
+- `verso generate-tf` in a village of `[geni] addresses = "r1"`: a reference to a profile is `local.profile_id["<key>"]`
+  (was `geni_profile.p["<key>"].id`), and each resource's `for_each` is `local.all_<type>` (was the `merge` itself).
+  Terraform evaluated the `merge` again for every instance, and built the whole `geni_profile.p` for every local that named
+  a profile. A hand-written `managed.tf` that names `geni_profile.p["<key>"].id` stays valid. A
+  hand-written local of the village may not be named `profile_id` or `all_geni_<type>`. A village migrated by this version
+  whose pin goes back to an older one needs `generate-tf` run again in full, and in its `managed.tf` each
+  `local.profile_id["<key>"]` written back to `geni_profile.p["<key>"].id` by hand.
+
+### Removed
+
+- `verso.core.targets.geni.address.ref`: nothing refers to a keyed resource's id by its address any more.
+
+### Fixed
+
+- `verso r1-finish` takes a fold's res_name that two appearances were minted as — the parents of twins, one res_name
+  for the two births — as the tree takes it: one profile, its first key (the keeper written, the key a row of
+  `r1-map.tsv` takes it to). It refused such a `legacy` string or keeper as answered by two keys; a pending fold of
+  one such string gets its keeper written out, as a fold of two strings does. A hint's res_name of two keys no fold
+  holds is still refused. No byte of a tree moves.
+- `verso.core.records.ids.parse` reads a document's repeat off its kind (`…/cards~2`: kind `cards`, repeat `2`), and
+  refuses with `ValueError` an id of too few or too many segments or with an empty repeat after `~`, where it raised
+  `IndexError`, dropped segments or read the repeat as none. A persona's role is unescaped, as it is escaped when written.
+- `Ids.record_id` refuses (`FormatError`) an id a second record would take: numbers spelled alike — a numberless
+  record's (`_1`), a sex written into the number (`m` + `12`, `m12`), one number in two Unicode forms — took one id.
+- The folds' check of a mention a record implies names the persona as `persona_id` does.
+- The site's `book_of` and `anchor` take a persona's id to its record's book and anchor.
+- The records export no longer refuses Familio's mark (`on_familio`): it wrote no word of Familio's list, so a reader
+  of the JSON could not tell a record on Familio from one held everywhere.
+- Read from the records JSON, a module is never handed Familio's mark: a walk sets it where it asks for Familio's
+  list, as from the DSL, so a record on Familio's list alone cannot reach Geni's translation.
+- `union_keys.tsv` reads each source of a pin whole when its book has a part (`r1:<village>/<shelfmark>;<part>/…`, a
+  roll's `archive_suffix`): the `;` between the shelfmark and the part is the id's own, not the one between sources.
+  `generate-tf` refused such a village's pins as a source written twice, and `r1-move` rewrote them in pieces. The
+  file's bytes do not change.
+
+### Notes
+
+- No id of a corpus moves: a role holds none of the escaped characters, no number is spelled as a numberless record's.
+  Counted ids (`~k`, `_k`) read from one file or one year still count among themselves alone; a village's tags (`[records]
+  r1_tags`, `verso r1-rekey`) are what make them the whole village's.
+
 ## 0.1.86 — 2026-12-22
 
 ### Added
