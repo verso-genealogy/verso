@@ -47,9 +47,14 @@ def _shelf(text: str) -> str:
         return UNKNOWN
 
 
+def _record(id_: str) -> str:
+    """A record's id: a persona's less its role (`ids.parse` tells the two apart), a record's as it is."""
+    return id_.rsplit("/", 1)[0] if ids.parse(id_).persona is not None else id_
+
+
 def book_of(record_id: str) -> str:
-    """The book a record is cited from: its id less the token."""
-    return record_id.rsplit("/", 1)[0]
+    """The book a record is cited from: its id less the token (a persona's: its record's)."""
+    return _record(record_id).rsplit("/", 1)[0]
 
 
 def book_path(book_id: str) -> str:
@@ -63,8 +68,9 @@ def book_path(book_id: str) -> str:
 
 
 def anchor(record_id: str) -> str:
-    """A record's anchor on its book's page: its token as the id spells it, spaces closed."""
-    return re.sub(r"\s", "_", record_id.rsplit("/", 1)[1])
+    """A record's anchor on its book's page: its token as the id spells it, spaces closed (a persona's: its
+    record's)."""
+    return re.sub(r"\s", "_", _record(record_id).rsplit("/", 1)[1])
 
 
 def fragment(anchor_: str) -> str:

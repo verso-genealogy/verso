@@ -226,8 +226,11 @@ in export order (years, files by name, records in file order). A record that sta
 cited by it instead and counts nothing — `m1~февр`, `m_a`; a set that states one is `<book>~<tag>`. So a group of
 repeats whose first record states no tag and each other its own keeps every id when a record put into it states its
 own tag; one put in untagged before the first would take the first's id, so the record put in is the one to tag.
-A tag is named once in a group: a second is refused.
-A tag is short text with no `%`, `/`, `~`, `;` or space, and not all digits. Each segment is in NFC: a Terraform
+A tag is named once in a group: a second is refused. So is a number spelled as a numberless record's (`_1`): it
+would take that record's id. Counted ids (`~k`, `_k`) are counted across the files of the whole village: a reader of
+one file, or of one year, counts its repeats among themselves alone, and a tag is what keeps the two alike.
+A tag is short text with no `%`, `/`, `~`, `;` or space, and not all digits. A persona's role is escaped as every
+segment is (`%`, `/`, `~`, `;`); a document's repeat is read off its kind (`…/cards~2`). Each segment is in NFC: a Terraform
 address keyed by the id reads its key so. `r1` versions the rule, not the
 schema. The facts layer names its personas by the same ids, and the review page takes one as a
 link.

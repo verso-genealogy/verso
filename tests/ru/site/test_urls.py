@@ -27,6 +27,13 @@ def test_a_persona_is_addressed_by_its_record() -> None:
     assert urls.record_href(record) == "books/manilovka/47-9-755/1900/birth/#f4"
 
 
+def test_a_persona_id_stands_on_its_records_book_at_its_records_anchor() -> None:
+    persona = "r1:Маниловка/47-9-755/1900/birth/f4/godmother"
+    assert urls.book_of(persona) == "r1:Маниловка/47-9-755/1900/birth"
+    assert urls.anchor(persona) == "f4"
+    assert urls.record_href(persona) == "books/manilovka/47-9-755/1900/birth/#f4"
+
+
 def test_an_anchor_is_one_token_whatever_the_number_holds() -> None:
     assert urls.anchor("r1:Маниловка/5-1-7/1850/household/12 а") == "12_а"
     assert urls.anchor("r1:Маниловка/5-1-7/1850/household/1%2F2") == "1%2F2"

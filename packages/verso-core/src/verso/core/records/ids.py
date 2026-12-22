@@ -166,6 +166,7 @@ class Ids:
         self._seen: Counter[tuple[str, str, str]] = Counter()
         self._books: Counter[str] = Counter()
         self._tagged: set[str] = set()
+        self._minted: set[str] = set()          # every record id given: two numbers spelled alike would meet
         self.roles_by_sex = roles_by_sex
 
     def _once(self, id_: str) -> str:
@@ -188,12 +189,21 @@ class Ids:
         tag = check_tag(tag)
         if tag is not None:                     # cited by its tag, counted not at all
             if not number:
-                return self._once(f"{book}/{escape(prefix)}_{escape(tag)}")
-            return self._once(f"{book}/{escape(prefix + number)}~{escape(tag)}")
+                return self._mint(self._once(f"{book}/{escape(prefix)}_{escape(tag)}"))
+            return self._mint(self._once(f"{book}/{escape(prefix + number)}~{escape(tag)}"))
         n = self._seen[(str(book), prefix, number)] = self._seen[(str(book), prefix, number)] + 1
         if not number:
-            return f"{book}/{escape(prefix)}_{n}"
-        return f"{book}/{escape(prefix + number)}" + ("" if n == 1 else f"~{n}")
+            return self._mint(f"{book}/{escape(prefix)}_{n}")
+        return self._mint(f"{book}/{escape(prefix + number)}" + ("" if n == 1 else f"~{n}"))
+
+    def _mint(self, id_: str) -> str:
+        """A record's id, refused (FormatError) when another record took it: the key counts a number as written,
+        the id spells it — `_` is no escape (a number `_1`, the first numberless), a sex is folded into the number
+        (`m` + `12`, `m12`), and a number is in NFC."""
+        if id_ in self._minted:
+            raise FormatError(t("records.ids.same_id", id=id_))
+        self._minted.add(id_)
+        return id_
 
     def of(self, record_set: Any, record: Any) -> str:
         """A record's id, counted as the next of its key."""
@@ -364,7 +374,7 @@ class RecordIds:
 
 
 def persona_id(record_id: str, role: str, slot: int | None) -> str:
-    return f"{record_id}/{role}{'' if slot is None else slot}"
+    return f"{record_id}/{escape(role)}{'' if slot is None else slot}"
 
 
 def persona_role(record: Any, role: str, slot: int | None) -> tuple[str, int | None]:
@@ -394,19 +404,33 @@ def parse(id_: str) -> ParsedId:
     if scheme != ID_SCHEME:
         raise ValueError(str(t("records.ids.unknown_scheme", scheme=scheme, known=ID_SCHEME)))
     segments = rest.split("/")
+    malformed = ValueError(str(t("records.ids.malformed", id=id_, scheme=ID_SCHEME)))
+    if len(segments) < 3:
+        raise malformed
     village, book = segments[0], segments[1]
     shelfmark, _, part = book.partition(";")
     if re.fullmatch(r"[0-9]+", segments[2]):
         year, tail = int(segments[2]), segments[3:]
     else:                                 # a book whose set states no year (a card's is its kind)
         year, tail = None, segments[2:]
-    kind, token_seg, persona = (tail + [None, None])[:3]
-    token = repeat = None
-    if token_seg is not None:
-        raw, _, k = token_seg.partition("~")
-        token, repeat = unescape(raw), (unescape(k) if k else None)
+    if not 1 <= len(tail) <= 3 or not all(tail):
+        raise malformed
+    kind_seg, token_seg, persona = tail[0], (tail[1] if len(tail) > 1 else None), (tail[2] if len(tail) > 2 else None)
+    kind, repeat = _repeat(kind_seg, malformed) if token_seg is None else (unescape(kind_seg), None)
+    token = None
+    if token_seg is not None:             # a record's: the kind is the book's, the repeat the token's
+        token, repeat = _repeat(token_seg, malformed)
     return ParsedId(scheme, unescape(village), unescape(shelfmark), unescape(part) or None, year,
-                    unescape(kind or ""), token, repeat, persona)
+                    kind, token, repeat, None if persona is None else unescape(persona))
+
+
+def _repeat(segment: str, malformed: ValueError) -> tuple[str, str | None]:
+    """A segment's own text and the repeat after its `~` (a counted `2`, a tag), unescaped; an empty repeat is
+    `malformed`. A record set's id takes its repeat on the kind (`Ids.document_id`), a record's on its token."""
+    raw, tilde, k = segment.partition("~")
+    if tilde and not k:
+        raise malformed
+    return unescape(raw), (unescape(k) if k else None)
 
 
 def person_label(person: Any) -> str:
