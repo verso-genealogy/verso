@@ -43,6 +43,9 @@ vocabulary gains reaches the page by itself.
   of a target, and nothing of Terraform or of a tree — the site reads records, not what was made
   of them. It folds nobody into a person either: the index of names lists mentions, a persona of
   one record each.
+- **Every page says what made it**: the footer's last line, «Generated with Verso», links to Verso's
+  repository. The links in the line above it — the licence, the repository of `--repo-url` — are those of the
+  village's data.
 
 ## The pages and their addresses
 

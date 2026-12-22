@@ -124,6 +124,26 @@ def test_the_search_index_is_the_sites_own_file(file_node: dict[str, Any], tmp_p
         ("books/manilovka/47-9-755/1900/marriage/", "Браки 1900 — Маниловка", 1900, "metric", "Маниловка")}
 
 
+def _made(page: str) -> list[str]:
+    return re.findall(r'<p class="made">(.*?)</p>', page)
+
+
+@pytest.mark.parametrize(("lang", "said"), [("ru", "Сгенерировано с помощью"), ("en", "Generated with")])
+def test_every_page_says_it_was_made_with_verso(file_node: dict[str, Any], tmp_path: Path, lang: str, said: str) -> None:
+    """A site that names no repository, licence, revision or address of its own says it as well, on a page of every
+    kind — prose and the missing page too; the line fetches nothing, so the check finds nothing wrong."""
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    (docs / "README.md").write_text("# О селе\n\nВыдуманное село.\n", encoding="utf-8")
+    built = site_package.build([file_node], out=tmp_path / "site", village=VILLAGE, lang=lang, docs=docs)
+    assert built.problems == ()
+    written = {path.relative_to(tmp_path / "site").as_posix(): path.read_text(encoding="utf-8")
+               for path in (tmp_path / "site").rglob("*.html")}
+    assert {"index.html", "404.html", "about/index.html", "search/index.html"} <= set(written)
+    line = f'{said} <a href="https://github.com/verso-genealogy/verso" rel="noopener">Verso</a>'
+    assert {name: _made(page) for name, page in written.items()} == {name: [line] for name in written}
+
+
 def test_the_check_names_what_a_reader_would_meet(tmp_path: Path) -> None:
     out = tmp_path / "site"
     (out / "a").mkdir(parents=True)

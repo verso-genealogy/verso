@@ -11,6 +11,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from urllib.parse import quote, urlsplit
 
+from verso.ru import REPOSITORY
 from verso.ru.messages import t
 
 E = html.escape
@@ -125,6 +126,7 @@ def _repo_mark(url: str) -> str:
 
 
 def _footer(ctx: Context, up: str, top: bool) -> str:
+    """The legend, the line of links — the village's data and the page — and, apart from them, who made the site."""
     parts = [f'<p class="legend"><span class="w">{E(str(t("site.legend.written_word")))}</span> — '
              f'{E(str(t("site.legend.written")))}; <span class="d">{E(str(t("site.legend.derived_word")))}</span> — '
              f'{E(str(t("site.legend.derived")))}; <span class="badge">{E(str(t("site.unreviewed")))}</span> — '
@@ -142,7 +144,8 @@ def _footer(ctx: Context, up: str, top: bool) -> str:
     line.append(f'<a href="{up}search/">{E(str(t("site.nav.search")))}</a>')
     if top:                                                          # a long book's foot, back to its head
         line.append(f'<a href="#{TOP}">{E(str(t("site.footer.top")))}</a>')
-    parts.append(f'<p>{" · ".join(line)}</p>')
+    parts.append(f'<p class="links">{" · ".join(line)}</p>')
+    parts.append(f'<p class="made">{E(str(t("site.footer.made")))} <a href="{REPOSITORY}" rel="noopener">Verso</a></p>')
     return f'<footer class="bottom">{"".join(parts)}</footer>\n'
 
 
