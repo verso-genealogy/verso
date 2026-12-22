@@ -8,17 +8,16 @@ from pathlib import Path
 
 from verso.core.targets.geni import address
 from verso.ru.messages import t
+from verso.ru.targets.geni.hcl_text import Block, skeleton
 
 __all__ = ["GENERATED", "Blocks", "UnreadBlock", "hand_files", "left_keys", "moves", "read", "read_file"]
 
 #: The files of a keyed tree's own state blocks (`verso generate-tf` writes them, chained after every other).
 GENERATED = ("_moved_consolidated_profiles.tf", "_moved_pinned_profiles.tf")
 
-_STRING = r'"(?:[^"\\\n]|\\.)*"'
-_COMMENT = re.compile(rf"(?P<string>{_STRING})|(?:#|//)[^\n]*|/\*.*?(?:\*/|\Z)", re.S)
-_OPENING = re.compile(r"(?<![\w.\-])(?P<kind>moved|removed)\s*\{")
+_KIND = re.compile(r"(?:\A|\n)[^\S\n]*\ufeff?(?P<kind>moved|removed)\s*\Z")
+_NESTED = re.compile(r'(?:\A|\n)[^\S\n]*[\w-]+[^\S\n]*(?:"[^"\n]*"[^\S\n]*)*\Z')
 _SIDE = re.compile(rf"(?<!\S)(?P<side>from|to)\s*=\s*(?P<address>{address.ADDRESS_PATTERN})(?!\S)")
-_NESTED = re.compile(r"(?<!\S)[a-z_]+\s*\{[^{}]*\}")
 #: How much of a block a refusal quotes: one never closed runs to the file's end.
 _SAID = 300
 
@@ -37,49 +36,61 @@ class Blocks:
 
 
 def read(text: str) -> Blocks:
-    """The state blocks of a file's text, its comments aside, wherever they stand (`moved { # why`): none is passed
-    over. A block whose sides are not the ones Terraform asks for, each a resource's address (`address.parse`: no
-    module's, no data source's, no number for a key), is `unread`."""
-    text = _COMMENT.sub(lambda m: m["string"] or " ", text)
-    # The same text with its strings blanked, a character for a character: a brace or a word of a key is none of HCL's.
-    bare = re.sub(_STRING, lambda m: '"' + "_" * (len(m[0]) - 2) + '"', text)
-    out, at = Blocks(), 0
-    while (opening := _OPENING.search(bare, at)) is not None:
-        depth, end = 1, opening.end()
-        while depth and end < len(bare):
-            depth += {"{": 1, "}": -1}.get(bare[end], 0)
-            end += 1
-        at = opening.end() if depth else end          # one never closed hides none after it
-        body = text[opening.end():end - 1]
-        kind = opening["kind"]
-        if kind == "removed":                         # its lifecycle, its provisioners
-            body = _outside(body, bare[opening.end():end - 1])
+    """The state blocks of a file's text, its comments aside, on whatever line they stand (`moved { # why`): none is
+    passed over. A block whose sides are not the ones Terraform asks for, each an address a tool of ours could write
+    (`_is_address`), is `unread`, and so is the rest of a file from what is never closed in it."""
+    found = skeleton(text)
+    text = found.text
+    out, done = Blocks(), 0
+    for block in found.blocks:
+        header = _KIND.search(text[done:block.start])
+        begins, done = done, block.end + 1
+        if header is None:
+            continue
+        body = _outside(text, block) if header["kind"] == "removed" else text[block.start + 1:block.end]
         sides = [(m["side"], m["address"]) for m in _SIDE.finditer(body)]
-        rest = _SIDE.sub("", body).strip()
-        if (depth or rest or not all(_is_address(written) for _, written in sides)
-                or sorted(side for side, _ in sides) != (["from", "to"] if kind == "moved" else ["from"])):
-            said = " ".join(text[opening.start():end].split())
-            out.unread.append(said if len(said) <= _SAID else f"{said[:_SAID]}…")
-        elif kind == "moved":
+        wanted = ["from", "to"] if header["kind"] == "moved" else ["from"]
+        if (_SIDE.sub("", body).strip() or sorted(side for side, _ in sides) != wanted
+                or not all(_is_address(written) for _, written in sides)):
+            out.unread.append(_said(text[begins + header.start("kind"):done]))
+        elif header["kind"] == "moved":
             out.moved.append((dict(sides)["from"], dict(sides)["to"]))
         else:
             out.removed.append(sides[0][1])
+    if found.unclosed is not None:
+        out.unread.append(_said(text[text.rfind("\n", 0, found.unclosed) + 1:]))
     return out
 
 
+def _said(block: str) -> str:
+    said = " ".join(block.split())
+    return said if len(said) <= _SAID else f"{said[:_SAID]}…"
+
+
 def _is_address(written: str) -> bool:
+    """Whether a side is a resource's address as our tools write it back: of the root module, a key of ours
+    (`geni_profile.p["…"]`: `address.KIND_LABEL`) whose text `address.hcl_string` writes."""
     try:
-        address.parse(written)
+        a = address.parse(written)
+        if a.key is None:
+            return True
+        address.hcl_string(a.key)
     except ValueError:
         return False
-    return True
+    return address.KIND_LABEL.get(a.rtype) == a.label
 
 
-def _outside(body: str, bare: str) -> str:
-    """`body` without the blocks nested in it, found in `bare`, its strings blanked."""
-    while (m := _NESTED.search(bare)) is not None:
-        body, bare = body[:m.start()] + body[m.end():], bare[:m.start()] + bare[m.end():]
-    return body
+def _outside(text: str, block: Block) -> str:
+    """A block's body without the blocks nested in it (a `removed`'s lifecycle, its provisioners), their headers too."""
+    out, at = "", block.start + 1
+    for inner in block.inner:
+        before = text[at:inner.start]
+        header = _NESTED.search(before)
+        out += before if header is None else before[:header.start()]
+        if header is None:                            # `x = { … }`: no block, left to be refused
+            out += text[inner.start:inner.end + 1]
+        at = inner.end + 1
+    return out + text[at:block.end]
 
 
 def read_file(path: Path) -> Blocks:

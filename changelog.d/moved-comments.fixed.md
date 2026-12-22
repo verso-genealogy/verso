@@ -3,3 +3,5 @@
   `stale-moved`, `generate-tf`, `folds-repin --person` and the fold writer. The migration's batch back could then lead
   two addresses into one, which Terraform refuses, and a rename wrote its file anew without the block. A block that
   cannot be read is now refused and named, never passed over.
+- `verso folds-repin --person` and `verso stale-moved` refuse a `removed` block in a file they write anew with its
+  `moved` alone (`_moved_person_ids.tf`, `_moved_r1.tf`): it was dropped without a word.

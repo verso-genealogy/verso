@@ -16,7 +16,7 @@ from tests.ru.test_folds_tools import _rename, _texts
 from tests.test_r1_migrate import _geni_dir, _run, _settled, _zamanilovka
 from tests.test_r1_migrate import _no_fmt  # noqa: F401 — the fixture, by its name
 from verso.core.targets.geni import address
-from verso.ru.cli import generate_tf, r1_finish, r1_migrate
+from verso.ru.cli import generate_tf, r1_finish, r1_migrate, stale_moved
 from verso.ru.consolidation import fold_writer
 from verso.ru.targets.geni import batches
 
@@ -45,6 +45,41 @@ def test_a_removed_is_read_wherever_its_comments_stand(text: str):
     assert batches.read(text) == batches.Blocks([], [A], [])
 
 
+@pytest.mark.parametrize("before", [
+    "locals {\n  note = <<-EOT\n    see scans/* for these\n    moved { it }\n  EOT\n}\n",
+    'locals {\n  n = "${join("/*", ["a"])}"\n}\n',
+    'locals {\n  n = "%{ if true }{ # \\" %{ endif }$${ {"\n}\n',
+    'resource "x" "moved" {\n  removed = { a = "}" }\n}\n',
+])
+def test_what_a_string_holds_hides_no_block_after_it(before: str):
+    assert batches.read(f"{before}moved {{\n  from = {A}\n  to   = {B}\n}}\n") == batches.Blocks([(A, B)], [], [])
+
+
+def test_a_removed_is_read_past_its_provisioners():
+    assert batches.read(f"""removed {{
+  from = {A}
+  lifecycle {{
+    destroy = true
+  }}
+  provisioner "local-exec" {{ # said to someone
+    when    = destroy
+    command = "echo {{ from"
+    environment = {{
+      from = "x"
+    }}
+    connection {{
+      host = "h"
+    }}
+  }}
+}}
+""") == batches.Blocks([], [A], [])
+
+
+def test_an_address_of_many_letters_that_is_none_is_refused_at_once():
+    found = batches.read(f"moved {{\n  from = geni_profile.{'іоанновичъ' * 20}[0]\n  to = {B}\n}}\n")
+    assert len(found.unread) == 1
+
+
 def test_a_block_in_a_comment_is_none():
     text = f"# moved {{\n#   from = {A}\n#   to   = {B}\n# }}\n/* removed {{\n  from = {A}\n}} */\n// moved {{ }}\n"
     assert batches.read(text) == batches.Blocks([], [], [])
@@ -59,6 +94,14 @@ def test_a_block_in_a_comment_is_none():
     (f"moved {{\n  from = {A}\n  to   = {B}\n  why  = \"x\"\n}}\n", "why"),
     ("removed {\n  lifecycle {\n    destroy = false\n  }\n}\n", "removed {"),
     (f"moved {{\n  from = {A}\n  to   = {B}\n", "moved {"),                                     # never closed
+    (f"/* never closed\nmoved {{\n  from = {A}\n  to   = {B}\n}}\n", "/* never closed moved {"),
+    (f'x = "never closed\nmoved {{\n  from = {A}\n  to   = {B}\n}}\n', 'x = "never closed moved {'),
+    (f"x = <<EOT\nmoved {{\n  from = {A}\n  to   = {B}\n}}\n", "x = <<EOT moved {"),
+    ('moved {\n  from = module.old["k"]\n  to   = module.new["k"]\n}\n', 'module.old["k"]'),
+    (f'moved {{\n  from = geni_profile.old["k"]\n  to   = {B}\n}}\n', 'geni_profile.old["k"]'),
+    (f'moved {{\n  from = geni_profile.p["и\u0306"]\n  to   = {B}\n}}\n', "geni_profile.p["),   # not in NFC
+    (f'moved {{\n  from = geni_profile.p["a\\nb"]\n  to   = {B}\n}}\n', "geni_profile.p["),
+    (f"removed {{\n  from = {A}\n  why = {{\n    a = 1\n  }}\n}}\n", "why"),
 ])
 def test_a_block_it_cannot_read_is_named_and_the_others_read(text: str, named: str):
     found = batches.read(f"moved {{\n  from = {B}\n  to   = {A}\n}}\n{text}")
@@ -129,6 +172,26 @@ def test_a_rename_refuses_a_block_it_cannot_read(tmp_path: Path, capsys: pytest.
         assert _rename(v, f"{AGAFIJA}={CHERNILKINA}") == 1
         assert _texts(v) == before
     assert name in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(("name", "said"), [("_moved_person_ids.tf", "removed"), ("_moved_r1.tf", "миграции")])
+def test_a_rename_refuses_a_removed_it_would_drop(tmp_path: Path, capsys: pytest.CaptureFixture[str], name: str,
+                                                  said: str):
+    with village(tmp_path) as v:
+        _r1(v)
+        (_geni_dir(v) / name).write_text(f"removed {{\n  from = {_p('foma')}\n}}\n", encoding="utf-8")
+        before = _texts(v)
+        assert _rename(v, f"{AGAFIJA}={CHERNILKINA}") == 1
+        assert _texts(v) == before
+    err = capsys.readouterr().err
+    assert name in err and said in err
+
+
+@pytest.mark.parametrize("name", ["_moved_person_ids.tf", "_moved_r1.tf"])
+def test_a_prune_refuses_a_removed_it_would_drop(tmp_path: Path, name: str):
+    (tmp_path / name).write_text(f"removed {{\n  from = {_p('foma')}\n}}\n", encoding="utf-8")
+    with pytest.raises(SystemExit, match=name):
+        stale_moved._read(tmp_path)  # pyright: ignore[reportPrivateUsage]
 
 
 def test_a_finish_refuses_a_migration_it_cannot_read(tmp_path: Path, capsys: pytest.CaptureFixture[str]):

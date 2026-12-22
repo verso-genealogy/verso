@@ -2902,6 +2902,7 @@ pruned = "{village}: снято отработавших сводов: {count} (
 batch_pruned = "{path}: снято отработавших блоков: {count}"
 batch_deleted = "{path}: снято отработавших блоков: {count}, файл пуст и удалён"
 pinned = "{path}: закреплено союзов: {count}"
+foreign_removed = "{path}: блок removed в файле, который пишется заново только с блоками moved, — перенесите его в отдельный _moved_*.tf"
 next = "дальше: verso folds-check --translate, verso generate-tf и план без изменений, кроме блоков состояния"
 
 [r1_refused]

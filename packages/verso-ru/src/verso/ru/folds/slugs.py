@@ -219,6 +219,8 @@ def plan_rename(village: Path, old: str, new: str, state: Collection[str] | None
     geni_dir = village / "terraform" / "geni"
     held_file = geni_dir / PERSON_IDS_FILE
     held = _moves(held_file)
+    if held_file.is_file() and batches.read(held_file.read_text(encoding="utf-8")).removed:   # `render` writes none
+        raise Refused(t("stale_moved.foreign_removed", path=held_file.relative_to(village).as_posix()))
     move = (address.render("geni_profile", old), address.render("geni_profile", new))
     if old not in persons:
         if new in persons and move in held:
@@ -233,7 +235,7 @@ def plan_rename(village: Path, old: str, new: str, state: Collection[str] | None
     if (path := _familio(village, old)) is not None:
         raise Refused(t("folds.cli.person_familio", path=path.relative_to(village), old=old))
     batch = geni_dir / "_moved_r1.tf"
-    if _moves(batch):
+    if _moves(batch) or (batch.is_file() and batches.read(batch.read_text(encoding="utf-8")).removed):
         raise Refused(t("folds.cli.person_migration", path=batch.relative_to(village)))
     layer, _ = read_geni_layer(village)
     entry = next((e for e in layer.entries if e.person == old), None)

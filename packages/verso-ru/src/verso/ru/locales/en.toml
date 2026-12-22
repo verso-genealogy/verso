@@ -2787,6 +2787,7 @@ pruned = "{village}: {count} inert folds pruned ({blocks} generated blocks) — 
 batch_pruned = "{path}: {count} inert blocks dropped"
 batch_deleted = "{path}: {count} inert blocks dropped, the file empty and deleted"
 pinned = "{path}: {count} unions pinned"
+foreign_removed = "{path}: a removed block in a file written anew with its moved alone — move it to a _moved_*.tf of its own"
 next = "now: verso folds-check --translate, verso generate-tf, and a plan with no change but the state blocks"
 
 [r1_refused]
