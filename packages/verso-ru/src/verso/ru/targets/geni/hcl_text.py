@@ -5,12 +5,21 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-__all__ = ["Block", "Skeleton", "skeleton"]
+__all__ = ["IDENTIFIER", "Block", "Skeleton", "skeleton"]
+
+#: An HCL identifier, as `verso.core.targets.geni.address` reads a label: its letters with the marks that join them.
+IDENTIFIER = r"[^\W\d](?:[A-Za-z0-9_-]|[^\x00-\x7f\s])*"
 
 _CODE = re.compile(r'(?P<comment>#[^\n]*|//[^\n]*|/\*(?:.*?\*/)?)'
-                   r'|<<-?(?P<marker>[^\W\d][\w-]*)[^\S\n]*\n'
+                   rf'|<<-?(?P<marker>{IDENTIFIER})[^\S\n]*\n'
                    r'|(?P<quote>")|(?P<brace>[{}])', re.S)
-_TEXT = re.compile(r'\\.|\$\$\{|%%\{|(?P<template>[$%]\{)|(?P<quote>")|(?P<line>\n)')
+_TEXT = re.compile(r'\\.|\$\$\{|%%\{|(?P<template>[$%]\{)|(?P<end>")|(?P<line>\n)')
+
+
+def _heredoc(marker: str) -> re.Pattern[str]:
+    """`_TEXT` of a heredoc: it has no escape but the templates', and ends at a line of its marker alone."""
+    return re.compile(rf"\$\$\{{|%%\{{|(?P<template>[$%]\{{)|(?P<end>^[^\S\n]*{re.escape(marker)}[^\S\n]*$)|(?P<line>(?!))",
+                      re.M)
 
 
 @dataclass
@@ -34,18 +43,20 @@ def skeleton(text: str) -> Skeleton:
     comments: list[tuple[int, int]] = []
     blocks: list[Block] = []
     opened: list[Block] = []                  # the file's blocks open here
-    quoted: list[int | None] = []             # inside a string: None for it, the braces open for a template in it
-    began = at = 0                            # where the outermost string began
+    # Inside a string or a heredoc, outermost first: how its text ends or opens a template; of a template, the braces
+    # open in it.
+    quoted: list[re.Pattern[str] | int] = []
+    began = at = 0                            # where the outermost of them began
     unclosed: int | None = None
     while True:
-        if quoted and quoted[-1] is None:
-            m = _TEXT.search(text, at)
+        if quoted and isinstance(inside := quoted[-1], re.Pattern):
+            m = inside.search(text, at)
             if m is None or m["line"]:
                 unclosed = began
                 break
             if m["template"]:
                 quoted.append(0)
-            elif m["quote"]:
+            elif m["end"]:
                 quoted.pop()
             at = m.end()
             continue
@@ -60,18 +71,11 @@ def skeleton(text: str) -> Skeleton:
                 break
             if not quoted:
                 comments.append(m.span())
-        elif m["marker"]:
-            end = re.compile(rf"^[^\S\n]*{re.escape(m['marker'])}[^\S\n]*$", re.M).search(text, at)
-            if end is None:
-                unclosed = m.start()
-                break
-            at = end.end()
-        elif m["quote"]:
+        elif m["marker"] or m["quote"]:
             if not quoted:
                 began = m.start()
-            quoted.append(None)
-        elif quoted:                          # a brace of a template
-            depth = quoted[-1] or 0
+            quoted.append(_heredoc(m["marker"]) if m["marker"] else _TEXT)
+        elif quoted and isinstance(depth := quoted[-1], int):      # a brace of a template
             if m["brace"] == "{":
                 quoted[-1] = depth + 1
             elif depth:

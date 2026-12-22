@@ -8,7 +8,7 @@ from pathlib import Path
 
 from verso.core.targets.geni import address
 from verso.ru.messages import t
-from verso.ru.targets.geni.hcl_text import Block, skeleton
+from verso.ru.targets.geni.hcl_text import IDENTIFIER, Block, skeleton
 
 __all__ = ["GENERATED", "Blocks", "UnreadBlock", "hand_files", "left_keys", "moves", "read", "read_file"]
 
@@ -16,7 +16,7 @@ __all__ = ["GENERATED", "Blocks", "UnreadBlock", "hand_files", "left_keys", "mov
 GENERATED = ("_moved_consolidated_profiles.tf", "_moved_pinned_profiles.tf")
 
 _KIND = re.compile(r"(?:\A|\n)[^\S\n]*\ufeff?(?P<kind>moved|removed)\s*\Z")
-_NESTED = re.compile(r'(?:\A|\n)[^\S\n]*[\w-]+[^\S\n]*(?:"[^"\n]*"[^\S\n]*)*\Z')
+_NESTED = re.compile(rf'(?:\A|\n)[^\S\n]*{IDENTIFIER}(?:[^\S\n]*"(?:[^"\\\n]|\\.)*"|[^\S\n]+{IDENTIFIER})*[^\S\n]*\Z')
 _SIDE = re.compile(rf"(?<!\S)(?P<side>from|to)\s*=\s*(?P<address>{address.ADDRESS_PATTERN})(?!\S)")
 #: How much of a block a refusal quotes: one never closed runs to the file's end.
 _SAID = 300
@@ -68,16 +68,15 @@ def _said(block: str) -> str:
 
 
 def _is_address(written: str) -> bool:
-    """Whether a side is a resource's address as our tools write it back: of the root module, a key of ours
-    (`geni_profile.p["…"]`: `address.KIND_LABEL`) whose text `address.hcl_string` writes."""
+    """Whether a side is a resource's address of the root module that our tools can write back: its key, if any, a text
+    `address.hcl_string` writes."""
     try:
         a = address.parse(written)
-        if a.key is None:
-            return True
-        address.hcl_string(a.key)
+        if a.key is not None:
+            address.hcl_string(a.key)
     except ValueError:
         return False
-    return address.KIND_LABEL.get(a.rtype) == a.label
+    return a.rtype not in ("data", "module")
 
 
 def _outside(text: str, block: Block) -> str:

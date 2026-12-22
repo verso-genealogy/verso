@@ -49,10 +49,24 @@ def test_a_removed_is_read_wherever_its_comments_stand(text: str):
     "locals {\n  note = <<-EOT\n    see scans/* for these\n    moved { it }\n  EOT\n}\n",
     'locals {\n  n = "${join("/*", ["a"])}"\n}\n',
     'locals {\n  n = "%{ if true }{ # \\" %{ endif }$${ {"\n}\n',
+    # A heredoc in a template of one of the same marker ends itself alone.
+    "locals {\n  n = <<EOT\n${upper(<<EOT\nx\nEOT\n)}\nscans/*\nEOT\n}\n# see */ above\n",
+    "locals {\n  n = <<-\u0435\u0306\n  /*\n  \u0435\u0306\n}\n# */\n",
     'resource "x" "moved" {\n  removed = { a = "}" }\n}\n',
 ])
 def test_what_a_string_holds_hides_no_block_after_it(before: str):
     assert batches.read(f"{before}moved {{\n  from = {A}\n  to   = {B}\n}}\n") == batches.Blocks([(A, B)], [], [])
+
+
+def test_a_key_under_a_label_of_ones_own_keeps_it(tmp_path: Path):
+    own = 'geni_profile.kin["a"]', 'geni_profile.kin["b"]'
+    text = f"moved {{\n  from = {own[0]}\n  to   = {own[1]}\n}}\n"
+    assert batches.read(text) == batches.Blocks([own], [], [])
+    with village(tmp_path) as v:
+        _r1(v)
+        (v / PERSON_IDS).write_text(text, encoding="utf-8")
+        assert _rename(v, f"{AGAFIJA}={CHERNILKINA}") == 0
+        assert own in batches.read((v / PERSON_IDS).read_text(encoding="utf-8")).moved
 
 
 def test_a_removed_is_read_past_its_provisioners():
@@ -60,6 +74,9 @@ def test_a_removed_is_read_past_its_provisioners():
   from = {A}
   lifecycle {{
     destroy = true
+  }}
+  provisioner remote-exec {{
+    inline = ["true"]
   }}
   provisioner "local-exec" {{ # said to someone
     when    = destroy
@@ -98,7 +115,7 @@ def test_a_block_in_a_comment_is_none():
     (f'x = "never closed\nmoved {{\n  from = {A}\n  to   = {B}\n}}\n', 'x = "never closed moved {'),
     (f"x = <<EOT\nmoved {{\n  from = {A}\n  to   = {B}\n}}\n", "x = <<EOT moved {"),
     ('moved {\n  from = module.old["k"]\n  to   = module.new["k"]\n}\n', 'module.old["k"]'),
-    (f'moved {{\n  from = geni_profile.old["k"]\n  to   = {B}\n}}\n', 'geni_profile.old["k"]'),
+    ('moved {\n  from = data.geni_profile["k"]\n  to   = data.geni_profile["l"]\n}\n', "data.geni_profile"),
     (f'moved {{\n  from = geni_profile.p["и\u0306"]\n  to   = {B}\n}}\n', "geni_profile.p["),   # not in NFC
     (f'moved {{\n  from = geni_profile.p["a\\nb"]\n  to   = {B}\n}}\n', "geni_profile.p["),
     (f"removed {{\n  from = {A}\n  why = {{\n    a = 1\n  }}\n}}\n", "why"),

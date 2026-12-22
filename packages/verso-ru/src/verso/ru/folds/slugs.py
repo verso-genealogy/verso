@@ -190,7 +190,7 @@ def _moves(path: Path) -> list[tuple[str, str]]:
 
 
 def _written(a: address.Address) -> str:
-    return f"{a.rtype}.{a.label}" if a.key is None else address.render(a.rtype, a.key)
+    return f"{a.rtype}.{a.label}" if a.key is None else f"{a.rtype}.{a.label}[{address.hcl_string(a.key)}]"
 
 
 def _files(village: Path) -> list[Path]:
