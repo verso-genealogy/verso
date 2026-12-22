@@ -133,6 +133,7 @@ shared = "{entities} and {path} are one object; JSON v0 holds no shared entities
 no_class = "{cls}: no such class in the vocabulary of {package} ({path})"
 not_a_set = "{variable}: {type} is no record set"
 on_geni_not_held = "{path}: on_geni on a record that is not held"
+listed_not_held = "{path}: {mark} on a record that is not held"
 
 [records.decode]
 context_collides = "{path}: {cls}: written.context names {key}, which the node holds elsewhere"
@@ -143,6 +144,7 @@ no_derived_field = "{path}: {cls} has no derived field {key}"
 unknown_record = "{path}: unknown kind of record {node}"
 no_role = "{where}: {cls} has no role {role}{detail}"
 review_mismatch = "{path}: review {review} does not agree with the record's fields"
+listed_mismatch = "{path}: listed {listed} does not agree with the record's held lists"
 bad_key = "{path}: the record key {key} must be a non-empty string without «/»"
 bad_vocabulary = "the vocabulary in the file header must name a plugin and an integer version, not {found}"
 newer_vocabulary = "the file is written in version {version} of the vocabulary «{plugin}», and this one reads up to {known}"

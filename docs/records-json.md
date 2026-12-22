@@ -125,11 +125,21 @@ reader reads old files.
   `written`, a `page()`'s or the book's in `written` under `written.context` — and a held divorce's `review` is
   `held`. A `page(…, reviewed=True)` inside `divorce_records(…, reviewed=False)` is written as the entry's is: the
   default, which is not the book's, under `written.context`.
+- **`listed`: which held lists hold a record.** `review` says what it always did — `reviewed`, `held` (unreviewed,
+  kept off Geni) or `on_geni` (unreviewed, on Geni's list). A record that a list other than Geni's holds — Familio's,
+  `unreviewed_on_familio.tsv` — also writes `listed` beside `review`: every list that holds it, by target, in the
+  review ratchet's order (`["familio"]`, or `["geni", "familio"]` with `review: on_geni`). A record on Geni's list
+  alone writes none, so the export of a village without another list is what it was. The export reads every list
+  (`ratchet.HELD_LISTS`), and Familio's is an input of the index where it stands. Decode and replay put each mark
+  back (`on_familio` beside `on_geni`) and refuse a `listed` that does not agree with `review` or names a list the
+  library does not know. Read back in the DSL's place, a module is handed Geni's mark alone, as before: a walk sets
+  Familio's where it asks for that list (`village_modules(lists=…)`), as from the DSL, so a record on Familio's list
+  alone never reaches Geni's translation.
 
 ## Compatibility and reading an old export
 
 A consumer that validates against the **previous** closed `records-v1.json` rejects a file carrying
-`note`, `ai_note`, `key`, `vocabulary`, `lang`, `written.context` or `written.wrapper` (the schema is closed on those
+`note`, `ai_note`, `key`, `vocabulary`, `lang`, `listed`, `written.context` or `written.wrapper` (the schema is closed on those
 nodes), and
 every external-source card node, since it carries `verb` (the 0.1.15 schema says «'verb' was
 unexpected»), a divorce or a divorce book that writes `reviewed` (a divorce book that never names the flag writes
@@ -242,6 +252,8 @@ values rest on besides the DSL, each key → its file's SHA-256 (`""` for a file
 - `code` — the library's code (the core's and each enabled plugin's packages) and, where the corpus holds its
   statuses as a module, its `statuses.py`;
 - `unreviewed_on_geni.tsv` — the village's review list, in the village's directory;
+- `unreviewed_on_familio.tsv` — Familio's review list, in the village's directory; the key stands only where the file
+  does, so an index of a village without one reads as before;
 - `names/<table>` — each names table, in the workspace's `[names] dir`;
 - `corpus/statuses.toml` (0.1.20) — the corpus's statuses as data, in the workspace's `[corpus] dir`; the key
   stands only where the file does, so an index of a corpus without it reads as before.

@@ -20,12 +20,18 @@ from verso.core.records.fields import (
     role_of, ungroup, vocabulary, written_key_in)
 from verso.core.records.ids import (
     Ids, book_key, document_tag, person_label, record_label, records_of)
+from verso.core.targets.familio.held import ON_FAMILIO
 from verso.core.targets.geni.held import ON_GENI
 from verso.core.written import VERB_ATTR, WRAPPER_ATTR, WRITTEN_ATTR, verb_of, wrapper_of, written_of
 from verso.core.messages import t
 
 #: Attributes an object may hold beside its table's fields.
-CONDITIONAL = (WRITTEN_ATTR, VERB_ATTR, WRAPPER_ATTR, ON_GENI)
+CONDITIONAL = (WRITTEN_ATTR, VERB_ATTR, WRAPPER_ATTR, ON_GENI, ON_FAMILIO)
+
+#: The held lists of the review ratchet, by target, and the mark each sets on a record it admits — in the order of
+#: `verso.core.ratchet.HELD_LISTS` (a tier above the records, so it is named here and the two are held to each other by
+#: a test). Geni's is `review: on_geni`; a record any other list holds also writes `listed` (`listed`).
+HELD_MARKS: tuple[tuple[str, str], ...] = (("geni", ON_GENI), ("familio", ON_FAMILIO))
 
 
 class SharedEntity(FormatError):
@@ -275,6 +281,9 @@ class _Encoder:
             node["label"] = label
         node["kind"] = spec.code
         node["review"] = review(record, path)
+        lists = listed(record, path)
+        if lists is not None:
+            node["listed"] = lists
         node.update(self.node(record, path, _structural(spec) | {"page"}, inherited))
         node["persons"] = self.persons(record, record_id, path)
         return node
@@ -358,6 +367,31 @@ def context_in_derived(node: Mapping[str, Any]) -> dict[str, Any]:
     out["written"] = group(flat)
     out["derived"] = nest(cls, {f.name: derived[f.name] for f in voc.specs[cls].fields if f.name in derived})
     return out
+
+
+def listed(record: object, path: str = "") -> list[str] | None:
+    """The held lists that hold an unreviewed record, by target in `HELD_MARKS`'s order — None when no list but Geni's
+    does, which `review` says alone (`on_geni`): an export without another list is what it was before `listed`."""
+    lists = []
+    for target, mark in HELD_MARKS:
+        if mark in vars(record):
+            if vars(record)[mark] is not True or getattr(record, "reviewed", None) is not False:
+                raise FormatError(t("records.encode.listed_not_held", path=path, mark=mark))
+            lists.append(target)
+    return lists if any(target != "geni" for target in lists) else None
+
+
+def mark_listed(record: object, node: Mapping[str, Any]) -> None:
+    """The marks of a record's node set on the record it decodes to: Geni's by `review`, every other list's by
+    `listed` (unchecked here: the decoder holds the record to its node after, `review` and `listed` both)."""
+    if node.get("review") == "on_geni":
+        vars(record)[ON_GENI] = True
+    lists = node.get("listed")
+    if isinstance(lists, list):
+        marks = dict(HELD_MARKS)
+        for target in lists:
+            if target != "geni" and target in marks:
+                vars(record)[marks[target]] = True
 
 
 def review(record: object, path: str = "") -> str:

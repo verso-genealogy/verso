@@ -5487,6 +5487,17 @@
       "on_geni"
      ]
     },
+    "listed": {
+     "type": "array",
+     "minItems": 1,
+     "uniqueItems": true,
+     "items": {
+      "enum": [
+       "geni",
+       "familio"
+      ]
+     }
+    },
     "written": {
      "$ref": "#/$defs/written_birth"
     },
@@ -5538,6 +5549,17 @@
       "held",
       "on_geni"
      ]
+    },
+    "listed": {
+     "type": "array",
+     "minItems": 1,
+     "uniqueItems": true,
+     "items": {
+      "enum": [
+       "geni",
+       "familio"
+      ]
+     }
     },
     "written": {
      "$ref": "#/$defs/written_christening"
@@ -5591,6 +5613,17 @@
       "on_geni"
      ]
     },
+    "listed": {
+     "type": "array",
+     "minItems": 1,
+     "uniqueItems": true,
+     "items": {
+      "enum": [
+       "geni",
+       "familio"
+      ]
+     }
+    },
     "written": {
      "$ref": "#/$defs/written_marriage"
     },
@@ -5642,6 +5675,17 @@
       "held",
       "on_geni"
      ]
+    },
+    "listed": {
+     "type": "array",
+     "minItems": 1,
+     "uniqueItems": true,
+     "items": {
+      "enum": [
+       "geni",
+       "familio"
+      ]
+     }
     },
     "written": {
      "$ref": "#/$defs/written_death"
@@ -5695,6 +5739,17 @@
       "on_geni"
      ]
     },
+    "listed": {
+     "type": "array",
+     "minItems": 1,
+     "uniqueItems": true,
+     "items": {
+      "enum": [
+       "geni",
+       "familio"
+      ]
+     }
+    },
     "written": {
      "$ref": "#/$defs/written_divorce"
     },
@@ -5746,6 +5801,17 @@
       "held",
       "on_geni"
      ]
+    },
+    "listed": {
+     "type": "array",
+     "minItems": 1,
+     "uniqueItems": true,
+     "items": {
+      "enum": [
+       "geni",
+       "familio"
+      ]
+     }
     },
     "written": {
      "$ref": "#/$defs/written_household"
@@ -5799,6 +5865,17 @@
       "on_geni"
      ]
     },
+    "listed": {
+     "type": "array",
+     "minItems": 1,
+     "uniqueItems": true,
+     "items": {
+      "enum": [
+       "geni",
+       "familio"
+      ]
+     }
+    },
     "written": {
      "$ref": "#/$defs/written_listed_person"
     },
@@ -5850,6 +5927,17 @@
       "held",
       "on_geni"
      ]
+    },
+    "listed": {
+     "type": "array",
+     "minItems": 1,
+     "uniqueItems": true,
+     "items": {
+      "enum": [
+       "geni",
+       "familio"
+      ]
+     }
     },
     "written": {
      "$ref": "#/$defs/written_external_record"

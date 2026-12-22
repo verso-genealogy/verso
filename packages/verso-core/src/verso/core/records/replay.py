@@ -33,10 +33,10 @@ from verso.core.i18n import Message
 from verso.core.messages import t
 from verso.core.records import SCHEMA_ID, FormatError
 from verso.core.records.decode import check_vocabulary, decode_value
+from verso.core.records.encode import listed, mark_listed
 from verso.core.records.fields import (
     CONTEXT_KEY, WRAPPER_KEY, ClassSpec, ListOf, Vocabulary, attr_of, param_names, param_spec_in, role_of,
     split_context_in, split_wrapper, takes_records, ungroup_in, vocabulary)
-from verso.core.targets.geni.held import ON_GENI
 from verso.core.written import VERB_ATTR, WRAPPER_ATTR
 
 __all__ = ["Position", "ReplayGap", "position_values", "replay_alone", "replay_file", "replay_record"]
@@ -213,8 +213,9 @@ def _document(node: Mapping[str, Any], context: bool, path: str) -> Any:
     assert spec.records_attr is not None
     built = _call(voc, cls, node, {}, {_param_of_attr(voc, cls, spec.records_attr): records}, path)
     for record, r in zip(getattr(built, spec.records_attr), nodes, strict=True):
-        if r.get("review") == "on_geni":
-            vars(record)[ON_GENI] = True
+        mark_listed(record, r)
+        if listed(record, path) != r.get("listed"):
+            raise FormatError(t("records.decode.listed_mismatch", path=path, listed=repr(r.get('listed'))))
     return built
 
 

@@ -16,12 +16,11 @@ from typing import Any
 
 from verso.core import plugins
 from verso.core.records import SCHEMA_ID
-from verso.core.records.encode import FormatError, review
+from verso.core.records.encode import FormatError, listed, mark_listed, review
 from verso.core.records.notes import check_notes
 from verso.core.records.fields import (
     PERSON, WRAPPER_KEY, ClassSpec, ListOf, OneOf, TypeSpec, Vocabulary, attr_of, spec_name, member_of, param_of_key_in, param_spec_in,
     split_context, split_wrapper, ungroup, vocabulary)
-from verso.core.targets.geni.held import ON_GENI
 from verso.core.written import VERB_ATTR, WRAPPER_ATTR, WRITTEN_ATTR
 from verso.core.messages import t
 
@@ -181,10 +180,11 @@ def _record(node: Mapping[str, Any], sheet: object, path: str) -> Any:
         raise FormatError(t("records.decode.bad_key", path=path, key=repr(key)))
     check_notes(node, path)      # a stored node's notes: checked, never read into the objects
     record = _build(cls, node, structural, path)
-    if node.get("review") == "on_geni":
-        vars(record)[ON_GENI] = True
+    mark_listed(record, node)
     if review(record, path) != node.get("review"):
         raise FormatError(t("records.decode.review_mismatch", path=path, review=repr(node.get('review'))))
+    if listed(record, path) != node.get("listed"):
+        raise FormatError(t("records.decode.listed_mismatch", path=path, listed=repr(node.get('listed'))))
     return record
 
 

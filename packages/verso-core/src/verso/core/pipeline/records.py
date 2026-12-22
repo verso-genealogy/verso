@@ -39,6 +39,7 @@ from importlib.resources import files as package_files
 from importlib.resources.abc import Traversable
 from typing import Any
 
+from verso.core.targets.familio.held import LIST_FILE as FAMILIO_LIST_FILE
 from verso.core.targets.geni.held import LIST_FILE
 
 from verso.core.folds.codec import PERSONS, decode, encode
@@ -52,7 +53,7 @@ from verso.core.records.decode import decode_file
 from verso.core.records.encode import FormatError, encode_namespace
 from verso.core.records.ids import Ids, entry_token, walk
 from verso.core.records.notes import place_notes
-from verso.core import corpus_data, plugins
+from verso.core import corpus_data, plugins, ratchet
 from verso.core import i18n
 from verso.core.i18n import Message
 from verso.core.messages import t
@@ -133,7 +134,9 @@ def export_village(village_dir: str | Path, out_root: str | Path, *, cache: bool
     exported = Exported()
     sources: dict[str, str] = {}
     namespaces: list[Mapping[str, object]] = []
-    for dsl_file, module in village_modules(village_dir, skipped=skipped):
+    # Every held list marks the records it holds, so the JSON says which lists hold each (`listed`): a reader in JSON
+    # mode is handed Geni's mark alone (`read_namespace`), and a walk sets the others it asks for, as from the DSL.
+    for dsl_file, module in village_modules(village_dir, skipped=skipped, lists=tuple(ratchet.HELD_LISTS)):
         rel = dsl_file.relative_to(village_dir).as_posix()
         sources[rel] = _sha256(dsl_file)
         namespace = record_namespace(module)
@@ -284,6 +287,8 @@ def _input_files(village_dir: Path) -> dict[str, Path]:
     from verso.core.workspace import WorkspaceError, current
 
     found = {LIST_FILE: village_dir / LIST_FILE}
+    if (village_dir / FAMILIO_LIST_FILE).is_file():     # Familio's list: an input where it stands, so an index of a
+        found[FAMILIO_LIST_FILE] = village_dir / FAMILIO_LIST_FILE   # village without one reads as before
     try:
         ws = current()
     except WorkspaceError:
@@ -409,9 +414,22 @@ def read_namespace(dsl_path: Path, *, village_dir: Path | None = None) -> dict[s
         raise ImportError(index["skipped"][rel])
     doc = _read_doc(root_, name, rel, index)
     try:
-        return decode_file(doc)
+        namespace = decode_file(doc)
     except (FormatError, KeyError, TypeError, ValueError) as exc:
         raise StaleRecords(t("records_export.json_broken", name=name, rel=rel, error=type(exc).__name__, detail=exc, hint=_hint(name))) from exc
+    _drop_other_marks(namespace)
+    return namespace
+
+
+def _drop_other_marks(namespace: Mapping[str, object]) -> None:
+    """Every held list's mark but Geni's off the decoded records. The JSON holds them all (`listed`); a module read
+    from it is the DSL's, whose marks a walk sets (`village_modules(lists=…)`), and a reader that asks no walk —
+    `load_module` alone — is handed Geni's mark as before, never a list's it did not ask for: Geni's translation
+    reads every admitted record, so a record on Familio's list alone must not reach it."""
+    marks = [h.mark for h in ratchet.HELD_LISTS.values() if h is not ratchet.GENI]
+    for record in [*ratchet.runtime_records(namespace), *ratchet.runtime_apart(namespace)]:
+        for mark in marks:
+            vars(record).pop(mark, None)
 
 
 def _read_doc(root_: Path, name: str, rel: str, index: Mapping[str, Any]) -> dict[str, Any]:

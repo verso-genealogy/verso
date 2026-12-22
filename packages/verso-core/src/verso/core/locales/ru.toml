@@ -134,6 +134,7 @@ shared = "{entities} и {path} — один объект; JSON v0 общих с�
 no_class = "{cls}: класса нет в словаре записей {package} ({path})"
 not_a_set = "{variable}: {type} — не набор записей"
 on_geni_not_held = "{path}: on_geni у записи, которая не удержана"
+listed_not_held = "{path}: {mark} у записи, которая не удержана"
 
 [records.decode]
 context_collides = "{path}: {cls}: written.context называет {key}, а узел держит его и в другом месте"
@@ -144,6 +145,7 @@ no_derived_field = "{path}: у {cls} нет выведенного поля {key
 unknown_record = "{path}: неизвестный вид записи {node}"
 no_role = "{where}: у {cls} нет роли {role}{detail}"
 review_mismatch = "{path}: review {review} не сходится с полями записи"
+listed_mismatch = "{path}: listed {listed} не сходится со списками, что держат запись"
 bad_key = "{path}: ключ записи {key} должен быть непустой строкой без «/»"
 bad_vocabulary = "словарь в заголовке файла должен назвать плагин и целую версию, а не {found}"
 newer_vocabulary = "файл записан в версии {version} словаря «{plugin}», а здесь читается не выше {known}"
