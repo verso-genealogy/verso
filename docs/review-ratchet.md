@@ -43,3 +43,23 @@ list names it unchanged, and a new one is held.
 - **The list only shrinks.** A line whose record is reviewed is struck (`--prune`); a CI check with
   `--base REV` fails a line the base commit's list lacks. `--seed` writes a village's list once,
   from Terraform state.
+- **A record taken back** — one counted as read that was not, marked `reviewed=False` after the
+  fact — is already on its way to Geni: the base commit held it reviewed. `--extend` adds to a
+  list that exists the records taken back that Terraform state holds, and keeps the lines it has;
+  `--records TSV` narrows it to the records whose r1 id opens a line of the file, `--report TSV`
+  writes what it decided for each, and `--dry-run` writes no list. A village with no Geni tree of
+  its own names its records with `--records`, and every one is listed: the list then keeps on the
+  translation what the other targets publish from it and what the folds name. `--base` accepts such
+  a line when the base commit's source prints its record the same and states it reviewed.
+- **A card is listed apart.** A catalogue card (`wwi_record`, `wwii_record`, `criminal_record`) is
+  no row of Verso's; the ratchet fingerprints it in a walk of its own, so no row's print moves. Its
+  document is its first scan's. A name list's entries share the list's document — a held entry
+  would take its line out of the document's text — so `--seed` and `--extend` list them all or none.
+- **Familio's list.** `unreviewed_on_familio.tsv` names, the same way, the unreviewed records already
+  on Familio: a record on it reaches Familio's translation (the projection, its folds and the facts it
+  reads) and is held from Geni's. `--target familio --extend --records TSV` writes it, for the records
+  named only (`--seed` is refused): a record is on Familio when it names a kin Familio's state holds, or a
+  fold rests on it. The folds' readers read it in a village with no Geni tree; the check, `--prune`,
+  `--drop`, `--rebind` and `--base` take every list a village has, and a review strikes its line off
+  both. A line the base commit's Familio list lacks is accepted only for a record taken back, from the
+  list's first line.

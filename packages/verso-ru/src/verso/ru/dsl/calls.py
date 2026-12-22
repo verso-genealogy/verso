@@ -21,6 +21,13 @@ CALLS = CallDialect(
     # A roll's word on how Verso reads it (`census_records(female_previous_age=)`):
     # the translator does not read it, so setting it changes no record.
     reading_flags=frozenset({"female_previous_age"}),
+    # A catalogue card (gwar.mil.ru, «Память народа», a court's index) is no row of Verso's, and the ratchet
+    # lists it apart: by its own walk, its label its source's address.
+    apart={"wwi_record": RecordCall("ExternalSourceRecord", number="source_url", keyed=True),
+           "wwii_record": RecordCall("ExternalSourceRecord", number="source_url", keyed=True),
+           "criminal_record": RecordCall("ExternalSourceRecord", number="source_url", keyed=True)},
+    sets=frozenset({"birth_records", "marriage_records", "death_records", "census_records", "name_list_records",
+                    "external_source_records"}),
 )
 
 # The calls that are a record, by name: Verso's rows, the describe catalog's record functions.

@@ -37,7 +37,8 @@ def admitted(record: Any) -> bool:
     """
     if getattr(record, "reviewed", None) is not False:
         return True
-    return bool(getattr(record, "on_geni", False))
+    # `on_familio` is set only in Familio's translation (`village_modules(lists=…)`).
+    return bool(getattr(record, "on_geni", False) or getattr(record, "on_familio", False))
 
 
 def resolve_reviewed(records: Iterable[Any], default: bool) -> None:

@@ -60,6 +60,7 @@ from pathlib import Path
 
 from verso.core.corpus_data import addresses_mode
 from verso.core.folds.model import FoldError, FoldErrors, Implied, Mention
+from verso.core import ratchet
 from verso.core.records.ids import ID_SCHEME
 from verso.core.targets.geni.layer import GENI_FILE
 from verso.ru.folds.text import file_of, q
@@ -276,7 +277,7 @@ def village_map(village: Path) -> VillageMap:
     from verso.ru.pipeline.translate import translate_village
 
     ids = RecordIds.for_village(village)
-    gen, _ = translate_village(village, ids=ids)
+    gen, _ = translate_village(village, ids=ids, lists=ratchet.village_lists(village))
     out = VillageMap()
     for _, record_set in gen.fed_sources:
         for record in records_of(record_set):

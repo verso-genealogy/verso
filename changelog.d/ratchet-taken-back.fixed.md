@@ -1,0 +1,2 @@
+- `--seed` names a card's document (its first scan's) and a name list's entries (the list's, shared), so a card or a list entry on Geni is listed rather than held; the shared-document warning leaves a name list's entries out (`TerraformGenerator.document_is_shared`).
+- `--seed` and `--extend` find a document in a village on r1 addresses (`geni_document.d["r1:…"]`) by its record's id, or a name list's set id; before, every record of such a village read as not on Geni.

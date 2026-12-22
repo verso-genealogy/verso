@@ -57,6 +57,9 @@ class RecordKind:
     records: str                     # the set's attribute holding them: records, households, entries
     translated: bool = True          # read by the translator (a divorce is not)
     ratcheted: bool = True           # fingerprinted by the review ratchet (a card, a divorce are not)
+    # listed by the ratchet apart from the rows (a card): fingerprinted in a walk of its own (`CallDialect.apart`),
+    # no row of Verso's, so `runtime_records` leaves it out
+    apart: bool = False
 
 
 @dataclass(frozen=True)

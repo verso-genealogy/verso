@@ -88,7 +88,9 @@ def main(argv: list[str] | None = None) -> int:
 
     # Full DSL→domain translation (shared with the geni generator) and the
     # assertions read from the same objects, then the consolidated canonicals.
-    facts, gen, slots = consolidated_facts(village_dir, strict=args.strict)
+    # Familio's translation admits what either list names: a record on Familio (`unreviewed_on_familio.tsv`)
+    # stays in the projection unreviewed, as one on Geni does.
+    facts, gen, slots = consolidated_facts(village_dir, strict=args.strict, lists=("geni", "familio"))
     profiles = gen.canonical_profiles()
     unions = gen.canonical_unions()
     # Every event comment cites a record: which records name each canonical,

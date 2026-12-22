@@ -146,7 +146,7 @@ def feed_all_records(gen, village_dir, years: list[int] | None,
                      seen: list[tuple[str, Any, ratchet.RecordPrint]] | None = None,
                      ids: RecordIds | None = None,
                      untranslated: list[tuple[str, Any]] | None = None,
-                     warn: bool = True) -> None:
+                     warn: bool = True, lists: tuple[str, ...] = ("geni",)) -> None:
     """Discover every DSL record container under `village_dir` and route it to
     the matching `gen.add_*_records` method, in legacy iteration order. `years`
     restricts discovery; `skipped` collects files that failed to import; `ids`
@@ -160,7 +160,7 @@ def feed_all_records(gen, village_dir, years: list[int] | None,
     for dsl_path, _, records in discover_records(
             str(village_dir), year=years or None, skipped=skipped,
             admit_all_unreviewed=admit_all_unreviewed, seen=seen, ids=ids,
-            untranslated=beside if untranslated is not None else None, warn=warn):
+            untranslated=beside if untranslated is not None else None, warn=warn, lists=lists):
         # Cat A1: DSL files whose basename starts with `other_` carry
         # records from a secondary parish (Неелово / Ябедные Пепелищи) that
         # appeared in the main village's residents' lives; route them to
@@ -196,7 +196,7 @@ def translate_village(village_dir, years: list[int] | None = None, *,
                       seen: list[tuple[str, Any, ratchet.RecordPrint]] | None = None,
                       ids: RecordIds | None = None,
                       untranslated: list[tuple[str, Any]] | None = None,
-                      config: Any = None):
+                      config: Any = None, lists: tuple[str, ...] = ("geni",)):
     """Run the full DSL→domain translation for a village and `finalize()`.
 
     `config`: the consolidation config to translate with in place of the village's own (`village_config`) — the
@@ -224,6 +224,8 @@ def translate_village(village_dir, years: list[int] | None = None, *,
     `admit_all_unreviewed` / `seen`: the ratchet's seeding pass (`discover_records`).
     `ids`: every record's id, counted as the records are discovered.
     `untranslated`: takes the record sets the translation does not read (`feed_all_records`).
+    `lists`: the village's lists that admit an unreviewed record (`village_modules`): Geni's, and Familio's
+    for Familio's translation.
     """
     from verso.ru.targets.geni.translator import TerraformGenerator
 
@@ -247,7 +249,7 @@ def translate_village(village_dir, years: list[int] | None = None, *,
         skipped: list[tuple[Path, Exception]] = []
         feed_all_records(gen, village_dir, years, skipped,
                          admit_all_unreviewed=admit_all_unreviewed, seen=seen, ids=ids,
-                         untranslated=untranslated, warn=warn)
+                         untranslated=untranslated, warn=warn, lists=lists)
         if strict and skipped:
             raise RuntimeError(
                 f"{len(skipped)} DSL file(s) skipped due to import failure: "

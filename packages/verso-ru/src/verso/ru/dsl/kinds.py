@@ -50,7 +50,7 @@ KINDS: tuple[RecordKind, ...] = (
     RecordKind("marriage", MarriageRecords, (Marriage,), "records"),
     RecordKind("death", DeathRecords, (Death,), "records"),
     RecordKind("household", CensusRecords, (CensusHousehold,), "households"),
-    RecordKind("card", ExternalSourceRecords, (ExternalSourceRecord,), "records", ratcheted=False),
+    RecordKind("card", ExternalSourceRecords, (ExternalSourceRecord,), "records", ratcheted=False, apart=True),
     RecordKind("listed", NameListRecords, (ListedPerson,), "entries"),
     RecordKind("divorce", DivorceRecords, (Divorce,), "records", translated=False, ratcheted=False),
 )
