@@ -581,3 +581,10 @@ def test_a_record_a_fold_rests_on_is_in_a_fold():
     assert review_ratchet.folded_into(gen, Record(a)) == "a"          # folded into another
     assert review_ratchet.folded_into(gen, Record(b)) == "b_1"        # the keeper others fold into
     assert review_ratchet.folded_into(gen, Record(c)) is None         # in no fold
+
+
+def test_the_folds_of_a_village_with_a_geni_tree_read_genis_list_alone(tmp_path: Path):
+    (tmp_path / ratchet.FAMILIO.file).write_text(ratchet.FAMILIO.header, encoding="utf-8")
+    assert ratchet.village_lists(tmp_path) == ("geni", "familio")
+    (tmp_path / "terraform" / "geni").mkdir(parents=True)
+    assert ratchet.village_lists(tmp_path) == ("geni",)

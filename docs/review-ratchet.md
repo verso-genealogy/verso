@@ -57,8 +57,9 @@ list names it unchanged, and a new one is held.
   would take its line out of the document's text — so `--seed` and `--extend` list them all or none.
 - **Familio's list.** `unreviewed_on_familio.tsv` names, the same way, the unreviewed records already
   on Familio: a record on it reaches Familio's translation (the projection, its folds and the facts it
-  reads) and is held from Geni's. `--target familio` writes it (`--seed`, `--extend`: a record is on
-  Familio when a profile it mints folds into a kin Familio's state holds); the check, `--prune`,
+  reads) and is held from Geni's. `--target familio --extend --records TSV` writes it, for the records
+  named only (`--seed` is refused): a record is on Familio when it names a kin Familio's state holds, or a
+  fold rests on it. The folds' readers read it in a village with no Geni tree; the check, `--prune`,
   `--drop`, `--rebind` and `--base` take every list a village has, and a review strikes its line off
   both. A line the base commit's Familio list lacks is accepted only for a record taken back, from the
   list's first line.

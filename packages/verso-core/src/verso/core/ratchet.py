@@ -123,9 +123,13 @@ HELD_LISTS: dict[str, HeldList] = {GENI.target: GENI, FAMILIO.target: FAMILIO}
 
 
 def village_lists(village_dir: Path | str) -> tuple[str, ...]:
-    """The lists a reader of the folds translates a village with (`village_modules(lists=…)`): Geni's, and every
-    other the village has — a fold rests on what any target publishes, Familio's kin among it."""
+    """The lists a reader of the folds translates a village with (`village_modules(lists=…)`). A village with a
+    Geni tree (`terraform/geni`): Geni's alone — its folds are what Geni's translation (`generate-tf`) reads, and a
+    fold resting on a record Familio's list alone admits would be refused there. A village without one: every
+    list it has — its folds serve the other targets alone, Familio's kin among them."""
     root = Path(village_dir)
+    if (root / "terraform" / "geni").is_dir():
+        return (GENI.target,)
     return (GENI.target, *(h.target for h in HELD_LISTS.values() if h is not GENI and (root / h.file).exists()))
 
 
