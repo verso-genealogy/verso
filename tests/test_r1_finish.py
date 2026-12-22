@@ -275,10 +275,10 @@ def test_finish_refuses_a_map_that_disagrees(tmp_path: Path, capsys: pytest.Capt
 
 
 @contextmanager
-def _migrated_pinned(tmp_path: Path) -> Generator[Path]:
+def _migrated_pinned(tmp_path: Path, geni: str = _PIN) -> Generator[Path]:
     """Заманиловка migrated with Фома held (`lifecycle_ignore_changes`) and his fold pending: the state holds him under
     his `legacy` label, whose row of the map ends at a resource of his own, `geni_profile.pinned_<hash>`."""
-    with _res_name_village(tmp_path, _PIN) as v:
+    with _res_name_village(tmp_path, geni) as v:
         state = _state([*(a for a in _labels(v) if a != _FOMA), f"geni_profile.{_FATHER_LABEL}"])
         assert _run(v, state, tmp_path, "--write") == 0
         (_geni_dir(v) / MOVED_FILE).unlink()
@@ -296,6 +296,18 @@ def test_finish_reads_a_map_row_to_a_pinned_profile(tmp_path: Path):
         assert _finish(v, "--write") == 0
         assert "legacy" not in (v / "geni.py").read_text(encoding="utf-8")
         assert not (_geni_dir(v) / MAP_FILE).exists()
+        assert _tree(v, tmp_path / "tree-after") == tree
+
+
+def test_finish_reads_a_map_row_to_a_pinned_profile_a_hint_names(tmp_path: Path):
+    """A hint of the union side naming the held fold by a folded res_name: written as the fold's person, its row to
+    the person's own resource agreeing."""
+    with _res_name_village(tmp_path / "labels", _GENI) as probe:
+        partner = _minted(probe)[0][_GODPARENT]
+    with _migrated_pinned(tmp_path, _PIN + _HINTS.format(partner=partner, child=_FATHER_LABEL)) as v:
+        tree = _tree(v, tmp_path / "tree-before")
+        assert _finish(v, "--write") == 0
+        assert _FATHER_LABEL not in (v / "geni.py").read_text(encoding="utf-8")
         assert _tree(v, tmp_path / "tree-after") == tree
 
 

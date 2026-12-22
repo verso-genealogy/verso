@@ -265,14 +265,14 @@ follows it.
 
 The map is the village's translation as it stands: the label each appearance was minted as, the unions each union
 name gathered. Where `r1-map.tsv` stands, it is held to it: a row that takes a res_name elsewhere than its key or its
-fold's is refused (`geni_profile.pinned_<hash>`, the own resource of a profile with `lifecycle_ignore_changes`, is read as the key it is
-the hash of). The edit is translated before anything is written, and its keyed tree (the generated files, the
-folds' state blocks, the raw translation) is held to the bytes before: a byte that moves refuses it. The command
-writes `geni.py` and deletes `r1-map.tsv`, nothing else — not `_moved_r1_reverse.tf.off`, not the state. A village with
-no `legacy` and no res_name of the union side left is finished: said so, exit 0, nothing written, so a run again
-changes nothing. A village whose `legacy` was removed by hand, its union side left in res_names (read as before), is
-not: the command writes that side in keys. A keyed village with no tree, or with no `geni()` entry, is finished the
-same way.
+fold's is refused (`geni_profile.pinned_<hash>`, the own resource of a profile with `lifecycle_ignore_changes`, is
+read as the key it is the hash of). The edit is translated before anything is written, and its keyed tree (the
+generated files, the folds' state blocks, the raw translation) is held to the bytes before: a byte that moves refuses
+it. The command writes `geni.py` and deletes `r1-map.tsv`, nothing else — not `_moved_r1_reverse.tf.off`, not the
+state. A village with no `legacy` and no res_name of the union side left is finished: said so, exit 0, nothing
+written, so a run again changes nothing. A village whose `legacy` was removed by hand, its union side left in
+res_names (read as before), is not: the command writes that side in keys. A keyed village with no tree, or with no
+`geni()` entry, is finished the same way.
 
 Refused, exit 1, nothing written: a village not keyed (with a tree, `verso r1-migrate` comes first; without one, the
 switch, since only a keyed village folds by its mentions), the migration's batch pending, a keyed tree that cannot be
