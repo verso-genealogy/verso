@@ -14,7 +14,10 @@ notes are kept (libcst): one inside a dropped list stands before the argument th
 The map from a res_name to its key is the village's translation as it stands — the label each appearance was minted
 as, the unions each union res_name of a fold gathered — the source of truth; `terraform/geni/r1-map.tsv`, the
 migration's map, where it stands, is held to it: a row that takes a res_name the translation keys elsewhere (not to
-its key, nor to its fold's) is refused. A union res_name two unions of the translation were minted as gives both keys.
+its key, nor to its fold's) is refused. A union res_name two unions of the translation were minted as gives both keys;
+a fold's res_name (a `legacy` string, a keeper) two appearances were minted as — twins' parents, one res_name for the
+two births — is one profile, its first key, as the tree takes it (each a mention of the fold's person: generate-tf
+refuses a `legacy` string folding one that is not).
 
 The edited `geni.py` is translated (as `reading` gives it: nothing written yet) and its keyed tree held to the
 tree's bytes before — the generated files, the folds' state blocks, the raw translation; a byte that moves refuses it.
@@ -25,8 +28,8 @@ nothing. One whose `legacy` was removed by hand, its union side left in res_name
 
 Refused, exit 1, nothing written: a village not keyed (with a tree: `verso r1-migrate` first; without one: the switch
 first, since only a keyed village folds by mentions); the migration's batch pending (`_moved_r1.tf` with a block); a
-village whose keyed tree cannot be built; a res_name of `legacy`, a keeper or the union side that no key answers, or
-two do; a union the keys would fold elsewhere than its res_name does; a pending fold whose `legacy` stands in
+village whose keyed tree cannot be built; a res_name of `legacy`, a keeper or the union side that no key answers, a
+hint's that two do; a union the keys would fold elsewhere than its res_name does; a pending fold whose `legacy` stands in
 another order than its mentions (its state blocks would change order); a keyed tree that warns — a keeper written out
 would silence a «keeper-pin» for good, so the keeper the committed `_moved_consolidated_profiles.tf` keeps is named, for
 the owner to write once the state is checked; a row of `r1-map.tsv` that disagrees; a res_name the rewrite cannot reach
@@ -55,7 +58,7 @@ if TYPE_CHECKING:
     from verso.core.targets.geni.layer import GeniLayer
     from verso.ru.cli.r1_migrate import KeyedTree
 
-__all__ = ["Finish", "main", "plan_finish", "profile_key", "rewrite"]
+__all__ = ["Finish", "legacy_keys", "main", "plan_finish", "profile_key", "rewrite"]
 
 _KEY_PREFIX = "r1:"
 
@@ -97,6 +100,20 @@ def profile_key(name: str, labels: Mapping[str, Sequence[str]], persons: frozens
         problems.append(str(t("cli.r1_finish.two_keys", what=what, name=name, first=held[0], second=held[1])))
         return None
     return held[0]
+
+
+def legacy_keys(name: str, labels: Mapping[str, Sequence[str]], what: str, problems: list[str]) -> list[str]:
+    """The keys a res_name of a fold (a `legacy` string, a keeper) answers: a key or a managed source as written; a
+    res_name every key it was minted under (`labels`), in order — the twins' parents', one res_name for the two
+    births, answer both. The first is its profile, as the tree takes it (`GeniKeys.minted_key`: a fold's source, its
+    keeper, the key a row of `r1-map.tsv` takes it to); the others fold into it, a profile of no key of their own.
+    Empty, the problem noted, for a res_name no key answers."""
+    if name.startswith(_KEY_PREFIX) or name.startswith("data."):
+        return [name]
+    held = list(dict.fromkeys(labels.get(name, ())))
+    if not held:
+        problems.append(str(t("cli.r1_finish.no_key", what=what, name=name)))
+    return held
 
 
 # --- the rewrite ---------------------------------------------------------------------------------------------------
@@ -325,20 +342,22 @@ def _plan(layer: GeniLayer, folds: Any, gen: Any, ids: Any, built: KeyedTree,
 
     for e in layer.entries:
         what = f'geni("{e.person}")'
-        legacy = [profile_key(s, labels, frozenset(), f"{what} legacy", problems) for s in e.legacy]
-        mapped += [(s, k, {k, *fold_key(e.person)}) for s, k in zip(e.legacy, legacy, strict=True) if k is not None]
-        if None in legacy:
+        legacy = [legacy_keys(s, labels, f"{what} legacy", problems) for s in e.legacy]
+        mapped += [(s, held[0], {held[0], *fold_key(e.person)}) for s, held in zip(e.legacy, legacy, strict=True)
+                   if held]
+        if not all(legacy):
             continue
-        sources = [k for k in legacy if k is not None]
+        sources = [held[0] for held in legacy]
         keeper = None
         if e.keeper is not None:
-            keeper = profile_key(e.keeper, labels, frozenset(), f"{what} keeper", problems)
-            if keeper is None:
+            kept = legacy_keys(e.keeper, labels, f"{what} keeper", problems)
+            if not kept:
                 continue
+            keeper = kept[0]
             if keeper != e.keeper:
                 finish.keepers[e.person] = keeper
                 mapped.append((e.keeper, keeper, {keeper, *fold_key(e.person)}))
-        elif e.moved and not e.adopt_external and len(sources) > 1:
+        elif e.moved and not e.adopt_external and sum(map(len, legacy)) > 1:   # as `no_keeper` counts its mentions
             keeper = sources[0]
             finish.keepers[e.person] = keeper
         if not e.moved or not e.legacy:
