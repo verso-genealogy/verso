@@ -218,6 +218,8 @@ bad_tag = "tag {tag}: short text without «%», «/», «~», «;», a space or 
 same_tag = "{id}: the tag is named already in this group — each record (set) has its own"
 not_counted = "{cls}: the record is not among the counted — its file did not go through RecordIds.walk"
 unknown_scheme = "id scheme «{scheme}»: only {known} is understood"
+malformed = "{id}: not an id of {scheme} — a village, a book, a year where the book states one, a kind, then a record and a persona at most; a repeat after «~» is not empty"
+same_id = "{id}: two records take this id — a number spelled as a numberless record's («_k»)"
 
 [records.graph]
 length = "{path}: {left} items ≠ {right}"

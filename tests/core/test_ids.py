@@ -5,6 +5,7 @@ from __future__ import annotations
 import pytest
 
 from tests.core.toy import note, notes, who
+from verso.core.records import FormatError
 from verso.core.records.ids import Ids, RecordIds, Token, book_key, entry_token, parse, persona_id, person_label, record_label
 
 pytestmark = pytest.mark.usefixtures("toy_workspace")
@@ -35,3 +36,44 @@ def test_a_toy_persona_id_and_parse_round_trip():
         "Село", "1-2-3", 1850, "note", "3", None, "who")
     yearless = parse("r1:Село/1-2-3/note/3~2")
     assert (yearless.year, yearless.kind, yearless.token, yearless.repeat) == (None, "note", "3", "2")
+
+
+def test_a_set_counted_or_tagged_parses_to_its_kind_and_its_repeat():
+    book = _book()
+    ids = Ids()
+    first, second = ids.document_id(book_key(book)), ids.document_id(book_key(book))
+    tagged = ids.document_id(book_key(book), tag="весна")
+    assert (first, second, tagged) == ("r1:Село/1-2-3/1850/note", "r1:Село/1-2-3/1850/note~2",
+                                       "r1:Село/1-2-3/1850/note~весна")
+    assert [(p.kind, p.token, p.repeat) for p in map(parse, (first, second, tagged))] == [
+        ("note", None, None), ("note", None, "2"), ("note", None, "весна")]
+
+
+def test_a_number_spelled_as_a_numberless_record_is_refused():
+    # A numberless record is `_k`: a record numbered `_1` would take its id, the two counted apart.
+    key = book_key(_book())
+    for order in ((Token("", ""), Token("", "_1")), (Token("", "_1"), Token("", ""))):
+        ids = Ids()
+        ids.record_id(key, order[0])
+        with pytest.raises(FormatError, match=r"r1:Село/1-2-3/1850/note/_1"):
+            ids.record_id(key, order[1])
+
+
+@pytest.mark.parametrize("id_", ["r1:Село", "r1:Село/1-2-3", "r1:Село/1-2-3/1850",
+                                 "r1:Село/1-2-3/1850/note/3/who/again", "r1:Село/1-2-3/note/3/who/again",
+                                 "r1:Село/1-2-3/1850/note/3~", "r1:Село/1-2-3/1850/note~"])
+def test_an_id_of_too_few_or_too_many_segments_or_an_empty_repeat_is_refused(id_: str):
+    with pytest.raises(ValueError, match="r1"):
+        parse(id_)
+
+
+def test_a_persona_reads_back_as_it_was_written():
+    record_id = Ids().of(_book(), _book().records[0])
+    written = persona_id(record_id, "свидетель/2", None)
+    assert written == f"{record_id}/свидетель%2F2"
+    assert parse(written).persona == "свидетель/2"
+
+
+def test_an_escaped_kind_is_unescaped_once():
+    assert [parse(id_).kind for id_ in ("r1:Село/1-2-3/1850/a%2525b", "r1:Село/1-2-3/1850/a%2525b~2",
+                                         "r1:Село/1-2-3/1850/a%2525b/3")] == ["a%25b"] * 3
