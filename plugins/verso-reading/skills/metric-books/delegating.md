@@ -2,9 +2,10 @@
 
 Part of the `metric-books` skill.
 
-**Subagents** are optional. Give each about ten records (each pays its context before its first page), Opus at effort
-high; `verso-reading:scan-reader` for a sweep that only reports, `verso-reading:dsl-writer` straight from the scan
-for the DSL. A stronger model read better still through the API (Fable 5.2, not measured as a subagent): in Claude Code pass `model: "fable"` on the Agent call, which overrides the agents' own `opus`. Outside the plugin
+**Subagents** are optional. Give each about ten records (each pays its context before its first page):
+`verso-reading:scan-reader`, Opus 5.6 at effort medium, for a sweep that only reports; `verso-reading:dsl-writer`,
+Opus at effort high (not measured on 5.6), straight from the scan for the DSL. For reading, no model on the benchmark
+left fewer silent errors than Opus 5.6, and a higher effort did not lower them. Outside the plugin
 give your harness's subagent the same brief — the crops listed, read-only, «?» for what does not read. For a long
 sweep run readers from outside the repository (the AGENTS.md проекта says whether there is a launcher).
 

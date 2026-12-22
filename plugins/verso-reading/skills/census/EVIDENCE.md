@@ -42,10 +42,10 @@ Measured over one session of four agents on about a hundred pages: they covered 
 году» in a column the lead reader had cropped away, and reported honest negatives; they misread patronymics that
 survived their own zoom checks — «Мартыновъ» for Маркеловъ, «Никифоровъ» for Нефедовъ, «Степанъ» for Семенъ — and
 one declared a range clean that held the target двор. On the reading benchmark, people and patronymics a reader did
-not see at all were over a third of Opus at high's silent errors (asking for «?» instead of a blank did not bring
+not see at all were over a third of Opus 5.5 at high's silent errors (asking for «?» instead of a blank did not bring
 them back — measured through the API, not on the DSL route); the last third of a long двор read about 1.4× as badly
-as its start. Fable 5.2 at high left 4.0 silent errors per 100 names against 7.3 for Opus at high (two runs each,
-through the API, not as a subagent). A much bigger range per agent flags less and leaves more silent errors.
+as its start. Fable 5.2 at high left 4.0 silent errors per 100 names against 7.3 for Opus 5.5 at high (two runs each,
+through the API, not as a subagent), Opus 5.6 at medium 1.5 (`metric-books`' `EVIDENCE.md`, «Subagents and models»). A much bigger range per agent flags less and leaves more silent errors.
 
 ## Rolls
 

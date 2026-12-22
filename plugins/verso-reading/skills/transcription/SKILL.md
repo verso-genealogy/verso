@@ -60,7 +60,7 @@ When the user requests transcription:
 
 4. **Parallelize across pages with subagents** — only when the `.txt` itself is the product (a reviewable text, a
    whole year digitised for several readers); when the goal is the DSL, writing it straight from the scan made a third
-   fewer errors. Spawn `verso-reading:scan-reader` subagents (Opus at effort high), **about ten records' worth per
+   fewer errors. Spawn `verso-reading:scan-reader` subagents (Opus 5.6 at effort medium), **about ten records' worth per
    agent** — not one image each (each pays its context first) and not fifty (a big batch flags less). For a large
    batch, run them from outside the repository (the AGENTS.md проекта says whether the project has a launcher). Write the shared instructions once to a scratchpad file (transcription rules below +
    regional context digest + crop paths), give each agent a short prompt pointing at it, and ask it to read all
