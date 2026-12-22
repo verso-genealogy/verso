@@ -822,7 +822,7 @@ def test_the_footers_link_to_a_repository_on_github_bears_its_mark(site: model.S
     colour (no file, nothing fetched), hidden from a screen reader — the word beside it says the same."""
     page = pages.front(site, Context(title="Село Маниловка", lang="ru", repo_url=url))
     link = present(re.search(r'<a href="[^"]*" rel="noopener">(.*?)</a>', page)).group(1)
-    assert link.endswith("репозиторий")
+    assert link.endswith("репозиторий данных")
     assert ("<svg" in link) is marked
     if marked:
         assert link.startswith('<svg class="gh" viewBox="0 0 16 16"') and 'aria-hidden="true"' in link
