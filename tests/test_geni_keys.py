@@ -443,6 +443,15 @@ def test_union_keys_conflicts_are_refused(tmp_path: Path, text: str, line: int, 
         read_union_keys(tsv)
 
 
+def test_a_pin_of_a_book_with_a_part_reads_each_source_whole(tmp_path: Path):
+    # `;` is also an id's own, between a book's shelfmark and its part (a roll's `archive_suffix`).
+    roll = "r1:Сонливка/40-2-11;part-2/1834/household"
+    tsv = tmp_path / "union_keys.tsv"
+    tsv.write_text(f"{roll}/1#family-1\t{roll}/1#family-1;{_BOOK}/m3#parents;{roll}/4#family-2\n", encoding="utf-8")
+    assert read_union_keys(tsv) == {f"{roll}/1#family-1": (f"{roll}/1#family-1", f"{_BOOK}/m3#parents",
+                                                          f"{roll}/4#family-2")}
+
+
 def test_what_cannot_be_keyed_is_a_generation_error(tmp_path: Path):
     """No assert stands for a refusal: a resource of a type with no key, a document or union of no source."""
     class Gen:

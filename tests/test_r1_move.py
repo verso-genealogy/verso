@@ -132,6 +132,13 @@ def _write(v: Path, old: str, new: str, state: Path | None = None) -> int:
 
 # --- r1-move ------------------------------------------------------------------------------------------------------
 
+def test_r1_move_rewrites_a_pin_of_a_book_with_a_part_whole():
+    roll = "r1:Сонливка/40-2-11;part-2/1834/household"
+    text = f"# pins\n{roll}/1#family-1\t{roll}/1#family-1;{roll}/4#family-2\n"
+    renamed = r1_move._pins(text, {f"{roll}/4#family-2": f"{roll}/5#family-2"}.get)
+    assert renamed == f"# pins\n{roll}/1#family-1\t{roll}/1#family-1;{roll}/5#family-2\n"
+
+
 def test_r1_move_renumbered_record(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     """№ 3 read as № 4: a `moved` for every key that grew from the record — its witness's profile, its document, its
     union (pinned: the pin follows) and the groom's persona, which a pending fold absorbs — persons/*.py and
