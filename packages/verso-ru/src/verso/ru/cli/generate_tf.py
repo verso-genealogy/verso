@@ -232,6 +232,14 @@ def _keyed_folds(gcn: Any, keys: Any, previous_content: str
     return moved, pairs, warnings
 
 
+def kept_beside(output_dir: Path, tree_dir: Path) -> Path:
+    """The directory a keyed tree's run reads what is kept beside the files it writes from — the hand-written
+    `managed.tf`, the hand batches, the pins its last run carried: the output's own, and the village's `tree_dir` for
+    an output that holds no `.tf` yet. `verso stale` regenerates into an empty directory, and what it finds there must
+    be what a run over the village's own tree writes."""
+    return output_dir if any(output_dir.glob("*.tf")) else tree_dir
+
+
 def keyed_state_blocks(gcn: Any, keys: Any, tree: Any, output_dir: Path, previous: str = "", *,
                        declared: bool = True) -> tuple[str | None, str, list[str]]:
     """The state blocks of a keyed tree (`[geni] addresses = "r1"`) a full run writes: the folds'
@@ -403,6 +411,7 @@ def main(argv: list[str] | None = None) -> int:
     village_dir = Path(args.village)
     output_dir = Path(args.output_dir) if args.output_dir else village_dir / "terraform" / "geni"
     output_dir.mkdir(parents=True, exist_ok=True)
+    r1_tree = kept_beside(output_dir, village_dir / "terraform" / "geni")    # before a file is written
 
     # Late import so tests can exercise discovery without pulling translator deps.
     from verso.ru.targets.geni.translator import Consolidation, TerraformGenerator
@@ -523,7 +532,7 @@ def main(argv: list[str] | None = None) -> int:
             # The state blocks are corpus-wide, written by a full run alone (as in the res_name mode).
             if not years:
                 moved_profiles_content, pinned_moved, keeper_warnings = keyed_state_blocks(
-                    gcn, keys, tree, output_dir, prev_content)
+                    gcn, keys, tree, r1_tree, prev_content)
                 for w in keeper_warnings:
                     print(f"warning: {w}", file=sys.stderr)
         except GenerationError as e:
@@ -653,7 +662,7 @@ def main(argv: list[str] | None = None) -> int:
         from verso.ru.targets.geni.translator import foreach
         declared = {name: foreach.locals_declared(content) for name, content in outputs.items()}
         (output_dir / foreach.RESOURCES_FILE).write_text(
-            foreach.resources_tf(declared, managed_unions=foreach.declares_managed_unions(output_dir / "managed.tf")),
+            foreach.resources_tf(declared, managed_unions=foreach.declares_managed_unions(r1_tree / "managed.tf")),
             encoding="utf-8")
     else:
         _drop_generated_resources(output_dir)
