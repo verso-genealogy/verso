@@ -147,8 +147,8 @@ def _footer(ctx: Context, up: str, top: bool) -> str:
     parts.append(f'<p class="links">{" · ".join(line)}</p>')
     logo = f'<img src="{up}{ICON}" alt="" width="16" height="16">'       # a picture of the word beside it
     verso = f'<a href="{REPOSITORY}" rel="noopener">{logo}<span>Verso</span></a>'
-    before, after = str(t("site.footer.made", verso="\0")).split("\0")     # the link stands where the language puts it
-    parts.append(f'<p class="made">{E(before)}{verso}{E(after)}</p>')
+    made = E(str(t("site.footer.made", verso="\0"))).replace("\0", verso)     # the link stands where the language puts it
+    parts.append(f'<p class="made">{made}</p>')
     return f'<footer class="bottom">{"".join(parts)}</footer>\n'
 
 

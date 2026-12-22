@@ -44,7 +44,7 @@ vocabulary gains reaches the page by itself.
   of them. It folds nobody into a person either: the index of names lists mentions, a persona of
   one record each.
 - **Every page says what made it**: the footer's last line, «Generated with Verso», links to Verso's
-  repository, its small logo before the name. The licence and the repository of
+  repository, with Verso's small logo before the name. The licence and the repository of
   `--repo-url`, in the line above it, are the village's.
 
 ## The pages and their addresses

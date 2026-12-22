@@ -131,7 +131,8 @@ def _made(page: str) -> list[str]:
 @pytest.mark.parametrize(("lang", "said"), [("ru", "Сгенерировано с помощью"), ("en", "Generated with")])
 def test_every_page_says_it_was_made_with_verso(file_node: dict[str, Any], tmp_path: Path, lang: str, said: str) -> None:
     """A site that names no repository, licence, revision or address of its own says it as well, on a page of every
-    kind — prose and the missing page too; the line fetches nothing, so the check finds nothing wrong."""
+    kind — prose and the missing page too; the line fetches nothing from another host, so the check finds nothing
+    wrong."""
     docs = tmp_path / "docs"
     docs.mkdir()
     (docs / "README.md").write_text("# О селе\n\nВыдуманное село.\n", encoding="utf-8")
