@@ -12,8 +12,9 @@ from typing import Any
 import pytest
 
 from tests.ru.site.conftest import BIRTHS, DEATHS, HOUSEHOLDS, LISTED, MARRIAGES, WWI
+from verso.ru import REPOSITORY
 from verso.ru.messages import t
-from verso.ru.site import model, pages, prose
+from verso.ru.site import model, pages, prose, shell
 from verso.ru.site.records import Ui
 from verso.ru.site.shell import Context
 from tests.present import present
@@ -327,7 +328,7 @@ def test_a_page_links_within_the_site_by_relative_addresses(site: model.Site, ui
             pages.search(site, ctx), pages.book(site.book(BIRTHS), ui, ctx), pages.year(1900, site, ui, ctx)]
     for page in made:
         assert '<html lang="ru">' in page
-        assert not [h for h in _hrefs(page) if h.startswith(("/", "http", "//"))], page[:200]
+        assert [h for h in _hrefs(page) if h.startswith(("/", "http", "//"))] == [REPOSITORY]      # Verso's, in the footer
     assert '<link rel="stylesheet" href="../../../../../assets/site.css">' in made[4]
     assert '<link rel="icon" href="../../../../../assets/icon.svg" type="image/svg+xml">' in made[4]
     assert '<link rel="icon" href="assets/icon.svg" type="image/svg+xml">' in made[0]               # the front page's own
@@ -821,7 +822,7 @@ def test_the_footers_link_to_a_repository_on_github_bears_its_mark(site: model.S
     colour (no file, nothing fetched), hidden from a screen reader — the word beside it says the same."""
     page = pages.front(site, Context(title="Село Маниловка", lang="ru", repo_url=url))
     link = present(re.search(r'<a href="[^"]*" rel="noopener">(.*?)</a>', page)).group(1)
-    assert link.endswith("репозиторий")
+    assert link.endswith("репозиторий данных")
     assert ("<svg" in link) is marked
     if marked:
         assert link.startswith('<svg class="gh" viewBox="0 0 16 16"') and 'aria-hidden="true"' in link
@@ -835,3 +836,36 @@ def test_the_mark_is_drawn_in_the_texts_colour_and_its_licence_ships() -> None:
     assert "LICENSE.octicons.txt" in site_package.ASSETS
     licence = (Path(site_package.__file__).parent / "assets" / "LICENSE.octicons.txt").read_text(encoding="utf-8")
     assert licence.startswith("MIT License") and "GitHub Inc." in licence
+
+
+def test_versos_repository_stands_apart_from_the_villages(site: model.Site) -> None:
+    """The village's data — its licence, repository and revision — are one line of links; who made the site is the
+    next, with no mark of GitHub's, so its repository is not taken for the village's."""
+    page = pages.front(site, Context(
+        title="Село Маниловка", lang="ru", repo_url="https://github.com/someone/manilovka-records",
+        license_name="CC0", license_url="https://example.org/cc0", revision="abc1234"))
+    links, made = present(re.search(r'<p class="links">(.*?)</p><p class="made">(.*?)</p></footer>', page)).groups()
+    assert "someone/manilovka-records" in links and "CC0" in links and "abc1234" in links and "Verso" not in links
+    assert re.findall(r'href="([^"]*)"', made) == ["https://github.com/verso-genealogy/verso"] and "<svg" not in made
+
+
+@pytest.mark.parametrize(("text", "links"), [("Mit {verso} erstellt", 1), ("Mit Verso <erstellt>", 0), ("{verso}, {verso}", 2)])
+def test_a_languages_own_words_place_versos_link(
+        site: model.Site, ctx: Context, monkeypatch: pytest.MonkeyPatch, text: str, links: int) -> None:
+    """The link stands where a language's catalog puts `{verso}`; a language pack that drops or repeats it builds
+    all the same, its text escaped."""
+    def said(key: str, **params: Any) -> object:
+        return text.format(**params) if key == "site.footer.made" else t(key, **params)
+    monkeypatch.setattr(shell, "t", said)
+    made = present(re.search(r'<p class="made">(.*?)</p>', pages.front(site, ctx))).group(1)
+    assert made.count(f'<a href="{REPOSITORY}"') == links and "\0" not in made
+    assert "<erstellt>" not in made
+    assert links != 1 or (made.startswith("Mit <a ") and made.endswith("</a> erstellt"))
+
+
+def test_the_footers_buttons_are_its_links_alone() -> None:
+    """The stylesheet draws the links of `p.links` as buttons by its class, not by its place: Verso's line, the last
+    of the footer, stays text."""
+    from verso.ru import site as site_package
+    css = (Path(site_package.__file__).parent / "assets" / "site.css").read_text(encoding="utf-8")
+    assert ".bottom .links a {" in css and ".bottom p:last-child" not in css

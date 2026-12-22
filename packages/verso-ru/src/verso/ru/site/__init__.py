@@ -22,7 +22,7 @@ from verso.ru.site.errors import SiteError
 from verso.ru.site.records import Ui
 from verso.ru.site.shell import RESERVED, Context
 
-# The library's own files, under assets/: the stylesheet, the search, the theme, Verso's icon (the tab's), the fonts
+# The library's own files, under assets/: the stylesheet, the search, the theme, Verso's icon (the tab's and the footer's), the fonts
 # the stylesheet draws with, each beside its licence (SIL OFL 1.1), and the licence of GitHub's mark in the footer
 # (Octicons, MIT); NOTICE names the fonts and GitHub's mark (the icon is the App's own drawing).
 FONTS = ("onest.woff2", "cormorant-garamond-italic.woff2", "jetbrains-mono.woff2", "noto-sans-old.woff2",

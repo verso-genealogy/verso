@@ -2323,9 +2323,10 @@ dark = "Theme: dark"
 group = ","
 
 [site.footer]
+made = "Generated with {verso}"
 top = "↑ Top"
 license = "Data:"
-repo = "the repository"
+repo = "the data repository"
 revision = "built from {revision}"
 
 [site.book]

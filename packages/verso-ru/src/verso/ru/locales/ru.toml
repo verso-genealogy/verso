@@ -2124,9 +2124,10 @@ dark = "Тема: тёмная"
 group = " "
 
 [site.footer]
+made = "Сгенерировано с помощью {verso}"
 top = "↑ Наверх"
 license = "Данные:"
-repo = "репозиторий"
+repo = "репозиторий данных"
 revision = "собрано из {revision}"
 
 [site.book]

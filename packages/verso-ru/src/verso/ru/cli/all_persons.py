@@ -13,6 +13,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
+from verso.ru import REPOSITORY
 from verso.ru.ages import birth_notes
 from verso.ru.domain.event_date import date_text
 from verso.ru.dsl.records.births import BirthRecords
@@ -443,7 +444,7 @@ def newer_than_db(village_dir: Path, db_path: Path) -> list[Path]:
 
 
 #: The page that describes the file, its tables and its columns.
-REFERENCE = "https://github.com/verso-genealogy/verso/blob/main/docs/reference/village-db.md"
+REFERENCE = f"{REPOSITORY}/blob/main/docs/reference/village-db.md"
 
 
 def schema_summary() -> str:
