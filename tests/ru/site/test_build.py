@@ -140,8 +140,10 @@ def test_every_page_says_it_was_made_with_verso(file_node: dict[str, Any], tmp_p
     written = {path.relative_to(tmp_path / "site").as_posix(): path.read_text(encoding="utf-8")
                for path in (tmp_path / "site").rglob("*.html")}
     assert {"index.html", "404.html", "about/index.html", "search/index.html"} <= set(written)
-    line = f'{said} <a href="https://github.com/verso-genealogy/verso" rel="noopener">Verso</a>'
-    assert {name: _made(page) for name, page in written.items()} == {name: [line] for name in written}
+    def line(name: str) -> str:                       # the logo is the site's own file, reached from the page's depth
+        return (f'{said} <a href="https://github.com/verso-genealogy/verso" rel="noopener">'
+                f'<img src="{"../" * name.count("/")}assets/icon.svg" alt="" width="16" height="16"><span>Verso</span></a>')
+    assert {name: _made(page) for name, page in written.items()} == {name: [line(name)] for name in written}
 
 
 def test_the_check_names_what_a_reader_would_meet(tmp_path: Path) -> None:

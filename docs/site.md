@@ -4,9 +4,9 @@
 
 `verso site` writes a village's records as a static site: every book as the document it was read
 from, record by record, with an index of the names and a search. Plain files — HTML, one
-stylesheet, one script for the search, Verso's icon for the browser's tab (`assets/icon.svg`), and four
+stylesheet, one script for the search, Verso's icon for the browser's tab and the footer (`assets/icon.svg`), and four
 fonts of their own (SIL OFL 1.1, each beside its licence in `assets/fonts/`; GitHub's mark beside the
-footer's link to a repository on github.com is drawn inline, its MIT licence in `assets/`) — that any
+footer's link to the village's repository on github.com is drawn inline, its MIT licence in `assets/`) — that any
 host of static pages serves, at any path (`verso.ru.site`). Nothing is fetched from another host.
 
 ```sh
@@ -44,8 +44,8 @@ vocabulary gains reaches the page by itself.
   of them. It folds nobody into a person either: the index of names lists mentions, a persona of
   one record each.
 - **Every page says what made it**: the footer's last line, «Generated with Verso», links to Verso's
-  repository. The links in the line above it — the licence, the repository of `--repo-url` — are those of the
-  village's data.
+  repository, its small logo before the name. The licence and the repository of
+  `--repo-url`, in the line above it, are the village's.
 
 ## The pages and their addresses
 

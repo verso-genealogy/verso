@@ -2323,7 +2323,7 @@ dark = "Theme: dark"
 group = ","
 
 [site.footer]
-made = "Generated with"
+made = "Generated with {verso}"
 top = "↑ Top"
 license = "Data:"
 repo = "the repository"
