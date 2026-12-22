@@ -14,7 +14,8 @@ notes are kept (libcst): one inside a dropped list stands before the argument th
 The map from a res_name to its key is the village's translation as it stands — the label each appearance was minted
 as, the unions each union res_name of a fold gathered — the source of truth; `terraform/geni/r1-map.tsv`, the
 migration's map, where it stands, is held to it: a row that takes a res_name the translation keys elsewhere (not to
-its key, nor to its fold's) is refused. A union res_name two unions of the translation were minted as gives both keys;
+its key, nor to its fold's, a pinned profile's `geni_profile.pinned_<hash>` read as the key it is the hash of) is
+refused. A union res_name two unions of the translation were minted as gives both keys;
 a fold's res_name (a `legacy` string, a keeper) two appearances were minted as — twins' parents, one res_name for the
 two births — is one profile, its first key, as the tree takes it (each a mention of the fold's person: generate-tf
 refuses a `legacy` string folding one that is not).
@@ -400,7 +401,8 @@ def _plan(layer: GeniLayer, folds: Any, gen: Any, ids: Any, built: KeyedTree,
 
 
 def _held_to_map(path: Path, mapped: list[tuple[str, str, set[str]]], problems: list[str]) -> None:
-    """Each res_name the plan maps held to its row of `r1-map.tsv`, where one stands."""
+    """Each res_name the plan maps held to its row of `r1-map.tsv`, where one stands. A profile held under its old
+    address ends at a resource of its own, `geni_profile.pinned_<hash>`, whose hash alone says the key."""
     rows = _map_rows(path)
     for label, key, accepted in mapped:
         row = rows.get(f"geni_profile.{label}")
@@ -410,7 +412,7 @@ def _held_to_map(path: Path, mapped: list[tuple[str, str, set[str]]], problems: 
             held = address.parse(row).key
         except ValueError:
             held = None
-        if held not in accepted:
+        if held not in accepted and row not in {address.pinned(k) for k in accepted}:
             problems.append(str(t("cli.r1_finish.map_disagrees", label=label, map=path.name, held=row,
                                   key=address.render("geni_profile", key))))
 
