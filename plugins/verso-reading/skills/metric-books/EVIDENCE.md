@@ -43,20 +43,28 @@ bad source held 15 % of the fields and 46 % of the errors; no measure of the cro
 hard record from an easy one inside a source. Nine in ten misread surnames are surnames the parish does not have. Half
 of the misreadings two readers of one model share are the same wrong word; a reader of another vendor shares far
 fewer. As a second reader (a name it read otherwise becomes flagged) one took Fable 5.2 at high from 3.5 to 0.9
-silent errors per 100 names and Opus at high from 6.8 to 2.6, where a model's own second run took them to 2.8 and 4.1
+silent errors per 100 names and Opus 5.5 at high from 6.8 to 2.6, where a model's own second run took them to 2.8 and 4.1
 — computed on answers already collected; no tool runs such a second reader yet. None of the advice drawn from this
 analysis was itself measured as an instruction.
 
 ## The people of the nearest years
 
-Through the API, a record per request with the list in its brief, two runs each: Opus at high's errors in all fell by
+Through the API, a record per request with the list in its brief, two runs each: Opus 5.5 at high's errors in all fell by
 a quarter (21.4 to 15.7 per 100 names), its silent errors only within noise (7.3 to 6.3); a reader of another vendor's
 fell by half (10.7 to 5.7), silent from 3.6 to 2.1 — four fifths of that on screen photographs (9.3 to 1.0 per 100
 names there). Surnames gained most per name. A bare list of the parish's surnames moved silent errors not at all.
 
 ## Subagents and models
 
-Opus at effort high, about ten records per agent, parallel reads: measured on the reading benchmark. Fable 5.2 at high
-left 4.0 silent errors per 100 names against 7.3 for Opus at high (two runs each, 3.3 fewer [−4.9; −2.0]), with as many
-flags (22.5 % against 24.7 %), at 1.75× the price — through the API, a record per request, not as a subagent and not
-on the DSL route; for Opus a subagent read as well as the API (on 30 records), for Fable nobody has checked.
+Opus 5.6 at effort medium, about ten records per agent, parallel reads. Through the API, on 167 records in two runs, it
+left 1.5 silent errors per 100 names against 7.3 for Opus 5.5 at high, at half the API price; low read as well, high
+and xhigh left no fewer (xhigh made fewer errors in all, on one run). On 72 records of one village that entered the
+project later, read at high only, 6.1 fell to 3.6 [−4.2; −1.1], one run each: short of the halving set beforehand as
+confirmation, so it is not ruled out that the model had seen some of the older records. Opus 5.5 at medium left 8.9 (one
+run), more than at high: medium is for 5.6 alone. As a subagent, on 30 records in two runs, it left 1.5 and 0.8, against 4.6 to 6.1 over five
+setups of Opus 5.5 at high. The DSL route is not measured on 5.6 at any effort, so
+`dsl-writer` stays at high.
+
+The older models: Fable 5.2 at high left 4.0 silent errors per 100 names against 7.3 for Opus 5.5 at high (two runs
+each, 3.3 fewer [−4.9; −2.0]), with as many flags (22.5 % against 24.7 %), at 1.75× the price — through the API, a
+record per request, not as a subagent and not on the DSL route; for Opus 5.5 a subagent read as well as the API (on 30 records), for Fable nobody has checked.
