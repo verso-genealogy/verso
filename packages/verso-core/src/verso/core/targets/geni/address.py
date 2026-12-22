@@ -34,7 +34,8 @@ KIND_LABEL: Mapping[str, str] = {"geni_profile": "p", "geni_union": "u", "geni_d
 # An HCL identifier: a letter of any script or `_` first, then letters, digits, `_`, `-` and the marks that join a
 # letter (a res_name keeps a letter of the books: `Іоаннъ` → `іoann`, a number `12а`, a stress `Ива́н` → `iván`).
 # Python's `\w` has no combining marks, so the run takes any character beyond ASCII that is no space.
-_IDENT = r"[^\W\d](?:[\w-]|[^\x00-\x7f\s])*"
+# The two branches share no character: a run read two ways would make a text that is no address take exponential time.
+_IDENT = r"[^\W\d](?:[A-Za-z0-9_-]|[^\x00-\x7f\s])*"
 _LABEL = re.compile(rf"(?P<rtype>{_IDENT})\.(?P<label>{_IDENT})")
 _IDENTIFIER = re.compile(_IDENT)
 _KEYED = re.compile(rf'(?P<rtype>{_IDENT})\.(?P<label>{_IDENT})\[(?P<key>"(?:[^"\\]|\\.)*")\]')

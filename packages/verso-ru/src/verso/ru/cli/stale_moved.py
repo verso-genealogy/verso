@@ -88,13 +88,16 @@ class Batch:
 def _read(geni_dir: Path) -> list[tuple[str, list[tuple[str, str]], list[str]]]:
     """Every hand batch of `geni_dir` (`batches.hand_files`, as `verso generate-tf` chains them): each file's name, its
     `moved` (from, to) and `removed`."""
-    from verso.ru.cli.r1_migrate import _blocks
+    from verso.ru.cli.r1_migrate import MOVED_FILE, _blocks
     from verso.ru.targets.geni.batches import hand_files
+    from verso.ru.targets.geni.person_ids import PERSON_IDS_FILE
     out: list[tuple[str, list[tuple[str, str]], list[str]]] = []
     for path in hand_files(geni_dir):
         moved, removed, refused = _blocks(path.read_text(encoding="utf-8"), str(path))
         if refused:
             raise SystemExit(refused[0].text)
+        if removed and path.name in (MOVED_FILE, PERSON_IDS_FILE):    # `Batch.render` writes their moved alone
+            raise SystemExit(str(t("stale_moved.foreign_removed", path=path)))
         out.append((path.name, moved, removed))
     return out
 

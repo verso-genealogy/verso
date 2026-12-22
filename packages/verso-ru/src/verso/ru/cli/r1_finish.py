@@ -469,7 +469,9 @@ def plan_finish(village: Path) -> Plan | None:
         raise Refused(t("cli.r1_finish.not_keyed", village=village.name))
     batch = geni_dir / MOVED_FILE
     if batch.is_file():
-        moved, removed, _ = _blocks(batch.read_text(encoding="utf-8"))
+        moved, removed, refused = _blocks(batch.read_text(encoding="utf-8"), str(batch.relative_to(village)))
+        if refused:
+            raise Refused(refused[0].text)
         if moved or removed:
             raise Refused(t("cli.r1_finish.migration", path=batch.relative_to(village)))
     path = village / GENI_FILE

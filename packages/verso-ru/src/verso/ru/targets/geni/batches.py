@@ -3,18 +3,101 @@ of, which no new resource may be declared at (Terraform refuses a plan whose mov
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from verso.core.targets.geni import address
+from verso.ru.messages import t
+from verso.ru.targets.geni.hcl_text import IDENTIFIER, Block, skeleton
 
-__all__ = ["GENERATED", "hand_files", "left_keys", "moves"]
+__all__ = ["GENERATED", "Blocks", "UnreadBlock", "hand_files", "left_keys", "moves", "read", "read_file"]
 
 #: The files of a keyed tree's own state blocks (`verso generate-tf` writes them, chained after every other).
 GENERATED = ("_moved_consolidated_profiles.tf", "_moved_pinned_profiles.tf")
 
-_MOVED = re.compile(rf"\bmoved\s*\{{\s*from\s*=\s*(?P<frm>{address.ADDRESS_PATTERN})\s*"
-                    rf"to\s*=\s*(?P<to>{address.ADDRESS_PATTERN})\s*\}}")
-_COMMENT = re.compile(r"^\s*(#|//).*$", re.M)
+_KIND = re.compile(r"(?:\A|\n)[^\S\n]*\ufeff?(?P<kind>moved|removed)\s*\Z")
+_NESTED = re.compile(rf'(?:\A|\n)[^\S\n]*{IDENTIFIER}(?:[^\S\n]*"(?:[^"\\\n]|\\.)*"|[^\S\n]+{IDENTIFIER})*[^\S\n]*\Z')
+_SIDE = re.compile(rf"(?<!\S)(?P<side>from|to)\s*=\s*(?P<address>{address.ADDRESS_PATTERN})(?!\S)")
+#: How much of a block a refusal quotes: one never closed runs to the file's end.
+_SAID = 300
+
+
+class UnreadBlock(ValueError):
+    """A `moved` or `removed` that cannot be read: the catalog's text, naming the file and the block."""
+
+
+@dataclass
+class Blocks:
+    """A file's state blocks: every `moved` (from, to) and `removed` (from), as written, in the file's order, and each
+    block of the two kinds that cannot be read, on one line."""
+    moved: list[tuple[str, str]] = field(default_factory=list[tuple[str, str]])
+    removed: list[str] = field(default_factory=list[str])
+    unread: list[str] = field(default_factory=list[str])
+
+
+def read(text: str) -> Blocks:
+    """The state blocks of a file's text, its comments aside, on whatever line they stand (`moved { # why`): none is
+    passed over. A block whose sides are not the ones Terraform asks for, each an address a tool of ours could write
+    (`_is_address`), is `unread`, and so is the rest of a file from what is never closed in it."""
+    found = skeleton(text)
+    text = found.text
+    out, done = Blocks(), 0
+    for block in found.blocks:
+        header = _KIND.search(text[done:block.start])
+        begins, done = done, block.end + 1
+        if header is None:
+            continue
+        body = _outside(text, block) if header["kind"] == "removed" else text[block.start + 1:block.end]
+        sides = [(m["side"], m["address"]) for m in _SIDE.finditer(body)]
+        wanted = ["from", "to"] if header["kind"] == "moved" else ["from"]
+        if (_SIDE.sub("", body).strip() or sorted(side for side, _ in sides) != wanted
+                or not all(_is_address(written) for _, written in sides)):
+            out.unread.append(_said(text[begins + header.start("kind"):done]))
+        elif header["kind"] == "moved":
+            out.moved.append((dict(sides)["from"], dict(sides)["to"]))
+        else:
+            out.removed.append(sides[0][1])
+    if found.unclosed is not None:
+        out.unread.append(_said(text[text.rfind("\n", 0, found.unclosed) + 1:]))
+    return out
+
+
+def _said(block: str) -> str:
+    said = " ".join(block.split())
+    return said if len(said) <= _SAID else f"{said[:_SAID]}…"
+
+
+def _is_address(written: str) -> bool:
+    """Whether a side is a resource's address of the root module that our tools can write back: its key, if any, a text
+    `address.hcl_string` writes."""
+    try:
+        a = address.parse(written)
+        if a.key is not None:
+            address.hcl_string(a.key)
+    except ValueError:
+        return False
+    return a.rtype not in ("data", "module")
+
+
+def _outside(text: str, block: Block) -> str:
+    """A block's body without the blocks nested in it (a `removed`'s lifecycle, its provisioners), their headers too."""
+    out, at = "", block.start + 1
+    for inner in block.inner:
+        before = text[at:inner.start]
+        header = _NESTED.search(before)
+        out += before if header is None else before[:header.start()]
+        if header is None:                            # `x = { … }`: no block, left to be refused
+            out += text[inner.start:inner.end + 1]
+        at = inner.end + 1
+    return out + text[at:block.end]
+
+
+def read_file(path: Path) -> Blocks:
+    """The state blocks of a file; `UnreadBlock` for one it cannot read."""
+    found = read(path.read_text(encoding="utf-8"))
+    if found.unread:
+        raise UnreadBlock(str(t("cli.r1_migrate.config", path=path, block=found.unread[0])))
+    return found
 
 
 def hand_files(geni_dir: Path) -> list[Path]:
@@ -27,16 +110,11 @@ def hand_files(geni_dir: Path) -> list[Path]:
 
 
 def moves(geni_dir: Path) -> list[tuple[Path, address.Address, address.Address]]:
-    """Every `moved` of the `_moved_*.tf` of `geni_dir` (the file, its from, its to), files sorted, comments aside; a
-    side that is no managed resource's address is left out."""
-    out: list[tuple[Path, address.Address, address.Address]] = []
-    for path in sorted(geni_dir.glob("_moved_*.tf")) if geni_dir.is_dir() else []:
-        for m in _MOVED.finditer(_COMMENT.sub("", path.read_text(encoding="utf-8"))):
-            try:
-                out.append((path, address.parse(m["frm"]), address.parse(m["to"])))
-            except ValueError:
-                continue
-    return out
+    """Every `moved` of the `_moved_*.tf` of `geni_dir` (the file, its from, its to), files sorted; `UnreadBlock` for a
+    block that cannot be read."""
+    return [(path, address.parse(frm), address.parse(to))
+            for path in (sorted(geni_dir.glob("_moved_*.tf")) if geni_dir.is_dir() else [])
+            for frm, to in read_file(path).moved]
 
 
 def left_keys(geni_dir: Path, rtype: str = "geni_profile") -> set[str]:

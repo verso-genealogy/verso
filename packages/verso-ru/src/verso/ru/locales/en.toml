@@ -2681,7 +2681,7 @@ chain = "the moved blocks cannot be chained: {why}"
 pin_conflict = "{key}: union_keys.tsv pins its union to {pinned} — the pin stands; fix the line or the union by hand"
 already = "the state is keyed already ({count} instances of geni_profile.p, geni_union.u, geni_document.d, geni_profile.pinned_…): the village is migrated"
 half_written = "{path} is missing: the batch back cannot be rebuilt without the res_name config the first write removed — restore it from git"
-config = "{path}: a block of no resource of the root module — {block}"
+config = "{path}: a moved or removed block that cannot be read, or is of no resource of the root module — {block}"
 map_changed = "{address}: {path} moves it to {written}, this run to {now} — the batch back is the first write's; restore the config and the state it was written for"
 warning = "warning: {warning}"
 refused = "{village}: not migrated, nothing written — {count} refused:"
@@ -2787,6 +2787,7 @@ pruned = "{village}: {count} inert folds pruned ({blocks} generated blocks) — 
 batch_pruned = "{path}: {count} inert blocks dropped"
 batch_deleted = "{path}: {count} inert blocks dropped, the file empty and deleted"
 pinned = "{path}: {count} unions pinned"
+foreign_removed = "{path}: a removed block in a file written anew with its moved alone — move it to a _moved_*.tf of its own"
 next = "now: verso folds-check --translate, verso generate-tf, and a plan with no change but the state blocks"
 
 [r1_refused]

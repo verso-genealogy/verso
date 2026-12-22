@@ -56,6 +56,7 @@ import re
 from collections import Counter
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
 
 from verso.core.corpus_data import addresses_mode
@@ -64,7 +65,7 @@ from verso.core import ratchet
 from verso.core.records.ids import ID_SCHEME
 from verso.core.targets.geni.layer import GENI_FILE
 from verso.ru.folds.text import file_of, q
-from verso.ru.targets.geni.batches import left_keys
+from verso.ru.targets.geni.batches import UnreadBlock, left_keys
 from verso.ru.targets.geni.translator.foreach import keys_declared
 from verso.ru.messages import t
 
@@ -484,12 +485,20 @@ class _Writer:
         # A keyed village reads a fold's keys as res_names; once no `legacy` stands it folds by the mentions.
         self.keyed = addresses_mode(village) == "r1"
         self.by_mentions = self.keyed and not any(e.legacy for e in self.state.entries.values())
-        # The keys a pending `moved` leads out of: a person's id declared again there, Terraform refuses the plan.
-        self.left = left_keys(village / "terraform" / "geni") if self.keyed else set[str]()
+        self.live = set[str]()
         # The profiles' keys the state holds (`held`, its caller's), else those the tree on disk declares: a person
         # struck whose profile is live — declared again by a new person of its id, it would take that one's data.
         if self.keyed:
-            self.left |= set(held) if held is not None else keys_declared(village / "terraform" / "geni")
+            self.live |= set(held) if held is not None else keys_declared(village / "terraform" / "geni")
+
+    @cached_property
+    def left(self) -> set[str]:
+        """The keys a pending `moved` leads out of: a person's id declared again there, Terraform refuses the plan.
+        `Refused` for a block of a hand batch that cannot be read: it may lead out of the id chosen."""
+        try:
+            return left_keys(self.village / "terraform" / "geni") if self.keyed else set[str]()
+        except UnreadBlock as error:
+            raise Refused(str(error)) from None
 
     # a keyed village's names
     def res_of(self, name: str) -> str | None:
@@ -561,7 +570,7 @@ class _Writer:
         if not self.by_mentions and base in ("", "unknown"):   # a household head's stub names no one: its record part
             base = _DATE.sub("", res_name).strip("_") or res_name.strip("_")
         taken = (set(self.state.persons) | set(self.state.entries) | set(self.vm.personas) | set(self.vm.heads)
-                 | self.reserved | self.left)
+                 | self.reserved | self.left | self.live)
         key, n = base, 2
         while key in taken:
             key, n = f"{base}_{n}", n + 1
