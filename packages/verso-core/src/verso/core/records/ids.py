@@ -166,7 +166,7 @@ class Ids:
         self._seen: Counter[tuple[str, str, str]] = Counter()
         self._books: Counter[str] = Counter()
         self._tagged: set[str] = set()
-        self._minted: set[str] = set()          # every record id counted: a number spelled as `_k` would meet one
+        self._minted: set[str] = set()          # every record id given: two numbers spelled alike would meet
         self.roles_by_sex = roles_by_sex
 
     def _once(self, id_: str) -> str:
@@ -189,14 +189,18 @@ class Ids:
         tag = check_tag(tag)
         if tag is not None:                     # cited by its tag, counted not at all
             if not number:
-                return self._once(f"{book}/{escape(prefix)}_{escape(tag)}")
-            return self._once(f"{book}/{escape(prefix + number)}~{escape(tag)}")
+                return self._mint(self._once(f"{book}/{escape(prefix)}_{escape(tag)}"))
+            return self._mint(self._once(f"{book}/{escape(prefix + number)}~{escape(tag)}"))
         n = self._seen[(str(book), prefix, number)] = self._seen[(str(book), prefix, number)] + 1
         if not number:
-            id_ = f"{book}/{escape(prefix)}_{n}"
-        else:
-            id_ = f"{book}/{escape(prefix + number)}" + ("" if n == 1 else f"~{n}")
-        if id_ in self._minted:                 # `_` is no escape: a number `_1` is spelled as the first numberless
+            return self._mint(f"{book}/{escape(prefix)}_{n}")
+        return self._mint(f"{book}/{escape(prefix + number)}" + ("" if n == 1 else f"~{n}"))
+
+    def _mint(self, id_: str) -> str:
+        """A record's id, refused (FormatError) when another record took it: the key counts a number as written,
+        the id spells it — `_` is no escape (a number `_1`, the first numberless), a sex is folded into the number
+        (`m` + `12`, `m12`), and a number is in NFC."""
+        if id_ in self._minted:
             raise FormatError(t("records.ids.same_id", id=id_))
         self._minted.add(id_)
         return id_

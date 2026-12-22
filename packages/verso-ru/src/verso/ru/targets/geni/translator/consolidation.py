@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     pass
 from verso.core.folds.index import persona_slots
-from verso.core.records.ids import records_of
+from verso.core.records.ids import persona_id, records_of
 from verso.ru.messages import t
 from verso.ru.targets.geni.translator.keys import FoldRefused
 from verso.ru.targets.geni.translator.res_names import _strip_last_name_token
@@ -380,7 +380,7 @@ class Consolidation:
             for role, slot, _ in persona_slots(record):
                 held.add(ids.persona(record, role, slot))
             for role in (implies(record) if implies is not None else {}):
-                held.add(f"{record_id}/{role}")
+                held.add(persona_id(record_id, role, None))
         for mention in sorted(set(self.mentions) - held):
             raise FoldRefused(str(t("geni.keys.fold_stale", mention=mention, person=self.mentions[mention])))
         if self.keyed_unions:

@@ -77,3 +77,16 @@ def test_a_persona_reads_back_as_it_was_written():
 def test_an_escaped_kind_is_unescaped_once():
     assert [parse(id_).kind for id_ in ("r1:Село/1-2-3/1850/a%2525b", "r1:Село/1-2-3/1850/a%2525b~2",
                                          "r1:Село/1-2-3/1850/a%2525b/3")] == ["a%25b"] * 3
+
+
+@pytest.mark.parametrize(("first", "second", "tag"), [
+    (Token("m", "12"), Token("", "m12"), None),                       # a sex written into the number
+    (Token("", "12\u0439"), Token("", "12\u0438\u0306"), None),     # one number, NFC and NFD
+    (Token("m", ""), Token("m", "_a"), "a"),                          # a numberless record's tag, a number `_a`
+])
+def test_numbers_spelled_alike_are_refused_whatever_their_key(first: Token, second: Token, tag: str | None):
+    key = book_key(_book())
+    ids = Ids()
+    ids.record_id(key, first, tag)
+    with pytest.raises(FormatError, match="r1:Село"):
+        ids.record_id(key, second)
