@@ -1,7 +1,7 @@
 # DSL linter rules — revision lists and censuses: households and their members
 
 Part of the linters' guide ([`../CLAUDE.md`](../CLAUDE.md): what a finding is, and the index of every
-check); its sections moved here verbatim.
+check).
 
 ## `census_redundancy` — CRD001
 

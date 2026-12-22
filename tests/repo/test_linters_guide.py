@@ -1,4 +1,4 @@
-"""The linters' guide: its index names every check and its codes, and leads to a section that is there."""
+"""The linters' guide: its index names every check and its codes, and leads to the section that speaks of it."""
 from __future__ import annotations
 
 import re
@@ -8,9 +8,11 @@ from verso.ru.linters.codes import LINTER_CODES
 
 LIB = Path(__file__).resolve().parent.parent.parent
 LINTERS = LIB / "packages" / "verso-ru" / "src" / "verso" / "ru" / "linters"
+INDEX = LINTERS / "CLAUDE.md"
 # The two linters that read no DSL: not in dsllint's registry, so not in LINTER_CODES.
 OUTSIDE = {"names_csv", "dead_code"}
 ROW = re.compile(r"^\| `([a-z_]+)` \| ([^|]+) \| ([^|]+) \| ([^|]+) \|$")
+LINK = re.compile(r"\[`(guide/[a-z-]+\.md)`\]\(\1\)")
 
 
 def _codes(cell: str) -> list[str]:
@@ -28,12 +30,26 @@ def _codes(cell: str) -> list[str]:
 
 def _rows() -> dict[str, tuple[list[str], str, str]]:
     rows: dict[str, tuple[list[str], str, str]] = {}
-    for line in (LINTERS / "CLAUDE.md").read_text(encoding="utf-8").splitlines():
+    for line in INDEX.read_text(encoding="utf-8").splitlines():
         if match := ROW.match(line):
             check, codes, file, section = (cell.strip() for cell in match.groups())
-            assert check not in rows, f"две строки индекса для {check}"
+            assert check not in rows, f"two rows of the index for {check}"
             rows[check] = (_codes(codes), file, section)
     return rows
+
+
+def _sections(path: Path) -> dict[str, str]:
+    """A file's `## ` sections: each heading and its body, to the next `## `."""
+    parts = re.split(r"^(?=## )", path.read_text(encoding="utf-8"), flags=re.M)
+    return {part.splitlines()[0]: part for part in parts if part.startswith("## ")}
+
+
+def _file(cell: str) -> Path:
+    if cell == "this file":
+        return INDEX
+    link = LINK.fullmatch(cell)
+    assert link, cell
+    return LINTERS / link.group(1)
 
 
 def test_every_check_has_its_row_with_its_codes():
@@ -43,24 +59,30 @@ def test_every_check_has_its_row_with_its_codes():
         assert rows[check][0] == list(codes), (check, rows[check][0], list(codes))
 
 
-def test_every_row_leads_to_its_section():
+def test_every_row_leads_to_a_section_that_speaks_of_its_check():
     for check, (codes, file, section) in _rows().items():
         if file == "—":
             assert section == "—", check
             continue
-        path = re.fullmatch(r"\[`(guide/[a-z-]+\.md)`\]\(\1\)", file)
-        assert path, (check, file)
-        headings = [line for line in (LINTERS / path.group(1)).read_text(encoding="utf-8").splitlines()
-                    if line.startswith("## ")]
-        named = section if section == "Other checks" else section.strip("`")
-        wanted = "## Other checks" if section == "Other checks" else f"## `{named}`"
-        heading = next((h for h in headings if h == wanted or h.startswith(wanted + " ")), None)
-        assert heading, (check, path.group(1), section)
+        wanted = "## Other checks" if section == "Other checks" else f"## {section}"
+        found = [(h, body) for h, body in _sections(_file(file)).items() if h == wanted or h.startswith(wanted + " ")]
+        assert len(found) == 1, (check, file, section)
+        heading, body = found[0]
+        assert f"`{check}`" in body, (check, heading)
         if check in OUTSIDE:  # no registry to hold the codes to: the section's heading names them
             assert codes[0] in heading and codes[-1] in heading, (check, codes, heading)
 
 
+def test_every_check_a_heading_names_has_its_row_there():
+    rows = _rows()
+    for path in sorted((LINTERS / "guide").glob("*.md")):
+        for heading in _sections(path):
+            for check in re.findall(r"`([a-z_]+)`", heading.partition(" — ")[0]):
+                assert check in rows, (path.name, check)
+                assert rows[check][1] == f"[`guide/{path.name}`](guide/{path.name})", (check, path.name, rows[check][1])
+
+
 def test_every_guide_file_is_in_the_index():
-    text = (LINTERS / "CLAUDE.md").read_text(encoding="utf-8")
+    text = INDEX.read_text(encoding="utf-8")
     for path in sorted((LINTERS / "guide").glob("*.md")):
         assert f"](guide/{path.name})" in text, path.name

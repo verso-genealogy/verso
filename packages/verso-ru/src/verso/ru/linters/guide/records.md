@@ -1,7 +1,7 @@
-# DSL linter rules — what every kind of record shares: ages, days, retractions, ids, the reviewed flag, places, one line a call, and the checks with no section
+# DSL linter rules — what every kind of record shares: ages, days, retractions, ids, the reviewed flag, places, one line a call, the facade's imports
 
 Part of the linters' guide ([`../CLAUDE.md`](../CLAUDE.md): what a finding is, and the index of every
-check); its sections moved here verbatim.
+check).
 
 ## `ages` — AGE001
 
@@ -108,10 +108,18 @@ First run: a few findings, all in one file, removed in the same commit that adde
 check. `verso generate-tf` produced a byte-identical tree afterwards, which is the
 guarantee stated rather than assumed.
 
-## Other checks
+## `dsl_imports` — IMP001
 
-`names`, `genders`, `hidden_flag`, `parent_member`, `relationship_ref`,
-`birth_redundancy`.
+A DSL file imports the DSL's facade and nothing else (DSL v1): `verso.ru.dsl`, its
+catalogs `verso.ru.dsl.statuses` / `.causes_of_death` / `.marital_status`, and the corpus's
+own `corpus.statuses`. Any other import — `geni.*` (DSL v0, whose alias is gone), `calendar`
+(`Month` comes from the facade, the same object), `os`, `__future__`, a module of the library
+— is «импорт не из фасада DSL: <модуль>», and «— verso upgrade-dsl <файл>» after it for
+`geni.*` and `calendar`, the imports the codemod rewrites (the rest it refuses, or keeps an
+`os` the file uses). The facade is the DSL's contract (`verso dsl-surface`); a file reaching
+past it ties itself to the library's insides, which move. **Hard from birth**: the codemod
+left every file on the facade, so a new finding fails CI. No `--fix` — `verso upgrade-dsl` is
+the fix for a v0 import, and it checks the ratchet's prints; any other is taken out by hand.
 
 ## `retractions` — RET001–RET004
 

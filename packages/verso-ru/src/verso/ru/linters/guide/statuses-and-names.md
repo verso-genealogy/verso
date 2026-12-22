@@ -1,7 +1,7 @@
 # DSL linter rules — statuses and names: what a status repeats or names, the old orthography, a soldier's status, a name's gender
 
 Part of the linters' guide ([`../CLAUDE.md`](../CLAUDE.md): what a finding is, and the index of every
-check); its sections moved here verbatim.
+check).
 
 ## `status_redundancy` — VSR001
 

@@ -345,3 +345,12 @@ def test_the_translation_checks_read_markdown_as_github_does():
 def test_the_fragments_directory_names_every_section():
     readme = (ROOT / release.FRAGMENTS / "README.md").read_text(encoding="utf-8")
     assert all(f"`{section}`" in readme for section in release.SECTIONS)
+
+
+def test_the_agents_docs_index_names_every_page():
+    """AGENTS.md's «Docs» lists every English page of docs/ once: the index an agent reads first."""
+    section = (ROOT / "AGENTS.md").read_text(encoding="utf-8").partition("\n## Docs\n")[2].partition("\n## ")[0]
+    listed = re.findall(r"^- (.+(?:\n  .+)*)", section, re.M)
+    named = [path for item in listed for path in re.findall(r"`(docs/[^`]+\.md)`", item.partition(" — ")[0])]
+    pages = sorted(str(p.relative_to(ROOT)) for p in (ROOT / "docs").rglob("*.md") if not p.name.endswith(".ru.md"))
+    assert sorted(named) == pages, set(named) ^ set(pages)

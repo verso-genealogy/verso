@@ -1,7 +1,7 @@
 # DSL linter rules — the civil registry's acts
 
 Part of the linters' guide ([`../CLAUDE.md`](../CLAUDE.md): what a finding is, and the index of every
-check); its sections moved here verbatim.
+check).
 
 ## `civil_register` / `civil_register_advisory` — ZGS001–ZGS009
 

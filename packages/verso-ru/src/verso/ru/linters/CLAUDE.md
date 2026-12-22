@@ -54,27 +54,28 @@ village's files. The tree is every check's: **no check changes a node**, or the 
 
 The rules of each check are in `guide/`, beside this file, by subject:
 
-- [`guide/records.md`](guide/records.md) — what every kind of record shares: ages, days, retractions, ids, the reviewed flag, places, one line a call, and the checks with no section
+- [`guide/records.md`](guide/records.md) — what every kind of record shares: ages, days, retractions, ids, the reviewed flag, places, one line a call, the facade's imports
 - [`guide/parish-books.md`](guide/parish-books.md) — a parish book's births, marriages and deaths: parents, the dead and their kin, sureties, relatives
 - [`guide/civil.md`](guide/civil.md) — the civil registry's acts
 - [`guide/censuses.md`](guide/censuses.md) — revision lists and censuses: households and their members
 - [`guide/statuses-and-names.md`](guide/statuses-and-names.md) — statuses and names: what a status repeats or names, the old orthography, a soldier's status, a name's gender
-- [`guide/outside-the-dsl.md`](guide/outside-the-dsl.md) — the imports of a DSL file, the linters that read no DSL (names.csv, the source)
+- [`guide/outside-the-dsl.md`](guide/outside-the-dsl.md) — the two linters that read no DSL: names.csv, the source
 
-Every check `LINTER_CODES` names has its row here, with its codes (`tests/repo/test_linters_guide.py` holds the table
-to the code); a check with no section of its own has a dash, and its codes are in `docs/reference/linters.md`, which
-`python -m tools.reference` writes from the code. Read the row, then the section it names.
+Every check `LINTER_CODES` names has its row here, with all its codes (`tests/repo/test_linters_guide.py` holds the
+table to the code and to the sections). A section may speak of fewer codes than its row; a check the guide names only
+in «Other checks» below points there, and a check it names nowhere has a dash. `docs/reference/linters.md`, which
+`python -m tools.reference` writes from the code, says what every code checks. Read the row, then the section it names.
 
 | Check | Codes | File | Section |
 |---|---|---|---|
 | `single_line_calls` | SLC001–SLC005 | [`guide/records.md`](guide/records.md) | `single_line_calls` |
-| `genders` | GND001 | [`guide/records.md`](guide/records.md) | Other checks |
-| `names` | NAM001–NAM005 | [`guide/records.md`](guide/records.md) | Other checks |
-| `relationship_ref` | REL001, REL002 | [`guide/records.md`](guide/records.md) | Other checks |
+| `genders` | GND001 | this file | Other checks |
+| `names` | NAM001–NAM005 | this file | Other checks |
+| `relationship_ref` | REL001, REL002 | this file | Other checks |
 | `ages` | AGE001, AGE002 | [`guide/records.md`](guide/records.md) | `ages` |
-| `hidden_flag` | HID001, HID002 | [`guide/records.md`](guide/records.md) | Other checks |
-| `parent_member` | PM001, PM002 | [`guide/records.md`](guide/records.md) | Other checks |
-| `birth_redundancy` | BRD001–BRD006 | [`guide/records.md`](guide/records.md) | Other checks |
+| `hidden_flag` | HID001, HID002 | this file | Other checks |
+| `parent_member` | PM001, PM002 | this file | Other checks |
+| `birth_redundancy` | BRD001–BRD006 | this file | Other checks |
 | `deaths_residence` | DRA001, DRA002 | [`guide/parish-books.md`](guide/parish-books.md) | `deaths_residence` |
 | `deaths_relatives` | DRL001 | [`guide/parish-books.md`](guide/parish-books.md) | `deaths_relatives` |
 | `deaths_burial_date` | DBD001, DBD002 | [`guide/parish-books.md`](guide/parish-books.md) | `deaths_burial_date` |
@@ -105,7 +106,7 @@ to the code); a check with no section of its own has a dash, and its codes are i
 | `witness_side_advisory` | WSD003–WSD006 | [`guide/parish-books.md`](guide/parish-books.md) | `witness_side` |
 | `civil_register` | ZGS001, ZGS002, ZGS008 | [`guide/civil.md`](guide/civil.md) | `civil_register` |
 | `civil_register_advisory` | ZGS003–ZGS007, ZGS009 | [`guide/civil.md`](guide/civil.md) | `civil_register` |
-| `dsl_imports` | IMP001 | [`guide/outside-the-dsl.md`](guide/outside-the-dsl.md) | `dsl_imports` |
+| `dsl_imports` | IMP001 | [`guide/records.md`](guide/records.md) | `dsl_imports` |
 | `folds` | PRS001 | — | — |
 | `divorces` | DVC001 | [`guide/civil.md`](guide/civil.md) | `divorces` |
 | `repeats` | REP001–REP004 | [`guide/records.md`](guide/records.md) | `repeats` |
@@ -114,3 +115,8 @@ to the code); a check with no section of its own has a dash, and its codes are i
 | `lexicon` | LEX001–LEX010 | — | — |
 | `names_csv` | NCSV001–NCSV006 | [`guide/outside-the-dsl.md`](guide/outside-the-dsl.md) | `names_csv` |
 | `dead_code` | DEAD001, DEAD002 | [`guide/outside-the-dsl.md`](guide/outside-the-dsl.md) | `dead_code` |
+
+## Other checks
+
+`names`, `genders`, `hidden_flag`, `parent_member`, `relationship_ref`,
+`birth_redundancy`.

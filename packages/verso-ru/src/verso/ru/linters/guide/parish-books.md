@@ -1,7 +1,7 @@
 # DSL linter rules — a parish book's births, marriages and deaths: parents, the dead and their kin, sureties, relatives
 
 Part of the linters' guide ([`../CLAUDE.md`](../CLAUDE.md): what a finding is, and the index of every
-check); its sections moved here verbatim.
+check).
 
 ## `parent_status` — PSA001–PSA004
 
