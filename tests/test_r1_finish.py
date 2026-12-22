@@ -15,8 +15,10 @@ import pytest
 from tests.ru import folds_fixture
 from tests.test_geni_keys import _minted
 from tests.test_r1_folds_by_mentions import _GODPARENT, _HINTS, _LEGACY_REVERSED, _MEMBER2, _UNIONS, _without_legacy
-from tests.test_r1_migrate import _PROVIDER, _TERRAFORM, _moved_state, _plan, _run, _settle, _settled, _workdir
+from tests.test_r1_migrate import _FOMA, _PIN, _PROVIDER, _TERRAFORM, _labels, _moved_state, _plan, _run, _settle, _settled
+from tests.test_r1_migrate import _state, _workdir
 from tests.test_r1_migrate import _zamanilovka as _res_name_village
+from verso.core.targets.geni import address
 from verso.ru.cli import generate_tf, r1_finish
 from verso.ru.cli.generate_familio_tf import main as familio_main
 from verso.ru.cli.r1_migrate import MAP_FILE, MOVED_FILE, REVERSE_FILE
@@ -270,6 +272,49 @@ def test_finish_refuses_a_map_that_disagrees(tmp_path: Path, capsys: pytest.Capt
         assert _files(v) == before
     err = capsys.readouterr().err
     assert labels[_GODPARENT] in err and MAP_FILE in err
+
+
+@contextmanager
+def _migrated_pinned(tmp_path: Path) -> Generator[Path]:
+    """Заманиловка migrated with Фома held (`lifecycle_ignore_changes`) and his fold pending: the state holds him under
+    his `legacy` label, whose row of the map ends at a resource of his own, `geni_profile.pinned_<hash>`."""
+    with _res_name_village(tmp_path, _PIN) as v:
+        state = _state([*(a for a in _labels(v) if a != _FOMA), f"geni_profile.{_FATHER_LABEL}"])
+        assert _run(v, state, tmp_path, "--write") == 0
+        (_geni_dir(v) / MOVED_FILE).unlink()
+        assert generate_tf.main(["--village", str(v)]) == 0
+        row = f"geni_profile.{_FATHER_LABEL}\t{address.pinned('foma_lukich_brjukvin')}\n"
+        assert row in (_geni_dir(v) / MAP_FILE).read_text(encoding="utf-8")
+        yield v
+
+
+def test_finish_reads_a_map_row_to_a_pinned_profile(tmp_path: Path):
+    """The address of a held profile says its key by a hash alone: the row agrees with the translation, and the finish
+    writes, the tree byte for byte the same."""
+    with _migrated_pinned(tmp_path) as v:
+        tree = _tree(v, tmp_path / "tree-before")
+        assert _finish(v, "--write") == 0
+        assert "legacy" not in (v / "geni.py").read_text(encoding="utf-8")
+        assert not (_geni_dir(v) / MAP_FILE).exists()
+        assert _tree(v, tmp_path / "tree-after") == tree
+
+
+@pytest.mark.parametrize("other", [address.pinned("agafija_petrovna_brjukvina"),
+                                   address.absorbed("geni_profile", "foma_lukich_brjukvin"),
+                                   "geni_profile.foma_lukich_brjukvin"], ids=["another", "absorbed", "label"])
+def test_finish_refuses_a_map_row_to_what_is_not_the_profile(tmp_path: Path, capsys: pytest.CaptureFixture[str],
+                                                             other: str):
+    """A row that ends at another profile's own resource, or at an address no key answers, is refused as before."""
+    with _migrated_pinned(tmp_path) as v:
+        path = _geni_dir(v) / MAP_FILE
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace(address.pinned("foma_lukich_brjukvin"), other), encoding="utf-8")
+        before = _files(v)
+        capsys.readouterr()
+        assert _finish(v, "--write") == 1
+        assert _files(v) == before
+    err = capsys.readouterr().err
+    assert _FATHER_LABEL in err and other in err and MAP_FILE in err
 
 
 def test_finish_refuses_and_restores_when_the_tree_would_move(tmp_path: Path, capsys: pytest.CaptureFixture[str],
