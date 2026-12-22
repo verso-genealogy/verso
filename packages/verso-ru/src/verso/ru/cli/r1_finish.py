@@ -106,8 +106,8 @@ def legacy_keys(name: str, labels: Mapping[str, Sequence[str]], what: str, probl
     """The keys a res_name of a fold (a `legacy` string, a keeper) answers: a key or a managed source as written; a
     res_name every key it was minted under (`labels`), in order — the twins' parents', one res_name for the two
     births, answer both. The first is its profile, as the tree takes it (`GeniKeys.minted_key`: a fold's source, its
-    keeper); the others the same profile, a map's row may take it to any. Empty, the problem noted, for a res_name no
-    key answers."""
+    keeper, the key a row of `r1-map.tsv` takes it to); the others fold into it, a profile of no key of their own.
+    Empty, the problem noted, for a res_name no key answers."""
     if name.startswith(_KEY_PREFIX) or name.startswith("data."):
         return [name]
     held = list(dict.fromkeys(labels.get(name, ())))
@@ -343,7 +343,8 @@ def _plan(layer: GeniLayer, folds: Any, gen: Any, ids: Any, built: KeyedTree,
     for e in layer.entries:
         what = f'geni("{e.person}")'
         legacy = [legacy_keys(s, labels, f"{what} legacy", problems) for s in e.legacy]
-        mapped += [(s, held[0], {*held, *fold_key(e.person)}) for s, held in zip(e.legacy, legacy, strict=True) if held]
+        mapped += [(s, held[0], {held[0], *fold_key(e.person)}) for s, held in zip(e.legacy, legacy, strict=True)
+                   if held]
         if not all(legacy):
             continue
         sources = [held[0] for held in legacy]
@@ -356,7 +357,7 @@ def _plan(layer: GeniLayer, folds: Any, gen: Any, ids: Any, built: KeyedTree,
             if keeper != e.keeper:
                 finish.keepers[e.person] = keeper
                 mapped.append((e.keeper, keeper, {keeper, *fold_key(e.person)}))
-        elif e.moved and not e.adopt_external and len(sources) > 1:
+        elif e.moved and not e.adopt_external and sum(map(len, legacy)) > 1:   # as `no_keeper` counts its mentions
             keeper = sources[0]
             finish.keepers[e.person] = keeper
         if not e.moved or not e.legacy:
