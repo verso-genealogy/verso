@@ -226,6 +226,7 @@ def _literals(path: Path, rename: Any) -> tuple[list[int], str]:
 def _pins(text: str, rename: Any) -> str:
     """`union_keys.tsv`'s text with every key and source `rename` names anew so, a changed line's sources sorted;
     blank lines and comments as they are."""
+    from verso.ru.targets.geni.translator.keys import pin_sources
     out: list[str] = []
     for line in text.splitlines(keepends=True):
         body = line.rstrip("\n")
@@ -233,7 +234,7 @@ def _pins(text: str, rename: Any) -> str:
         if not body.strip() or body.startswith("#") or not tab:
             out.append(line)
             continue
-        held = [s for s in sources.split(";") if s]
+        held = pin_sources(sources)
         now_key, now = rename(key) or key, [rename(s) or s for s in held]
         if now_key == key and now == held:
             out.append(line)

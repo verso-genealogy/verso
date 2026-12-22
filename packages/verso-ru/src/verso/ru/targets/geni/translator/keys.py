@@ -68,7 +68,7 @@ from typing import TYPE_CHECKING, Any
 
 from verso.core.folds.index import persona_slots
 from verso.core.folds.model import FoldError, Mention
-from verso.core.records.ids import RecordIds, records_of
+from verso.core.records.ids import ID_SCHEME, RecordIds, records_of
 from verso.ru.messages import t
 from verso.ru.targets.geni.translator.provenance import Declaration, DocumentOf, HeadOf, UnionSource
 
@@ -141,6 +141,18 @@ def read_union_keys(path: Path) -> dict[str, tuple[str, ...]]:
     return parse_union_keys(path.read_text(encoding="utf-8"), path)
 
 
+def pin_sources(field: str) -> list[str]:
+    """The sources of a pin's line, `;` between them. A `;` an id holds is its book's, between the shelfmark and the
+    part (`r1:<village>/<shelfmark>;<part>/…`): the piece before it has not reached the book's end."""
+    out: list[str] = []
+    for piece in field.split(";"):
+        if out and out[-1].startswith(f"{ID_SCHEME}:") and out[-1].count("/") == 1:
+            out[-1] += f";{piece}"
+        else:
+            out.append(piece)
+    return [s for s in out if s]
+
+
 def parse_union_keys(text: str, path: Path) -> dict[str, tuple[str, ...]]:
     """`read_union_keys` of a text (`path` names it in a refusal): a tool reads the pins as it will write them."""
     out: dict[str, tuple[str, ...]] = {}
@@ -150,7 +162,7 @@ def parse_union_keys(text: str, path: Path) -> dict[str, tuple[str, ...]]:
         if not line.strip() or line.startswith("#"):
             continue
         key, tab, sources = line.partition("\t")
-        held = tuple(s for s in sources.split(";") if s)
+        held = tuple(pin_sources(sources))
         if not tab or not key or not held or "\t" in sources:
             raise GenerationError(str(t("geni.keys.union_keys_line", path=path, line=n)))
         if key in key_line:
