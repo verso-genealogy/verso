@@ -87,7 +87,7 @@ import shlex
 import sys
 import time
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -97,6 +97,7 @@ from verso.core.targets.geni import address
 from verso.core.targets.geni.layer import GENI_FILE
 from verso.core.tools import tool
 from verso.ru.consolidation.plan import export_command, plan_command
+from verso.ru.messages import t
 
 BEFORE = "before"
 AFTER = "after"
@@ -432,6 +433,7 @@ class Merge:
     phase: str
     unions: tuple[str, ...] = ()
     note: str = ""
+    key: str | None = None   # the key the dup had before the plan moved it to `dup`
 
     def command(self) -> str:
         return f"geni profile merge -yes {self.keep_id} {self.dup_id}"
@@ -483,8 +485,9 @@ History = Callable[[str], tuple[list[str], str] | None]
 
 def _holder_id(view: PlanView, canonical: str) -> str | None:
     """The canonical's Geni id — under the CANONICAL address, where `moved`
-    already put the keeper's (module docstring, caution)."""
-    p = view.profiles.get(canonical)
+    already put the keeper's (module docstring, caution), or under the label
+    a keyed village holds a person's old address by (`pinned_<hash>`)."""
+    p = view.profiles.get(canonical) or view.profiles.get(_name(address.pinned(canonical)))
     if p is None or p.actions == ("forget",):
         return None
     return p.profile_id
@@ -531,7 +534,7 @@ def build(plan: Mapping[str, Any], move_list: Mapping[str, str], *,
             phase = BEFORE if unions else AFTER
             note = (f"the unions put {', '.join(sorted(seen))} in its place; --into overrides"
                     if seen and keep not in seen else "")
-        out.merges.append(Merge(p.name, p.profile_id, canonical, keep, via, phase, unions, note))
+        out.merges.append(Merge(p.name, p.profile_id, canonical, keep, via, phase, unions, note, p.previous))
 
     _plan_unions(view, out)
     return out
@@ -542,18 +545,31 @@ def _unresolved_note(canonical: str | None, seen: set[str], view: PlanView) -> s
         return f"the unions put {', '.join(sorted(seen))} in its place — name one with --into"
     if canonical is None:
         return "no canonical — a record dropped from the DSL? Name it with --into DUP=CANONICAL"
-    if canonical not in view.profiles:
+    if canonical not in view.profiles and _name(address.pinned(canonical)) not in view.profiles:
         return f"{canonical} is not a resource of this plan"
     return (f"{canonical} has no Geni id before the apply (this plan creates it) — pin its "
             "keeper to a record already in state")
+
+
+def _names(p: ProfileChange) -> tuple[str, ...]:
+    """What a forgotten profile may be called: its name in the plan and, when a `moved` brought it there (the absorbed
+    name of a keyed fold's), the key it had."""
+    return (p.name,) if p.previous is None else (p.name, p.previous)
+
+
+def unmatched_into(plan: dict[str, Any], into: Collection[str]) -> list[str]:
+    """The names of `into` no profile the plan forgets is called by: a decision that would be lost in silence."""
+    called = {n for p in read_plan(plan).profiles.values() if p.actions == ("forget",) for n in _names(p)}
+    return sorted(set(into) - called)
 
 
 def _resolve(p: ProfileChange, view: PlanView, move_list: Mapping[str, str],
              into: Mapping[str, str], history: History | None,
              evidence: Mapping[str, set[str]]) -> tuple[str | None, str | None, str]:
     assert p.profile_id is not None
-    if p.name in into:
-        target = into[p.name]
+    named = next((n for n in _names(p) if n in into), None)
+    if named is not None:
+        target = into[named]
         if target.startswith("profile-"):
             return view.name_of(target), target, "--into"
         return target, _holder_id(view, target), "--into"
@@ -686,7 +702,8 @@ def format_report(plan: MergePlan, *, village: str, source: str,
 
     def merge_block(ms: Sequence[Merge]) -> None:
         for mg in ms:
-            lines.append(f"# {mg.canonical or '?'} ← {mg.dup}  [{mg.via}]")
+            was = f" ({mg.key})" if mg.key else ""
+            lines.append(f"# {mg.canonical or '?'} ← {mg.dup}{was}  [{mg.via}]")
             for u in mg.unions:
                 lines.append(f"#   in {u}")
             if mg.note:
@@ -1064,32 +1081,60 @@ def load_plan(path: Path) -> dict[str, Any]:
     return json.loads(proc.stdout)
 
 
+def _mentioned(village: Path, folded: Collection[str]) -> dict[str, str]:
+    """What a keyed plan calls the profiles the folds `folded` (persons' ids) gather → the person: a mention's id, and
+    the absorbed name its state block moves it to (`absorbed_<hash>`) before the plan forgets it."""
+    from verso.core.folds.load import read_folds
+    from verso.ru.targets.geni.legacy_config import mention_key
+    out: dict[str, str] = {}
+    for person in read_folds(village)[0].persons:
+        if person.id in folded:
+            for key in map(mention_key, person.mentions):
+                out[key] = out[_name(address.absorbed("geni_profile", key))] = person.id
+    return out
+
+
 def load_move_list(village: Path, config: Path | None = None) -> dict[str, str]:
     """record res_name → canonical, as the generator folds them (`make_consolidation`): of `config` when given, else
     of the village's consolidation as the translator reads it — its folds (`persons/*.py` and `geni.py`) or its
-    `generate_config_names.py`; a village with neither folds nothing. A village addressed by its records' ids whose
-    `legacy` is all gone folds by its persons' mentions as it translates, which this reading does not: refused
-    (SystemExit), never an empty move list."""
+    `generate_config_names.py`; a village with neither folds nothing. The plan of a village
+    addressed by its records' ids names profiles by them: its persons' mentions are read too (`_mentioned`), beside
+    the res_names while `legacy` stands and alone after. Such a village is translated first, and one the generator
+    refuses is refused: a merge on Geni is not undone."""
+    from verso.core.corpus_data import addresses_mode
     from verso.core.folds.model import FoldError, FoldErrors
-    from verso.core.pipeline.config import load_config, village_config
-    from verso.ru.pipeline.translate import make_consolidation
+    from verso.core.pipeline.config import folds_stand_in, has_folds, load_config, village_config
+    from verso.core.pipeline.folds import village_identity
+    from verso.core.records.ids import RecordIds
+    from verso.ru.pipeline.translate import make_consolidation, translate_village
+    from verso.ru.targets.geni.legacy_config import geni_layer_findings
+    from verso.ru.targets.geni.translator.keys import GenerationError
 
-    if config is not None:
+    if config is not None and folds_stand_in(config) is None:
         if not config.is_file():
             raise SystemExit(f"cannot load {config}")
+        if addresses_mode(village) == "r1":           # its res_names name no profile of a keyed plan
+            raise SystemExit(str(t("cli.merge_plan.config_keyed", config=config, village=village)))
         loaded = load_config(config)
     else:
+        village = village if config is None else config.parent
         if not village.is_dir():
             raise SystemExit(f"no village at {village}")
         try:
             loaded = village_config(village)
-        except (FoldError, FoldErrors) as error:      # the folds do not load: theirs to say, `verso folds-check`
+            keyed = has_folds(village) and addresses_mode(village) == "r1"
+            if keyed and loaded is not None:          # a mention claimed twice, or against `legacy`, merges nobody
+                record_ids = RecordIds.for_village(village)
+                gen, _ = translate_village(village, ids=record_ids)
+                if findings := geni_layer_findings(village, gen, record_ids):
+                    raise FoldErrors(findings)
+                village_identity(village)             # each mention its record's: a stale slug is another person's id
+        except (FoldError, FoldErrors, GenerationError) as error:  # theirs to say: `verso folds-check`, `generate-tf`
             raise SystemExit(f"cannot load {village}: {error}") from None
         if loaded is None:
             return {}
-        if getattr(loaded, "fold_mentions", None) is not None:
-            from verso.ru.messages import t
-            raise SystemExit(str(t("cli.merge_plan.by_mentions", village=village)))
+        if keyed:
+            return {**make_consolidation(loaded).profile_move_list, **_mentioned(village, loaded.profiles_to_consolidate)}
     return dict(make_consolidation(loaded).profile_move_list)
 
 
@@ -1155,7 +1200,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     def history(key: str) -> tuple[list[str], str] | None:
         return declared_in_history(config, key, layer=village / GENI_FILE)
 
-    plan = build(load_plan(plan_path), move_list, into=_parse_into(args.into), history=history)
+    loaded, into = load_plan(plan_path), _parse_into(args.into)
+    if lost := unmatched_into(loaded, into):
+        raise SystemExit(str(t("cli.merge_plan.into_unmatched", names=", ".join(lost))))
+    plan = build(loaded, move_list, into=into, history=history)
 
     if args.json:
         print(json.dumps({"documents_replaced": plan.documents_replaced,

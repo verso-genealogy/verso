@@ -15,6 +15,12 @@ stays on it), and the switch in village.toml. A file whose records the command c
 divorce's or a card's repeat, which `find_records` does not read) is refused, and so is a file that does not load, whose repeats are unread; then nothing is written. Run
 again, it plans nothing.
 
+A village whose Geni resources are addressed by its records' ids (`[geni] addresses = "r1"`) is refused `--write` where
+an id moves: the id is a resource's key, and a key renamed with no `moved` deletes a profile on Geni — or, two
+godparents' keys exchanged, makes one person the other. A new repeat's tag moves no key, but the command cannot tell the
+new record of a group: one written before the applied record takes its id, and the command would tag the applied one.
+There the tag and the `gender=` are written by hand, on the new record.
+
 Exit codes: 0 — done (or nothing to do), 2 — a file refused.
 """
 from __future__ import annotations
@@ -31,6 +37,7 @@ from typing import Any
 import libcst as cst
 
 from verso.core import ratchet
+from verso.core.corpus_data import addresses_mode
 from verso.core.records import FormatError
 from verso.core.records.ids import entry_token
 from verso.core.targets.geni.held import LIST_FILE
@@ -147,10 +154,10 @@ def rewrite_ids(text: str, renames: dict[str, str]) -> str:
     if not renames:
         return text
     out: list[str] = []
-    lines = text.splitlines(keepends=True)
+    lines = text.split("\n")                   # the lines tokenize counts: no other break ends one
     offsets = [0]
     for line in lines:
-        offsets.append(offsets[-1] + len(line))
+        offsets.append(offsets[-1] + len(line) + 1)
     last = 0
     for tok in tokenize.generate_tokens(io.StringIO(text).readline):
         if tok.type != tokenize.STRING:
@@ -239,6 +246,9 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if not args.write:
         return 0
+    if found.renames and addresses_mode(village) == "r1":
+        print(t("cli.r1_rekey.refused", path=village, why=str(t("cli.r1_rekey.why_keyed"))), file=sys.stderr)
+        return 2
     persons = sorted((village / "persons").glob("*.py")) if (village / "persons").is_dir() else []
     folds = {p: rewrite_ids(p.read_text(encoding="utf-8"), found.renames) for p in persons}
     lists: dict[str, str] = {}
