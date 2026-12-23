@@ -1104,6 +1104,7 @@ def load_move_list(village: Path, config: Path | None = None) -> dict[str, str]:
     from verso.core.corpus_data import addresses_mode
     from verso.core.folds.model import FoldError, FoldErrors
     from verso.core.pipeline.config import folds_stand_in, has_folds, load_config, village_config
+    from verso.core.pipeline.folds import village_identity
     from verso.core.records.ids import RecordIds
     from verso.ru.pipeline.translate import make_consolidation, translate_village
     from verso.ru.targets.geni.legacy_config import geni_layer_findings
@@ -1112,6 +1113,8 @@ def load_move_list(village: Path, config: Path | None = None) -> dict[str, str]:
     if config is not None and folds_stand_in(config) is None:
         if not config.is_file():
             raise SystemExit(f"cannot load {config}")
+        if addresses_mode(village) == "r1":           # its res_names name no profile of a keyed plan
+            raise SystemExit(str(t("cli.merge_plan.config_keyed", config=config, village=village)))
         loaded = load_config(config)
     else:
         village = village if config is None else config.parent
@@ -1125,6 +1128,7 @@ def load_move_list(village: Path, config: Path | None = None) -> dict[str, str]:
                 gen, _ = translate_village(village, ids=record_ids)
                 if findings := geni_layer_findings(village, gen, record_ids):
                     raise FoldErrors(findings)
+                village_identity(village)             # each mention its record's: a stale slug is another person's id
         except (FoldError, FoldErrors, GenerationError) as error:  # theirs to say: `verso folds-check`, `generate-tf`
             raise SystemExit(f"cannot load {village}: {error}") from None
         if loaded is None:

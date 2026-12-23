@@ -1282,6 +1282,7 @@ role_born = "«жених/невеста р. D.MM.YYYY»"
 dated_by_wedding = "«поздняя регистрация: рег. …, брак …» left: the act is dated by its wedding — move it to its registration's year by hand"
 
 [cli.merge_plan]
+config_keyed = "{config} names records by res_name, and the plan of {village} names profiles by their ids: run without --config"
 into_unmatched = "--into: the plan forgets no profile called {names}"
 
 [cli.r1_rekey]
@@ -1293,7 +1294,7 @@ refused = "{path}: not edited — {why}; nothing written"
 why_load = "the file does not load ({error}): its repeats are not read"
 why_sets = "the file's record sets do not match its *_records(…) calls in order"
 why_order = "the file's records do not match its calls in order and number"
-why_keyed = "its Geni resources are keyed by these ids, and a key that moves here deletes a profile; one id moves by `verso r1-move`"
+why_keyed = "its Geni resources are keyed by ids, and {count} that may be a key would move ({id} first): a key moved here deletes a profile. An applied id moves by `verso r1-move`; in a record not applied yet write the godparent's `gender=` by hand"
 why_kind = "a repeat in a record an edit by its call cannot reach (a divorce, a card, a record outside its set): tag it by hand"
 written = "DSL files written: {files}, persons files: {folds}; the village names its godparents by sex"
 

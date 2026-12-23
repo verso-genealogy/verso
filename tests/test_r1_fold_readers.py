@@ -44,9 +44,9 @@ def _no_fmt(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 @contextmanager
-def _village(tmp_path: Path, *, crosswise: bool = False) -> Generator[Path]:
+def _village(tmp_path: Path, *, crosswise: bool = False, by_sex: bool = False) -> Generator[Path]:
     """The village migrated, its `geni.py` still writing `legacy`, two of its union hints naming loose profiles.
-    `crosswise`: its ids name godparents by sex, birth 9 has a godmother in the first slot and a godfather in the
+    `by_sex`: its ids name godparents by sex; `crosswise`: they do, birth 9 has a godmother in the first slot and a godfather in the
     second, and the partner hint names the godmother."""
     with folds_fixture.village(tmp_path / "village") as v:
         births = v / "1850" / "zamanilovka_births_1850.py"
@@ -68,6 +68,7 @@ def _village(tmp_path: Path, *, crosswise: bool = False) -> Generator[Path]:
             act = act.replace(f"god_parent2={second}", f"god_parent2={first}", 1).replace("@", "")
             text = text[:at] + act
             partner = "_1850_03_14_anna_ivanovna_brjukvina_mk_births_9_god_parent_1"
+        if crosswise or by_sex:
             (v / "village.toml").write_text("schema = 1\n\n[records]\nr1_tags = true\n", encoding="utf-8")
         births.write_text(text, encoding="utf-8")
         persons = v / "persons" / "brjukvin.py"
@@ -232,6 +233,30 @@ def test_merge_plan_refuses_folds_the_generator_refuses(tmp_path: Path, moved: b
 
 
 @pytest.mark.parametrize("finished", [False, True], ids=["legacy", "mentions"])
+def test_merge_plan_refuses_an_id_whose_slug_is_another_person(tmp_path: Path, finished: bool):
+    """A mention's slug says whom its id named: where the record names another person there now, the id is not the
+    fold's, and its profile merges into nobody."""
+    with _village(tmp_path) as v:
+        if finished:
+            assert _finish(v, "--write") == 0
+        [file] = [p for p in (v / "persons").glob("*.py") if f"{_FOLDED}/father" in p.read_text(encoding="utf-8")]
+        text = file.read_text(encoding="utf-8")
+        held = f'mention("{_FOLDED}/father", "{_slug("father")}")'
+        assert held in text
+        file.write_text(text.replace(held, held.replace(_slug("father"), "sidor_chuzhoj")), encoding="utf-8")
+        with pytest.raises(SystemExit, match="cannot load"):
+            merge_plan.load_move_list(v)
+
+
+def test_merge_plan_refuses_a_config_of_res_names_for_a_keyed_plan(tmp_path: Path):
+    """A config's res_names name no profile of a keyed plan: with it the unions alone would answer."""
+    config = tmp_path / "old_config.py"
+    config.write_text("profiles_to_consolidate = {}\nprofile_move_list = {}\n", encoding="utf-8")
+    with _village(tmp_path) as v, pytest.raises(SystemExit, match="--config"):
+        merge_plan.load_move_list(v, config)
+
+
+@pytest.mark.parametrize("finished", [False, True], ids=["legacy", "mentions"])
 def test_merge_plan_reads_the_folds_a_config_path_stands_for(tmp_path: Path, finished: bool):
     """`--config` of a village that writes its folds names the village: its mentions answer there too."""
     with _village(tmp_path) as v:
@@ -254,6 +279,22 @@ def test_rekey_refuses_a_keyed_village(tmp_path: Path, capsys: pytest.CaptureFix
         out, err = capsys.readouterr()
         assert f"{_CROSSWISE}/godfather\t{_CROSSWISE}/godmother" in out and "r1-move" in err
         assert {p: p.read_bytes() for p in v.rglob("*") if p.is_file() and "__pycache__" not in p.parts} == before
+
+
+def test_rekey_tags_a_repeat_of_a_keyed_village(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """A new record that repeats a number stands on a counted id, which keys nothing: the command the generator names
+    for it writes its tag there too."""
+    with _village(tmp_path, by_sex=True) as v:
+        births = v / "1850" / "zamanilovka_births_1850.py"
+        text = births.read_text(encoding="utf-8").rstrip()
+        assert text.endswith("),\n)")
+        births.write_text(text[:-4] + "," + _BIRTH.format(num=10, day=28, child="Титъ", surname="Чернилкинъ")[:-1]
+                          + "),\n)\n", encoding="utf-8")
+        capsys.readouterr()
+        assert generate_tf.main(["--village", str(v)]) == 2 and "r1-rekey --write" in capsys.readouterr().err
+        assert r1_rekey.main(["--village", str(v), "--write"]) == 0, capsys.readouterr().err
+        assert births.read_text(encoding="utf-8").count('tag="b"') == 1
+        assert generate_tf.main(["--village", str(v)]) == 0, capsys.readouterr().err
 
 
 def test_ids_are_rewritten_past_a_unicode_line_break():

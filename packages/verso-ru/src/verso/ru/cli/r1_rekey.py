@@ -16,8 +16,9 @@ divorce's or a card's repeat, which `find_records` does not read) is refused, an
 again, it plans nothing.
 
 A village whose Geni resources are addressed by its records' ids (`[geni] addresses = "r1"`) is refused `--write` where
-an id moves: the id is a resource's key, and a key renamed with no `moved` deletes a profile on Geni — or, two
-godparents' keys exchanged, makes one person the other. One id of such a village moves by `verso r1-move`.
+a godparent's id moves: the id is a resource's key, and a key renamed with no `moved` deletes a profile on Geni — or,
+two godparents' keys exchanged, makes one person the other. A repeat it tags as in any village: a counted id keys
+nothing.
 
 Exit codes: 0 — done (or nothing to do), 2 — a file refused.
 """
@@ -244,8 +245,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if not args.write:
         return 0
-    if found.renames and addresses_mode(village) == "r1":
-        print(t("cli.r1_rekey.refused", path=village, why=str(t("cli.r1_rekey.why_keyed"))), file=sys.stderr)
+    if found.keyed and addresses_mode(village) == "r1":
+        print(t("cli.r1_rekey.refused", path=village, why=str(t("cli.r1_rekey.why_keyed", id=found.keyed[0], count=len(found.keyed)))), file=sys.stderr)
         return 2
     persons = sorted((village / "persons").glob("*.py")) if (village / "persons").is_dir() else []
     folds = {p: rewrite_ids(p.read_text(encoding="utf-8"), found.renames) for p in persons}

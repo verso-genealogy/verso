@@ -95,6 +95,9 @@ class Plan:
     set_tags: list[SetTag] = field(default_factory=list[SetTag])
     sets: list[tuple[Path, Any]] = field(default_factory=list[tuple[Path, Any]])
     held: dict[Path, list[bool]] = field(default_factory=dict[Path, list[bool]])
+    #: The old ids of `renames` a Geni resource may be keyed by: of a record whose id is not counted. A counted one (a
+    #: repeat without its tag) keys nothing (`geni.keys.counted_record`), nor does a set's.
+    keyed: list[str] = field(default_factory=list[str])
 
 
 def month_of(record: Any) -> int | None:
@@ -222,6 +225,8 @@ def plan(village_dir: str | Path) -> Plan:
     for (_, record_set), new in zip(sets, _documents(village, sets).values(), strict=True):
         if documents[id(record_set)] != new:
             renames[documents[id(record_set)]] = new
+    counted = {id(tag.record) for tag in tags}
+    keyed: list[str] = []
     for _, _, record in walked:
         (old, old_personas), (new, new_personas) = before[id(record)], after[id(record)]
         if old != new:
@@ -229,4 +234,6 @@ def plan(village_dir: str | Path) -> Plan:
         for slot, persona in old_personas.items():
             if persona != new_personas[slot]:
                 renames[persona] = new_personas[slot]
-    return Plan(village, tags, sexes, renames, walked, skipped, set_tags, sets, held)
+                if id(record) not in counted:
+                    keyed.append(persona)
+    return Plan(village, tags, sexes, renames, walked, skipped, set_tags, sets, held, keyed)
