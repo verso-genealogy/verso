@@ -87,7 +87,7 @@ import shlex
 import sys
 import time
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
 from pathlib import Path
@@ -483,8 +483,9 @@ History = Callable[[str], tuple[list[str], str] | None]
 
 def _holder_id(view: PlanView, canonical: str) -> str | None:
     """The canonical's Geni id — under the CANONICAL address, where `moved`
-    already put the keeper's (module docstring, caution)."""
-    p = view.profiles.get(canonical)
+    already put the keeper's (module docstring, caution), or under the label
+    a keyed village holds a person's old address by (`pinned_<hash>`)."""
+    p = view.profiles.get(canonical) or view.profiles.get(_name(address.pinned(canonical)))
     if p is None or p.actions == ("forget",):
         return None
     return p.profile_id
@@ -542,7 +543,7 @@ def _unresolved_note(canonical: str | None, seen: set[str], view: PlanView) -> s
         return f"the unions put {', '.join(sorted(seen))} in its place — name one with --into"
     if canonical is None:
         return "no canonical — a record dropped from the DSL? Name it with --into DUP=CANONICAL"
-    if canonical not in view.profiles:
+    if canonical not in view.profiles and _name(address.pinned(canonical)) not in view.profiles:
         return f"{canonical} is not a resource of this plan"
     return (f"{canonical} has no Geni id before the apply (this plan creates it) — pin its "
             "keeper to a record already in state")
@@ -1064,14 +1065,28 @@ def load_plan(path: Path) -> dict[str, Any]:
     return json.loads(proc.stdout)
 
 
+def _mentioned(village: Path, folded: Collection[str]) -> dict[str, str]:
+    """What a keyed plan calls the profiles the folds `folded` (persons' ids) gather → the person: a mention's id, and
+    the absorbed name its state block moves it to (`absorbed_<hash>`) before the plan forgets it."""
+    from verso.core.folds.load import read_folds
+    from verso.ru.targets.geni.legacy_config import mention_key
+    out: dict[str, str] = {}
+    for person in read_folds(village)[0].persons:
+        if person.id in folded:
+            for key in map(mention_key, person.mentions):
+                out[key] = out[_name(address.absorbed("geni_profile", key))] = person.id
+    return out
+
+
 def load_move_list(village: Path, config: Path | None = None) -> dict[str, str]:
     """record res_name → canonical, as the generator folds them (`make_consolidation`): of `config` when given, else
     of the village's consolidation as the translator reads it — its folds (`persons/*.py` and `geni.py`) or its
-    `generate_config_names.py`; a village with neither folds nothing. A village addressed by its records' ids whose
-    `legacy` is all gone folds by its persons' mentions, and its plan names profiles by the same keys: the mention's
-    id → its person."""
+    `generate_config_names.py`; a village with neither folds nothing. The plan of a village
+    addressed by its records' ids names profiles by them: its persons' mentions are read too (`_mentioned`), beside
+    the res_names while `legacy` stands and alone after."""
+    from verso.core.corpus_data import addresses_mode
     from verso.core.folds.model import FoldError, FoldErrors
-    from verso.core.pipeline.config import load_config, village_config
+    from verso.core.pipeline.config import has_folds, load_config, village_config
     from verso.ru.pipeline.translate import make_consolidation
 
     if config is not None:
@@ -1087,9 +1102,8 @@ def load_move_list(village: Path, config: Path | None = None) -> dict[str, str]:
             raise SystemExit(f"cannot load {village}: {error}") from None
         if loaded is None:
             return {}
-        mentions: dict[str, str] | None = getattr(loaded, "fold_mentions", None)
-        if mentions is not None:
-            return dict(mentions)
+        if has_folds(village) and addresses_mode(village) == "r1":
+            return {**make_consolidation(loaded).profile_move_list, **_mentioned(village, loaded.profiles_to_consolidate)}
     return dict(make_consolidation(loaded).profile_move_list)
 
 

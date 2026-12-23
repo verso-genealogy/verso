@@ -1284,7 +1284,7 @@ dated_by_wedding = "«поздняя регистрация: рег. …, бра
 [cli.r1_rekey]
 description = "The tags of repeated record numbers, the godparents' sexes, and the map of the ids that move with them (rule r1)."
 help_village = "the village's directory"
-help_write = "write it: the DSL, the mentions of persons/*.py and [records] r1_tags = true in village.toml"
+help_write = "write it: the DSL, the mentions of persons/*.py, the ids in geni.py and [records] r1_tags = true in village.toml"
 planned = "records' tags: {tags}, sets' tags: {sets}, godparents' sexes: {genders}, ids that move: {ids}"
 refused = "{path}: not edited — {why}; nothing written"
 why_load = "the file does not load ({error}): its repeats are not read"

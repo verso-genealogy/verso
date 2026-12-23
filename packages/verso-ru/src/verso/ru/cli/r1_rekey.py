@@ -9,8 +9,8 @@ id that moves, `old_id<TAB>new_id`, one a line, on stdout — what a corpus rewr
 plans on stderr.
 
 With `--write` it writes it all: the DSL by its calls (`verso.ru.dsl.source.apply_batch`, the file's formatting
-kept elsewhere), the mentions of `persons/*.py` by the map (a string that is an old id, exactly), the lines of the
-review ratchet's list on their records' new fingerprints (`unreviewed_on_geni.tsv`: an edited record that is on Geni
+kept elsewhere), the mentions of `persons/*.py` and the ids of `geni.py` by the map (a string that is an old id, or
+grew from one: `moved_id`), the lines of the review ratchet's list on their records' new fingerprints (`unreviewed_on_geni.tsv`: an edited record that is on Geni
 stays on it), and the switch in village.toml. A file whose records the command cannot match call for call (a record built outside its set, a
 divorce's or a card's repeat, which `find_records` does not read) is refused, and so is a file that does not load, whose repeats are unread; then nothing is written. Run
 again, it plans nothing.
@@ -31,9 +31,11 @@ from typing import Any
 import libcst as cst
 
 from verso.core import ratchet
+from verso.core.folds.load import fold_files
 from verso.core.records import FormatError
 from verso.core.records.ids import entry_token
 from verso.core.targets.geni.held import LIST_FILE
+from verso.core.targets.geni.layer import GENI_FILE
 from verso.ru.dsl import source as dsl_source
 from verso.ru.dsl.records.births import Birth
 from verso.ru.dsl.records.census import CensusHousehold
@@ -142,8 +144,24 @@ def write_dsl(found: Plan) -> tuple[dict[Path, str], list[tuple[Path, str]]]:
     return texts, refused
 
 
+def moved_id(key: str, renames: dict[str, str]) -> str | None:
+    """What the map makes of `key`: an old id its new one, and what grew from an old id — a union's key
+    (`<record>#<kind>`, `<record>#<role>` of one kept by a persona), a household's implied head (`<record>/head`) — the
+    same of the new; None for a key the map does not move."""
+    if key in renames:
+        return renames[key]
+    record, mark, kind = key.partition("#")
+    if mark:
+        persona = renames.get(f"{record}/{kind}")
+        if persona is not None:
+            return "#".join(persona.rsplit("/", 1))
+    else:
+        record, mark, kind = key.rpartition("/")
+    return f"{renames[record]}{mark}{kind}" if record in renames else None
+
+
 def rewrite_ids(text: str, renames: dict[str, str]) -> str:
-    """`text` (Python) with every string literal that is an old id written as its new one, its quotes kept."""
+    """`text` (Python) with every string literal the map moves (`moved_id`) written anew, its quotes kept."""
     if not renames:
         return text
     out: list[str] = []
@@ -156,13 +174,14 @@ def rewrite_ids(text: str, renames: dict[str, str]) -> str:
         if tok.type != tokenize.STRING:
             continue
         match = re.fullmatch(r"([\"'])(.*)\1", tok.string, re.S)
-        if match is None or "\\" in match.group(2) or match.group(2) not in renames:
+        now = moved_id(match.group(2), renames) if match is not None and "\\" not in match.group(2) else None
+        if match is None or now is None:
             continue
         start = offsets[tok.start[0] - 1] + tok.start[1]
         end = offsets[tok.end[0] - 1] + tok.end[1]
         quote = match.group(1)
         out.append(text[last:start])
-        out.append(f"{quote}{renames[match.group(2)]}{quote}")
+        out.append(f"{quote}{now}{quote}")
         last = end
     out.append(text[last:])
     return "".join(out)
@@ -239,8 +258,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if not args.write:
         return 0
-    persons = sorted((village / "persons").glob("*.py")) if (village / "persons").is_dir() else []
-    folds = {p: rewrite_ids(p.read_text(encoding="utf-8"), found.renames) for p in persons}
+    held = [*fold_files(village), *(p for p in [village / GENI_FILE] if p.is_file())]
+    folds = {p: rewrite_ids(p.read_text(encoding="utf-8"), found.renames) for p in held}
     lists: dict[str, str] = {}
     for held_list in ratchet.HELD_LISTS.values():
         try:

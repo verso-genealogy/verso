@@ -1086,7 +1086,7 @@ dated_by_wedding = "«поздняя регистрация: рег. …, бра
 [cli.r1_rekey]
 description = "Метки повторов номеров, пол восприемников и карта id, которые с ними меняются (правило r1)."
 help_village = "каталог села"
-help_write = "записать: DSL, упоминания persons/*.py и [records] r1_tags = true в village.toml"
+help_write = "записать: DSL, упоминания persons/*.py, id в geni.py и [records] r1_tags = true в village.toml"
 planned = "меток записей: {tags}, меток наборов: {sets}, полов восприемников: {genders}, меняющихся id: {ids}"
 refused = "{path}: не правлю — {why}; ничего не записано"
 why_load = "файл не загружается ({error}): его повторы не прочитаны"
