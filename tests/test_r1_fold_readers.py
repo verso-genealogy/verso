@@ -20,7 +20,6 @@ from verso.core.targets.geni import address
 from verso.ru.cli import facts, generate_tf, r1_rekey
 from verso.ru.cli.r1_migrate import MOVED_FILE
 from verso.ru.consolidation import candidates, merge_plan, name_variants
-from verso.ru.pipeline.translate import translate_village
 
 _BIRTH = '''
                  birth({num}, Gender.MALE, {day}, {day},
@@ -202,36 +201,62 @@ def test_merge_plan_finds_a_pinned_canonical():
     assert (merge.canonical, merge.keep_id, merge.phase) == ("foma_lukich_brjukvin", "profile-1", merge_plan.AFTER)
 
 
-def test_rekey_takes_the_ids_of_geni_py_along(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
-    """After finish `geni.py` names records by id: `verso r1-rekey` writes them anew with the persons' mentions. The
-    godparents of birth 9 stand crosswise to their slots' sexes, so an id left behind would name the other of the two."""
-    def partners(v: Path) -> tuple[object, object]:
-        union = translate_village(v)[0].canonical_unions()["ignatij_brjukvin"]
-        return union.partner_1, union.partner_2
+def test_merge_plan_takes_a_profile_by_its_key(tmp_path: Path):
+    """`--into` names the forgotten profile by its key, which the plan holds as its previous address; a name the plan
+    forgets no profile by is a decision lost, and the report says the key beside the absorbed name."""
+    dup = f"{_FOLDED}/father"
+    plan = _plan(tmp_path, dup=dup)
+    absorbed = address.loose_name(address.absorbed("geni_profile", dup))
+    built = merge_plan.build(plan, {absorbed: "foma_lukich_brjukvin"}, into={dup: "sidor_chuzhoj"})
+    [merge] = built.merges
+    assert (merge.canonical, merge.keep_id, merge.via) == ("sidor_chuzhoj", "profile-3", "--into")
+    assert f"{absorbed} ({dup})" in merge_plan.format_report(built, village="v", source="p")
+    assert merge_plan.unmatched_into(plan, [dup, absorbed, _GODPARENT]) == [_GODPARENT]
 
+
+@pytest.mark.parametrize("moved", [False, True], ids=["claimed twice", "against legacy"])
+def test_merge_plan_refuses_folds_the_generator_refuses(tmp_path: Path, moved: bool):
+    """With `legacy` standing, a mention two persons claim, or one that `legacy` gives to another person, is no
+    merge: the generator refuses the village, and so does the command."""
+    with _village(tmp_path) as v:
+        assert merge_plan.load_move_list(v)
+        [file] = [p for p in (v / "persons").glob("*.py") if f"{_FOLDED}/father" in p.read_text(encoding="utf-8")]
+        text = file.read_text(encoding="utf-8")
+        line = next(ln for ln in text.splitlines(keepends=True) if f'"{_FOLDED}/father"' in ln)
+        if moved:
+            text = text.replace(line, "")
+        other = next(ln for ln in text.splitlines(keepends=True) if f'"{_FOLDED}/mother"' in ln)
+        file.write_text(text.replace(other, other + line), encoding="utf-8")
+        with pytest.raises(SystemExit, match="cannot load"):
+            merge_plan.load_move_list(v)
+
+
+@pytest.mark.parametrize("finished", [False, True], ids=["legacy", "mentions"])
+def test_merge_plan_reads_the_folds_a_config_path_stands_for(tmp_path: Path, finished: bool):
+    """`--config` of a village that writes its folds names the village: its mentions answer there too."""
+    with _village(tmp_path) as v:
+        if finished:
+            assert _finish(v, "--write") == 0
+        path = v / "generate_config_names.py.legacy"
+        path.write_text("profiles_to_consolidate = {}\nprofile_move_list = {}\n", encoding="utf-8")
+        moves = merge_plan.load_move_list(v, path)
+        assert moves[f"{_FOLDED}/father"] == "foma_lukich_brjukvin" and moves == merge_plan.load_move_list(v)
+
+
+def test_rekey_refuses_a_keyed_village(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """An id of a keyed village is a resource's key: `verso r1-rekey --write` moves none, writes nothing and names the
+    command that moves one."""
     with _village(tmp_path, crosswise=True) as v:
         assert _finish(v, "--write") == 0
-        text = (v / "geni.py").read_text(encoding="utf-8")
-        assert f'undocumented_partner="{_CROSSWISE}/godfather"' in text
-        before = partners(v)
-        assert r1_rekey.main(["--village", str(v), "--write"]) == 0
-        renames = dict(line.split("\t") for line in capsys.readouterr().out.splitlines() if line.startswith("r1:")
-                       and "\t" in line)
-        text = (v / "geni.py").read_text(encoding="utf-8")
-        assert renames[f"{_CROSSWISE}/godfather"] == f"{_CROSSWISE}/godmother"
-        assert f'undocumented_partner="{_CROSSWISE}/godmother"' in text
-        assert partners(v) == before
+        before = {p: p.read_bytes() for p in v.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
+        capsys.readouterr()
+        assert r1_rekey.main(["--village", str(v), "--write"]) == 2
+        out, err = capsys.readouterr()
+        assert f"{_CROSSWISE}/godfather\t{_CROSSWISE}/godmother" in out and "r1-move" in err
+        assert {p: p.read_bytes() for p in v.rglob("*") if p.is_file() and "__pycache__" not in p.parts} == before
 
 
-@pytest.mark.parametrize(("key", "now"), [
-    ("r1:В/1-1-1/1850/birth/m7~2/child", "r1:В/1-1-1/1850/birth/m7~b/child"),
-    ("r1:В/1-1-1/1850/birth/m7~2#parents", "r1:В/1-1-1/1850/birth/m7~b#parents"),
-    ("r1:В/1-1-1/1850/birth/m7~2/head", "r1:В/1-1-1/1850/birth/m7~b/head"),
-    ("r1:В/1-1-1/1850/birth/m8#godfather", "r1:В/1-1-1/1850/birth/m8#godmother"),
-    ("r1:В/1-1-1/1850/birth/m8#parents", None), ("r1:В/1-1-1/1850/birth/m7/child", None), ("foma", None)])
-def test_a_key_grown_from_a_moved_id(key: str, now: str | None):
-    """An id of the map moves, and so does what grows from it: a union's key, a household's implied head."""
-    renames = {"r1:В/1-1-1/1850/birth/m7~2": "r1:В/1-1-1/1850/birth/m7~b",
-               "r1:В/1-1-1/1850/birth/m7~2/child": "r1:В/1-1-1/1850/birth/m7~b/child",
-               "r1:В/1-1-1/1850/birth/m8/godfather": "r1:В/1-1-1/1850/birth/m8/godmother"}
-    assert r1_rekey.moved_id(key, renames) == now
+def test_ids_are_rewritten_past_a_unicode_line_break():
+    """A line separator inside a comment ends no line of Python's: the literals after it are found where they stand."""
+    text = '# one\u2028two\n# a\x0cb\nmention("old", "иван"), mention("other")\n'
+    assert r1_rekey.rewrite_ids(text, {"old": "new"}) == text.replace('"old"', '"new"')

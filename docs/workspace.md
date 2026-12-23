@@ -299,7 +299,8 @@ and its settings, `<village>/village.toml`, read from the village's own director
 - `[records]` — `r1_tags = true`: the village's repeated numbers state their tags (`tag=`) and its godparents are
   named by sex in their ids (`…/godmother`), and the checks REP001–REP004 hold it; false when not written — the
   core's. `verso r1-rekey --village DIR --write` writes the tags and the godparents' `gender=`, rewrites the
-  mentions of `persons/*.py` and the ids of `geni.py`, sets the key, and prints the map of the ids that moved (`old_id<TAB>new_id`);
+  mentions of `persons/*.py`, sets the key, and prints the map of the ids that moved (`old_id<TAB>new_id`); a village
+  keyed by its records' ids it refuses, for a key moved there deletes a profile: `verso r1-move` moves one id;
 - `[census]` — the legacy order of the census rolls, and exceptions to the revision chain;
 - `[timeline]` — the village's eras on its timeline;
 - `[sheets]` — the Google sheet its records are imported from;

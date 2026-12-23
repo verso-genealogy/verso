@@ -1281,15 +1281,19 @@ born = "«р. D.MM.YYYY» of a spouse"
 role_born = "«жених/невеста р. D.MM.YYYY»"
 dated_by_wedding = "«поздняя регистрация: рег. …, брак …» left: the act is dated by its wedding — move it to its registration's year by hand"
 
+[cli.merge_plan]
+into_unmatched = "--into: the plan forgets no profile called {names}"
+
 [cli.r1_rekey]
 description = "The tags of repeated record numbers, the godparents' sexes, and the map of the ids that move with them (rule r1)."
 help_village = "the village's directory"
-help_write = "write it: the DSL, the mentions of persons/*.py, the ids in geni.py and [records] r1_tags = true in village.toml"
+help_write = "write it: the DSL, the mentions of persons/*.py and [records] r1_tags = true in village.toml"
 planned = "records' tags: {tags}, sets' tags: {sets}, godparents' sexes: {genders}, ids that move: {ids}"
 refused = "{path}: not edited — {why}; nothing written"
 why_load = "the file does not load ({error}): its repeats are not read"
 why_sets = "the file's record sets do not match its *_records(…) calls in order"
 why_order = "the file's records do not match its calls in order and number"
+why_keyed = "its Geni resources are keyed by these ids, and a key that moves here deletes a profile; one id moves by `verso r1-move`"
 why_kind = "a repeat in a record an edit by its call cannot reach (a divorce, a card, a record outside its set): tag it by hand"
 written = "DSL files written: {files}, persons files: {folds}; the village names its godparents by sex"
 
