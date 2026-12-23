@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from tests.ru.folds_fixture import RU, village
+from verso.core.targets.geni import address
 from verso.ru.consolidation import merge_plan as mp
 from verso.ru.familio.lint_kin import lint_file, main as lint_kin
 
@@ -106,13 +107,18 @@ def test_fkn001_reads_the_folds(tmp_path: Path) -> None:
 R1 = 'schema = 1\n[geni]\naddresses = "r1"\n'
 
 
-def test_readers_of_the_move_list_read_legacy_in_a_keyed_village(tmp_path: Path) -> None:
+def test_readers_of_the_move_list_in_a_keyed_village(tmp_path: Path) -> None:
     """A village addressed by its records' ids folds by its persons' mentions as it translates; a reader that does not
-    translate (FKN001, `verso merge-plan`) reads the folds by `legacy`, as before the switch."""
+    translate reads the folds by `legacy`, as before the switch: FKN001 by that alone, `verso merge-plan` by what a
+    keyed plan calls a profile too, its mention's id and the absorbed name made of it."""
     with village(tmp_path / "new") as v:
         res_names = mp.load_move_list(v)
         (v / "village.toml").write_text(R1, encoding="utf-8")
-        assert mp.load_move_list(v) == res_names
+        keyed = mp.load_move_list(v)
+        assert {name: keyed[name] for name in res_names} == res_names
+        more = keyed.keys() - res_names.keys()
+        ids = {name for name in more if name.startswith("r1:")}
+        assert ids and more - ids == {address.loose_name(address.absorbed("geni_profile", id_)) for id_ in ids}
         findings = lint_file(_kin(v, [GROOM, "foma_lukich_brjukvin"]))
     assert [(f.code, f.line) for f in findings] == [("FKN001", 2)]
 
