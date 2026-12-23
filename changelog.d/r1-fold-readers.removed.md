@@ -1,0 +1,1 @@
+- The message key `cli.merge_plan.by_mentions` of `verso-ru`: nothing says it any more.

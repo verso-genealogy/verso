@@ -92,7 +92,8 @@ a mention no name reaches. Once every `legacy` is removed, a person's fold is it
 personas (an `implied` head: its household's) go into the person's profile. `keeper` is then the id of a mention,
 and a `moved=True` fold of two profiles or more must write it: the first mention need not be the profile the
 `legacy` order kept. A mention that no record of the village holds is refused by every command that translates the
-village. `verso merge-plan` refuses such a village and FKN001 says it did not check it: neither translates.
+village. `verso merge-plan` reads the mentions as they stand, for its plan names profiles by the same keys; FKN001,
+whose names are res_names, says it did not check the village: it does not translate.
 
 The union folds follow the persons' folds. While `legacy` stands, a `geni_union` names the unions it gathers and the
 profiles of its hints by res_name; once it is gone, by key: a union in `union_names` by the key its record gives it

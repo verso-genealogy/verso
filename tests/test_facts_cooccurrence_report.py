@@ -83,9 +83,12 @@ class _Consolidation:
     def in_profile_move_list(self, res_name: str) -> bool:
         return res_name in self._folded
 
+    def hinted_names(self) -> frozenset[str]:
+        return frozenset()
+
 
 class _Gen:
-    """The two questions `LooseIndex` asks of a translation."""
+    """The questions `LooseIndex` asks of a translation."""
 
     def __init__(self, minted: dict[int, str], folded: set[str]) -> None:
         self._minted = minted

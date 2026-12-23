@@ -340,6 +340,28 @@ class Consolidation:
             return name
         return self._name_of_key.get(name)
 
+    def folded_names(self) -> dict[str, list[str]]:
+        """{the fold's id: the res_names it gathers, sorted}, of a fold by mentions after its translation — what the
+        config of a village that writes `legacy` lists as `profile_names`."""
+        names: dict[str, list[str]] = {}
+        for res_name, person in self.profile_move_list.items():
+            names.setdefault(person, []).append(res_name)
+        return {person: sorted(held) for person, held in names.items()}
+
+    def hinted_names(self) -> frozenset[str]:
+        """The res_names of the profiles the union folds' hints name by key, after the translation: a union side in
+        res_names writes them in the config's text, one in keys does not."""
+        if not self.keyed_unions:
+            return frozenset()
+        names: set[str] = set()
+        for hint in self.unions_to_consolidate.values():
+            partner = hint.get("undocumented_partner")
+            for name in (*hint.get("undocumented_children", ()), *hint.get("exclude_children", ()),
+                         *((partner,) if partner else ())):
+                if name.startswith("r1:") and (minted := self.minted_name(name)) is not None:
+                    names.add(minted)
+        return frozenset(names)
+
     def union_redirect(self, union: object) -> str | None:
         """`union_redirect_target` of a union: by its res_name, or, the union side by keys, by the keys its sources take
         (the first a fold names, a hit recorded by that key). Every union asked of is remembered with the fold it was

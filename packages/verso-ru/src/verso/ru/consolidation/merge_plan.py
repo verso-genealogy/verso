@@ -1068,8 +1068,8 @@ def load_move_list(village: Path, config: Path | None = None) -> dict[str, str]:
     """record res_name → canonical, as the generator folds them (`make_consolidation`): of `config` when given, else
     of the village's consolidation as the translator reads it — its folds (`persons/*.py` and `geni.py`) or its
     `generate_config_names.py`; a village with neither folds nothing. A village addressed by its records' ids whose
-    `legacy` is all gone folds by its persons' mentions as it translates, which this reading does not: refused
-    (SystemExit), never an empty move list."""
+    `legacy` is all gone folds by its persons' mentions, and its plan names profiles by the same keys: the mention's
+    id → its person."""
     from verso.core.folds.model import FoldError, FoldErrors
     from verso.core.pipeline.config import load_config, village_config
     from verso.ru.pipeline.translate import make_consolidation
@@ -1087,9 +1087,9 @@ def load_move_list(village: Path, config: Path | None = None) -> dict[str, str]:
             raise SystemExit(f"cannot load {village}: {error}") from None
         if loaded is None:
             return {}
-        if getattr(loaded, "fold_mentions", None) is not None:
-            from verso.ru.messages import t
-            raise SystemExit(str(t("cli.merge_plan.by_mentions", village=village)))
+        mentions: dict[str, str] | None = getattr(loaded, "fold_mentions", None)
+        if mentions is not None:
+            return dict(mentions)
     return dict(make_consolidation(loaded).profile_move_list)
 
 

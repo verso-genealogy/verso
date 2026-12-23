@@ -143,7 +143,8 @@ class LooseIndex:
     moves from `mk_*.tf` to `consolidated_profiles_*.tf`, and one nobody minted
     never had a profile. A standing profile is LOOSE when the config does not
     name it at all, and `folded` when it does without folding it (a keeper, an
-    ignore, a preference).
+    ignore, a preference) — in its text, or, the union side of a keyed village
+    written in keys, by the key of a hint (`Consolidation.hinted_names`).
 
     Until 2026-09-28 this came from `godparent_cooccurrence.ConsolidationIndex`,
     which globbed `mk_*_birth.tf` and matched a res_name regex plus a name
@@ -155,7 +156,12 @@ class LooseIndex:
     def __init__(self, gen: Any, slots: Any, config_text: str) -> None:
         self._gen = gen
         self._slots = slots
-        self.config_text = config_text
+        self._config_text = config_text
+        self._hinted: frozenset[str] = gen.consolidation.hinted_names()
+
+    def named(self, res_name: str) -> bool:
+        """Whether the consolidation config names `res_name`."""
+        return res_name in self._hinted or res_name in self._config_text
 
     def resolve(self, who: Persona) -> str | None:
         """The res_name `who`'s own profile stands under, or None when it was
@@ -168,4 +174,4 @@ class LooseIndex:
 
     def is_loose(self, who: Persona) -> bool:
         name = self.resolve(who)
-        return bool(name) and name not in self.config_text
+        return bool(name) and not self.named(name)

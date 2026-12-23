@@ -555,19 +555,11 @@ def test_r1_without_legacy_a_moved_fold_needs_its_keeper(tmp_path: Path, capsys:
     assert "foma_lukich_brjukvin" in err and "keeper" in err
 
 
-def test_r1_without_legacy_merge_plan_and_fkn001_say_they_cannot_read_the_folds(tmp_path: Path,
-                                                                                capsys: pytest.CaptureFixture[str]):
-    """With no legacy the folds are known only to a translation: `verso merge-plan` refuses the village, FKN001
-    says once that it did not check it — neither reads an empty move list in silence."""
-    import json
-    from verso.ru.consolidation import merge_plan as mp
+def test_r1_without_legacy_fkn001_says_it_cannot_read_the_folds(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """With no legacy the folds' res_names are known only to a translation: FKN001 says once that it did not check the
+    village — it does not read an empty move list in silence."""
     from verso.ru.familio.lint_kin import lint_file
     with _zamanilovka(tmp_path, _NOLEGACY) as v:
-        with pytest.raises(SystemExit, match="merge-plan"):
-            mp.load_move_list(v)
-        (v / "_plan.json").write_text(json.dumps({"resource_changes": []}), encoding="utf-8")
-        with pytest.raises(SystemExit):
-            mp.main(["--village", str(v), "--json"])
         kin = v / "familio_kin.py"
         kin.write_text(f'KIN: dict[str, str | None] = {{\n    "{_CHILD_LABEL}": None,\n}}\n', encoding="utf-8")
         capsys.readouterr()

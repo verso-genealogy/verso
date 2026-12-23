@@ -529,8 +529,11 @@ def union_child_index(unions: dict[str, Any]) -> dict[str, str]:
 # Already-consolidated awareness
 # --------------------------------------------------------------------------- #
 
-def load_consolidated_clusters(village_dir: Path | None = None) -> dict[str, list[str]]:
-    """{canonical: [profile_names]} from the village's generate_config_names.
+def load_consolidated_clusters(village_dir: Path | None = None, consolidation: Any = None) -> dict[str, list[str]]:
+    """{canonical: [profile_names]} from the village's generate_config_names, or from its folds.
+
+    A keyed village whose folds are its persons' mentions writes no res_name: `consolidation`, the finished
+    translation's, tells the ones each fold gathers.
 
     `village_dir` must be given whenever the process is not already running
     with the village as cwd — otherwise the cwd's config is read, and with none
@@ -546,18 +549,22 @@ def load_consolidated_clusters(village_dir: Path | None = None) -> dict[str, lis
     if gcn is None:
         print(f"warning: no {CONFIG_FILE} in {where}", file=sys.stderr)
         return {}
+    entries = getattr(gcn, "profiles_to_consolidate", {})
+    if consolidation is not None and consolidation.by_mentions:
+        folded = consolidation.folded_names()
+        return {canonical: folded.get(canonical, []) for canonical in entries}
     out: dict[str, list[str]] = {}
-    for canonical, data in getattr(gcn, "profiles_to_consolidate", {}).items():
+    for canonical, data in entries.items():
         out[canonical] = [n for n in (data.get("profile_names") or [])
                           if isinstance(n, str)]
     return out
 
 
-def load_consolidated_stubs(village_dir: Path | None = None) -> set[str]:
+def consolidated_stubs(clusters: dict[str, list[str]]) -> set[str]:
     """Every per-record stub already folded into a canonical, so we don't
     re-propose merging it."""
     stubs: set[str] = set()
-    for canonical, names in load_consolidated_clusters(village_dir).items():
+    for canonical, names in clusters.items():
         stubs.add(canonical)
         for n in names:
             stubs.add(n.lstrip("_"))
@@ -1701,23 +1708,23 @@ def main(argv=None) -> int:
     union_by_child = union_child_index(gen.canonical_unions())
     all_occs = load_occurrences(gen)
     occ_by_stub = by_stub(all_occs, gen.consolidation)
+    existing_clusters = load_consolidated_clusters(village_dir, gen.consolidation)
     if args.synthesize:
         results = json.loads(out_path.read_text())
         verdicts = json.loads(Path(args.synthesize).read_text())
         results = apply_verdicts(results, verdicts)
-        _emit_report(results, out_base, village_dir, union_by_child, occ_by_stub,
+        _emit_report(results, out_base, village_dir, existing_clusters, union_by_child, occ_by_stub,
                      report_dir=out_path.parent if args.out else None)
         return 0
 
     # Folded is the translator's answer — the config spelling a stub was
     # folded under may be one a rename has left behind.
-    consolidated = load_consolidated_stubs(village_dir) | {
+    consolidated = consolidated_stubs(existing_clusters) | {
         o.stub for o in all_occs
         if o.stub and gen.consolidation.config_name_for(o.stub)}
     # Surname pairs the rules cannot derive, read back out of the clusters the
     # curator already confirmed (two family names of one household). Corroboration only.
-    surname_aliases = learn_surname_variants(
-        load_consolidated_clusters(village_dir), occ_by_stub)
+    surname_aliases = learn_surname_variants(existing_clusters, occ_by_stub)
     if surname_aliases:
         print(f"learned {len(surname_aliases)} surname variant pair(s) from "
               f"the existing clusters", file=sys.stderr)
@@ -1801,19 +1808,18 @@ def main(argv=None) -> int:
     print(f"\nwrote {out_path} ({len(results)} targets with candidates)", file=sys.stderr)
     # Includes the ALREADY-consolidated people: they are excluded as candidates
     # but an append has to be checked against their records (append_conflict).
-    _emit_report(results, out_base, village_dir, union_by_child, occ_by_stub,
+    _emit_report(results, out_base, village_dir, existing_clusters, union_by_child, occ_by_stub,
                  report_dir=out_path.parent if args.out else None)
     return 0
 
 
 def _emit_report(results: list[dict[str, Any]], out_base: str, village_dir: Path,
-                 union_by_child: dict[str, str],
+                 existing_clusters: dict[str, list[str]], union_by_child: dict[str, str],
                  occ_by_stub: dict[str, Occurrence] | None = None, *,
                  report_dir: Path | None = None) -> None:
     """Print the report and write it to `report_dir` (with `--out`, the directory the
     candidates went to; else the village's): a corpus's output check runs the sweep on the checkout under
     test and must write nothing into it."""
-    existing_clusters = load_consolidated_clusters(village_dir)
     report = preliminary_report(results)
     draft = draft_config(results, existing_clusters, union_by_child, occ_by_stub)
     report_path = (report_dir or village_dir) / f"{out_base}_consolidation_report.md"

@@ -260,7 +260,7 @@ def format_report(groups: list[Pair], min_count: int, index: LooseIndex | None,
                 if name is None:
                     lines.append("        (not in the generated tree — already consolidated)")
                 else:
-                    mark = "LOOSE" if name not in index.config_text else "folded"
+                    mark = "folded" if index.named(name) else "LOOSE"
                     lines.append(f"        {mark}: {name}")
         if compare is not None and index is not None:
             url = compare([n for o in g.occurrences if (n := index.resolve(o.right))])
