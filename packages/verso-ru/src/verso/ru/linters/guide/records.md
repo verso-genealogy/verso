@@ -145,7 +145,8 @@ A record's id (rule r1) is its book, its sex and its number; a book that gives a
 the tag it states (`tag=`), else by its count (`~2`), which moves when a record is put in before it — and with it the
 Terraform address keyed by the id. On only where the village says `[records] r1_tags = true` (village.toml), which
 `verso r1-rekey --write` sets after it has written every tag and every godparent's sex: so the check starts at zero
-and a village not yet rekeyed is quiet.
+and a village not yet rekeyed is quiet. A village keyed by its records' ids (`[geni] addresses = "r1"`) the command
+refuses: there the new record of a number states its tag by hand, wherever in the file it stands.
 
 - **REP001**: a group (one book, one sex, one number; the records with no number a group of their own) holds more
   than one record without a tag — said at the second and after. The sets of one book share one numbering: a set's

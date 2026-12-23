@@ -5,6 +5,7 @@ another surname of the household, in their folds; two in none."""
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
@@ -269,32 +270,47 @@ def test_merge_plan_reads_the_folds_a_config_path_stands_for(tmp_path: Path, fin
 
 
 def test_rekey_refuses_a_keyed_village(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
-    """An id of a keyed village is a resource's key: `verso r1-rekey --write` moves none, writes nothing and names the
-    command that moves one."""
+    """An id of a keyed village is a resource's key: `verso r1-rekey --write` moves none, writes nothing and says what is
+    written by hand."""
     with _village(tmp_path, crosswise=True) as v:
         assert _finish(v, "--write") == 0
         before = {p: p.read_bytes() for p in v.rglob("*") if p.is_file() and "__pycache__" not in p.parts}
         capsys.readouterr()
         assert r1_rekey.main(["--village", str(v), "--write"]) == 2
         out, err = capsys.readouterr()
-        assert f"{_CROSSWISE}/godfather\t{_CROSSWISE}/godmother" in out and "r1-move" in err
+        assert f"{_CROSSWISE}/godfather\t{_CROSSWISE}/godmother" in out and "gender=" in err
         assert {p: p.read_bytes() for p in v.rglob("*") if p.is_file() and "__pycache__" not in p.parts} == before
 
 
-def test_rekey_tags_a_repeat_of_a_keyed_village(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
-    """A new record that repeats a number stands on a counted id, which keys nothing: the command the generator names
-    for it writes its tag there too."""
+def test_a_repeat_of_a_keyed_village_is_tagged_by_hand(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """A new record of a number written before the applied one takes its id, a live key: the command, which goes by the
+    order, would tag the applied record. It refuses, and the tag written on the new record leaves every key alone."""
     with _village(tmp_path, by_sex=True) as v:
+        assert _finish(v, "--write") == 0
         births = v / "1850" / "zamanilovka_births_1850.py"
-        text = births.read_text(encoding="utf-8").rstrip()
-        assert text.endswith("),\n)")
-        births.write_text(text[:-4] + "," + _BIRTH.format(num=10, day=28, child="Титъ", surname="Чернилкинъ")[:-1]
-                          + "),\n)\n", encoding="utf-8")
+        text = births.read_text(encoding="utf-8")
+        profiles = _geni_dir(v) / "mk_1850_birth.tf"
+        applied = _keys(profiles)
+        new = _BIRTH.format(num=10, day=2, child="Титъ", surname="Чернилкинъ").lstrip()
+        at = text.index("birth(10,")
+        births.write_text(text[:at] + new + "\n                 " + text[at:], encoding="utf-8")
         capsys.readouterr()
-        assert generate_tf.main(["--village", str(v)]) == 2 and "r1-rekey --write" in capsys.readouterr().err
-        assert r1_rekey.main(["--village", str(v), "--write"]) == 0, capsys.readouterr().err
-        assert births.read_text(encoding="utf-8").count('tag="b"') == 1
+        assert generate_tf.main(["--village", str(v)]) == 2 and "REP001" in capsys.readouterr().err
+        written = births.read_bytes()
+        assert r1_rekey.main(["--village", str(v), "--write"]) == 2 and "tag=" in capsys.readouterr().err
+        assert births.read_bytes() == written
+        births.write_text(text[:at] + new.replace("birth(10, Gender.MALE, 2, 2,", 'birth(10, Gender.MALE, 2, 2, tag="b",')
+                          + "\n                 " + text[at:], encoding="utf-8")
         assert generate_tf.main(["--village", str(v)]) == 0, capsys.readouterr().err
+        now = _keys(profiles)
+        assert applied.items() <= now.items() and any("m10~b" in key for key in now)
+
+
+def _keys(path: Path) -> dict[str, str]:
+    """Each keyed entry of a generated file, by its key: what stands to the next one."""
+    text = path.read_text(encoding="utf-8")
+    parts = re.split(r'(?m)^ *"(r1:[^"]+)" *= *\{', text)
+    return {key: body.split("\n    }")[0] for key, body in zip(parts[1::2], parts[2::2], strict=True)}
 
 
 def test_ids_are_rewritten_past_a_unicode_line_break():

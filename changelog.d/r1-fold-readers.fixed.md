@@ -9,6 +9,6 @@
   couple was no conflict.
 - `verso merge-plan --into` takes a forgotten profile by its key as well as by its absorbed name, and refuses a name no
   profile the plan forgets has.
-- `verso r1-rekey --write` refuses a village keyed by its records' ids where a godparent's id would move: the key it
-  left with no `moved` deleted a profile, and an id it left in `geni.py` could name another person of the record. It
-  tags such a village's repeats as before. A file with a Unicode line break inside a line is rewritten in the right places.
+- `verso r1-rekey --write` refuses a village keyed by its records' ids where an id would move: the key it left with no
+  `moved` deleted a profile, an id it left in `geni.py` could name another person of the record, and a new repeat
+  written before the applied record took its key. There `tag=` is written by hand, on the new record. A file with a Unicode line break inside a line is rewritten in the right places.
