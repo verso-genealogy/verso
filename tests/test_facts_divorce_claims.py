@@ -240,7 +240,14 @@ def test_an_approximate_older_wedding_is_the_day_of_no_later_act() -> None:
     weddings = [_wedding(7, 1912, marriage_date=EventDate(1905, circa=True)), _wedding(8, 1925)]
     [f] = _claims([_act(1, 1915), _act(2, 1927, marriage_date=EventDate(1922, Month.MAY, 6))], weddings).findings
     assert (f.cite.record_num, f.other.record_num) == ("2", "8")
-    assert _claims([_act(1, 1915), _act(2, 1927, marriage_date=EventDate(1905, Month.MAY, 6))], weddings).findings == []
+    for named in (EventDate(1905, Month.MAY, 6), EventDate(1906, Month.MAY, 6), EventDate(1914)):
+        assert _claims([_act(1, 1915), _act(2, 1927, marriage_date=named)], weddings).findings == []
+
+
+def test_a_second_divorce_that_names_the_second_wedding_is_no_finding() -> None:
+    acts = [_act(1, 1915), _act(2, 1927, marriage_date=EventDate(1925, Month.FEBRUARY, 9))]
+    claims = _claims(acts, [_wedding(7, 1912), _wedding(8, 1925)])
+    assert (claims.findings, claims.placed) == ([], 2)
 
 
 def test_an_act_of_an_older_wedding_is_not_asked_of_the_marriages_since() -> None:
