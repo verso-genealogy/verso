@@ -22,8 +22,13 @@ from verso.ru.messages import t
 PART: Mapping[str, int] = {"birth": 1, "marriage": 2, "death": 3, "household": 1, "listed": 1}
 # scans.toml's letters of the sex, from the id's `m`/`f`.
 _GENDER = {"m": "м", "f": "ж"}  # i18n: content — the book's own words: мужской, женский
-_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
-           "november", "december")
+_MONTH_NAMES = {"january": t("forms.month.january.nom"), "february": t("forms.month.february.nom"),
+                "march": t("forms.month.march.nom"), "april": t("forms.month.april.nom"),
+                "may": t("forms.month.may.nom"), "june": t("forms.month.june.nom"),
+                "july": t("forms.month.july.nom"), "august": t("forms.month.august.nom"),
+                "september": t("forms.month.september.nom"), "october": t("forms.month.october.nom"),
+                "november": t("forms.month.november.nom"), "december": t("forms.month.december.nom")}
+_MONTHS = tuple(_MONTH_NAMES)
 _EVENTS = {"birth": t("proofsheet.event.birth"), "baptism": t("proofsheet.event.baptism"),
            "marriage": t("proofsheet.event.marriage"), "death": t("proofsheet.event.death"),
            "burial": t("proofsheet.event.burial")}
@@ -170,16 +175,21 @@ def _header(ref: RecordRef) -> str:
 
 
 def _date(value: Any) -> str:
-    if not isinstance(value, Mapping) or "day" not in value:
+    """«09.10», «09.10.1818»; a date of which the book gives no day is its month by name, «октябрь» — a bare «10»
+    would read as a day."""
+    if not isinstance(value, Mapping):
         return ""
-    month = value.get("month")
-    text = f"{value['day']:02d}" if isinstance(value["day"], int) else str(value["day"])
+    day, month, year = value.get("day"), value.get("month"), value.get("year")
+    if day is None:
+        name = str(_MONTH_NAMES[month]) if month in _MONTH_NAMES else str(month or "")
+        return f"{name} {year or ''}".strip()
+    text = f"{day:02d}" if isinstance(day, int) else str(day)
     if month in _MONTHS:
         text += f".{_MONTHS.index(month) + 1:02d}"
     elif month:
         text += f" {month}"
-    if value.get("year"):
-        text += f".{value['year']}"
+    if year:
+        text += f".{year}"
     return text
 
 
