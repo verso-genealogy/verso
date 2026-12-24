@@ -220,7 +220,7 @@ class Drawing:
         if any(each.kind is kind and each.mention is not None and each.date.bound is None for each in drawn):
             return
         for each in self.people.loose(key, kind):
-            if each not in drawn:
+            if all(each.kind is not other.kind or each.date != other.date for other in drawn):
                 add(order, each.year, label, self.date(each.date), self._event(each), date=each.date)
                 drawn.append(each)
 
@@ -242,7 +242,8 @@ class Drawing:
                 continue
             year = date.year if date is not None else same[0].year if same else None
             add(order, year, label, "" if date is None else self.date(date),
-                (f"{E(place)} · " if place else "") + self._researcher(), derived=True, date=date)
+                (f"{E(place)} · " if place else "") + self._researcher(), derived=True,
+                date=date or (same[0].date if same else None))
 
     def _weddings(self, key: str, add: _Add) -> None:
         for kind, label in ((MarriedOn, t("site.persons.event.marriage")),

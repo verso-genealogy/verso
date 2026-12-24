@@ -48,9 +48,14 @@ _DEATH = (DiedOn, BuriedOn)
 _EVENTS: Mapping[type[Dated], type] = {
     BornOn: vocabulary.Birth, BaptizedOn: vocabulary.Baptism, DiedOn: vocabulary.Death, BuriedOn: vocabulary.Burial}
 _FORMS = ("given", "patronymic", "surname")
-# The units of an age as a scribe may write them: of something under a year, and a number of years.
-_UNDER_A_YEAR = re.compile(r"\b(?:мес|мѣс|нед(?:\b|[еѣ]л)|дн|ден|[мнд]\b)", re.IGNORECASE)  # i18n: content
-_YEARS = re.compile(r"(\d+)\s*(?:лет|лѣт|год|[лг]\b)", re.IGNORECASE)                     # i18n: content
+# An age no parser reads: its number of years — «на 20-м году», «9-10 лет», «1,5 года» —, and the words beside a bare
+# number that leave it one of years. Any other word («9мес?», «3 сут.») may be a unit under a year.
+_YEARS = re.compile(
+    r"(\d+)(?:[.,]\d+)?(?:\s*(?:[-–—]|или)\s*\d+)?(?:-?[а-я]{1,2})?"                # i18n: content
+    r"\s*(?:лет|лѣт|год|[лг](?![а-яѣё]))", re.IGNORECASE)                          # i18n: content
+_ABOUT = re.compile(
+    r"\b(?:около|примерно|приблизительно|за|под|до|от|не|или|"                    # i18n: content
+    r"более|менее|больше|меньше|старше|свыше)\b", re.IGNORECASE)                  # i18n: content
 GROWN = 14                      # a parent or a spouse is not younger
 
 
@@ -345,7 +350,8 @@ class People:
 
     def _by_ages(self, key: str, facts: Iterable[Assertion], *, latest: bool = False) -> list[About]:
         """The year of birth each age of a person gives, but one the fold rejects; the `latest` it may be, or the middle
-        of a record's year. Of an age no parser reads («9?», «около 9») its least number of years is taken."""
+        of a record's year. Of an age no parser reads («9?», «около 9») its least number of years is taken, none
+        where it may be of months."""
         rejected = {date.year for date in self._rejected(key, BornOn) if date.month is None and date.bound is None}
         out: list[About] = []
         for fact in facts:
@@ -355,10 +361,9 @@ class People:
             text = str(fact.age)
             if (bounds := age_bounds(fact.age)) is not None:
                 days = bounds[0]
-            elif numbers := (_YEARS if _UNDER_A_YEAR.search(text) else re.compile(r"(\d+)")).findall(text):
-                days = min(map(int, numbers)) * DAYS_PER_YEAR
-            elif _UNDER_A_YEAR.search(text):
-                days = 0.0
+            elif numbers := _YEARS.findall(text) or re.findall(r"\d+", text):
+                bare = not re.search(r"[^\W\d_]", _ABOUT.sub("", text))
+                days = min(map(int, numbers)) * DAYS_PER_YEAR if bare or _YEARS.search(text) else 0.0
             else:
                 continue
             months = days / (DAYS_PER_YEAR / 12)

@@ -486,7 +486,7 @@ def _rolls(first: Any, second: Any) -> people.People:
 
 @pytest.mark.parametrize("first, second, living", [
     (7, 17, True), (7, 20, False), (12, 25, False), ("около 5", None, True), ("9?", None, False), (None, None, True),
-    ("60 лет 3 мес?", None, False), ("недоросль 15?", None, False), ("9-10 мес?", None, True), ("5 лет 11 мес", None, True)])
+    ("60 лет 3 мес?", None, False), ("на 20-м году", None, False), ("15-ти лет?", None, False), ("9-10 мес?", None, True), ("5 лет 11 мес", None, True)])
 def test_ages_that_disagree_are_taken_at_the_latest_birth(first: Any, second: Any, living: bool) -> None:
     """An age no parser reads counts by its number; a son of no age, by the year he is first written."""
     found = _rolls(first, second)
@@ -720,7 +720,8 @@ def test_a_bounded_birth_of_a_record_is_told_beside_an_age(tmp_path: Path) -> No
 
 
 @pytest.mark.parametrize("age", ["9/10 мес", "9, 10 мес", "5,5 мес?", "5 с половиной мес", "5 м?", "5 н.?", "3 д.?", "5 Мес?",
-                                 "мес. 9?", "около 9 м.", "6 нед.?", "11 мес 3 нед"])
+                                 "мес. 9?", "около 9 м.", "6 нед.?", "11 мес 3 нед", "9мес?", "9-10мес", "6мес. (?)", "3нед.?", "около 9мес", "3 сут.?",
+                                 "9 мцев?"])
 def test_an_age_under_a_year_is_never_read_as_years(age: str) -> None:
     assert _son(1916, age).living("petr")
 
@@ -774,3 +775,14 @@ def test_a_burial_is_told_as_a_christening_is(tmp_path: Path) -> None:
     assert f"1 марта 1879 {ADDED}" in other and "погребение\n4 марта 1879 Смерти 1879" in other
     yearless = _life(tmp_path / "c", namespace, {"fixed": (Death(Date(None, 3)),)})
     assert "2 марта 1879 Смерти 1879" in yearless and f"март {ADDED}" in yearless
+
+
+def test_a_bound_of_two_cards_is_told_once_and_a_place_after_its_death(tmp_path: Path) -> None:
+    cards = {"cards": external_source_records(VILLAGE, *(wwii_record(
+        person("Петръ", "Ивановъ"), source_url=f"https://pamyat-naroda.ru/heroes/memorial-chelovek_plen{n}/",
+        document_type=WwiiDocumentType.POW_CARD, birth_date=EventDate(1870, date_range="before")) for n in (1, 2)))}
+    assert _life(tmp_path / "a", cards, {}).count("до 1870") == 1
+    deaths = {"deaths": death_records("ЦГА", "47", "9", "3", VILLAGE, "Церковь", 1879, *page("1", death(
+        1, Gender.MALE, 2, 4, Month.MARCH, Month.MARCH, deceased=person("Петръ", "Ивановъ"), age=27))), **_with_a_godson({})}
+    placed = _life(tmp_path / "b", deaths, {"known": (Known(Burial(None, "Маниловка")),)})
+    assert placed.index("2 марта 1879") < placed.index("погребение\nМаниловка")
