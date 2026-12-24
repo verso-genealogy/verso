@@ -39,6 +39,7 @@ from verso.ru.facts.checks import FACTS_CHECKS
 from verso.ru.facts.checks.births import BirthFinding, birth_claims_of, birth_span
 from verso.ru.facts.checks.dates import OrderFindings, WithinFinding, date_order_findings, unplaced_within
 from verso.ru.facts.checks.deaths import DeathFinding, death_claims
+from verso.ru.facts.checks.divorces import DivorceClaims, DivorceFinding, divorce_claims
 from verso.ru.facts.checks.fathers import FatherClaim, FatherFinding, father_findings
 from verso.ru.facts.checks.lags import BAPTISM_DAYS, BURIAL_DAYS, Lags, baptism_lags, burial_lags
 from verso.ru.facts.checks.name_days import FAR_DAYS, NameDays, name_day_findings
@@ -961,6 +962,37 @@ def parent_age_drift_report(village_dir: Path) -> tuple[str, int]:
     return parent_age_drift_text(found), (1 if found else 0)
 
 
+def divorce_claims_text(claims: DivorceClaims) -> str:
+    """The report of `divorce-claims`: its line of counts — the acts read and those whose wedding is in the books, so
+    that a silence can be told from a question nobody could ask —, then the findings, act by act."""
+    base = {"acts": claims.acts, "placed": claims.placed}
+    if not claims.findings:
+        return str(t("cli.facts.divorce_claims.ok", **base))
+    lines = [str(t("cli.facts.divorce_claims.head", count=len(claims.findings), **base)),
+             str(t("cli.facts.divorce_claims.note"))]
+    for f in claims.findings:
+        lines += ["", " + ".join(f.names), _divorce_row(f)]
+    return "\n".join(lines)
+
+
+def _divorce_row(f: DivorceFinding) -> str:
+    said = {"confidence": f.confidence, "married": str(f.married), "divorced": str(f.divorced), "act": _where(f.cite),
+            "other_date": str(f.other_date), "other": _where(f.other)}
+    if f.kind == "other_day":
+        return str(t("cli.facts.divorce_claims.other_day", **said))
+    if f.role == "husband":
+        return str(t("cli.facts.divorce_claims.his_other_wedding", spouse=f.other_name, **said))
+    return str(t("cli.facts.divorce_claims.her_other_wedding", spouse=f.other_name, **said))
+
+
+def divorce_claims_report(village_dir: Path) -> tuple[str, int]:
+    """`verso facts --check divorce-claims`: the snapshot's loader, the couple's key and the consolidation's bridge."""
+    facts, gen, slots = consolidated_facts(village_dir)
+    claims = divorce_claims(facts.believed(), named=kin_identity(),
+                            placed=consolidated_identity(gen, slots.object_of))
+    return divorce_claims_text(claims), (1 if claims.findings else 0)
+
+
 def name_days_report(village_dir: Path) -> tuple[str, int]:
     """`verso facts --check name-days`: the births alone — no translation."""
     from verso.ru.church_calendar.svyatcy import load_svyatcy
@@ -1213,6 +1245,10 @@ def main(argv: list[str] | None = None) -> int:
         return code
     if args.check == "parent-age-drift":
         report, code = parent_age_drift_report(village_dir)
+        print(report)
+        return code
+    if args.check == "divorce-claims":
+        report, code = divorce_claims_report(village_dir)
         print(report)
         return code
     if args.check == "parent-ages":

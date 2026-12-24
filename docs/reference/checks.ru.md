@@ -28,6 +28,7 @@
 | `household-ages` | двор, со своей сказкой | `source_age_error=` |
 | `premarital-birth` | — | — |
 | `birth-days` | — | — |
+| `divorce-claims` | — | — |
 
 ## Пороги
 

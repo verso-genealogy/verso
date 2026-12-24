@@ -1486,6 +1486,14 @@ father = "отца"
 mother = "матери"
 finding = "  [{confidence}] возраст {role} {first} и {second}: зазор {years:g} г.  {first_where} → {second_where}"
 
+[cli.facts.divorce_claims]
+head = "divorce-claims: {count} (актов о разводе: {acts}, из них с записью о браке той же пары: {placed})"
+ok = "divorce-claims: OK — 0 findings (актов о разводе: {acts}, из них с записью о браке той же пары: {placed})."
+note = "Акт о разводе и запись о браке не могут быть верны обе: дата прочитана неверно, это другая пара тех же имён или в одного человека сведены двое. Если о дне брака ошибся сам акт, напишите в разводе source_date_error=\"…\"."
+other_day = "  [{confidence}] акт называет брак {married}, а запись о браке — {other_date}  {act} → {other}"
+his_other_wedding = "  [{confidence}] брак мужа с другой ({spouse}) {other_date} — между браком {married} и разводом {divorced}  {act} → {other}"
+her_other_wedding = "  [{confidence}] брак жены с другим ({spouse}) {other_date} — между браком {married} и разводом {divorced}  {act} → {other}"
+
 [cli.facts.parent_ages]
 head = "parent-ages: {count} (HIGH {high} — возраст родителя вне границ: матери {mother_min}–{mother_max}, отцу от {father_min})"
 ok = "parent-ages: OK — 0 findings (ни одного возраста родителя вне границ: матери {mother_min}–{mother_max}, отцу от {father_min})."

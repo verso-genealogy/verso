@@ -52,8 +52,8 @@ nothing, and no date is guessed from it. Two of the eight checks
 read it: `date-order` — the marriage the act names dated after the divorce itself, said once of the entry and
 answered by `divorce(source_date_error=)`, which withdraws the marriage's date and keeps the divorce's — and
 `wedding-calendar`, for a church wedding of 1917 or before, answered by `divorce(calendar_note=)`. The translator
-mints no profile for a divorce's people, so the checks that compare records do not see them, and `--check
-identity` counts them on a line of their own.
+mints no profile for a divorce's people, so the checks that ask the consolidation who a person is do not see them,
+and `--check identity` counts them on a line of their own; `divorce-claims`, below, places the couple by its names.
 
 The lags, the ages and the parents' checks below come from Gramps' Verify tool (BaptTooLate, BuryTooLate,
 EarlyMarriage, LargeAgeGapFamily, DeadParent, LargeChildrenSpan), with thresholds measured on a corpus of
@@ -90,6 +90,16 @@ These compare the records of a village by the names they write, so they too spea
   when both parents drift the same way, else LOW; a parent already folded into one person is `birth-claims`'. Two
   couples of the same names are the likely reason, and that finding is answered by no field: it stays in the
   snapshot. `birth(source_age_error=)` is only for an age the act itself got wrong.
+- `verso facts --check divorce-claims` — an act of divorce against the records of weddings. It finds the couple's own
+  wedding by both names in full (his given name, patronymic and surname, her given name and patronymic, a patronymic by
+  the father it names; a couple named in part, or with a «?», is not asked) and says two contradictions, each HIGH: the
+  act names another day of the marriage — one day by the old style and the new is no difference, nor is a late
+  registration's own day —, answered by `divorce(source_date_error=)`; and one of the two married somebody else between
+  the wedding and the divorce. Whose that other wedding is, only the consolidation says, so the second question needs
+  the person's weddings folded, and waits until the act's day is no contradiction; no field answers it. A wedding of the
+  couple after the divorce is no finding, and an approximate date, of the act or of the wedding, contradicts nothing. An
+  act that names the day of a wedding before the couple's previous divorce is asked neither question. The report's first
+  line counts the acts read — dated, both spouses named — and those whose wedding is in the books.
 
 `--json` gives `death-age`, `sibling-spacing` and `stale-claims` to a tool.
 
