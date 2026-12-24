@@ -16,11 +16,13 @@ _TRUE, _FALSE = ("true", "1"), ("false", "0")
 class GedcomOptions:
     """`standard` — the file's; `drafts` — the unreviewed records too, each marked; `names` — the primary NAME's
     form, the other always a second NAME; `patronymic` — in GIVN and a `_PATR` tag (`both`), GIVN alone, or the tag
-    alone. The defaults are the owner's (03.12.2026); the command asks the standard itself."""
+    alone; None is the standard's default (`patronymic_as`); `ai_notes` — an AI's `#` notes beside the researcher's.
+    The defaults are the owner's (03.12.2026, 24.12.2026); the command asks the standard itself."""
     standard: Standard = "7"
     drafts: bool = False
     names: NameForm = "modern"
-    patronymic: Patronymic = "both"
+    patronymic: Patronymic | None = None
+    ai_notes: bool = False
 
     @staticmethod
     def parse(given: Mapping[str, str]) -> GedcomOptions:
@@ -35,7 +37,7 @@ class GedcomOptions:
                 values[key] = _one_of(key, value, get_args(NameForm))
             elif key == "patronymic":
                 values[key] = _one_of(key, value, get_args(Patronymic))
-            elif key == "drafts":
+            elif key in ("drafts", "ai_notes"):
                 if value not in _TRUE + _FALSE:
                     raise ValueError(key)
                 values[key] = value in _TRUE
@@ -45,12 +47,19 @@ class GedcomOptions:
             standard=cast(Standard, values.get("standard", out.standard)),
             drafts=cast(bool, values.get("drafts", out.drafts)),
             names=cast(NameForm, values.get("names", out.names)),
-            patronymic=cast(Patronymic, values.get("patronymic", out.patronymic)))
+            patronymic=cast("Patronymic | None", values.get("patronymic", out.patronymic)),
+            ai_notes=cast(bool, values.get("ai_notes", out.ai_notes)))
+
+    @property
+    def patronymic_as(self) -> Patronymic:
+        """The patronymic as asked, else the standard's default: `both` in 7, which declares the tag in its header;
+        `givn` in 5.5.1, where a program can only report a tag it does not know."""
+        return self.patronymic or ("both" if self.standard == "7" else "givn")
 
     @property
     def patronymic_tag(self) -> bool:
         """Whether the file carries the `_PATR` tag."""
-        return self.patronymic != "givn"
+        return self.patronymic_as != "givn"
 
 
 def _one_of(key: str, value: str, allowed: tuple[str, ...]) -> str:

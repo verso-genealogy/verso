@@ -336,6 +336,15 @@ def test_ids_551():
     assert not any(x.startswith("1 _") and not x.startswith("1 _UID") for x in lines)
     s = lines.index("0 @S1@ SOUR")
     assert "1 REFN r1:src" in lines[s:] and "_UID" not in "\n".join(lines[s:])
+    assert "2 TYPE r1" not in lines[s:]  # a reader takes it under an individual's REFN alone
+
+
+def test_status_type_551():
+    status = Event("CAST", value="peasant", type="Status")
+    lines = _with_event551(status)
+    assert "1 CAST peasant" in lines and "2 TYPE Status" not in lines
+    assert "2 TYPE Status" in _with_event(status)
+    assert "2 TYPE moved" in _with_event551(Event("EVEN", type="moved"))
 
 
 def test_age_551():
@@ -344,7 +353,9 @@ def test_age_551():
     assert "2 NOTE \u043f\u043e\u043b\u0433\u043e\u0434\u0430" in lines and "2 AGE" not in lines
     for ok in ("<3y", "> 1y".replace(" ", ""), "6m 12d", "INFANT", "15y 6m", "4d"):
         assert f"2 AGE {ok}" in _with_event551(Event("DEAT", ages=(Age(ok),))), ok
-    for bad in ("< 3y", "6w", "15y6m", "1d 2y", ""):
+    for weeks, days in (("6w", "42d"), ("1w 3d", "10d"), ("1y 2m 3w", "1y 2m 21d"), ("2m 1w 1d", "2m 8d")):  # no weeks in 5.5.1
+        assert f"2 AGE {days}" in _with_event551(Event("DEAT", ages=(Age(weeks),))), weeks
+    for bad in ("< 3y", "<6w", "143w", "15y6m", "1d 2y", ""):
         lines = _with_event551(Event("DEAT", ages=(Age(bad),)))
         assert "2 AGE" not in " ".join(x[:5] for x in lines), bad
     g = _gedcom()

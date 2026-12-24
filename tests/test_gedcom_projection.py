@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 from calendar import Month
+from dataclasses import replace
 from pathlib import PurePosixPath
 from typing import Any, cast
 
@@ -46,7 +47,7 @@ from verso.ru.facts.model import (
     SpouseOf, Stated, Surety,
 )
 from verso.ru.gedcom import GedcomInvalid, GedcomOptions, Projected, project, projection, vocabulary, write
-from verso.ru.gedcom.events import age_text, fact_date, place_of
+from verso.ru.gedcom.events import age_duration, age_text, age_word, fact_date, place_of
 from verso.ru.gedcom.families import families_of
 from verso.ru.gedcom.sources import citation_of, kind_of, quality_of
 from verso.ru.relationship import relative
@@ -257,6 +258,17 @@ def test_patronymic_options() -> None:
     assert _project(patronymic="givn").gedcom.extensions == {}
 
 
+def test_patronymic_default_is_the_standards() -> None:
+    """A 5.5.1 file declares no extension, so a program can only report `_PATR`: left out unless asked for."""
+    assert GedcomOptions(standard="7").patronymic_as == "both"
+    assert GedcomOptions(standard="5.5.1").patronymic_as == "givn"
+    default = write(_project(standard="5.5.1")).decode("utf-8")
+    assert "_PATR" not in default and "\n2 GIVN Иван Петрович\n" in default
+    asked = write(_project(standard="5.5.1", patronymic="both")).decode("utf-8")
+    assert "\n2 _PATR Петрович\n" in asked and "\n2 GIVN Иван Петрович\n" in asked
+    assert "\n2 _PATR Петрович\n" in write(_project(standard="7")).decode("utf-8")
+
+
 def test_newborn_patronymic_not_exported() -> None:
     people = _by_key(_project())
     child = people[f"{CHRISTENING}/child"]
@@ -329,9 +341,9 @@ def test_index_reads_the_nodes() -> None:
     assert node["id"] == CHRISTENING and sheet == "7"
     assert record in record_set.records
     assert index.ids(record) == CHRISTENING
-    assert index.notes_of(CHRISTENING) == (RECORD_NOTE,)
-    assert index.file_notes_of("1900/g.json") == (FILE_NOTE,)
-    assert index.file_notes_of("1900/f.json") == ()
+    assert index.notes_of(CHRISTENING, ai=True) == (RECORD_NOTE,)
+    assert index.file_notes_of("1900/g.json", ai=True) == (FILE_NOTE,)
+    assert index.file_notes_of("1900/f.json", ai=True) == ()
     assert index.file_of(CHRISTENING) == "1900/g.json"
     father = index.person_node(f"{CHRISTENING}/father")
     assert father is not None and father["written"]["given"]["original"] == "Іоаннъ"
@@ -339,9 +351,9 @@ def test_index_reads_the_nodes() -> None:
     assert not index.unreviewed(CHRISTENING)
 
 
-def test_an_ai_s_notes_follow_the_researcher_s_marked() -> None:
-    """`ai_note` (the DSL's `# ai:` notes) after `note`, each once opened by the vocabulary's mark; a file's too, so
-    a GEDCOM file of a corpus whose notes are all an AI's differs from before by the mark alone."""
+def test_an_ai_s_notes_only_when_asked() -> None:
+    """`ai_note` (the DSL's `# ai:` notes) is left out; with `ai_notes` it goes after `note`, each once opened by the
+    vocabulary's mark; a file's too."""
     files = _files()
     second = files[1][1]
     second["ai_note"] = [{"text": "Шапка: прочитано целиком.", "anchor": {"to": "file"}}]
@@ -349,9 +361,16 @@ def test_an_ai_s_notes_follow_the_researcher_s_marked() -> None:
                                           {"text": "", "anchor": {"to": "record", "record": 0}}]     # a bare `# ai:`: none
     index = Index.of(files)
     assert vocabulary.word("ai_note", text="x") == "ИИ: x"
-    assert index.notes_of(CHRISTENING) == (RECORD_NOTE, "ИИ: Отчество смазано,\nчитается по № 2.")
-    assert index.file_notes_of("1900/g.json") == (FILE_NOTE, "ИИ: Шапка: прочитано целиком.")
-    p = _project(files)
+    assert index.notes_of(CHRISTENING, ai=True) == (RECORD_NOTE, "ИИ: Отчество смазано,\nчитается по № 2.")
+    assert index.file_notes_of("1900/g.json", ai=True) == (FILE_NOTE, "ИИ: Шапка: прочитано целиком.")
+    assert index.notes_of(CHRISTENING, ai=False) == (RECORD_NOTE,)
+    assert index.file_notes_of("1900/g.json", ai=False) == (FILE_NOTE,)
+    for standard in ("5.5.1", "7"):
+        plain = _project(files, standard=standard)
+        assert [n.text for n in plain.gedcom.notes] == [FILE_NOTE]
+        text = write(plain).decode("utf-8")
+        assert "ИИ" not in text and "Отчество смазано" not in text and "прочитано целиком" not in text
+    p = _project(files, ai_notes=True)
     assert [n.text for n in p.gedcom.notes] == [FILE_NOTE, "ИИ: Шапка: прочитано целиком."]
     (christening,) = [s for s in p.gedcom.sources if s.key == CHRISTENING]
     assert [n.text for n in christening.notes] == [RECORD_NOTE, "ИИ: Отчество смазано,\nчитается по № 2."]
@@ -390,6 +409,8 @@ def test_options_parse() -> None:
     assert GedcomOptions.parse({"standard": "5.5.1", "drafts": "true", "names": "written",
                                 "patronymic": "tag"}) == GedcomOptions("5.5.1", True, "written", "tag")
     assert GedcomOptions.parse({"drafts": "false"}).drafts is False
+    assert GedcomOptions.parse({"ai_notes": "true"}).ai_notes is True
+    assert GedcomOptions().ai_notes is GedcomOptions.parse({"ai_notes": "0"}).ai_notes is False
 
 
 def test_options_parse_refuses() -> None:
@@ -399,6 +420,8 @@ def test_options_parse_refuses() -> None:
         GedcomOptions.parse({"colour": "red"})
     with pytest.raises(ValueError, match=r"^drafts$"):
         GedcomOptions.parse({"drafts": "maybe"})
+    with pytest.raises(ValueError, match=r"^ai_notes$"):
+        GedcomOptions.parse({"ai_notes": "maybe"})
     with pytest.raises(ValueError, match=r"^standard$"):
         GedcomOptions.parse({"standard": "5.5"})
 
@@ -494,6 +517,11 @@ def _rich_project(**options: Any) -> Projected:
 def _event(i: Individual, tag: str) -> Event:
     (e,) = [e for e in i.events if e.tag == tag]
     return e
+
+
+def _ages(e: Event) -> tuple[Age, ...]:
+    """An event's ages without the words 5.5.1 writes in place of one its grammar cannot state."""
+    return tuple(replace(a, note="") for a in e.ages)
 
 
 def _families_of(p: Projected, key: str) -> list[Family]:
@@ -602,40 +630,57 @@ def test_age_rendering() -> None:
     assert age_text(5) == age_text(5.0) == "5y"
     assert age_text(15.5) == age_text("15.5") == "15y 6m"
     assert age_text(0.5) == "6m"
-    assert age_text("полгода") == "полгода"
-    assert age_text("17 л 2 мес") == "17 л 2 мес"
+    for stated, written in (
+            ("полгода", "6m"), ("полтора года", "1y 6m"), ("17 л 2 мес", "17y 2m"), ("19 лет 0 мес", "19y"),
+            ("3 мес", "3m"), ("13 мес", "13m"), ("4 нед", "4w"), ("1 год 2 недели 3 дня", "1y 2w 3d"), ("5 дн", "5d"),
+            ("17½", "17y 6m"), ("20¾", "20y 9m"), ("19½ лет", "19y 6m"), ("5½ мес", "5m 15d"), ("0,5", "6m"),
+            ("0.5 лет", "6m"), ("0.083 лет", "1m"), ("6 мес лет", "6m"), ("полгода лет", "6m"), ("1 год лет", "1y"), ("2½ года лет", "2y 6m"),  # the import's «лет»
+            (15.99, "16y"), (0.02, "7d"), (0, "0y"), ("2 года", "2y")):
+        assert age_duration(stated) == age_text(stated) == written, stated
+    for word in ("с годом", "по году", "12/30 лет", "½ дня", "?"):  # no duration: the writers' phrase or note
+        assert age_duration(word) is None and age_text(word) == word
+    assert age_duration(float("nan")) is age_duration(True) is age_duration("") is None
     people = _by_key(_project())
-    ages = {n: _event(people[f"r1:Хлестаковка/47-9-755/1913/death/{n}/deceased"], "DEAT").ages
+    ages = {n: _ages(_event(people[f"r1:Хлестаковка/47-9-755/1913/death/{n}/deceased"], "DEAT"))
             for n in ("m1", "f2", "m3", "m4")}
     assert ages == {"m1": (Age("5y"),), "f2": (Age("6m"),), "m3": (Age("15y 6m"),), "m4": (Age("5y"),)}
+
+
+def test_age_in_a_note() -> None:
+    for stated, written in (
+            (36, "36 лет"), ("36", "36 лет"), (1, "1 год"), (0.5, "6 месяцев"), ("0.083 лет", "1 месяц"),
+            ("6 мес лет", "6 месяцев"), ("3 нед", "3 недели"), ("полгода лет", "полгода"), ("17½", "17½"),
+            ("с годом", "с годом"), ("12/30 лет", "12/30 лет"), (0.02, "7 дней"), ("0,02", "7 дней"), (0, "0 лет"),
+            (0.375, "5 месяцев"), ("1.375", "1 год 5 месяцев"), (45.0, "45 лет"), ("1 год лет", "1 год")):  # as in AGE
+        assert age_word(stated) == written, stated
 
 
 def test_age_attaches_to_record_event() -> None:
     p = _rich_project()
     people = _by_key(p)
     deceased = people[f"{DEATH}/deceased"]
-    assert _event(deceased, "DEAT").ages == (Age("5y"),)
+    assert _ages(_event(deceased, "DEAT")) == (Age("5y"),)
     assert _event(deceased, "BURI").ages == ()
     head = people[f"{ROLL}/member1"]
     census = _event(head, "CENS")
-    assert census.ages == (Age("52y"),)
-    assert Note(vocabulary.word("age.previous", year=1834, age="36")) in census.notes
+    assert _ages(census) == (Age("52y"),)
+    assert Note(vocabulary.word("age.previous", year=1834, age="36 лет")) in census.notes
     assert vocabulary.word("age.previous", year=1834, age="25") == "возраст в 1834 году, по прежней записи: 25"
     nephew = _event(people[f"{ROLL}/member9"], "CENS")  # the previous revision's age alone is no AGE of this roll
     assert nephew.ages == ()
-    assert nephew.notes == (Note(vocabulary.word("age.previous", year=1834, age="4")),)
+    assert nephew.notes == (Note(vocabulary.word("age.previous", year=1834, age="4 года")),)
     (family,) = [f for f in p.gedcom.families if f.partners == (f"{RICH_WEDDING}/groom", f"{RICH_WEDDING}/bride")]
     (marr,) = family.events
     assert marr.tag == "MARR" and marr.date == Date("julian", 1850, 1, 14)
-    assert marr.ages == (Age("25y", holder="HUSB"), Age("19y", holder="WIFE"))
+    assert _ages(marr) == (Age("25y", holder="HUSB"), Age("19y", holder="WIFE"))
     christened = people[f"{BIRTH[:-2]}m4/child"]
-    assert _event(christened, "CHR").ages == (Age("11y"),)
+    assert _ages(_event(christened, "CHR")) == (Age("11y"),)
     # no event of its own in the record: a note on the individual's citation
     aged = _json(encode_namespace(fixture.aged(), village=VILLAGE, file="1900/a.py", sha256="3" * 64, ids=Ids()))
     father = _by_key(_project([("1900/a.json", aged)]))["r1:Маниловка/47-9-755/1900/birth/m1/father"]
     assert not [e for e in father.events if e.ages]
     (c,) = father.citations
-    assert Note(vocabulary.word("age.record", age="31")) in c.notes
+    assert Note(vocabulary.word("age.record", age="31 год")) in c.notes
     for i in p.gedcom.individuals:
         for e in i.events:
             assert len(e.ages) <= 1
@@ -664,15 +709,15 @@ def test_previous_age_on_a_confession_list() -> None:
     (head,) = _project([("1850/ir.json", doc)]).gedcom.individuals
     census = _event(head, "CENS")
     (note,) = census.notes
-    assert "ревиз" not in note.text and note.text.endswith(": 39")
-    assert census.ages == (Age("40y"),)
+    assert "ревиз" not in note.text and note.text.endswith(": 39 лет")
+    assert _ages(census) == (Age("40y"),)
 
 
 def test_undated_move_takes_no_age() -> None:
     """Only the EVEN of a list or a card is an age's event: a move or an arrival the roll does not date takes no
     age that is not its own — the previous revision's is a note on the CENS, as is an undated age of one gone."""
     people = _by_key(_rich_project())
-    for n, word, age in ((10, "event.moved", "6"), (11, "event.arrived", "8")):
+    for n, word, age in ((10, "event.moved", "6 лет"), (11, "event.arrived", "8 лет")):
         member = people[f"{ROLL}/member{n}"]
         (move,) = [e for e in member.events if e.tag == "EVEN"]
         assert move.type == vocabulary.word(word) and move.date is None
@@ -683,7 +728,7 @@ def test_undated_move_takes_no_age() -> None:
     assert move.date is None and move.ages == ()
     census = _event(married_off, "CENS")
     assert census.ages == ()
-    assert census.notes == (Note(vocabulary.word("age.record", age="16")),)
+    assert census.notes == (Note(vocabulary.word("age.record", age="16 лет")),)
 
 
 def test_retracted_not_exported() -> None:
@@ -722,12 +767,39 @@ def test_wedding_family() -> None:
     assert [(a.role, a.target, a.holders) for a in marr.associations] == [
         ("WITN", f"{WEDDING}/witness1", (f"{WEDDING}/groom",)),
         ("WITN", f"{WEDDING}/witness2", (f"{WEDDING}/bride",))]
-    assert marr.ages == (Age("17 л 2 мес", holder="HUSB", note=vocabulary.word("age.of.groom", age="17 л 2 мес")),
-                         Age("18y", holder="WIFE"))
-    assert vocabulary.word("age.of.groom", age="17 л 2 мес") == "возраст жениха: 17 л 2 мес"
+    assert _ages(marr) == (Age("17y 2m", holder="HUSB"), Age("18y", holder="WIFE"))
     assert family.citations[0].quality == 3
     text = write(_project(standard="5.5.1")).decode("utf-8")
-    assert "\n1 MARR\n2 DATE @#DJULIAN@ 9 JAN 1900\n2 WIFE\n3 AGE 18y\n2 NOTE возраст жениха: 17 л 2 мес\n" in text
+    assert "\n1 MARR\n2 DATE @#DJULIAN@ 9 JAN 1900\n2 HUSB\n3 AGE 17y 2m\n2 WIFE\n3 AGE 18y\n" in text
+
+
+def test_partner_age_in_words() -> None:
+    """A word that states no duration: a `PHRASE` under its partner in 7, in 5.5.1 a note that says whose it is."""
+    ns = {"weddings": marriage_records(
+        "ЦГА", "1", "2", "3", VILLAGE, "Церковь", 1850,
+        *page("4", marriage(1, 14, Month.JANUARY, groom=person("Павелъ", "Ивановъ"), bride=person("Анна", "Петрова"),
+                            groom_age="въ лѣтахъ", bride_age="18 лет 3 нед")))}
+    files = [("1850/w.json", _json(encode_namespace(ns, village=VILLAGE, file="1850/w.py", sha256="5" * 64, ids=Ids())))]
+    old = write(_project(files, standard="5.5.1")).decode("utf-8")
+    assert "\n2 WIFE\n3 AGE 18y 21d\n" in old and "\n2 NOTE возраст жениха: въ лѣтахъ\n" in old
+    assert "\n2 HUSB\n3 AGE\n4 PHRASE въ лѣтахъ\n2 WIFE\n3 AGE 18y 3w\n" in write(_project(files)).decode("utf-8")
+
+
+def test_age_beyond_the_551_grammar() -> None:
+    """5.5.1 holds two digits of months and three of days: a longer figure is a note in words, saying whose it is."""
+    ns = {"weddings": marriage_records(
+        "ЦГА", "1", "2", "3", VILLAGE, "Церковь", 1850,
+        *page("4", marriage(1, 14, Month.JANUARY, groom=person("Павелъ", "Ивановъ"), bride=person("Анна", "Петрова"),
+                            groom_age="240 мес", bride_age=18)))}
+    files = [("1850/w.json", _json(encode_namespace(ns, village=VILLAGE, file="1850/w.py", sha256="6" * 64, ids=Ids())))]
+    assert "\n2 NOTE возраст жениха: 240 месяцев\n" in write(_project(files, standard="5.5.1")).decode("utf-8")
+    assert "\n2 HUSB\n3 AGE 240m\n" in write(_project(files)).decode("utf-8")
+    for age, note in (("1000 дн", "1000 дней"), ("с годом", "с годом")):  # a person's own event
+        ns = {"deaths": death_records("ЦГА", "1", "2", "3", VILLAGE, "Церковь", 1850, *page("4", death(
+            1, Gender.MALE, 3, 5, Month.MARCH, Month.MARCH, deceased=person("Иванъ"), age=age)))}
+        doc = _json(encode_namespace(ns, village=VILLAGE, file="1850/d.py", sha256="7" * 64, ids=Ids()))
+        text = write(_project([("1850/d.json", doc)], standard="5.5.1")).decode("utf-8")
+        assert f"\n2 NOTE возраст по записи: {note}\n" in text, text
 
 
 def test_divorce_family() -> None:
@@ -735,7 +807,7 @@ def test_divorce_family() -> None:
     assert family.partners == (f"{DIVORCE}/husband", f"{DIVORCE}/wife")
     (div,) = family.events
     assert div.tag == "DIV" and div.date == Date("gregorian", 1923, 7, 3)
-    assert div.ages == (Age("24y", holder="HUSB"), Age("29y", holder="WIFE"))
+    assert _ages(div) == (Age("24y", holder="HUSB"), Age("29y", holder="WIFE"))
 
 
 def test_household_pairs_only() -> None:

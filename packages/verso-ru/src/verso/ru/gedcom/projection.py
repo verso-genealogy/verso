@@ -43,7 +43,7 @@ from verso.ru.facts.model import (
     WitnessedAt,
 )
 from verso.ru.gedcom import vocabulary
-from verso.ru.gedcom.events import age_text, age_word, events_of, fact_date, is_number
+from verso.ru.gedcom.events import age_text, age_word, events_of, fact_date
 from verso.ru.gedcom.families import families_of
 from verso.ru.gedcom.index import Index, InputRefused, NodeIds, record_id_of
 from verso.ru.gedcom.individuals import individual_of
@@ -175,7 +175,7 @@ class _Build:
         self._officiators()
         individuals = tuple(self._finished(p) for p in self.keys)
         text = entry_text(self.personas, self.record.assertions, self.nodes, reconstructed=self.reconstructed)
-        notes = [str(getattr(self.object, "comment", None) or ""), *self.index.notes_of(self.record.id)]
+        notes = [str(getattr(self.object, "comment", None) or ""), *self.index.notes_of(self.record.id, ai=self.options.ai_notes)]
         source = source_of(self.record.id, self.record_set, self.object, self.node, text=text, notes=notes,
                            shared=shared)
         return _Built(individuals, tuple(self.families), source, repository_of(self.record_set, self.object),
@@ -196,7 +196,8 @@ class _Build:
         for tag in _AGED:
             for i, e in enumerate(events):
                 if e.tag == tag and not e.ages and self._ages_at(e) and _dated_as(a, e):
-                    events[i] = replace(e, ages=(Age(age_text(a.age)),))
+                    note = vocabulary.word("age.record", age=age_word(a.age))
+                    events[i] = replace(e, ages=(Age(age_text(a.age), note=note),))
                     return
         key = self.keys[p]
         for fi, f in enumerate(self.families):
@@ -221,16 +222,13 @@ class _Build:
             self.notes[p].append(note)
 
     def _partner_age(self, p: Persona, a: AgedYears, tag: str, holder: Literal["HUSB", "WIFE"]) -> Age:
-        """A partner's age under the family's event. A word, not a number, is a note in 5.5.1, which the
-        vocabulary words by whose it is: the partner's role in the entry, else by the slot and the event."""
-        text = age_text(a.age)
-        if is_number(a.age):
-            return Age(text, holder=holder)
+        """A partner's age under the family's event. An age the standard's grammar cannot state is a note in 5.5.1,
+        which the vocabulary words by whose it is: the partner's role in the entry, else by the slot and the event."""
         role = str(self.nodes[p.id].get("role") or "")
         if not vocabulary.known(f"age.of.{role}"):
             role = {("MARR", "HUSB"): "groom", ("MARR", "WIFE"): "bride"}.get((tag, holder),
                                                                             "husband" if holder == "HUSB" else "wife")
-        return Age(text, holder=holder, note=vocabulary.word(f"age.of.{role}", age=age_word(a.age)))
+        return Age(age_text(a.age), holder=holder, note=vocabulary.word(f"age.of.{role}", age=age_word(a.age)))
 
     def _ages_at(self, e: Event) -> bool:
         """Whether an age may sit under `e`: of the `EVEN`s only a list's or a card's — the one typed by the entry's
@@ -333,8 +331,9 @@ def project(files: Sequence[tuple[str, Mapping[str, Any]]], *, village: str,
             left_out += 1
             continue
         path = index.file_of(record.id)
-        shared = [f"{path}#{i}" for i, _ in enumerate(index.file_notes_of(path))]
-        for key, text in zip(shared, index.file_notes_of(path), strict=True):
+        file_notes = index.file_notes_of(path, ai=options.ai_notes)
+        shared = [f"{path}#{i}" for i, _ in enumerate(file_notes)]
+        for key, text in zip(shared, file_notes, strict=True):
             notes.setdefault(key, SharedNote(key, text))
         built = record.build(index, options, clergy, known, shared)
         individuals += built.individuals
