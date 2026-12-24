@@ -28,6 +28,7 @@
 | `household-ages` | двор, со своей сказкой | `source_age_error=` |
 | `premarital-birth` | — | — |
 | `birth-days` | — | — |
+| `divorce-claims` | — | — |
 
 ## Пороги
 
@@ -39,6 +40,7 @@
 | `verso.ru.facts.checks.births` | `BIRTH_SLACK_YEARS` | `2.0` | Насколько далеко могут разойтись два утверждения о рождении одного человека, прежде чем оба не смогут быть верны: два года или пятая часть большего указанного возраста, что шире. |
 | `verso.ru.facts.checks.dates` | `CIRCA_SLACK_YEARS` | `2` | Насколько год «около» может отстоять от истины, в годах. |
 | `verso.ru.facts.checks.deaths` | `NEAR_SLACK_DAYS` | `365` | Насколько далеко за допуском названного года разрыв остаётся LOW — см. docstring модуля. |
+| `verso.ru.facts.checks.divorces` | `LAST_OLD_STYLE` | `(1918, 1, 31)` | Последний день, который государство считало по старому стилю, — 31 января 1918 года, как его пишет этот стиль. |
 | `verso.ru.facts.checks.lags` | `BURIAL_DAYS` | `3` | Погребение позже смерти больше чем на столько дней — находка … |
 | `verso.ru.facts.checks.lags` | `BURIAL_HIGH_DAYS` | `9` | … и HIGH, если позже этого. |
 | `verso.ru.facts.checks.lags` | `BAPTISM_DAYS` | `11` | Крещение позже рождения больше чем на столько дней — находка. |

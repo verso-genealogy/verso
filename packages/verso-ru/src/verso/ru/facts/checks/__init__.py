@@ -24,6 +24,7 @@ report prints is the CLI's or the consolidation module's.
     wedding_ages under the age of marriage; spouses far apart     (`wedding-ages`)
     household_ages  a father too young at a child's birth, a child older than the father, within one roll (`household-ages`)
     parent_ages  a parent's age no birth can have; one couple's ages across two acts (`parent-ages`, `parent-age-drift`)
+    divorces     an act of divorce against the weddings of the books: another day, another spouse (`divorce-claims`)
 
 A check may also ask the Church's calendar (`verso.ru.church_calendar`): Julian
 day arithmetic and the paschalion directly, the святцы as a table the CLI
@@ -36,4 +37,5 @@ loads and hands in — a check still reads no file.
 FACTS_CHECKS: tuple[str, ...] = (
     "identity", "date-order", "birth-claims", "father-claims", "death-claims", "name-days", "wedding-calendar",
     "baptism-lag", "burial-lag", "posthumous-birth", "children-span", "wedding-ages",
-    "parent-ages", "parent-age-drift", "household-ages", "premarital-birth", "birth-days")
+    "parent-ages", "parent-age-drift", "household-ages", "premarital-birth", "birth-days",
+    "divorce-claims")

@@ -30,6 +30,7 @@ from verso.ru.consolidation.union_duplicates import find_union_duplicates
 from verso.ru.facts.checks.births import birth_claims_of
 from verso.ru.facts.checks.dates import date_order_findings, unplaced_within
 from verso.ru.facts.checks.deaths import death_claims
+from verso.ru.facts.checks.divorces import divorce_claims
 from verso.ru.facts.checks.fathers import father_findings
 from verso.ru.facts.checks.lags import baptism_lags, burial_lags
 from verso.ru.facts.checks.household_ages import household_age_findings
@@ -111,6 +112,7 @@ def findings_snapshot(village_dir: Path) -> str:
     parent_ages = parent_age_findings(believed)
     household_ages = household_age_findings(believed)
     parent_drift = parent_age_drift(believed, pair=kin_identity(), folded=identity)
+    divorces = divorce_claims(believed, named=kin_identity(), placed=identity).findings
 
     rows: list[tuple[str, int, int | None]] = [
         ("baptism-lag", len(late_baptisms),
@@ -122,6 +124,7 @@ def findings_snapshot(village_dir: Path) -> str:
         ("date-order-within", len(within) + len(alone), None),
         ("death-age", len(deaths), sum(f.confidence == "HIGH" for f in deaths)),
         ("death-claims", len(two_deaths), sum(f.confidence == "HIGH" for f in two_deaths)),
+        ("divorce-claims", len(divorces), sum(f.confidence == "HIGH" for f in divorces)),
         ("estate-conflicts", len(estates), None),
         ("father-claims", len(fathers_across),
          sum(f.confidence == "HIGH" for f in fathers_across)),

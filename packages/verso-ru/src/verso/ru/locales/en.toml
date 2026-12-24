@@ -1684,6 +1684,14 @@ father = "father's"
 mother = "mother's"
 finding = "  [{confidence}] {role} age {first} and {second}: gap {years:g} years  {first_where} → {second_where}"
 
+[cli.facts.divorce_claims]
+head = "divorce-claims: {count} (acts of divorce {acts}, the couple's wedding is in the books for {placed})"
+ok = "divorce-claims: OK — 0 findings (acts of divorce {acts}, the couple's wedding is in the books for {placed})."
+note = "The act of divorce and a record of a wedding cannot both be right: a misread date, or another couple of the same names. If the act itself is wrong about the day of the marriage, write source_date_error=\"…\" in the divorce."
+other_day = "  [{confidence}] the act names the marriage {married}, the record of the wedding is of {other_date}  {act} → {other}"
+his_other_wedding = "  [{confidence}] the husband married another ({spouse}) on {other_date} — between the marriage {married} and the divorce {divorced}  {act} → {other}"
+her_other_wedding = "  [{confidence}] the wife married another ({spouse}) on {other_date} — between the marriage {married} and the divorce {divorced}  {act} → {other}"
+
 [cli.facts.parent_ages]
 head = "parent-ages: {count} (HIGH {high} — a parent's age out of range: mothers {mother_min}–{mother_max}, fathers from {father_min})"
 ok = "parent-ages: OK — 0 findings (no parent's age out of range: mothers {mother_min}–{mother_max}, fathers from {father_min})."

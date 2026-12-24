@@ -28,6 +28,7 @@
 | `household-ages` | a household, with its roll | `source_age_error=` |
 | `premarital-birth` | — | — |
 | `birth-days` | — | — |
+| `divorce-claims` | — | — |
 
 ## Thresholds
 
@@ -39,6 +40,7 @@ Each a number a check holds, as Python prints it, with the first sentence of its
 | `verso.ru.facts.checks.births` | `BIRTH_SLACK_YEARS` | `2.0` | How far two birth claims of one person may sit apart before they cannot both be true: two years, or a fifth of the older stated age, whichever is wider. |
 | `verso.ru.facts.checks.dates` | `CIRCA_SLACK_YEARS` | `2` | How far a circa year may sit from the truth, in years. |
 | `verso.ru.facts.checks.deaths` | `NEAR_SLACK_DAYS` | `365` | How far past the told-year slack a gap stays LOW — see the module docstring. |
+| `verso.ru.facts.checks.divorces` | `LAST_OLD_STYLE` | `(1918, 1, 31)` | The last day the state counted by the old style, 31 January 1918, as that style writes it. |
 | `verso.ru.facts.checks.lags` | `BURIAL_DAYS` | `3` | A burial more than this many days after the death is a finding … |
 | `verso.ru.facts.checks.lags` | `BURIAL_HIGH_DAYS` | `9` | … and HIGH past this many. |
 | `verso.ru.facts.checks.lags` | `BAPTISM_DAYS` | `11` | A christening more than this many days after the birth is a finding. |
