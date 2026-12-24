@@ -1,1 +1,0 @@
-- `verso export-gedcom --ai-notes` (`GedcomOptions.ai_notes`) adds the `#` notes an AI wrote, each opened by «ИИ: ».
