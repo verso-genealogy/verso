@@ -717,3 +717,60 @@ def test_a_bounded_birth_of_a_record_is_told_beside_an_age(tmp_path: Path) -> No
     _build(own, tmp_path / "site", codec.encode(Folds(VILLAGE, persons, ()), Path("no-such-village"), {}))
     life = _text(_page(tmp_path / "site", "persons/petr")).split("Жизнь\n")[1]
     assert "около 1865" in life and "до 1870 Карточки" in life
+
+
+@pytest.mark.parametrize("age", ["9/10 мес", "9, 10 мес", "5,5 мес?", "5 с половиной мес", "5 м?", "5 н.?", "3 д.?", "5 Мес?",
+                                 "мес. 9?", "около 9 м.", "6 нед.?", "11 мес 3 нед"])
+def test_an_age_under_a_year_is_never_read_as_years(age: str) -> None:
+    assert _son(1916, age).living("petr")
+
+
+def test_one_written_before_the_boundary_is_not_hidden_by_an_age() -> None:
+    assert not _son(1915, None, None, (1935, {"age": 17})).living("petr")
+    assert not _son(1885, None, None, (1922, {"age": 5, "source_age_error": "возраст брата"})).living("petr")
+
+
+@pytest.mark.parametrize("said", [
+    {"known": (Known(Birth(after=1880)),)}, {"fixed": (Birth(after=1880),)}, {"known": (Known(Birth(before=1920)),)}])
+def test_a_bound_does_not_hide_a_father(said: Mapping[str, object]) -> None:
+    namespace = _couple_of(IVAN_SIDOROV, (1918, "Петръ", KSENIJA), (1920, "Лука", KSENIJA))
+    assert not _people(namespace, {"ivan": said}, ivan=_ids(namespace, "Иванъ")).living("ivan")
+
+
+def _life(tmp_path: Path, namespace: dict[str, Any], options: Mapping[str, object]) -> str:
+    """The life of Петръ, joined of every mention of the name."""
+    own = encode_namespace(namespace, village=VILLAGE, file="1885/own.py", sha256="", ids=Ids())
+    persons = (Person("petr", tuple(Mention(each, "slug") for each in _ids(namespace, "Петръ")), options,
+                      Written("persons/own.py", 1)),)
+    _build(own, tmp_path / "site", codec.encode(Folds(VILLAGE, persons, ()), Path("no-such-village"), {}))
+    return _text(_page(tmp_path / "site", "persons/petr")).split("Жизнь\n")[1].split("Все упоминания")[0]
+
+
+ADDED = "не из записей села: дополнил исследователь"
+
+
+def test_a_records_bound_stands_before_the_folds(tmp_path: Path) -> None:
+    petr = person("Петръ", "Ивановъ")
+    namespace = {
+        "cards": external_source_records(VILLAGE, wwii_record(
+            petr, source_url="https://pamyat-naroda.ru/heroes/memorial-chelovek_plen1/",
+            document_type=WwiiDocumentType.POW_CARD, birth_date=EventDate(1870, date_range="before"))),
+        **_with_a_godson({})}
+    beside = _life(tmp_path / "a", namespace, {"known": (Known(Birth(after=1850)),)})
+    assert "до 1870 Карточки" in beside and f"после 1850 {ADDED}" in beside
+    same = _life(tmp_path / "b", namespace, {"known": (Known(Birth(before=1870)),)})
+    assert "до 1870 Карточки" in same and ADDED not in same
+    christened = _life(tmp_path / "c", namespace, {"known": (Known(Baptism(Date(1860))),)})
+    assert "до 1870 Карточки" in christened and f"крещение\n1860 {ADDED}" in christened
+
+
+def test_a_burial_is_told_as_a_christening_is(tmp_path: Path) -> None:
+    """Beside a death of its own record it goes unsaid, the fold's word of the same day too; beside the fold's it is told."""
+    namespace = {"deaths": death_records("ЦГА", "47", "9", "3", VILLAGE, "Церковь", 1879, *page("1", death(
+        1, Gender.MALE, 2, 4, Month.MARCH, Month.MARCH, deceased=person("Петръ", "Ивановъ"), age=27))), **_with_a_godson({})}
+    same = _life(tmp_path / "a", namespace, {"known": (Known(Burial(Date(1879, 3, 4))),)})
+    assert "погребение" not in same and "2 марта 1879 Смерти 1879" in same
+    other = _life(tmp_path / "b", namespace, {"fixed": (Death(Date(1879, 3, 1)),)})
+    assert f"1 марта 1879 {ADDED}" in other and "погребение\n4 марта 1879 Смерти 1879" in other
+    yearless = _life(tmp_path / "c", namespace, {"fixed": (Death(Date(None, 3)),)})
+    assert "2 марта 1879 Смерти 1879" in yearless and f"март {ADDED}" in yearless

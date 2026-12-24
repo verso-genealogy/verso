@@ -209,21 +209,32 @@ class Drawing:
             add(0, birth.year, label, self.date(birth.date), self._event(birth), derived=birth.mention is None,
                 date=birth.date)
         drawn = [birth] if isinstance(birth, Event) else []
-        for each in self.people.loose_births(key) if isinstance(birth, About) else ():
-            add(0, each.year, t("site.persons.event.birth"), self.date(each.date), self._event(each), date=each.date)
-            drawn.append(each)
+        self._loose(key, BornOn, 0, t("site.persons.event.birth"), drawn, add)
         # The christening of a birth's own record is said with it.
-        if (christened := self.people.event(key, BaptizedOn)) is not None and not any(
-                each == christened or (each.mention is not None and each.mention is christened.mention) for each in drawn):
-            add(0, christened.year, t("site.persons.event.baptism"), self.date(christened.date),
-                self._event(christened), derived=christened.mention is None, date=christened.date)
-            drawn.append(christened)
+        self._beside_it(key, BaptizedOn, 0, t("site.persons.event.baptism"), drawn, add)
         self._told(key, BornOn, 0, t("site.persons.event.birth"), drawn, add)
         self._told(key, BaptizedOn, 0, t("site.persons.event.baptism"), drawn, add)
 
-    def _told(self, key: str, kind: type[Dated], order: int, label: object, drawn: Sequence[Event], add: _Add) -> bool:
-        """What the researcher says of an event besides the one `drawn`: another date, the place alone. Whether any."""
-        any_ = False
+    def _loose(self, key: str, kind: type[Dated], order: int, label: object, drawn: list[Event], add: _Add) -> None:
+        """The events records know within bounds, where no record gives the date itself."""
+        if any(each.kind is kind and each.mention is not None and each.date.bound is None for each in drawn):
+            return
+        for each in self.people.loose(key, kind):
+            if each not in drawn:
+                add(order, each.year, label, self.date(each.date), self._event(each), date=each.date)
+                drawn.append(each)
+
+    def _beside_it(self, key: str, kind: type[Dated], order: int, label: object, drawn: list[Event], add: _Add) -> None:
+        """The christening after the birth, the burial after the death: one of the same record is said with it."""
+        if (event := self.people.event(key, kind)) is None or event in drawn:
+            return
+        if event.mention is None or all(each.mention is not event.mention for each in drawn):
+            add(order, event.year, label, self.date(event.date), self._event(event), derived=event.mention is None,
+                date=event.date)
+        drawn.append(event)
+
+    def _told(self, key: str, kind: type[Dated], order: int, label: object, drawn: Sequence[Event], add: _Add) -> None:
+        """What the researcher says of an event besides the one `drawn`: another date, the place alone."""
         for date, place in dict.fromkeys(self.people.told_events(key, kind)):
             same = [each for each in drawn if each.kind is kind and (date is None or each.date == date)]
             if any(each.mention is None and each.place == place for each in same) or (same and not place) \
@@ -232,8 +243,6 @@ class Drawing:
             year = date.year if date is not None else same[0].year if same else None
             add(order, year, label, "" if date is None else self.date(date),
                 (f"{E(place)} · " if place else "") + self._researcher(), derived=True, date=date)
-            any_ = True
-        return any_
 
     def _weddings(self, key: str, add: _Add) -> None:
         for kind, label in ((MarriedOn, t("site.persons.event.marriage")),
@@ -274,6 +283,8 @@ class Drawing:
             add(9, death.year, label, self.date(death.date), self._event(death, age) + cause,
                 derived=death.mention is None, date=death.date)
         drawn = [] if death is None else [death]
+        self._loose(key, DiedOn, 9, t("site.persons.event.death"), drawn, add)
+        self._beside_it(key, BuriedOn, 9, t("site.persons.event.burial"), drawn, add)
         self._told(key, DiedOn, 9, t("site.persons.event.death"), drawn, add)
         self._told(key, BuriedOn, 9, t("site.persons.event.burial"), drawn, add)
         if death is None and causes:

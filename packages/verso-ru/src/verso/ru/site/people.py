@@ -26,7 +26,7 @@ from typing import Any, cast
 from verso.core.folds import codec
 from verso.core.folds.model import Mention as FoldMention
 from verso.core.folds.model import Person as Fold
-from verso.ru.ages import DAYS_PER_MONTH, DAYS_PER_YEAR, age_bounds
+from verso.ru.ages import DAYS_PER_YEAR, age_bounds
 from verso.ru.facts.model import (
     AgedYears, Assertion, AssertionSet, BaptizedOn, BornOn, Bound, BuriedOn, Dated, DiedOn, FactDate,
     GodparentOf, MarriedOn, NameClaim, ParentOf, Retracted, SpouseOf, Stated, WitnessedAt)
@@ -48,8 +48,9 @@ _DEATH = (DiedOn, BuriedOn)
 _EVENTS: Mapping[type[Dated], type] = {
     BornOn: vocabulary.Birth, BaptizedOn: vocabulary.Baptism, DiedOn: vocabulary.Death, BuriedOn: vocabulary.Burial}
 _FORMS = ("given", "patronymic", "surname")
-# «9-10 мес», «6 нед.»: a number of something under a year.
-_UNDER_A_YEAR = re.compile(r"\d+(?:\s*(?:[-–—]|или)\s*\d+)?[\s½¼¾]*(?:мес|мѣс|нед|дн|ден)\w*")
+# The units of an age as a scribe may write them: of something under a year, and a number of years.
+_UNDER_A_YEAR = re.compile(r"\b(?:мес|мѣс|нед(?:\b|[еѣ]л)|дн|ден|[мнд]\b)", re.IGNORECASE)  # i18n: content
+_YEARS = re.compile(r"(\d+)\s*(?:лет|лѣт|год|[лг]\b)", re.IGNORECASE)                     # i18n: content
 GROWN = 14                      # a parent or a spouse is not younger
 
 
@@ -303,13 +304,14 @@ class People:
 
     def event(self, key: str, kind: type[Dated]) -> Event | None:
         """The one event of a kind that happens once: what the fold fixes — a record of that very date before it —, else the fullest date of the records — of
-        two alike the earlier —, else what the fold adds to them."""
-        fixed, known = (self._folded(key, mode, kind) for mode in ("fixed", "known"))
-        recorded = sorted((e for e in self.events(key, kind) if e.date.bound is None),
-                          key=lambda e: (e.date.circa, e.date.month is None, e.date.day is None, e.date.earliest or ()))
-        if fixed:
+        two alike the earlier —, else what the fold adds to them; one known within bounds after any other."""
+        recorded = sorted(self.events(key, kind), key=lambda e: (
+            e.date.circa, e.date.month is None, e.date.day is None, e.date.earliest or ()))
+        if fixed := [each for each in self._folded(key, "fixed", kind) if each.year is not None]:
             return next((each for each in recorded if each.date == fixed[0].date), fixed[0])
-        return next(iter([*recorded, *known]), None)
+        known = self._folded(key, "known", kind)
+        exact = [each for each in (*recorded, *known) if each.date.bound is None and each.year is not None]
+        return next(iter([*exact, *recorded, *known]), None)
 
     def told_events(self, key: str, kind: type[Dated]) -> list[tuple[FactDate | None, str | None]]:
         """Every event of a kind the researcher writes: its date and its place, either alone too."""
@@ -353,25 +355,28 @@ class People:
             text = str(fact.age)
             if (bounds := age_bounds(fact.age)) is not None:
                 days = bounds[0]
-            elif re.search(r"\d", text):
-                days = min(map(int, re.findall(r"\d+", _UNDER_A_YEAR.sub("", text))), default=0) * DAYS_PER_YEAR
+            elif numbers := (_YEARS if _UNDER_A_YEAR.search(text) else re.compile(r"(\d+)")).findall(text):
+                days = min(map(int, numbers)) * DAYS_PER_YEAR
+            elif _UNDER_A_YEAR.search(text):
+                days = 0.0
             else:
                 continue
-            middle, last = ((year * 12 + (fact.as_of.month or month) - 1 - round(days / DAYS_PER_MONTH)) // 12
-                            for month in (7, 12))
+            months = days / (DAYS_PER_YEAR / 12)
+            middle, last = ((year * 12 + (fact.as_of.month or month) - 1 - gone) // 12
+                            for month, gone in ((7, round(months)), (12, int(months + .001))))
             if middle not in rejected:
                 out.append(About(last if latest else middle, mention, fact.age, year))
         return out
 
-    def loose_births(self, key: str) -> list[Event]:
-        """The births records know within bounds alone."""
-        return [each for each in self.events(key, BornOn) if each.date.bound is not None]
+    def loose(self, key: str, kind: type[Dated]) -> list[Event]:
+        """The events of a kind that records know within bounds alone."""
+        return [each for each in self.events(key, kind) if each.date.bound is not None]
 
     def death(self, key: str) -> Event | None:
         """A person's death, else the burial, else a death known within bounds: «before the roll of 1834»."""
         found = [each for kind in _DEATH if (each := self.event(key, kind)) is not None]
         found.sort(key=lambda each: each.date.bound is not None)
-        return next(iter([*found, *(each for kind in _DEATH for each in self.events(key, kind))]), None)
+        return found[0] if found else None
 
     def birth_year(self, key: str) -> int | None:
         return None if (birth := self.birth(key)) is None else birth.year
@@ -381,9 +386,9 @@ class People:
         said — of a record's date «after» some day, or a fold's, none is. One nothing dates is judged by their first
         record where one names them as somebody's child, or by a dated mention of the same spouse nobody joined."""
         if key not in self._living:
-            year = self._latest_birth(key)
-            if year is None and self._parents.get(key):
-                year = self._first_written(key)
+            year, first = self._latest_birth(key), self._first_written(key)
+            if year is None and (self._parents.get(key) or (first is not None and first < self.settings.boundary)):
+                year = first
             years = [year] if year is not None else [
                 other for spouse in self._spouses.get(key, ()) for each in self._spouses[spouse]
                 if each != key and self.alike(each, key) and (other := self._latest_birth(each)) is not None]
@@ -391,7 +396,7 @@ class People:
         return self._living[key]
 
     def _first_written(self, key: str) -> int | None:
-        """The latest year of birth of one no record dates: their first record's, a parent's or a spouse's `GROWN` years
+        """The latest year of birth a person's records allow, whatever they date: the first one's, a parent's or a spouse's `GROWN` years
         before it."""
         own = {**self._children.get(key, {}), **self._spouses.get(key, {})}
         years = [year - GROWN * any(self.key_of(other) in own for other in self.mentions_of_record(mention.entry.id))
@@ -400,14 +405,15 @@ class People:
 
     def _latest_birth(self, key: str) -> int | None:
         """The latest year of birth the evidence allows, None where there is none. The fold's `fixed=` birth decides; a
-        date weighs more than an age, a birth's more than a christening's; a christening and what is known within bounds
-        put the birth no later than the first record."""
+        date weighs more than an age, a birth's more than a christening's; any but the exact date of a birth puts it no
+        later than the first record allows."""
         def dates(mode: str, kind: type[Dated]) -> list[FactDate]:
             return [each.date for each in self._folded(key, mode, kind) if each.year is not None]
 
         def exact(found: Iterable[FactDate]) -> list[int]:
             return [date.year for date in found if date.bound is None and date.year is not None]
-        fixed, first = dates("fixed", BornOn)[:1], next(iter(self.years(key)), self.settings.published)
+        fixed, written = dates("fixed", BornOn)[:1], self._first_written(key)
+        first = self.settings.published if written is None else written
         born = fixed or [*(each.date for each in self.events(key, BornOn)), *dates("known", BornOn)]
         if years := exact(born):
             return max(years)
@@ -428,7 +434,7 @@ class People:
             elif ages and low:
                 ages.append(low if date.bound is Bound.AFTER else min(high, max(first, low)))
         if ages:
-            return max(ages)
+            return min(max(ages), first)
         if born:
             return max(max(min(date.end_year or date.year or 0, first), 0) if date.bound is not Bound.AFTER
                        else max(first, date.year or 0) for date in born)
@@ -436,7 +442,7 @@ class People:
         withdrawn = [*(fact.date.year for fact in doubted if isinstance(fact, BornOn) and fact.date.year is not None),
                      *(each.year for each in self._by_ages(key, doubted, latest=True))]
         # A word withdrawn may hide a person, never show one.
-        return next((year for year in withdrawn if year >= self.settings.boundary), None)
+        return first if any(min(year, first) >= self.settings.boundary for year in withdrawn) else None
 
     def _died(self, key: str) -> bool:
         if any(event.date.bound is not Bound.AFTER for kind in _DEATH for event in self.events(key, kind)):
