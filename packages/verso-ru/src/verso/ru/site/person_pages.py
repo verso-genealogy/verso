@@ -8,6 +8,7 @@ them. One possibly living is counted, not named.
 from __future__ import annotations
 
 import html
+import re
 from calendar import Month
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
@@ -15,7 +16,7 @@ from typing import Protocol
 from urllib.parse import quote
 
 from verso.ru.ages import format_age
-from verso.ru.facts.model import BaptizedOn, BornOn, Bound, BuriedOn, DivorcedOn, FactDate, MarriedOn
+from verso.ru.facts.model import BaptizedOn, BornOn, Bound, BuriedOn, Dated, DiedOn, DivorcedOn, FactDate, MarriedOn
 from verso.ru.folds import vocabulary
 from verso.ru.messages import t
 from verso.ru.site import pages, records, shell, urls
@@ -73,13 +74,10 @@ class Drawing:
     def span(self, key: str) -> str:
         """The years of a life — «ок. 1826 — 1891», «род. 1850», «ум. 1850» —, else those of the mentions."""
         birth, death = self.people.birth(key), self.people.death(key)
-        born = "" if birth is None or birth.year is None else str(
-            t("site.persons.circa", year=birth.year) if isinstance(birth, About) or birth.date.circa else birth.year)
-        died = ""
-        if death is not None and death.year is not None:
-            bounded = death.date.bound is not None
-            died = self.date(FactDate(year=death.year, bound=death.date.bound, end_year=death.date.end_year)) if (
-                bounded) else str(t("site.persons.circa", year=death.year) if death.date.circa else death.year)
+        # A christening is some time after the birth, an age is in whole years: either gives it about.
+        born = "" if birth is None else str(t("site.persons.circa", year=birth.year)) if isinstance(birth, About) \
+            else self._year(birth.date, about=birth.kind is BaptizedOn)
+        died = "" if death is None else self._year(death.date)
         if born and died:
             return f"{born} — {died}"
         if born:
@@ -88,6 +86,14 @@ class Drawing:
             return str(t("site.persons.died", year=died))
         years = self._years(key)
         return str(t("site.persons.mentioned", years=years)) if years else ""
+
+    def _year(self, date: FactDate, *, about: bool = False) -> str:
+        """The year of a date, with what bounds it."""
+        if date.year is None:
+            return ""
+        if date.bound is not None:
+            return self.date(FactDate(year=date.year, bound=date.bound, end_year=date.end_year))
+        return str(t("site.persons.circa", year=date.year) if about or date.circa else date.year)
 
     def _years(self, key: str) -> str:
         years = self.people.years(key)
@@ -150,7 +156,9 @@ class Drawing:
         return (f'<p class="crumbs"><a href="../">{_say(t("site.nav.persons"))}</a></p><h1>{E(self.name(key))}</h1>'
                 f'<ul class="facts">{"".join(f"<li>{chip}</li>" for chip in chips if chip)}</ul>'
                 + (f'<p class="forms"><span class="k">{_say(t("site.persons.forms"))}:</span> {forms}</p>' if forms
-                   else ""))
+                   else "")
+                + (f'<p class="forms"><span class="k">{_say(t("site.persons.added_name"))}:</span> '
+                   f'<span class="d">{E(", ".join(added))}</span></p>' if (added := people.added_name(key)) else ""))
 
     # ---------------------------------------------------------------- a life
 
@@ -200,10 +208,29 @@ class Drawing:
             label = t("site.persons.event.birth") if birth.kind is BornOn else t("site.persons.event.baptism")
             add(0, birth.year, label, self.date(birth.date), self._event(birth), derived=birth.mention is None,
                 date=birth.date)
-            if birth.kind is BornOn and birth.mention is None \
-                    and (christened := self.people.event(key, BaptizedOn)) is not None:
-                add(0, christened.year, t("site.persons.event.baptism"), self.date(christened.date),
-                    self._event(christened), derived=christened.mention is None, date=christened.date)
+        drawn = [birth] if isinstance(birth, Event) else []
+        # A record's birth has its christening beside it; any other birth leaves the christening to be told.
+        if (not drawn or (drawn[0].kind is BornOn and drawn[0].mention is None)) \
+                and (christened := self.people.event(key, BaptizedOn)) is not None:
+            add(0, christened.year, t("site.persons.event.baptism"), self.date(christened.date),
+                self._event(christened), derived=christened.mention is None, date=christened.date)
+            drawn.append(christened)
+        self._told(key, BornOn, 0, t("site.persons.event.birth"), drawn, add)
+        self._told(key, BaptizedOn, 0, t("site.persons.event.baptism"), drawn, add)
+
+    def _told(self, key: str, kind: type[Dated], order: int, label: object, drawn: Sequence[Event], add: _Add) -> bool:
+        """What the researcher says of an event besides the one `drawn`: another date, the place alone. Whether any."""
+        any_ = False
+        for date, place in dict.fromkeys(self.people.told_events(key, kind)):
+            same = [each for each in drawn if each.kind is kind and (date is None or each.date == date)]
+            if any(each.mention is None and each.place == place for each in same) or (same and not place) \
+                    or (date in (None, FactDate()) and not place):
+                continue
+            year = date.year if date is not None else same[0].year if same else 9999 if order else 0
+            add(order, year, label, "" if date is None else self.date(date),
+                (f"{E(place)} · " if place else "") + self._researcher(), derived=True, date=date)
+            any_ = True
+        return any_
 
     def _weddings(self, key: str, add: _Add) -> None:
         for kind, label in ((MarriedOn, t("site.persons.event.marriage")),
@@ -234,18 +261,21 @@ class Drawing:
         add(2, year, label, when, self.source(mention) + (f' <span class="k">— {E(more)}</span>' if more else ""))
 
     def _death(self, key: str, add: _Add) -> None:
-        causes = ", ".join(dict.fromkeys(str(each.text) for each in self.people.told(key, vocabulary.CauseOfDeath)))
-        cause = f' <span class="d">· {E(causes)}</span>' if causes else ""
-        if (death := self.people.death(key)) is None:
-            for each in self.people.told(key, vocabulary.Death):       # a place alone
-                add(9, 9999, t("site.persons.event.death"), "", (E(each.place) + " · " if each.place else "")
-                    + self._researcher() + cause, derived=True)
-                break
-            return
-        label = t("site.persons.event.burial") if death.kind is BuriedOn else t("site.persons.event.death")
-        age = "" if death.mention is None else format_age(self.people.age(death.mention)) or ""
-        add(9, death.year, label, self.date(death.date), self._event(death, age) + cause, derived=death.mention is None,
-            date=death.date)
+        causes = E(", ".join(dict.fromkeys(str(each.text) for each in self.people.told(key, vocabulary.CauseOfDeath))))
+        death = self.people.death(key)
+        if death is not None:
+            label = t("site.persons.event.burial") if death.kind is BuriedOn else t("site.persons.event.death")
+            age = "" if death.mention is None else format_age(self.people.age(death.mention)) or ""
+            cause = "" if not causes else f' <span class="d">· {causes}</span>' if death.mention is None else (
+                f' <span class="d">· {causes}</span> · {self._researcher()}')
+            add(9, death.year, label, self.date(death.date), self._event(death, age) + cause,
+                derived=death.mention is None, date=death.date)
+        drawn = [] if death is None else [death]
+        told = self._told(key, DiedOn, 9, t("site.persons.event.death"), drawn, add)
+        self._told(key, BuriedOn, 9, t("site.persons.event.burial"), drawn, add)
+        if death is None and (causes or (not told and self.people.told(key, vocabulary.Death))):
+            add(9, 9999, t("site.persons.event.death"), "", (f"{causes} · " if causes else "") + self._researcher(),
+                derived=True)
 
     # ---------------------------------------------------------------- kin
 
@@ -253,13 +283,15 @@ class Drawing:
         return f'<span class="k">{_say(t("site.persons.hidden.name", year=self.boundary))}</span>'
 
     def _listed(self, keys: Sequence[str], *, children: bool = False, first: bool = False,
-                years: Mapping[str, int | None] | None = None) -> str:
-        """People as a list; the possibly living counted at its end."""
+                years: Mapping[str, int | None] | None = None, note: object = "") -> str:
+        """People as a list; the possibly living counted at its end, and what is to be said of them all."""
         shown = [key for key in keys if not self.people.living(key)]
         items = [f"<li>{self.person(key)}</li>" if years is None else
                  f'<li>{self.person(key, years=False)} <span class="k n">{years[key] or ""}</span></li>' for key in shown]
         if hidden := len(keys) - len(shown):
             items.append(f'<li class="k">{E(self._hidden(hidden, children, bool(shown)))}</li>')
+        if note:
+            items.append(f'<li class="k">{_say(note)}</li>')
         return f'<ul class="{"kids first" if first else "kids"}">{"".join(items)}</ul>' if items else ""
 
     def _hidden(self, count: int, children: bool, more: bool) -> str:
@@ -275,29 +307,35 @@ class Drawing:
             return str(t("site.persons.kin.sisters"))
         return str(t("site.persons.kin.siblings") if any(women) else t("site.persons.kin.brothers"))
 
+    def _one(self, group: Sequence[str]) -> str:
+        """A parent or a spouse; of several mentions nobody joined that name one alike, the first, and how many they are."""
+        if any(self.people.living(each) for each in group):
+            return self._unnamed()
+        apart = "" if len(group) == 1 else (
+            f' <span class="k">({_say(t("site.persons.kin.unjoined", count=len(group)))})</span>')
+        return self.person(group[0]) + apart
+
     def family(self, key: str) -> str:
         people = self.people
         rows: list[str] = []
-        parents = people.parents(key)
         for women, label in ((False, t("site.persons.kin.father")), (True, t("site.persons.kin.mother"))):
-            if found := [each for each in parents if people.female(each) is women]:
-                rows.append(_row(label, self._listed(found, first=True)))
-        full, half = people.siblings(key)
-        if full:
-            rows.append(_row(self._siblings(full), self._listed(full, first=True)))
-        for parent, found in half:
-            who = self._siblings(found)
-            label = (t("site.persons.kin.by_mother", who=who) if people.female(parent)
-                     else t("site.persons.kin.by_father", who=who))
-            rows.append(_row(label, self._listed(found, first=True)))
+            if groups := people.grouped(each for each in people.parents(key) if people.female(each) is women):
+                items = "".join(f"<li>{self._one(group)}</li>" for group in groups)
+                rows.append(_row(label, f'<ul class="kids first">{items}</ul>'))
+        for tie in people.siblings(key):
+            who, mother = self._siblings(tie.keys), people.female(tie.parent)
+            label = who if not tie.half else t("site.persons.kin.by_mother", who=who) if mother else (
+                t("site.persons.kin.by_father", who=who))
+            note = "" if tie.full or tie.half else t("site.persons.kin.one_mother") if mother else (
+                t("site.persons.kin.one_father"))
+            rows.append(_row(label, self._listed(tie.keys, first=True, note=note)))
         children = people.children(key)
-        for spouse in people.spouses(key):
-            theirs = [child for child in children if spouse in people.parents(child)]
+        for group in people.grouped(people.spouses(key)):
+            theirs = [child for child in children if not set(group).isdisjoint(people.parents(child))]
             children = [child for child in children if child not in theirs]
-            label = (t("site.persons.kin.wife") if people.female(spouse) or not people.female(key)
+            label = (t("site.persons.kin.wife") if people.female(group[0]) or not people.female(key)
                      else t("site.persons.kin.husband"))
-            named = self._unnamed() if people.living(spouse) else self.person(spouse)
-            rows.append(_row(label, f"<div>{named}{self._listed(theirs, children=True)}</div>"))
+            rows.append(_row(label, f"<div>{self._one(group)}{self._listed(theirs, children=True)}</div>"))
         if children:
             rows.append(_row(t("site.persons.kin.children"), self._listed(children, children=True, first=True)))
         return f'<div class="people">{"".join(rows)}</div>' if rows else ""
@@ -413,9 +451,12 @@ def index(people: People, ui: Ui, ctx: Context) -> str:
         return spelt[group].most_common(1)[0][0] if group in spelt else group[:1].upper() + group[1:]
     order = sorted(groups, key=lambda group: (not group, group))
     letters: dict[str, str] = {}
+    anchors: set[str] = set()
     blocks: list[str] = []
     for place, group in enumerate(order):
-        anchor = f"s{place + 1}" if not group else group.replace(" ", "-")
+        anchor = f"s{place + 1}" if not group else re.sub(r"[^\w-]+", "-", group)
+        anchor = anchor if anchor not in anchors else f"{anchor}-{place + 1}"
+        anchors.add(anchor)
         letters.setdefault(title(group) if not group else title(group)[:1], anchor)
         found = sorted(groups[group], key=lambda key: (
             people.birth_year(key) or next(iter(people.years(key)), 0), people.name(key).text, key))
@@ -424,7 +465,7 @@ def index(people: People, ui: Ui, ctx: Context) -> str:
             f'<span class="k n">{E(drawing.span(key))}</span>'
             f'<span class="k n">{_mentions(len(people.mentions(key)))}</span></li>' for key in found)
         blocks.append(f'<h2 id="{E(anchor)}">{E(title(group))}</h2><ul class="plist">{items}</ul>')
-    jump = " ".join(f'<a href="#{E(anchor)}">{E(letter)}</a>' for letter, anchor in letters.items())
+    jump = " ".join(f'<a href="#{urls.fragment(anchor)}">{E(letter)}</a>' for letter, anchor in letters.items())
     names = f'<a href="../{pages.NAMES}/">{_say(t("site.persons.index.names"))}</a>'
     what = _say(t("site.persons.index.what", count=pages.grouped(len(people.pages)), names="\0")).replace("\0", names)
     body = (f'<h1>{_say(t("site.nav.persons"))}</h1><p class="k">{what}</p>'

@@ -135,19 +135,23 @@ petr_1850 = ""
   the godchildren and the couples the person stood surety for; and every mention, with the role, the spelling, the age and the record. Each
   fact leads to its record, and a record not read against its scan carries its mark here too. A relative with no page
   of their own leads to the record that names them, under a dotted line.
-- **What the researcher adds** — a date or a place a fold writes beside the records (`fixed=`, `known=`) — is said to be
-  no record's. The comments of the folds are never drawn; the page links to the fold's lines in the repository (`--repo-url`).
+- **Whom the folds do not join.** Two wives of one name and patronymic in the records of one man's children stand as one line, with
+  the number of the mentions nobody joined. A brother is said to be of one father (or mother) alone where the folds
+  hold the two mothers (or fathers) for two persons; where the other parent is not known to be the same, the page says so.
+- **What the researcher adds** — a date, a place, an occupation, a cause of death, a part of the name a fold writes beside the
+  records (`name=`, `fixed=`, `known=`) — is said to be no record's. The comments of the folds are never drawn; the page links to the fold's lines in the repository (`--repo-url`).
 - **The possibly living.** One born 110 years before the publication or later — for 2026, in 1916 or later — whose death neither
   a record nor the fold says, has no page and is not named on anybody else's: a line counts such children, brothers
-  or godchildren without a name. The year of birth is that of a record, else of the smallest age recorded; one whose birth
-  nothing dates is not hidden. The rule is of the pages of persons alone: the books show the records as they
+  or godchildren without a name. Where records disagree about the birth, or bound it («after 1916»), the latest year
+  they allow is taken; `fixed=` of the fold settles it. A date on record weighs more than an age. One whose birth nothing dates is hidden where a record
+  of the boundary year or later names them as somebody's child, and only there. The rule is of the pages of persons alone: the books show the records as they
   are. `published` is written by hand, so that a rebuild makes the same bytes; it moves with a new publication.
 - **From a record.** Beside the name of one who has a page the record's card carries a count of the mentions, a link to it; the
   menu and the front page lead to the index of the persons, by surname.
 
 A person's address is the fold's id, in the Latin of the addresses' transliteration. A fold renamed after the
 publication is written into `[site.moved]`, the old id to the new one: the old address keeps a page that leads to the new. An empty string
-says that the page was taken down. An old id that is a page still, and a new one that has none, are refused. Two folds whose ids make
+says that the page was taken down. An old id that is a page still, a new one that has none, and two old ids of one address are refused. Two folds whose ids make
 one address are refused too.
 
 ## The settlement's prose

@@ -7,12 +7,15 @@ such records, marked. What the records assert — who was born, married and died
 layer's (`verso.ru.pipeline.facts`), read off the file nodes as the GEDCOM projection reads them
 (`verso.ru.pipeline.replay`); no DSL file is run.
 
-The possibly living: a person born in the boundary year or later — `LIVING_YEARS` before the year of the publication —
-whose death neither a record nor the fold says has no page and is named on nobody's (`People.living`). The year is the
+The possibly living: a person who may have been born in the boundary year or later — `LIVING_YEARS` before the year of
+the publication — and whose death neither a record nor the fold says has no page and is named on nobody's
+(`People.living`). Where the evidence of the birth disagrees or is loose, the latest year it allows is taken: a name
+withheld for nothing is a smaller fault than one given. The year is the
 village's to write (`[site] published` of its village.toml), never the clock's: the same files make the same bytes.
 """
 from __future__ import annotations
 
+import re
 from collections import Counter
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -22,10 +25,10 @@ from typing import Any, cast
 from verso.core.folds import codec
 from verso.core.folds.model import Mention as FoldMention
 from verso.core.folds.model import Person as Fold
-from verso.ru.ages import DAYS_PER_MONTH, age_bounds
+from verso.ru.ages import DAYS_PER_MONTH, DAYS_PER_YEAR, age_bounds
 from verso.ru.facts.model import (
     AgedYears, Assertion, AssertionSet, BaptizedOn, BornOn, Bound, BuriedOn, Dated, DiedOn, FactDate,
-    GodparentOf, MarriedOn, NameClaim, ParentOf, SpouseOf, Stated, WitnessedAt)
+    GodparentOf, MarriedOn, NameClaim, ParentOf, Retracted, SpouseOf, Stated, WitnessedAt)
 from verso.ru.folds import vocabulary
 from verso.ru.gender import Gender
 from verso.ru.messages import t
@@ -44,6 +47,7 @@ _DEATH = (DiedOn, BuriedOn)
 _EVENTS: Mapping[type[Dated], type] = {
     BornOn: vocabulary.Birth, BaptizedOn: vocabulary.Baptism, DiedOn: vocabulary.Death, BuriedOn: vocabulary.Burial}
 _FORMS = ("given", "patronymic", "surname")
+_UNDER_A_YEAR = re.compile("мес|мѣс|нед|дн|ден")
 
 
 class FoldsRefused(SiteError):
@@ -100,10 +104,20 @@ class Name:
             t("site.names.unnamed"))
 
 
+@dataclass(frozen=True)
+class Siblings:
+    """Brothers and sisters of one tie: `full` — both parents are shared, or the other two are written by one name;
+    `half` — the other two are two persons of the folds; neither — the records do not say. `parent` is one shared."""
+    keys: tuple[str, ...]
+    parent: str
+    full: bool = False
+    half: bool = False
+
+
 class People:
     """The persons of a site and their kin. A person is named by a key: the fold's id, else the persona's own."""
 
-    def __init__(self, site: Site, folds: Sequence[Fold], facts: Iterable[Assertion], settings: Settings) -> None:
+    def __init__(self, site: Site, folds: Sequence[Fold], facts: AssertionSet, settings: Settings) -> None:
         self.site = site
         self.settings = settings
         self.books = {book.id: book for book in site.books}
@@ -126,8 +140,12 @@ class People:
         self._godchildren: dict[str, dict[str, Mention]] = {}
         self._vouched: dict[str, dict[str, dict[str, None]]] = {}
         self._wed: dict[str, str] = {}                      # a spouse of a record -> the other of the same record
-        for fact in facts:
+        for fact in facts.believed():
             self._read(fact)
+        self._doubted: dict[str, list[Assertion]] = {}      # what its author withdrew: for `living` alone
+        for fact in facts:
+            if isinstance(fact.basis, Retracted) and isinstance(fact, BornOn | AgedYears):
+                self._doubted.setdefault(self.key(fact.subject.id), []).append(fact)
         self._living: dict[str, bool] = {}
         self._names: dict[str, Name] = {}
 
@@ -230,6 +248,18 @@ class People:
         given, patronymic, surname = (said(pinned, part) or recorded(part) or said(known, part) for part in _FORMS)
         return Name(given, patronymic, surname, said(pinned, "maiden") or said(known, "maiden"))
 
+    def added_name(self, key: str) -> list[str]:
+        """The parts of a person's name that are the fold's and no record's."""
+        name = self.name(key)
+
+        def forms(*parts: str) -> set[str]:
+            found = (model.form(mention.persona, part, "modern") for mention in self._mentions.get(key, ()) for part in parts)
+            return {read[0] for read in found if read is not None}
+        surnames = ("surname", "maiden_surname")
+        return [said for said, parts in ((name.given, ("given",)), (name.patronymic, ("patronymic",)),
+                                         (name.surname, surnames), (name.maiden, surnames))
+                if said and said not in forms(*parts)]
+
     def gender(self, key: str) -> Gender | None:
         found = Counter(fact.gender for fact in self._facts.get(key, ()) if isinstance(fact, NameClaim) and fact.gender)
         return found.most_common(1)[0][0] if found else None
@@ -272,57 +302,130 @@ class People:
                           key=lambda e: (e.date.circa, e.date.month is None, e.date.day is None, e.date.earliest or ()))
         return next(iter([*fixed, *recorded, *known]), None)
 
+    def told_events(self, key: str, kind: type[Dated]) -> list[tuple[FactDate | None, str | None]]:
+        """Every event of a kind the researcher writes: its date and its place, either alone too."""
+        return [(None if each.date is None else _fact_date(each.date), each.place) for each in self.told(key, _EVENTS[kind])]
+
     def _folded(self, key: str, mode: str, kind: type[Dated]) -> list[Event]:
         return [Event(kind, _fact_date(each.date), None, each.place)
                 for each in cast("list[Any]", self._said(key, mode, _EVENTS[kind])) if each.date is not None]
 
     def birth(self, key: str) -> Event | About | None:
-        """A person's birth, else the christening, else the year their smallest recorded age gives."""
+        """A person's birth: what the fold fixes, else the date of a record, else the christening's, else the year the
+        smallest recorded age gives, else a date known within bounds. A christening whose record states the age is no
+        birth's date: that age is."""
         for kind in _BIRTH:
-            if (found := self.event(key, kind)) is not None and found.year is not None and found.date.bound is None:
-                return found
-        ages: list[tuple[float, int, About]] = []
-        for fact in self._facts.get(key, ()):
-            if isinstance(fact, AgedYears) and isinstance(fact.basis, Stated) and fact.age is not None \
-                    and (year := fact.as_of.year) is not None and (bounds := age_bounds(fact.age)) is not None \
-                    and (mention := self._mention.get(fact.subject.id)) is not None:
-                months = year * 12 + (fact.as_of.month or 7) - 1 - round(bounds[0] / DAYS_PER_MONTH)
-                ages.append((bounds[0], len(ages), About(months // 12, mention, fact.age, year)))
-        return min(ages)[2] if ages else None
+            if fixed := [each for each in self._folded(key, "fixed", kind) if each.year is not None]:
+                return fixed[0]
+        loose: list[Event] = []
+        for kind in _BIRTH:
+            found = self.event(key, kind)
+            for each in ([] if found is None else [found]) + self.events(key, kind):
+                if each.year is None or (kind is BaptizedOn and each.mention is not None
+                                         and self.age(each.mention) is not None):
+                    continue
+                if each.date.bound is None:
+                    return each
+                loose.append(each)
+        if ages := [each for each in self._by_ages(self._facts.get(key, ())) if age_bounds(each.age) is not None]:
+            return min(ages, key=lambda each: age_bounds(each.age) or (0.0, 0.0))
+        return loose[0] if loose else None
+
+    def _by_ages(self, facts: Iterable[Assertion]) -> list[About]:
+        """The year of birth each age of a person gives. Of one no parser reads («9?», «около 9») its least number."""
+        out: list[About] = []
+        for fact in facts:
+            if not isinstance(fact, AgedYears) or fact.age is None or (year := fact.as_of.year) is None \
+                    or (mention := self._mention.get(fact.subject.id)) is None:
+                continue
+            if (bounds := age_bounds(fact.age)) is not None:
+                days = bounds[0]
+            elif numbers := re.findall(r"\d+", str(fact.age)):
+                days = 0.0 if _UNDER_A_YEAR.search(str(fact.age)) else min(map(int, numbers)) * DAYS_PER_YEAR
+            else:
+                continue
+            months = year * 12 + (fact.as_of.month or 7) - 1 - round(days / DAYS_PER_MONTH)
+            out.append(About(months // 12, mention, fact.age, year))
+        return out
 
     def death(self, key: str) -> Event | None:
-        """A person's death, else the burial."""
-        found = [self.event(key, kind) for kind in _DEATH]
-        return next((each for each in found if each is not None), None)
+        """A person's death, else the burial, else a death known within bounds: «before the roll of 1834»."""
+        found = [each for kind in _DEATH if (each := self.event(key, kind)) is not None]
+        found.sort(key=lambda each: each.date.bound is not None)
+        return next(iter([*found, *(each for kind in _DEATH for each in self.events(key, kind))]), None)
 
     def birth_year(self, key: str) -> int | None:
         return None if (birth := self.birth(key)) is None else birth.year
 
     def living(self, key: str) -> bool:
-        """Whether a person may be living: born in the boundary year or later, and no death said — of a record's date
-        «after» some day, or a fold's, none is."""
+        """Whether a person may be living: born, as far as anything tells, in the boundary year or later, and no death
+        said — of a record's date «after» some day, or a fold's, none is. One nothing dates is judged by the year they
+        are first written where they stand as somebody's child, or by the dated mention of the same spouse."""
         if key not in self._living:
-            year = self.birth_year(key)
-            self._living[key] = year is not None and year >= self.settings.boundary and not self._died(key)
+            year = self._latest_birth(key)
+            if year is None and self._parents.get(key) and not self._children.get(key):
+                year = next(iter(self.years(key)), None)
+            years = [year] if year is not None else [
+                other for spouse in self._spouses.get(key, ()) for each in self._spouses[spouse]
+                if each != key and self.alike(each, key) and (other := self._latest_birth(each)) is not None]
+            self._living[key] = any(each >= self.settings.boundary for each in years) and not self._died(key)
         return self._living[key]
+
+    def _latest_birth(self, key: str) -> int | None:
+        """The latest year of birth the evidence allows, None where there is none. The fold's `fixed=` decides; a date
+        weighs more than an age; what is known within bounds is no later than the first record."""
+        fixed, known = ([_fact_date(each.date) for kind in _BIRTH for each in self._said(key, mode, _EVENTS[kind])
+                         if each.date is not None and each.date.year is not None] for mode in ("fixed", "known"))
+        born = [each.date for each in self.events(key, BornOn)] or [
+            each.date for each in self.events(key, BaptizedOn)
+            if each.mention is not None and self.age(each.mention) is None]
+        for dates in (fixed[:1], born, known):
+            if exact := [date.year for date in dates if date.bound is None and date.year is not None]:
+                return max(exact)
+            if fixed:
+                break
+        ages = [] if fixed else [each.year for each in self._by_ages(self._facts.get(key, ()))]
+        first = next(iter(self.years(key)), self.settings.published)
+        loose: list[int] = []
+        for date in fixed[:1] or [*born, *known]:
+            assert date.year is not None
+            if date.bound is Bound.AFTER:
+                loose.append(date.year if ages else max(first, date.year))
+            elif date.bound is Bound.BETWEEN:
+                loose.append(min(date.end_year or date.year, max(first, date.year)))
+            elif not ages:
+                loose.append(min(date.year, first))
+        if ages or loose:
+            return max([*ages, *loose])
+        doubted = self._doubted.get(key, ())
+        return max([*(fact.date.year for fact in doubted if isinstance(fact, BornOn) and fact.date.year is not None),
+                    *(each.year for each in self._by_ages(doubted))], default=None)
 
     def _died(self, key: str) -> bool:
         if any(event.date.bound is not Bound.AFTER for kind in _DEATH for event in self.events(key, kind)):
             return True
-        return any(each.date is None or each.date.range != "after"
-                   for kind in _DEATH for each in self.told(key, _EVENTS[kind]))
+        return any(date is None or (date.bound is not Bound.AFTER and date != FactDate())
+                   for kind in _DEATH for date, _ in self.told_events(key, kind))
 
     def weddings(self, key: str, kind: type[Dated] = MarriedOn) -> Iterator[tuple[Event, str | None]]:
-        """A person's weddings (or divorces) as the records date them, each with the other of the two."""
-        for event in self.events(key, kind):
+        """A person's weddings (or divorces) as the records date them, each with the other of the two; one a later act
+        names again is told by its own record."""
+        days: set[FactDate] = set()
+        for event in sorted(self.events(key, kind), key=lambda e: e.mention is None or (
+                e.mention.entry.node.get("kind") != "marriage")):
             assert event.mention is not None
+            if event.date.day is not None and event.date in days:
+                continue
+            days.add(event.date)
             yield event, self._wed.get(str(event.mention.persona["id"]))
 
     def age(self, mention: Mention) -> float | int | str | None:
-        """The age a mention's record states."""
-        persona = str(mention.persona["id"])
+        """The age a mention's record states — of a roll, the one of its own year and not of the roll before."""
+        persona, year = str(mention.persona["id"]), self.year(mention)
+        roll = mention.entry.node.get("kind") == "household"
         return next((fact.age for fact in self._facts.get(self.key(persona), ())
-                     if isinstance(fact, AgedYears) and fact.subject.id == persona), None)
+                     if isinstance(fact, AgedYears) and fact.subject.id == persona
+                     and not (roll and fact.as_of.year != year)), None)
 
     # ---------------------------------------------------------------- kin
 
@@ -347,22 +450,45 @@ class People:
             return weddings.get(spouse) or self.birth_year(spouse) or next(iter(self.years(spouse)), 0)
         return sorted(self._spouses.get(key, ()), key=order)
 
-    def siblings(self, key: str) -> tuple[list[str], list[tuple[str, list[str]]]]:
-        """The full brothers and sisters, and the half ones by the parent they share: half is one whose two parents
-        are known, and the person's two, and one of them alone is of both."""
+    def alike(self, one: str, other: str) -> bool:
+        """Whether two may be one person the folds have not joined: written by one name and patronymic."""
+        if one in self.folds and other in self.folds:
+            return one == other
+        a, b = self.name(one), self.name(other)
+        return bool(a.given and a.patronymic) and (a.given, a.patronymic) == (b.given, b.patronymic) \
+            and self.female(one) is self.female(other)
+
+    def grouped(self, keys: Iterable[str]) -> list[list[str]]:
+        """Kin of one part — fathers, wives —, those alike together, one of the folds first."""
+        groups: list[list[str]] = []
+        for key in keys:
+            if (group := next((each for each in groups if self.alike(each[0], key)), None)) is None:
+                groups.append([key])
+            elif key in self.folds:
+                group.insert(0, key)
+            else:
+                group.append(key)
+        return groups
+
+    def siblings(self, key: str) -> list[Siblings]:
+        """The brothers and sisters: the full, the half by the parent they share, those of whom the records do not say
+        which they are."""
         mine = self._parents.get(key, {})
-        full: dict[str, None] = {}
-        half: dict[str, list[str]] = {}
+        found: dict[tuple[bool, bool, str], list[str]] = {}
+        placed = {key}
         for parent in self.parents(key):
             for child in self._children.get(parent, ()):
-                theirs = self._parents.get(child, {})
-                if child == key or child in full:
+                if child in placed:
                     continue
-                if len(mine) == 2 and len(theirs) == 2 and theirs.keys() != mine.keys():
-                    half.setdefault(parent, []).append(child)
-                else:
-                    full[child] = None
-        return self._by_age(full), [(parent, self._by_age(each)) for parent, each in half.items()]
+                placed.add(child)
+                women = not self.female(parent)             # the other parent's side
+                ours, theirs = ([each for each in parents if self.female(each) is women]
+                                for parents in (mine, self._parents.get(child, {})))
+                full = any(self.alike(a, b) for a in ours for b in theirs)
+                half = not full and bool(ours and theirs) and all(each in self.folds for each in (*ours, *theirs))
+                found.setdefault((full, half, "" if full else parent), []).append(child)
+        return [Siblings(tuple(self._by_age(each)), parent or next(iter(mine)), full, half)
+                for (full, half, parent), each in sorted(found.items(), key=lambda item: (not item[0][0], not item[0][1]))]
 
     def godparents(self, key: str) -> list[tuple[str, Mention]]:
         return self._by_year(self._godparents.get(key, {}))
@@ -386,6 +512,19 @@ def _fact_date(date: vocabulary.Date) -> FactDate:
                     date.end_year, date.end_month, date.end_day, date.end_circa)
 
 
+def _check_dates(folds: Iterable[Fold]) -> None:
+    """A month or a day no calendar has is the fold's mistake, said as one."""
+    for fold in folds:
+        for value in fold.options.values():
+            for written in value if isinstance(value, tuple) else (value,):
+                for fact in getattr(written, "facts", (written,)):
+                    date = getattr(fact, "date", None)
+                    if date is not None and not all(
+                            part is None or 1 <= part <= last for part, last in (
+                                (date.month, 12), (date.end_month, 12), (date.day, 31), (date.end_day, 31))):
+                        raise FoldsRefused(str(t("site.persons.bad_date", person=fold.id, date=date)))
+
+
 def load(site: Site, files: Sequence[Node], persons: Node, settings: Settings) -> People:
     """The people of `site`: its records' file nodes `files`, replayed, and its folds `persons` (persons-v1)."""
     if persons.get("village") != site.village:
@@ -395,9 +534,10 @@ def load(site: Site, files: Sequence[Node], persons: Node, settings: Settings) -
         index = Index.of([(str(node["file"]), node) for node in files])
     except (KeyError, ValueError) as error:                 # a class of no vocabulary, a file the codec refuses
         raise FoldsRefused(str(t("site.persons.unreadable", village=site.village, error=error))) from error
+    _check_dates(folds)
     facts = AssertionSet(assertions_of(index.sources, village=site.village, slots=index.slots, drafts=True,
                                        ids=NodeIds(index)))
-    return People(site, folds, facts.believed(), settings)
+    return People(site, folds, facts, settings)
 
 
 def addresses(people: People) -> dict[str, str]:
@@ -411,6 +551,7 @@ def moved(people: People) -> dict[str, str | None]:
     now, None for a page taken down. Refused: an old address a person's page holds, and a name led nowhere."""
     held = {path: key for key, path in addresses(people).items()}
     out: dict[str, str | None] = {}
+    by: dict[str, str] = {}
     for old in people.settings.moved:
         path, new, met = urls.person_path(old), people.settings.moved[old], {old}
         while new and not people.has_page(new) and new in people.settings.moved and new not in met:
@@ -418,6 +559,8 @@ def moved(people: People) -> dict[str, str | None]:
             new = people.settings.moved[new]                # renamed twice: on to the last name
         if path in held:
             raise FoldsRefused(str(t("site.persons.moved_held", old=old, person=held[path])))
+        if by.setdefault(path, old) != old:
+            raise FoldsRefused(str(t("site.persons.moved_twice", first=by[path], second=old)))
         if new and not people.has_page(new):
             raise FoldsRefused(str(t("site.persons.moved_nowhere", old=old, new=new)))
         out[path] = new or None

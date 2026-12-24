@@ -2384,6 +2384,9 @@ of_another = "the folds are of the village “{found}”, the site is of “{vil
 unreadable = "{village}: the pages of persons cannot be made: {error}"
 moved_held = "[site.moved]: the address “{old}” is the page of {person}"
 moved_nowhere = "[site.moved]: “{old}” leads to “{new}”, who has no page; an empty string says a page was taken down"
+bad_date = "the fold {person}: no such date: {date}"
+moved_twice = "[site.moved]: “{first}” and “{second}” have one address"
+added_name = "Added to the name by the researcher"
 maiden = "(née {maiden})"
 circa = "c. {year}"
 born = "b. {year}"
@@ -2423,11 +2426,14 @@ sister = "sister"
 brothers = "brothers"
 sisters = "sisters"
 siblings = "brothers and sisters"
-by_father = "{who} by the father"
-by_mother = "{who} by the mother"
+by_father = "{who}, the same father"
+by_mother = "{who}, the same mother"
 husband = "husband"
 wife = "wife"
 children = "children"
+one_father = "the same father; whether the same mother is not known"
+one_mother = "the same mother; whether the same father is not known"
+unjoined = { one = "{count} mention, not joined", other = "{count} mentions, not joined" }
 godparents = "godparents"
 godchildren = "godchildren"
 surety = "surety for"
@@ -2443,7 +2449,7 @@ died_female = "died: {name}"
 
 [site.persons.hidden]
 name = "not named, born in {year} or later"
-more = "{what} besides"
+more = "and {what}"
 children = { one = "{count} child, not named: born in {year} or later, no death on record", other = "{count} children, not named: born in {year} or later, no death on record" }
 people = { one = "{count} person, not named: born in {year} or later, no death on record", other = "{count} people, not named: born in {year} or later, no death on record" }
 

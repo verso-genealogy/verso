@@ -25,10 +25,11 @@ from verso.core.records.ids import Ids
 from verso.ru import site as site_package
 from verso.ru.domain import Gender, page, person
 from verso.ru.domain.event_date import EventDate
-from verso.ru.dsl.records.births import birth, birth_records
+from verso.ru.dsl.records.births import birth, birth_records, christening
 from verso.ru.dsl.records.census import CensusRole, census_records, household, member
 from verso.ru.dsl.records.deaths import death, death_records
-from verso.ru.dsl.records.external_sources import WwiDocumentType, external_source_records, wwi_record
+from verso.ru.dsl.records.external_sources import (
+    WwiDocumentType, WwiiDocumentType, external_source_records, wwi_record, wwii_record)
 from verso.ru.dsl.records.marriages import marriage, marriage_records
 from verso.ru.folds.vocabulary import (
     Birth, Burial, CauseOfDeath, Date, Death, Known, Name, Occupation, Reject, Residence)
@@ -415,3 +416,205 @@ def test_an_age_in_months_dates_the_birth_by_them() -> None:
     found = people.load(model.load([own], village=VILLAGE), [own], codec.encode(Folds(VILLAGE, (), ()), Path("no"), {}),
                         Settings(2026))
     assert found.birth_year(f"{BOOK}-3/1879/death/f1/deceased") == 1878
+
+
+# ---------------------------------------------------------------- loose and conflicting evidence
+
+def _personas(node: Any) -> list[Any]:
+    """Every persona of a file's node, at any depth."""
+    if isinstance(node, dict):
+        found = [node] if "role" in node and "id" in node else []
+        return found + [each for value in node.values() for each in _personas(value)]
+    return [each for value in node for each in _personas(value)] if isinstance(node, list) else []
+
+
+def _ids(namespace: dict[str, Any], given: str) -> tuple[str, ...]:
+    """The personas of a namespace written by a given name."""
+    own = encode_namespace(namespace, village=VILLAGE, file="1900/own.py", sha256="", ids=Ids())
+    return tuple(each["id"] for each in _personas(own) if each["written"].get("given", {}).get("original") == given)
+
+
+def _people(namespace: dict[str, Any], options: Mapping[str, Mapping[str, object]] | None = None,
+            **folds: tuple[str, ...]) -> people.People:
+    """The people of an invented village of its own: `folds` name the personas whole."""
+    own = encode_namespace(namespace, village=VILLAGE, file="1900/own.py", sha256="", ids=Ids())
+    said = options or {}
+    persons = tuple(Person(key, tuple(Mention(each, "slug") for each in each_), said.get(key, {}),
+                           Written("persons/own.py", 1 + n)) for n, (key, each_) in enumerate(folds.items()))
+    return people.load(model.load([own], village=VILLAGE), [own],
+                       codec.encode(Folds(VILLAGE, persons, ()), Path("no-such-village"), {}), YEAR)
+
+
+BORN_1920 = f"{BOOK}-1/1920/birth/m1/child"
+
+
+@pytest.mark.parametrize("said, living", [
+    (Birth(after=1916), True), (Birth(Date(1919, range="between", end_year=1920)), True), (Birth(before=1922), True),
+    (Birth(Date(None, 6, 7)), True), (Birth(Date(1915)), False), (Birth(before=1910), False)])
+def test_a_loose_date_of_the_fold_does_not_open_a_page(said: Any, living: bool) -> None:
+    """A birth on record in 1920: only a fixed year before the boundary says otherwise."""
+    found = _people({"births": _births("1", 1920, _born(
+        1, Gender.MALE, 3, Month.MAY, "Петръ", person("Иванъ", "Петровъ", "Сидоровъ"), person("Анна", "Иванова")))},
+        {"petr": {"fixed": (said,)}}, petr=(BORN_1920,))
+    assert found.living("petr") is living
+
+
+@pytest.mark.parametrize("written, living", [
+    (EventDate(1916, date_range="after"), True), (EventDate(1922, date_range="before"), True),
+    (EventDate(1918, date_range="between", year_end=1920), True), (EventDate(1910, date_range="before"), False),
+    (EventDate(1890, Month.JANUARY, 2), False)])
+def test_a_cards_bounded_birth_is_taken_at_its_latest(written: EventDate, living: bool) -> None:
+    cards = {"cards": external_source_records(VILLAGE, wwii_record(
+        person("Петръ", "Ивановъ"), source_url="https://pamyat-naroda.ru/heroes/memorial-chelovek_plen1/",
+        document_type=WwiiDocumentType.POW_CARD, birth_date=written))}
+    found = _people(cards, petr=_ids(cards, "Петръ"))
+    assert found.living("petr") is living
+
+
+def _roll(year: int, *members: Any) -> Any:
+    return census_records("ГАРО", "735", "265", str(year), VILLAGE, year, *page("80", household("94", *members)))
+
+
+def _rolls(first: Any, second: Any) -> people.People:
+    head = member(1, person("Иванъ", "Петровъ"), CensusRole.HEAD, age=50)
+    son = person("Петръ", "Ивановъ")
+    rolls = {f"roll_{year}": _roll(year, head, member(2, son, CensusRole.SON, 1, age=age))
+             for year, age in ((1922, first), (1935, second))}
+    return _people(rolls, petr=_ids(rolls, "Петръ"))
+
+
+@pytest.mark.parametrize("first, second, living", [
+    (7, 17, True), (7, 20, False), (12, 25, False), ("около 5", None, True), ("9?", None, False), (None, None, True)])
+def test_ages_that_disagree_are_taken_at_the_latest_birth(first: Any, second: Any, living: bool) -> None:
+    """An age no parser reads counts by its number; a son of no age, by the year he is first written."""
+    found = _rolls(first, second)
+    assert len(found.mentions("petr")) == 2
+    assert found.living("petr") is living
+
+
+def test_the_age_of_a_christening_dates_the_birth() -> None:
+    namespace = {"births": birth_records("ЦГА", "47", "9", "1", VILLAGE, "Церковь", 1861, *page("1", christening(
+        1, Gender.MALE, 3, Month.MAY, child=person("Петръ"), age=11, father=person("Иванъ", "Петровъ", "Сидоровъ"))))}
+    found = _people(namespace, petr=_ids(namespace, "Петръ"))
+    assert found.birth_year("petr") == 1850
+
+
+# ---------------------------------------------------------------- kin the folds do not join
+
+def _couple_of(ivan: Any, *births: tuple[int, str, Any]) -> dict[str, Any]:
+    return {f"births_{year}": _births(str(year), year, _born(1, Gender.MALE, 3, Month.MAY, child, ivan, mother))
+            for year, child, mother in births}
+
+
+IVAN_SIDOROV = person("Иванъ", "Петровъ", "Сидоровъ")
+KSENIJA = person("Ксенія", "Лукина")
+
+
+def _family(tmp_path: Path, namespace: dict[str, Any], page_: str, **folds: str) -> list[str]:
+    """The family of a person's page, the folds each of every mention by a name."""
+    own = encode_namespace(namespace, village=VILLAGE, file="1900/own.py", sha256="", ids=Ids())
+    persons = tuple(Person(key, tuple(Mention(each, "slug") for each in _ids(namespace, given)), {},
+                           Written("persons/own.py", 1 + n)) for n, (key, given) in enumerate(folds.items()))
+    result = _build(own, tmp_path / "site", codec.encode(Folds(VILLAGE, persons, ()), Path("no-such-village"), {}))
+    assert result.problems == ()
+    family = _text(_page(tmp_path / "site", f"persons/{page_}")).split("Семья\n")[1]
+    return re.split(r"\n(?:Крёстные и поручители|Все упоминания)", family)[0].splitlines()
+
+
+def test_a_wife_of_records_nobody_joined_is_one_row(tmp_path: Path) -> None:
+    namespace = _couple_of(IVAN_SIDOROV, (1861, "Петръ", KSENIJA), (1863, "Лука", KSENIJA), (1865, "Ѳома", person("Анна", "Ильина")))
+    family = _family(tmp_path, namespace, "ivan", ivan="Иванъ")
+    assert family == ["жена", "Ксения Лукинична Сидорова упом. 1861 (2 упоминания, не сведены)",
+                      "Петр Иванович Сидоров род. 1861", "Лука Иванович Сидоров род. 1863",
+                      "жена", "Анна Ильинична Сидорова упом. 1865", "Фома Иванович Сидоров род. 1865"]
+
+
+def _with_a_godson(namespace: dict[str, Any]) -> dict[str, Any]:
+    """And a birth where Петръ stands godfather: his second mention."""
+    return {**namespace, "births_1885": _births("1885", 1885, birth(
+        1, Gender.MALE, 3, 4, b_month=Month.MAY, k_month=Month.MAY, child=person("Нилъ"), father=person("Карпъ", "Ильинъ"),
+        mother=person("Дарья", "Ильина"), god_parent1=person("Петръ", "Ивановъ", "Сидоровъ")))}
+
+
+def test_a_brother_is_half_only_where_the_folds_say_two_mothers(tmp_path: Path) -> None:
+    anna = person("Анна", "Ильина")
+    one = _with_a_godson(_couple_of(IVAN_SIDOROV, (1861, "Петръ", KSENIJA), (1863, "Лука", KSENIJA), (1865, "Ѳома", anna)))
+    loose = _family(tmp_path / "loose", one, "petr", ivan="Иванъ", petr="Петръ")
+    assert loose[loose.index("брат"):] == [
+        "брат", "Лука Иванович Сидоров род. 1863",
+        "брат", "Фома Иванович Сидоров род. 1865", "общий отец; одна ли мать, неизвестно"]
+    joined = _family(tmp_path / "joined", one, "petr", ivan="Иванъ", petr="Петръ", ksenija="Ксенія", anna="Анна")
+    assert joined[joined.index("брат"):] == ["брат", "Лука Иванович Сидоров род. 1863",
+                                             "брат по отцу", "Фома Иванович Сидоров род. 1865"]
+
+
+def test_a_brother_of_no_father_on_record_is_not_called_full(tmp_path: Path) -> None:
+    namespace = _with_a_godson(_couple_of(IVAN_SIDOROV, (1861, "Петръ", KSENIJA)))
+    namespace["births_1859"] = _births("1859", 1859, _born(1, Gender.MALE, 3, Month.MAY, "Ѳома", None, KSENIJA))
+    family = _family(tmp_path, namespace, "petr", ksenija="Ксенія", petr="Петръ")
+    assert family[-1] == "общая мать; один ли отец, неизвестно"
+
+
+# ---------------------------------------------------------------- what the researcher adds, all of it
+
+def test_every_word_of_the_researcher_is_marked(node: dict[str, Any], tmp_path: Path) -> None:
+    added = "не из записей села: дополнил исследователь"
+    folds = _folds({
+        "anna_ivanova": {"name": Name(maiden="Петрова"), "known": (Known(CauseOfDeath("чахотка"), Death(place="Маниловка")),)},
+        "ivan_sidorov": {"fixed": (Birth(before=1849),), "known": (Known(CauseOfDeath("от ран")),)},
+        "marja_petrova": {"known": (Known(Birth(after=1850, place="Маниловка")),)}})
+    _build(node, tmp_path / "site", folds)
+    anna, ivan, marja = (_text(_page(tmp_path / "site", f"persons/{key}")) for key in (
+        "anna_ivanova", "ivan_sidorov", "marja_petrova"))
+    assert "Имя дополнил исследователь: Петрова" in anna
+    assert f"— 27 лет · чахотка · {added}" in anna and f"смерть\nМаниловка · {added}" in anna
+    assert "род. до 1849" in ivan and f"рождение\nдо 1849 {added}" in ivan and f"смерть\nот ран · {added}" in ivan
+    assert "около 1855" in marja and f"после 1850 Маниловка · {added}" in marja
+
+
+def test_a_roll_tells_who_died_before_it_and_its_own_age(tmp_path: Path) -> None:
+    son = person("Петръ", "Ивановъ")
+    head = member(1, person("Иванъ", "Петровъ"), CensusRole.HEAD, age=50)
+    namespace = {
+        "roll_1816": _roll(1816, head, member(2, son, CensusRole.SON, 1, age=4)),
+        "roll_1834": _roll(1834, head, member(2, son, CensusRole.SON, 1, previous_age=4, departure_year=1820,
+                                              departure_reason="умер"))}
+    own = encode_namespace(namespace, village=VILLAGE, file="1834/own.py", sha256="", ids=Ids())
+    persons = (Person("petr", tuple(Mention(each, "slug") for each in _ids(namespace, "Петръ")), {},
+                      Written("persons/own.py", 1)),)
+    _build(own, tmp_path / "site", codec.encode(Folds(VILLAGE, persons, ()), Path("no-such-village"), {}))
+    text = _text(_page(tmp_path / "site", "persons/petr"))
+    assert "ок. 1812 — ок. 1820" in text
+    assert text.count("4 года") == 3, "the head's age: by the roll of 1816 alone, in the life and in the table"
+
+
+def test_two_moved_pages_of_one_address_are_refused(node: dict[str, Any], tmp_path: Path) -> None:
+    with pytest.raises(SiteError, match="a-b"):
+        _build(node, tmp_path / "site", _folds(), Settings(2026, {"a b": "ivan_sidorov", "a-b": "petr_sidorov"}))
+
+
+def test_a_date_of_no_calendar_is_refused(node: dict[str, Any], tmp_path: Path) -> None:
+    with pytest.raises(people.FoldsRefused, match="ivan_sidorov"):
+        _build(node, tmp_path / "site", _folds({"ivan_sidorov": {"known": (Known(Birth(Date(1850, 13, 2))),)}}))
+
+
+def test_those_hidden_are_counted_where_nobody_has_a_page(tmp_path: Path) -> None:
+    rolls = {f"roll_{y}": _roll(y, member(1, person("Петръ", "Ивановъ"), CensusRole.HEAD, age=y - 1918)) for y in (1937, 1939)}
+    own = encode_namespace(rolls, village=VILLAGE, file="1937/own.py", sha256="", ids=Ids())
+    persons = (Person("petr", tuple(Mention(each, "slug") for each in _ids(rolls, "Петръ")), {}, Written("persons/own.py", 1)),)
+    result = _build(own, tmp_path / "site", codec.encode(Folds(VILLAGE, persons, ()), Path("no-such-village"), {}))
+    assert (result.persons, result.hidden) == (0, 1)
+    assert not (tmp_path / "site" / "persons").exists()
+
+
+def test_an_undated_son_of_a_late_record_is_not_named(tmp_path: Path) -> None:
+    """The father's death of 1941 names a son of no age: he may be the one born in 1917."""
+    father = person("Петръ", "Ивановъ", "Сидоровъ")
+    namespace = {
+        "births_1912": _births("6", 1912, _born(1, Gender.MALE, 3, Month.MAY, "Лука", father, KSENIJA)),
+        "deaths_1941": death_records("ЦГА", "47", "9", "9", VILLAGE, "Церковь", 1941, *page("1", death(
+            1, Gender.MALE, 2, 4, Month.MARCH, Month.MARCH, deceased=father, age=60,
+            relatives=[relative(person("Василій", "Петровъ"), Relationship.SON)])))}
+    family = _family(tmp_path, namespace, "petr", petr="Петръ")
+    assert "Васил" not in " ".join(family)
+    assert "1 ребёнок, без имени: 1916 года рождения или позже, смерть не записана" in " ".join(family)

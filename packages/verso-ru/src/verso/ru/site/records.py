@@ -172,7 +172,7 @@ def date_object_text(found: Mapping[str, Any], ui: Ui) -> str:
 @dataclasses.dataclass(frozen=True)
 class Links:
     """What a card links its personas to, by `id()` of the persona's node: the surname's page of the index of names,
-    and the link to the person's own page, drawn (`verso.ru.site.person_pages.chip`)."""
+    and the link to the person's own page, drawn (`verso.ru.site.person_pages.chips`)."""
     surnames: Mapping[int, str] = dataclasses.field(default_factory=dict[int, str])
     persons: Mapping[int, str] = dataclasses.field(default_factory=dict[int, str])
 

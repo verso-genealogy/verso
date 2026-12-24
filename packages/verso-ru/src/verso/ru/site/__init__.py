@@ -81,6 +81,7 @@ def build(files: Iterable[Mapping[str, Any]], *, out: Path, village: str, title:
 def _build(site: model.Site, people: People | None, out: Path, ctx: Context, docs: Path | None, workspace: Path | None) -> Built:
     ui = Ui(ui_schema.load_ui())
     prose_pages = prose.listed(docs)
+    hidden = 0 if people is None else len(people.hidden)
     if people is not None and not people.pages and not people.settings.moved:
         people = None
     ctx = replace(ctx, persons=people is not None, prose=tuple((page.path, page.title) for page in prose_pages),
@@ -155,4 +156,4 @@ def _build(site: model.Site, people: People | None, out: Path, ctx: Context, doc
         (out / "assets" / name).write_bytes(data)
         total += len(data)
     return Built(out, len(listed), total, len(site.books), site.records, site.unreviewed, tuple(check.verify(out)),
-                 persons=0 if people is None else len(people.pages), hidden=0 if people is None else len(people.hidden))
+                 persons=0 if people is None else len(people.pages), hidden=hidden)
