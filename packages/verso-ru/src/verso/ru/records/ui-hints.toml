@@ -257,7 +257,8 @@ label = "ui.group.relatives"
 orderable = true
 fields = [
   { path = "relationship", label = "ui.field.relationship" },
-  { path = "relationship_ref", label = "ui.field.relationship_ref" },
+  # A burial's relative is the deceased's: no «+» asks whose; one a record writes is shown.
+  { path = "relationship_ref", label = "ui.field.relationship_ref", auto = true },
 ]
 hidden = []
 
@@ -303,8 +304,8 @@ fields = [
   { path = "number", label = "ui.field.number" },
   { path = "role", label = "ui.field.role" },
   { path = "ref_member", label = "ui.field.ref_member", ref = { to = "item" } },
-  { path = "age", label = "ui.field.age" },
   { path = "previous_age", label = "ui.field.previous_age" },
+  { path = "age", label = "ui.field.age" },
   { path = "marital_status", label = "ui.field.marital_status", catalog = "marital" },
   { path = "occupation", label = "ui.field.occupation" },
   { path = "arrival.place", label = "ui.field.arrival_place" },
