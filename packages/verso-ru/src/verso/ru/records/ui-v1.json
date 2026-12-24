@@ -955,7 +955,8 @@
        {
         "path": "relationship_ref",
         "type": "text",
-        "label": "ui.field.relationship_ref"
+        "label": "ui.field.relationship_ref",
+        "auto": true
        }
       ],
       "persons": [
@@ -1074,14 +1075,14 @@
         }
        },
        {
-        "path": "age",
-        "type": "age",
-        "label": "ui.field.age"
-       },
-       {
         "path": "previous_age",
         "type": "age",
         "label": "ui.field.previous_age"
+       },
+       {
+        "path": "age",
+        "type": "age",
+        "label": "ui.field.age"
        },
        {
         "path": "marital_status",

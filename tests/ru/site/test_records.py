@@ -82,6 +82,17 @@ def test_a_household_is_a_table_of_those_the_roll_lists(site: model.Site, ui: Ui
     assert '<span class="d">Иванов</span>' in rows[2]               # the son's patronymic, from the head's name
 
 
+def test_a_household_s_previous_ages_stand_before_todays_as_the_roll_writes_them(changed: Change, ui: Ui) -> None:
+    def at_the_last_revision(node: dict[str, Any]) -> None:
+        household = next(d for d in node["documents"] if "/1828/" in d["id"])["pages"][0]["records"][0]
+        household["persons"][0]["link"]["written"] |= {"age": 45, "previous_age": 33}
+    drawn = _drawn(changed(at_the_last_revision), ui, HOUSEHOLDS, "94")
+    heads = [_text(head) for head in re.findall(r"<th>(.*?)</th>", drawn)]
+    assert heads.index("возраст прошл. ревизии") + 1 == heads.index("возраст")
+    first = re.findall(r"<tr><td>(.*?)</tr>", drawn)[0]
+    assert _text(first).index("33") < _text(first).index("45")
+
+
 def test_a_line_of_a_list_names_its_person_without_a_role(site: model.Site, ui: Ui) -> None:
     drawn = _drawn(site, ui, LISTED, "1")
     assert '<div class="role"></div>' in drawn and "возраст 40 лет" in _text(drawn)

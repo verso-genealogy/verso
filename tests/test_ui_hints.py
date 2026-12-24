@@ -219,9 +219,10 @@ def test_the_birth_surname_is_offered_to_women_who_are_not_a_newborn():
 
 
 def test_what_the_plugin_sets_itself_is_marked_auto():
-    """«фамилия в книге»: unticked by the plugin wherever it derives a surname (a mother's, a wife's) — offered in no «+»."""
+    """«фамилия в книге»: unticked by the plugin wherever it derives a surname (a mother's, a wife's), and whose a burial's
+    relative is, the deceased's always — offered in no «+»."""
     marked = [f["path"] for f in _fields(_schema()) if f.get("auto")]
-    assert marked == ["surname.in_book"]
+    assert sorted(marked) == ["relationship_ref", "surname.in_book"]
 
 
 def _refused(kind: str, rule: str, edit: dict[str, Any]) -> tuple[str, dict[str, object]]:
@@ -270,6 +271,17 @@ def test_a_member_s_previous_age_stands_before_todays_as_the_roll_writes_them():
     at = members["columns"].index("previous_age")
     assert members["columns"][at:at + 2] == ["previous_age", "age"]
     assert ["previous_age", "age"] in members["layout"]
+    paths = [f["path"] for f in members["item"]["fields"]]          # the village site's table follows the fields
+    assert paths.index("previous_age") + 1 == paths.index("age")
+
+
+def test_a_burial_s_relative_is_not_asked_whose_it_is():
+    """The deceased's, always: the field names no one to choose, so no «+» offers it; it is shown where written."""
+    kinds = _schema()["kinds"]
+    for kind, asked in (("birth", True), ("marriage", True), ("death", False)):
+        (relatives,) = [g for g in kinds[kind]["groups"] if g["name"] == "relatives"]
+        (ref,) = [f for f in relatives["item"]["fields"] if f["path"] == "relationship_ref"]
+        assert ("ref" in ref) is asked and bool(ref.get("auto")) is not asked and not ref.get("hidden"), kind
 
 
 def test_the_page_rules_of_a_household_name_only_what_it_has():
