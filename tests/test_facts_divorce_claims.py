@@ -248,6 +248,15 @@ def test_a_second_divorce_that_names_the_second_wedding_is_no_finding() -> None:
     acts = [_act(1, 1915), _act(2, 1927, marriage_date=EventDate(1925, Month.FEBRUARY, 9))]
     claims = _claims(acts, [_wedding(7, 1912), _wedding(8, 1925)])
     assert (claims.findings, claims.placed) == ([], 2)
+    about = _wedding(8, 1925, marriage_date=EventDate(1923, circa=True))
+    assert _claims([_act(1, 1915), _act(2, 1927, marriage_date=EventDate(1924))], [_wedding(7, 1912), about]).findings == []
+
+
+@pytest.mark.parametrize("church", [EventDate(1912, Month.NOVEMBER, 4), EventDate(1912, circa=True)])
+def test_a_registration_s_own_day_answers_past_a_divorce_after_the_church_wedding(church: EventDate) -> None:
+    acts = [_act(1, 1915), _act(2, 1927, marriage_date=EventDate(1920, Month.MARCH, 24))]
+    weddings = [_wedding(7, 1920, Month.MARCH, 24, marriage_date=church), _wedding(8, 1925)]
+    assert _claims(acts, weddings).findings == []
 
 
 def test_an_act_of_an_older_wedding_is_not_asked_of_the_marriages_since() -> None:

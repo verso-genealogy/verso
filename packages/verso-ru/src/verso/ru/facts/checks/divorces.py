@@ -13,9 +13,9 @@ Two questions, each a contradiction and neither a threshold:
 allows it. A record that dates the wedding by one calendar and an act by the other agree, before February 1918 and after
 it: the Church went on counting by the old style. So do an act and a late registration's own day, which the act may name
 in the wedding's place. An approximate date, of the act or of any record of the couple's wedding, leaves the question
-unasked — but a wedding dissolved before the day the act names is not the one it ends, however its record is dated. The
-act ends a wedding since the couple's previous divorce; one that names the day of an older wedding of theirs — two acts
-of one divorce, or two couples of the same names — is asked neither question.
+unasked — but «about 1905», dissolved in 1915, is no answer for 1922. The act ends a wedding since the couple's previous
+divorce; one that names the day of an older wedding of theirs — two acts of one divorce, or two couples of the same
+names — is asked neither question.
 
 **Another spouse.** Between the wedding and the divorce one of the two marries somebody else. Whose wedding that is, is
 the consolidation's word and not a name's: the couple's own wedding is a record whose groom and bride it places, so the
@@ -242,10 +242,10 @@ def _earlier_divorces(act: _Couple, acts: list[_Couple]) -> list[FactDate]:
 
 
 def _answers(wedding: _Couple, named_day: FactDate, earlier: list[FactDate]) -> bool:
-    """Whether the act's day is this wedding's: its record allows the day, and no divorce of the couple's parts the two
-    — «about 1905», dissolved in 1915, is not the day of 1922."""
-    return _allows(wedding, named_day) and not any(
-        _wed(wedding).definitely_before(d) and d.definitely_before(named_day) for d in earlier)
+    """Whether the act's day is this wedding's: one its record writes, or one an approximate record allows, unless a
+    divorce of the couple's parts the two — «about 1905», dissolved in 1915, is not the day of 1922."""
+    return any(same_day(named_day, d) for d in _days(wedding)) or (_allows(wedding, named_day) and not any(
+        _wed(wedding).definitely_before(d) and d.definitely_before(named_day) for d in earlier))
 
 
 def _another_spouse(act: _Couple, own: list[_Couple], role: Role,
