@@ -25,8 +25,8 @@ from verso.ru.facts.identity import IdentityKey, kin_identity
 from verso.ru.facts.model import AssertionSet, Bound, FactDate, NameClaim, Persona, Record
 from verso.ru.gender import Gender
 
-HIM = ("Иванъ", "Петровъ", "Чижовъ")
-HER = ("Анна", "Лукина", "Чижова")
+HIM = ("Иванъ", "Петровъ", "Перекатовъ")
+HER = ("Анна", "Лукина", "Перекатова")
 MAIDEN = ("Анна", "Лукина", "Дроздова")
 
 
@@ -40,10 +40,10 @@ def _wedding(num: int, year: int, month: Month = Month.FEBRUARY, day: int | None
 
 
 def _by_surname_and_name(record: Record) -> Callable[[Persona], IdentityKey | None]:
-    """A consolidation that has folded every Ivan Chizhov into one man and every Anna, daughter of Luka, into one woman."""
+    """A consolidation that has folded every Ivan Perekatov into one man and every Anna, daughter of Luka, into one woman."""
     def key(who: Persona) -> IdentityKey | None:
         claim = next(a for a in record.about(who) if isinstance(a, NameClaim))
-        if claim.given == "Иван" and claim.surname == "Чижов":
+        if claim.given == "Иван" and claim.surname == "Перекатов":
             return ("ivan",)
         return ("anna",) if claim.given == "Анна" and claim.patronymic == "Лукинична" else None
     return key
@@ -71,7 +71,7 @@ def test_another_day_is_a_finding_citing_both_records() -> None:
     assert (f.kind, f.confidence, f.role) == ("other_day", "HIGH", None)
     assert (f.married, f.other_date) == (FactDate(year=1920, month=3, day=19), FactDate(year=1920, month=2, day=9))
     assert (f.cite.record_kind, f.cite.record_num, f.other.record_kind, f.other.record_num) == ("divorce", "1", "marriage", "7")
-    assert f.names == ("Чижов Иоанн Петрович", "Чижова Анна Лукинична")
+    assert f.names == ("Перекатов Иоанн Петрович", "Перекатова Анна Лукинична")
 
 
 @pytest.mark.parametrize("named", [
@@ -173,19 +173,19 @@ def test_one_day_by_two_calendars(a: FactDate, b: FactDate, one: bool) -> None:
 # --- whose wedding it is ----------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("act, wedding", [
-    ({"him": ("Иванъ", None, "Чижовъ")}, {}),
-    ({}, {"him": ("Иванъ", None, "Чижовъ")}),
+    ({"him": ("Иванъ", None, "Перекатовъ")}, {}),
+    ({}, {"him": ("Иванъ", None, "Перекатовъ")}),
     ({"him": ("Иванъ", "Петровъ")}, {}),
-    ({"her": ("Анна", None, "Чижова")}, {}),
+    ({"her": ("Анна", None, "Перекатова")}, {}),
     ({}, {"her": ("Анна", None, "Дроздова")}),
-    ({"him": ("Иванъ", "Ильинъ", "Чижовъ")}, {}),
+    ({"him": ("Иванъ", "Ильинъ", "Перекатовъ")}, {}),
     ({"him": ("Иванъ", "Петровъ", "Снегиревъ")}, {}),
-    ({"her": ("Анна", "Ильина", "Чижова")}, {}),
-    ({"her": ("Марѳа", "Лукина", "Чижова")}, {}),
-    ({"her": ("Анна", "Лукина?", "Чижова")}, {"her": ("Анна", "Лукина?", "Дроздова")}),
-    ({"him": ("Иванъ", "?", "Чижовъ")}, {"him": ("Иванъ", "?", "Чижовъ")}),
+    ({"her": ("Анна", "Ильина", "Перекатова")}, {}),
+    ({"her": ("Марѳа", "Лукина", "Перекатова")}, {}),
+    ({"her": ("Анна", "Лукина?", "Перекатова")}, {"her": ("Анна", "Лукина?", "Дроздова")}),
+    ({"him": ("Иванъ", "?", "Перекатовъ")}, {"him": ("Иванъ", "?", "Перекатовъ")}),
     ({"him": ("Иванъ", "Петровъ", "?")}, {"him": ("Иванъ", "Петровъ", "?")}),
-    ({"him": ("Иванъ?", "Петровъ", "Чижовъ")}, {"him": ("Иванъ?", "Петровъ", "Чижовъ")}),
+    ({"him": ("Иванъ?", "Петровъ", "Перекатовъ")}, {"him": ("Иванъ?", "Петровъ", "Перекатовъ")}),
 ])
 def test_a_couple_not_named_in_full_or_named_otherwise_is_not_asked(act: dict[str, Any], wedding: dict[str, Any]) -> None:
     claims = _claims([_act(marriage_date=EventDate(1910), **act)], [_wedding(7, 1920, **wedding)])
@@ -208,7 +208,7 @@ def test_a_second_divorce_is_weighed_against_the_wedding_since_the_first() -> No
 
 @pytest.mark.parametrize("act, wedding", [("Егорова", "Георгіева"), ("Дмитріева", "Димитріева"), ("Кузьмина", "Козьмина")])
 def test_a_patronymic_is_the_father_and_not_his_spelling(act: str, wedding: str) -> None:
-    claims = _claims([_act(her=("Анна", act, "Чижова"), marriage_date=EventDate(1910))],
+    claims = _claims([_act(her=("Анна", act, "Перекатова"), marriage_date=EventDate(1910))],
                      [_wedding(7, 1920, her=("Анна", wedding, "Дроздова"))])
     assert (claims.placed, [f.kind for f in claims.findings]) == (1, ["other_day"])
 
@@ -225,7 +225,7 @@ def test_a_patronymic_the_names_table_refuses_is_compared_as_written(monkeypatch
 
 def test_a_wife_by_the_other_spelling_of_her_father_is_no_other_wife() -> None:
     weddings = [_wedding(7, 1920, her=("Анна", "Егорова", "Дроздова")), _wedding(9, 1923, her=("Анна", "Георгіева", "Снегирева"))]
-    claims = _claims([_act(her=("Анна", "Егорова", "Чижова"))], weddings, _by_number(h7="him", h9="him"))
+    claims = _claims([_act(her=("Анна", "Егорова", "Перекатова"))], weddings, _by_number(h7="him", h9="him"))
     assert (claims.placed, claims.findings) == (1, [])
 
 
@@ -386,7 +386,7 @@ def test_the_same_spouse_named_in_part_is_no_other_one(her: Any) -> None:
     assert _claims([_act()], [_wedding(7, 1920), _wedding(28, 1921, her=her)], placed).findings == []
 
 
-@pytest.mark.parametrize("him", [("Иванъ", None, "Чижовъ"), ("Иванъ", "Петровъ?", "Чижовъ")])
+@pytest.mark.parametrize("him", [("Иванъ", None, "Перекатовъ"), ("Иванъ", "Петровъ?", "Перекатовъ")])
 def test_nor_is_the_husband(him: Any) -> None:
     placed = _by_number(w7="her", w28="her")
     assert _claims([_act()], [_wedding(7, 1920), _wedding(28, 1921, him=him)], placed).findings == []
@@ -420,13 +420,13 @@ from verso.ru.dsl import EventDate, divorce, divorce_records, marriage, marriage
 
 weddings = marriage_records(
     "ГАРО", "9", "1", "5", "Маниловка", "", 1920,
-    marriage(7, 9, w_month=Month.FEBRUARY, groom=person("Иванъ", "Петровъ", "Чижовъ"),
+    marriage(7, 9, w_month=Month.FEBRUARY, groom=person("Иванъ", "Петровъ", "Перекатовъ"),
              bride=person("Анна", "Лукина", "Дроздова")),
-    marriage(9, 9, w_month=Month.JUNE, groom=person("Иванъ", "Петровъ", "Чижовъ"),
+    marriage(9, 9, w_month=Month.JUNE, groom=person("Иванъ", "Петровъ", "Перекатовъ"),
              bride=person("Марѳа", "Ильина", "Снегирева")))
 divorces = divorce_records(
     "ГАРО", "9", "1", "6", "Маниловка", "", 1920,
-    divorce(1, 3, Month.JULY, husband=person("Иванъ", "Петровъ", "Чижовъ"), wife=person("Анна", "Лукина", "Чижова"),
+    divorce(1, 3, Month.JULY, husband=person("Иванъ", "Петровъ", "Перекатовъ"), wife=person("Анна", "Лукина", "Перекатова"),
             marriage_date=EventDate(1920, Month.{month}, {day}){more}))
 '''
 
