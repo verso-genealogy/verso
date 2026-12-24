@@ -5,6 +5,10 @@
     r1:<village>/card/<kind>/<key>
         → cards/<village>/<kind>/#<key>
 
+and a person of the village's folds, whose address is the fold's id and moves with no record's:
+
+    foma_lukich_brjukvin → persons/foma_lukich_brjukvin/
+
 A book's page is the book its records are cited from — the id less its token — so a record that
 states a shelfmark of its own stands on that book's page. The segments of a path are Latin: the
 village and the letters of a shelfmark by the workspace's transliteration of addresses, whose
@@ -23,6 +27,7 @@ from verso.ru.site.errors import SiteError
 
 BOOKS = "books"
 CARDS = "cards"
+PERSONS = "persons"
 CARD = "card"            # a card's "shelfmark" in its id (verso.ru.records.cite.CARD)
 UNKNOWN = "unknown"      # a shelfmark of question marks alone
 
@@ -81,3 +86,13 @@ def fragment(anchor_: str) -> str:
 def record_href(record_id: str) -> str:
     """A record's address from the site's root."""
     return f"{book_path(book_of(record_id))}#{fragment(anchor(record_id))}"
+
+
+def person_path(person_id: str) -> str:
+    """The directory of a person's page: the fold's id in Latin letters, digits and `_`. An id is a word of any
+    letters, and a Cyrillic one among Latin (an «а» typed for an «a») is spelt as it reads."""
+    latin = plugins.transliterator()(person_id).lower().replace("'", "")
+    out = re.sub(r"[^a-z0-9_]+", "-", latin).strip("-")
+    if not re.search(r"[a-z0-9]", out):
+        raise BadAddress(str(t("site.urls.no_slug", text=person_id)))
+    return f"{PERSONS}/{out}/"

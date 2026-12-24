@@ -16,11 +16,12 @@ from verso.ru.messages import t
 
 E = html.escape
 CSS = "assets/site.css"
+PERSONS_CSS = "assets/persons.css"     # beside it on a site with pages of persons, and on no other
 SEARCH_JS = "assets/search.js"
 THEME_JS = "assets/theme.js"
 ICON = "assets/icon.svg"   # Verso's icon, the tab's and the footer's: the App's drawing (verso-app: brand/verso-icon.svg)
 # The directories the site keeps for itself: no page of prose may take one.
-RESERVED = frozenset({"assets", "books", "cards", "years", "names", "patronymics", "search", "about"})
+RESERVED = frozenset({"assets", "books", "cards", "years", "names", "patronymics", "persons", "search", "about"})
 
 
 @dataclass(frozen=True)
@@ -34,6 +35,7 @@ class Context:
     license_name: str | None = None
     license_url: str | None = None
     prose: Sequence[tuple[str, str]] = ()      # the pages of prose: (path, title), the contents first
+    persons: bool = False             # whether the site has pages of persons
 
 
 def root(path: str) -> str:
@@ -61,9 +63,11 @@ def page(title: str, body: str, *, ctx: Context, path: str, head: str = "", scri
     full = name if not title else f"{E(title)} — {name}"
     canonical = f'<link rel="canonical" href="{E(address(ctx.site_url, path))}">' if ctx.site_url else ""
     about = f'<a href="{up}{E(ctx.prose[0][0])}">{E(str(t("site.nav.about")))}</a>' if ctx.prose else ""
+    persons = f'<a href="{up}persons/">{E(str(t("site.nav.persons")))}</a>' if ctx.persons else ""
+    persons_css = f'<link rel="stylesheet" href="{up}{PERSONS_CSS}">\n' if ctx.persons else ""
     nav = (f'<a href="{up}years/">{E(str(t("site.nav.years")))}</a>'
            f'<a href="{up}books/">{E(str(t("site.nav.books")))}</a>'
-           f'<a href="{up}names/">{E(str(t("site.nav.names")))}</a>{about}')
+           f'<a href="{up}names/">{E(str(t("site.nav.names")))}</a>{persons}{about}')
     search = (f'<form class="search" action="{up}search/" method="get" role="search">'
               f'<input type="search" name="q" aria-label="{E(str(t("site.search.label")))}" '
               f'placeholder="{E(str(t("site.search.placeholder")))}">'
@@ -72,7 +76,7 @@ def page(title: str, body: str, *, ctx: Context, path: str, head: str = "", scri
     theme = _theme_button()
     return (f'<!doctype html>\n<html lang="{E(ctx.lang)}">\n<head>\n<meta charset="utf-8">\n'
             '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-            f'<title>{full}</title>\n{head}<link rel="stylesheet" href="{up}{CSS}">\n'   # a <base> before the links it resolves
+            f'<title>{full}</title>\n{head}<link rel="stylesheet" href="{up}{CSS}">\n{persons_css}'   # a <base> before the links it resolves
             f'<link rel="icon" href="{up}{ICON}" type="image/svg+xml">\n'
             f'<script src="{up}{THEME_JS}"></script>\n{canonical}</head>\n'
             f'<body>\n<header class="top" id="{TOP}"><a class="brand" href="{up or "./"}">{name}</a>'

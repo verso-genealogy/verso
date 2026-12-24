@@ -18,7 +18,7 @@ verso site --village V --out _site
 
 `--out` is a new or an empty directory. Exit 0; 1 with `--strict` when a DSL file did not import
 or the built site holds a dead link; 2 for a refusal — a directory that holds something, two books
-of one address, prose that links nowhere.
+of one address, prose that links nowhere, two persons of one address.
 
 ## What is drawn
 
@@ -41,8 +41,8 @@ vocabulary gains reaches the page by itself.
 - **A book of the civil registry says so**: its second date is a registration.
 - **Not drawn**: the `#` comments of the DSL (`note`), a path to a scan (`scan_file`), the labels
   of a target, and nothing of Terraform or of a tree — the site reads records, not what was made
-  of them. It folds nobody into a person either: the index of names lists mentions, a persona of
-  one record each.
+  of them. The index of names lists mentions, a persona of one record each; whom the researcher joined
+  into a person has a page only where the village asks for it ([the pages of persons](#the-pages-of-persons)).
 - **Every page says what made it**: the footer's last line, «Generated with Verso», links to Verso's
   repository, with Verso's small logo before the name. The licence and the data repository
   (`--repo-url`), in the line above it, are those of the village's data.
@@ -58,6 +58,7 @@ vocabulary gains reaches the page by itself.
 | the years, and the books of one | `years/`, `years/<year>/` |
 | the surnames, and the mentions of one | `names/`, `names/<surname>/` |
 | those written with no surname, by patronymic | `patronymics/`, `patronymics/<patronymic>/` |
+| the persons, and one of them — where the village asks for them | `persons/`, `persons/<person>/` |
 | the search and its index | `search/`, `search/index.json` |
 | the settlement's prose | `about/`, `<page>/` |
 
@@ -112,6 +113,43 @@ the cards of external catalogs), by parish, and to the records read against thei
 only the filters its site has a use for, and the address keeps them with the query
 (`?q=федор&from=1850&source=census`), so a narrowed search is a link to send.
 
+## The pages of persons
+
+A village whose [folds](persons.md) say which records are one person can give each a page. It asks for them in
+its `village.toml`, by the year of the publication; without the year the site is as it was, byte for byte, and the
+folds are not drawn.
+
+```toml
+[site]
+published = 2026
+
+[site.moved]
+ivan_petrov = "ivan_petrovich_sidorov"
+petr_1850 = ""
+```
+
+- **Whose page.** A person of two mentions or more among the records the site draws. A mention in a record the site
+  does not hold is passed by.
+- **What it says.** The name — the fold's, else the form most records give —, the spellings of the books; the life
+  by dates; the parents, the spouses each with the children of that marriage, the brothers and sisters; the godparents,
+  the godchildren and the couples the person stood surety for; and every mention, with the role, the spelling, the age and the record. Each
+  fact leads to its record, and a record not read against its scan carries its mark here too. A relative with no page
+  of their own leads to the record that names them, under a dotted line.
+- **What the researcher adds** — a date or a place a fold writes beside the records (`fixed=`, `known=`) — is said to be
+  no record's. The comments of the folds are never drawn; the page links to the fold's lines in the repository (`--repo-url`).
+- **The possibly living.** One born 110 years before the publication or later — for 2026, in 1916 or later — whose death neither
+  a record nor the fold says, has no page and is not named on anybody else's: a line counts such children, brothers
+  or godchildren without a name. The year of birth is that of a record, else of the smallest age recorded; one whose birth
+  nothing dates is not hidden. The rule is of the pages of persons alone: the books show the records as they
+  are. `published` is written by hand, so that a rebuild makes the same bytes; it moves with a new publication.
+- **From a record.** Beside the name of one who has a page the record's card carries a count of the mentions, a link to it; the
+  menu and the front page lead to the index of the persons, by surname.
+
+A person's address is the fold's id, in the Latin of the addresses' transliteration. A fold renamed after the
+publication is written into `[site.moved]`, the old id to the new one: the old address keeps a page that leads to the new. An empty string
+says that the page was taken down. An old id that is a page still, and a new one that has none, are refused. Two folds whose ids make
+one address are refused too.
+
 ## The settlement's prose
 
 `<village>/docs/*.md` (`--docs`) become pages: `README.md` is the contents (`about/`), every other
@@ -128,7 +166,7 @@ dropped, each space a hyphen, a heading met again numbered (`-1`) — so a link 
 (`places.md#храмы`) reads the same in the repository and on the site; a link to a section the page
 lacks fails a `--strict` build. A page is named by letters, digits, `_` and `-`, and may not take
 a name the site keeps for itself, in any case of its letters: `assets`, `books`, `cards`, `years`,
-`names`, `patronymics`, `search`, `about` (`verso.ru.site.RESERVED`).
+`names`, `patronymics`, `persons`, `search`, `about` (`verso.ru.site.RESERVED`).
 
 Markdown is read by markdown-it-py (CommonMark and tables), the extra `verso-ru[site]`; a village
 without prose needs none.
@@ -175,8 +213,10 @@ from verso.ru.site import build
 
 built = build(files, out=out, village="Горюхино", site_url="https://example.org/gorjuhino/")
 built.pages, built.bytes, built.unreviewed     # what was written
+built.persons, built.hidden                    # pages of persons, and persons left without one as possibly living
 built.problems                                 # dead links and anchors, an id met twice: empty when sound
 ```
 
-`files` are records-v1 file nodes of one village, in any order. `verso.ru.site.check.verify(out)`
+`files` are records-v1 file nodes of one village, in any order. `persons=` is the village's `persons.json`, and
+`settings=Settings(2026)` the year and the moved addresses; without either there are no pages of persons. `verso.ru.site.check.verify(out)`
 judges any built directory the same way.

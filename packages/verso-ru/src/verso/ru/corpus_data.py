@@ -2,7 +2,7 @@
 reads `[geni]` of a village.toml and nothing else):
 
 * `<village>/village.toml` — the tables the plugin parses through the core's
-  `village_tables` hook (`TABLES`): `[census]`, `[timeline]`, `[sheets]`, `[csv]`; `village()`
+  `village_tables` hook (`TABLES`): `[census]`, `[timeline]`, `[sheets]`, `[csv]`, `[site]`; `village()`
   gives them with the core's `[geni]` as one `RuVillage`;
 * `<corpus>/timeline.toml` — the events every village's timeline draws
   (`timeline_events()`), from the workspace's `[corpus] dir`;
@@ -45,6 +45,7 @@ VILLAGE_KEYS: dict[str, frozenset[str]] = {
     "census.order": frozenset({"year", "suffix"}),
     "timeline": frozenset({"split_note", "era"}),
     "timeline.era": frozenset({"from", "to", "label", "detail"}),
+    "site": frozenset({"published", "moved"}),
 }
 
 TIMELINE_FILE = "timeline.toml"
@@ -69,6 +70,15 @@ class Timeline:
 
 
 @dataclass(frozen=True)
+class SiteSettings:
+    """`[site]`: what the village's site needs to draw its pages of persons (`verso.ru.site`)."""
+    # The year of the publication, which the rule of the possibly living is reckoned from; None — no pages of persons.
+    published: int | None = None
+    # A person's id as a published page was addressed by it -> the id it stands under now, "" for a page taken down.
+    moved: Mapping[str, str] = field(default=_EMPTY)
+
+
+@dataclass(frozen=True)
 class RuVillage:
     """A village's settings as the Russian books read them: the core's `[geni]` and the plugin's tables."""
     projects: tuple[str, ...] = ()                                  # [geni] projects
@@ -79,6 +89,7 @@ class RuVillage:
     split_note: str | None = None                                   # [timeline] split_note
     sheets: Mapping[str, Any] | None = None                         # [sheets], as written: its reader checks it
     csv_skip: tuple[str, ...] = ()                                  # [csv] skip: files writing no CSV
+    site: SiteSettings = field(default=SiteSettings())              # [site]
 
 
 def _census_order(path: Path, value: Any) -> tuple[tuple[int, str | None], ...]:
@@ -162,9 +173,19 @@ def _csv(path: Path, csv: Mapping[str, Any]) -> tuple[str, ...]:
     return skip
 
 
+def _site(path: Path, site: Mapping[str, Any]) -> SiteSettings:
+    check_keys(path, "site", site, VILLAGE_KEYS)
+    published = site.get("published")
+    if published is not None and (not isinstance(published, int) or isinstance(published, bool)
+                                  or not 1900 <= published <= 2999):
+        raise wrong(path, "site.published", t("corpus_data.expected_year"))
+    return SiteSettings(published, string_map(path, "site.moved", table(path, site, "moved")))
+
+
 # The plugin's tables of a village.toml, for `Plugin.village_tables`: the core parses each
 # through these, in this order, once it has read `[geni]`.
-TABLES = MappingProxyType({"census": _census, "timeline": _timeline, "sheets": _sheets, "csv": _csv})
+TABLES = MappingProxyType({"census": _census, "timeline": _timeline, "sheets": _sheets, "csv": _csv,
+                           "site": _site})
 
 
 def village(village_dir: str | Path) -> RuVillage:
@@ -174,7 +195,8 @@ def village(village_dir: str | Path) -> RuVillage:
     timeline: Timeline = v.table("timeline") or Timeline()
     return RuVillage(projects=v.projects, project_rules=v.project_rules, census_order=census.order,
                      prev_revision=census.prev_revision, eras=timeline.eras, split_note=timeline.split_note,
-                     sheets=v.table("sheets"), csv_skip=v.table("csv") or ())
+                     sheets=v.table("sheets"), csv_skip=v.table("csv") or (),
+                     site=v.table("site") or SiteSettings())
 
 
 def timeline_events() -> tuple[Era, ...]:

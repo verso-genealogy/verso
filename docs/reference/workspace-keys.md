@@ -23,13 +23,14 @@ An unknown key or table is refused, naming the file and the key. `verso.toml` is
 
 | Table | Keys |
 |---|---|
-| `(top level)` | `census`, `csv`, `export`, `geni`, `records`, `schema`, `sheets`, `timeline` |
+| `(top level)` | `census`, `csv`, `export`, `geni`, `records`, `schema`, `sheets`, `site`, `timeline` |
 | `census` | `order`, `prev_revision` |
 | `census.order` | `suffix`, `year` |
 | `csv` | `skip` |
 | `export` | `derived_persons` |
 | `geni` | `addresses`, `project_rules`, `projects` |
 | `records` | `r1_tags` |
+| `site` | `moved`, `published` |
 | `timeline` | `era`, `split_note` |
 | `timeline.era` | `detail`, `from`, `label`, `to` |
 

@@ -6,7 +6,8 @@ a search.
         [--license NAME --license-url U] [--strict]
 
 The records are built as `export-records` builds them (or read from an export, `--records`), and
-drawn by the interface's schema. `--out` is new or empty. The prose is `<village>/docs/*.md`
+drawn by the interface's schema. The village's person folds, exported beside the records, make the pages of persons
+where its village.toml names the year of the publication (`[site] published`). `--out` is new or empty. The prose is `<village>/docs/*.md`
 (`--docs`), which needs the extra `verso-ru[site]`. Exit 0; 1 with `--strict` when a DSL file did
 not import or the built site holds a dead link; 2 for a refusal.
 """
@@ -20,15 +21,19 @@ from pathlib import Path
 from typing import Any
 
 from verso.core.pipeline.records import INDEX, ExportError, export_village, record_files
+from verso.core.records import PERSONS_FILE
+from verso.ru import corpus_data
 from verso.ru.messages import t
-from verso.ru.site import SiteError, build
+from verso.ru.site import Settings, SiteError, build
 
 
-def _read(root: Path) -> tuple[list[dict[str, Any]], dict[str, str]]:
-    """The file nodes of an export of one village, and what it skipped."""
+def _read(root: Path) -> tuple[list[dict[str, Any]], dict[str, str], dict[str, Any] | None]:
+    """The file nodes of an export of one village, what it skipped, and the village's folds, where it has any."""
     index = json.loads((root / INDEX).read_text(encoding="utf-8"))
     files = [json.loads(path.read_text(encoding="utf-8")) for path in record_files(root)]
-    return files, dict(index.get("skipped") or {})
+    folds = root / PERSONS_FILE
+    persons = json.loads(folds.read_text(encoding="utf-8")) if folds.is_file() else None
+    return files, dict(index.get("skipped") or {}), persons
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -53,21 +58,25 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     try:
         if args.records:
-            files, skipped = _read(Path(args.records) / village.name)
+            files, skipped, persons = _read(Path(args.records) / village.name)
         else:
             with tempfile.TemporaryDirectory() as scratch:
                 export_village(village, scratch)
-                files, skipped = _read(Path(scratch) / village.name)
+                files, skipped, persons = _read(Path(scratch) / village.name)
         from verso.core.workspace import current
+        site = corpus_data.village(village).site
+        settings = None if site.published is None else Settings(site.published, site.moved)
         built = build(files, out=Path(args.out), village=village.name, title=args.title, docs=docs,
                       workspace=current().root, repo_url=args.repo_url, site_url=args.site_url,
                       revision=args.revision, summary=args.summary, license_name=args.license_name,
-                      license_url=args.license_url)
+                      license_url=args.license_url, persons=persons, settings=settings)
     except (ExportError, SiteError, FileNotFoundError) as exc:
         print(exc, file=sys.stderr)
         return 2
     print(t("cli.site.done", pages=built.pages, megabytes=f"{built.bytes / 1e6:.1f}",
             records=t("counted.records", count=built.records), unreviewed=built.unreviewed, out=built.out))
+    if built.persons or built.hidden:
+        print(t("cli.site.persons", count=built.persons, hidden=built.hidden))
     for problem in built.problems[:50]:
         print(problem, file=sys.stderr)
     if skipped:

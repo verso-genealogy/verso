@@ -1,0 +1,40 @@
+/* The pages of persons (verso site): what they draw beside site.css. A site without them does not carry this sheet. */
+
+/* a life: the label, the day, the record */
+.life .who-c { display: grid; grid-template-columns: 11rem 1fr; gap: 0 .9rem; }
+.p > div:not(.role) { padding-top: .15rem; }
+.when { font-variant-numeric: tabular-nums; }
+.src { font-size: .92em; }
+a.person-link.one { text-decoration: underline dotted; text-underline-offset: 4px; }   /* no page of their own: the record */
+a.person-link.one:hover { text-decoration: underline solid; }
+.kids { list-style: none; margin: .25rem 0 .4rem; padding: 0 0 0 .9rem; border-left: 2px solid var(--line); }
+.kids.first { margin: 0; padding: .15rem 0 0; border: 0; }
+.kids li { padding: .12rem 0; }
+.forms { margin: -.4rem 0 0; }
+
+/* beside a name in a record: the link to the person's page */
+.person { display: inline-block; padding: 0 .5rem; margin-left: .25rem; border: 1px solid var(--line); border-radius: var(--r-pill);
+  font: 500 .72rem/1.5 var(--font-mono); white-space: nowrap; vertical-align: .08em; }
+.person:hover { border-color: var(--accent); text-decoration: none; }
+
+/* every mention: an age on one line */
+.ment td:nth-child(4) { white-space: nowrap; }
+
+/* the index */
+.letters a { padding: 0 .45rem; }
+.plist { list-style: none; margin: 0; padding: 0; }
+.plist li { display: grid; grid-template-columns: 1fr 11rem 8.5rem; gap: 0 .9rem; padding: .38rem 0; border-top: 1px solid var(--line); }
+.plist li:first-child { border-top: 0; }
+
+@media (max-width: 40rem) {
+  .life .who-c { grid-template-columns: 1fr; }
+  .plist li { grid-template-columns: 1fr auto; }
+  .plist .person-link { grid-column: 1 / -1; }
+  /* every mention: a row a block, its year at the side */
+  .ment thead { display: none; }
+  .ment, .ment tbody { display: block; }
+  .ment tr { display: grid; grid-template-columns: 3.2rem 1fr; padding: .5rem 0; border-top: 1px solid var(--line); }
+  .ment td { grid-column: 2; padding: .05rem 0; border: 0; }
+  .ment td:first-child { grid-column: 1; grid-row: 1 / span 4; font-weight: 600; }
+  .ment td:empty { display: none; }
+}
