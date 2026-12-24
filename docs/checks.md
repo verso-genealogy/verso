@@ -91,14 +91,14 @@ These compare the records of a village by the names they write, so they too spea
   couples of the same names are the likely reason, and that finding is answered by no field: it stays in the
   snapshot. `birth(source_age_error=)` is only for an age the act itself got wrong.
 - `verso facts --check divorce-claims` — an act of divorce against the records of weddings. It finds the couple's own
-  wedding by both names in full (his given name, patronymic and surname, her given name and patronymic; a couple named
-  in part, or with a «?», is not asked) and says two contradictions, each HIGH: the act names another day of the
-  marriage — one day by the old style and the new is no difference, nor is a late registration's own day —, answered by
-  `divorce(source_date_error=)`; and one of the two married somebody else between the wedding and the divorce. Whose
-  that other wedding is, only the consolidation says, so the second question needs the person's weddings folded, and
-  waits until the act's day is no contradiction; no field answers it. A wedding of the couple after the divorce is no
-  finding, and an approximate date contradicts nothing. The report's first line counts the acts read and those whose wedding is in
-  the books.
+  wedding by both names in full (his given name, patronymic and surname, her given name and patronymic, a patronymic by
+  the father it names; a couple named in part, or with a «?», is not asked) and says two contradictions, each HIGH: the
+  act names another day of the marriage — one day by the old style and the new is no difference, nor is a late
+  registration's own day —, answered by `divorce(source_date_error=)`; and one of the two married somebody else between
+  the wedding and the divorce. Whose that other wedding is, only the consolidation says, so the second question needs
+  the person's weddings folded, and waits until the act's day is no contradiction; no field answers it. A wedding of the
+  couple after the divorce is no finding, and an approximate date, of the act or of the wedding, contradicts nothing.
+  The report's first line counts the acts read — dated, both spouses named — and those whose wedding is in the books.
 
 `--json` gives `death-age`, `sibling-spacing` and `stale-claims` to a tool.
 

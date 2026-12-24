@@ -117,6 +117,19 @@ def test_the_nearest_record_is_the_one_cited() -> None:
     assert f.other.record_num == "7"
 
 
+@pytest.mark.parametrize("named, weddings, cited", [
+    # A range is measured from its ends, and a late registration by its own day too.
+    (EventDate(1890, year_end=1910), [_wedding(7, 1880), _wedding(8, 1912)], "8"),
+    (EventDate(1920, Month.APRIL, 25), [_wedding(7, 1920, Month.MARCH, 24, marriage_date=EventDate(1912, Month.MAY, 6)),
+                                        _wedding(8, 1919)], "7"),
+    # A record that says the month alone is as near as its last day.
+    (EventDate(1920, Month.APRIL, 15), [_wedding(7, 1920, Month.MARCH, None), _wedding(8, 1920, Month.MAY, 12)], "7"),
+])
+def test_the_nearest_record_by_any_of_its_days(named: EventDate, weddings: list[Any], cited: str) -> None:
+    [f] = _claims([_act(marriage_date=named)], weddings).findings
+    assert f.other.record_num == cited
+
+
 # --- two calendars ----------------------------------------------------------------------------------------------
 
 def _d(year: int, month: int | None = None, day: int | None = None, **more: Any) -> FactDate:
@@ -126,6 +139,7 @@ def _d(year: int, month: int | None = None, day: int | None = None, **more: Any)
 def test_the_two_day_counts_meet_where_the_calendar_changed() -> None:
     assert day_number((1918, 2, 1)) == check._new_style((1918, 2, 14))
     assert check._new_style((1918, 2, 30)) is None
+    assert check._new_style((1900, 2, 29)) == check._new_style((1900, 2, 28))
 
 
 @pytest.mark.parametrize("a, b, one", [
@@ -139,6 +153,14 @@ def test_the_two_day_counts_meet_where_the_calendar_changed() -> None:
     (_d(1913, 12, 25), _d(1914), True),             # a year alone, read by the new style
     (_d(1914, 1, 31), _d(1914, 4, 31), False),      # a day no month has is no day to convert
     (_d(1914, 1, 29), _d(1913, bound=Bound.BEFORE), False),
+    (_d(1914, 2, 5), _d(1914, 1, 29, bound=Bound.BEFORE), True),    # 23 January by the old style
+    (_d(1914, 1, 29), _d(1914, 2, 9, bound=Bound.AFTER), True),     # 11 February by the new
+    (_d(1914, 1, 29), _d(1914, 2, 12, bound=Bound.AFTER), False),
+    (_d(1900, 1, 25), _d(1900, 2), True),           # a February of twenty-eight days by the new style
+    (_d(1900, 2, 16), _d(1900, 2, 29), True),
+    (_d(1900, 2, 17), _d(1900, 3), True),
+    (_d(1904, 2, 16), _d(1904, 2, 29), True),
+    (_d(1900, 1, 18), _d(1900, 2), False),
 ])
 def test_one_day_by_two_calendars(a: FactDate, b: FactDate, one: bool) -> None:
     assert same_day(a, b) is one and same_day(b, a) is one
@@ -178,6 +200,33 @@ def test_a_second_divorce_is_weighed_against_the_wedding_since_the_first() -> No
     assert _claims([first, second], [_wedding(7, 1920)]).findings == []
     [f] = _claims([first, second], [_wedding(7, 1920), _wedding(8, 1925)]).findings
     assert (f.cite.record_num, f.other.record_num) == ("2", "8")
+
+
+@pytest.mark.parametrize("act, wedding", [("Егорова", "Георгіева"), ("Дмитріева", "Димитріева"), ("Кузьмина", "Козьмина")])
+def test_a_patronymic_is_the_father_and_not_his_spelling(act: str, wedding: str) -> None:
+    claims = _claims([_act(her=("Анна", act, "Чижова"), marriage_date=EventDate(1910))],
+                     [_wedding(7, 1920, her=("Анна", wedding, "Дроздова"))])
+    assert (claims.placed, [f.kind for f in claims.findings]) == (1, ["other_day"])
+
+
+def test_a_wife_by_the_other_spelling_of_her_father_is_no_other_wife() -> None:
+    weddings = [_wedding(7, 1920, her=("Анна", "Егорова", "Дроздова")), _wedding(9, 1923, her=("Анна", "Георгіева", "Снегирева"))]
+    claims = _claims([_act(her=("Анна", "Егорова", "Чижова"))], weddings, _by_number(h7="him", h9="him"))
+    assert (claims.placed, claims.findings) == (1, [])
+
+
+def test_an_earlier_divorce_of_the_same_names_hides_no_wedding_of_the_very_day() -> None:
+    """Two couples of one name, or two acts of one divorce: the act's day tells its own wedding."""
+    acts = [_act(1, 1922), _act(2, 1927, marriage_date=EventDate(1920, Month.FEBRUARY, 9))]
+    claims = _claims(acts, [_wedding(7, 1920), _wedding(8, 1925)])
+    assert (claims.findings, claims.placed) == ([], 2)
+
+
+def test_an_act_of_an_older_wedding_is_not_asked_of_the_marriages_since() -> None:
+    """Married, divorced, married another, married the first again: the second act names the first wedding's day."""
+    acts = [_act(1, 1915), _act(2, 1927, marriage_date=EventDate(1910, Month.FEBRUARY, 9))]
+    weddings = [_wedding(7, 1910), _wedding(9, 1917, her=OTHER_WOMAN), _wedding(8, 1925)]
+    assert _claims(acts, weddings, _by_number(h7="him", h9="him", h8="him")).findings == []
 
 
 def test_another_couple_s_divorce_cuts_off_no_wedding() -> None:
@@ -259,6 +308,12 @@ def test_which_wedding_is_the_later_its_day_says_and_not_the_act_s() -> None:
     assert _claims([_act()], weddings).findings == []
 
 
+def test_a_wedding_the_consolidation_places_on_nobody_leaves_the_couple_untold() -> None:
+    weddings = [_wedding(7, 1920), _wedding(28, 1920, Month.MARCH, 1), _wedding(9, 1923, her=OTHER_WOMAN)]
+    assert _claims([_act()], weddings, _by_number(h7="him", h9="him")).findings == []
+    assert len(_claims([_act()], weddings, _by_number(h7="him", h28="him", h9="him")).findings) == 1
+
+
 @pytest.mark.parametrize("wife", ["w7", "w28"])
 def test_a_spouse_placed_by_either_record_of_the_wedding_is_no_other_one(wife: str) -> None:
     weddings = [_wedding(7, 1920), _wedding(28, 1920, Month.MARCH, 1),
@@ -288,7 +343,7 @@ def test_whose_the_other_wedding_is_no_name_says() -> None:
 
 @pytest.mark.parametrize("her", [
     ("Анна", None, "Дроздова"), (None, None, "Дроздова"), ("Анна", "Лукина?", "Дроздова"), ("Анна?", "Лукина", "Дроздова"),
-    ("Анна", "?", "Дроздова"), ("?", None, "Дроздова")])
+    ("Анна", "?", "Дроздова"), ("?", None, "Дроздова"), ("Анна", "Лукина", "Снегирева")])
 def test_the_same_spouse_named_in_part_is_no_other_one(her: Any) -> None:
     placed = _by_number(h7="him", h28="him")
     assert _claims([_act()], [_wedding(7, 1920), _wedding(28, 1921, her=her)], placed).findings == []

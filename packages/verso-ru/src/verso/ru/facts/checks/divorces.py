@@ -2,7 +2,8 @@
 
 An act of divorce mints no profile, so no consolidation says who its two people are. The check places the COUPLE
 instead, by both names at once: the husband's given name, patronymic and surname and the wife's given name and
-patronymic, every one of them stated in the act and in the record of the wedding. The wife's surname is not compared —
+patronymic, every one of them stated in the act and in the record of the wedding. A patronymic is compared by the
+father it names («Егоровна» is «Георгиевна»). The wife's surname is not compared —
 an act writes her married or her maiden one, a wedding the maiden. A couple with one of these missing on either side, or
 read with a «?», is not asked: a name in part would be a guess.
 
@@ -11,31 +12,37 @@ Two questions, each a contradiction and neither a threshold:
 **Another day.** The act names the day the two had married (`divorce(marriage_date=)`), and no record of their wedding
 allows it. A record that dates the wedding by one calendar and an act by the other agree, before February 1918 and after
 it: the Church went on counting by the old style. So do an act and a late registration's own day, which the act may name
-in the wedding's place. An approximate date, on either side, contradicts nothing.
+in the wedding's place. An approximate date, of the act or of any record of the couple's wedding, leaves the question
+unasked. The act ends a wedding since the couple's previous divorce; one that names the day of an older wedding of
+theirs is not asked either question.
 
 **Another spouse.** Between the wedding and the divorce one of the two marries somebody else. Whose wedding that is, is
 the consolidation's word and not a name's: the couple's own wedding is a record whose groom and bride it places, so the
 other wedding is found by its person. The own wedding is the one the act's day allows, or any of theirs where it names
 none. Nothing is asked without it, or while the act contradicts it (the first question comes first), or where the
-consolidation places the couple's weddings on two men or two women — namesakes, or a fold not made yet; nor is it of a
-spouse whose name in the other wedding may be the same one, a patronymic left out or doubtful.
+consolidation places the couple's weddings on two men or two women — namesakes, or a fold not made yet. The other spouse
+is another one by the given name or the patronymic: where neither differs, or one is left out or doubtful, the finding
+would be a guess, and a surname alone is none — a bride's is her father's in one book and her first husband's in another.
 
-A wedding of the same couple after the divorce is no finding of either: they may marry again. The weddings an act is
-weighed against are those since the couple's previous divorce.
+A wedding of the same couple after the divorce is no finding of either: they may marry again.
 
 `divorce(source_date_error=)` withdraws the day the act names, and the first question with it.
 """
 from __future__ import annotations
 
-from collections.abc import Iterable
+from calendar import isleap
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import date
+from math import inf
 from typing import Literal
 
 from verso.ru.church_calendar.julian import day_number
-from verso.ru.facts.identity import Identity, IdentityKey, display_name, kin_matches
+from verso.ru.facts.identity import Identity, IdentityKey, display_name
 from verso.ru.facts.model import (
     AssertionSet, Citation, Dated, DivorcedOn, FactDate, MarriedOn, NameClaim, Persona, Record, SpouseOf, SurvivedUntil)
+from verso.ru.gender import Gender
+from verso.ru.naming.fathers import patronymic_keys
 
 #: `date.toordinal()` of a day, plus this, is its Julian Day Number.
 _ORDINAL_TO_JDN = 1721425
@@ -68,7 +75,7 @@ class DivorceFinding:
 @dataclass(frozen=True)
 class DivorceClaims:
     findings: list[DivorceFinding]
-    #: Acts of divorce read, and those of them whose couple's wedding is in the books.
+    #: Acts of divorce read — dated, both spouses named —, and those of them whose couple's wedding is in the books.
     acts: int
     placed: int
 
@@ -123,38 +130,53 @@ def _in_full(key: IdentityKey | None, parts: int) -> bool:
     return key is not None and len(key) >= parts and all(key[:parts])
 
 
+def _one_name(a: IdentityKey, b: IdentityKey, gender: Gender) -> bool:
+    """Whether two names can be one person's by the given name and the patronymic: a patronymic missing on either side
+    is no difference, nor are two spellings of one father's name. The names table is asked with the capital the key folds."""
+    if a[0] != b[0]:
+        return False
+    his, hers = a[1], b[1]
+    return not his or not hers or his == hers or bool(
+        patronymic_keys(his.capitalize(), gender) & patronymic_keys(hers.capitalize(), gender))
+
+
 def _one_couple(a: _Couple, b: _Couple) -> bool:
     if not (_in_full(a.his, 3) and _in_full(b.his, 3) and _in_full(a.hers, 2) and _in_full(b.hers, 2)):
         return False
     assert a.his is not None and b.his is not None and a.hers is not None and b.hers is not None
-    return kin_matches(a.his, b.his) and kin_matches(a.hers[:2], b.hers[:2])
+    return a.his[2] == b.his[2] and _one_name(a.his, b.his, Gender.MALE) and _one_name(a.hers, b.hers, Gender.FEMALE)
 
 
-def _somebody_else(a: IdentityKey | None, b: IdentityKey | None) -> bool:
-    """Whether two names are of two people: a part missing on either side is no difference."""
+def _somebody_else(a: IdentityKey | None, b: IdentityKey | None, gender: Gender) -> bool:
+    """Whether two names are of two people."""
     if not _in_full(a, 1) or not _in_full(b, 1):
         return False
     assert a is not None and b is not None
-    return not kin_matches(a[:2], b[:2])
+    return not _one_name(a, b, gender)
 
 
-def _new_style(day: tuple[int, int, int] | None) -> int | None:
-    """The Julian Day Number of a day the new style writes; None for an open end or a day no month has."""
-    if day is None:
-        return None
+def _new_style(day: tuple[int, int, int]) -> int | None:
+    """The Julian Day Number of a day the new style writes, or None for a day no month has. 29 February of 1900 — the
+    old style's, and the end of a `FactDate` that says the month alone — is the new style's 28th."""
+    year, month, of_month = day
     try:
-        return date(*day).toordinal() + _ORDINAL_TO_JDN
+        return date(year, month, 28 if (month, of_month) == (2, 29) and not isleap(year) else of_month).toordinal() \
+            + _ORDINAL_TO_JDN
     except ValueError:
         return None
 
 
+def _span(d: FactDate, count: Callable[[tuple[int, int, int]], int | None]) -> tuple[float, float] | None:
+    """The first and the last day of a date as `count` numbers them, an open end infinite; None for a day no month has."""
+    first = -inf if d.earliest is None else count(d.earliest)
+    last = inf if d.latest is None else count(d.latest)
+    return None if first is None or last is None else (first, last)
+
+
 def _two_styles(old: FactDate, new: FactDate) -> bool:
     """Whether `old`, read by the old style, and `new`, read by the new one, can be one day."""
-    first, last = day_number(old.earliest), day_number(old.latest)
-    new_first, new_last = _new_style(new.earliest), _new_style(new.latest)
-    if first is None or last is None or new_first is None or new_last is None:
-        return False
-    return first <= new_last and new_first <= last
+    a, b = _span(old, day_number), _span(new, _new_style)
+    return a is not None and b is not None and a[0] <= b[1] and b[0] <= a[1]
 
 
 def same_day(a: FactDate, b: FactDate) -> bool:
@@ -166,9 +188,12 @@ def _approximate(d: FactDate) -> bool:
     return d.circa or d.end_circa
 
 
-def _apart(a: FactDate, b: FactDate) -> int:
-    """How many days lie between two dates, each taken at its middle: which record is nearest, and nothing finer."""
-    return abs((day_number(a.midpoint) or 0) - (day_number(b.midpoint) or 0))
+def _apart(wedding: _Couple, named_day: FactDate) -> float:
+    """How many days lie between the act's day and the nearest the record can be of."""
+    spans = [_span(d, day_number) for d in (named_day, *_days(wedding))]
+    act = spans[0]
+    return min((max(day[0] - act[1], act[0] - day[1], 0) for day in spans[1:] if day is not None), default=inf) \
+        if act is not None else inf
 
 
 def _allows(wedding: _Couple, named_day: FactDate) -> bool:
@@ -201,16 +226,11 @@ def _name(record: Record, who: Persona) -> str:
     return display_name(claim) if claim is not None else "?"
 
 
-def _own_weddings(act: _Couple, acts: list[_Couple], weddings: list[_Couple]) -> list[_Couple]:
-    """The weddings the act can be ending, the latest last: this couple's, not after the divorce and not before
-    their previous one."""
+def _since_previous_divorce(act: _Couple, acts: list[_Couple], theirs: list[_Couple]) -> list[_Couple]:
     end = _divorced(act)
     earlier = [_divorced(a) for a in acts
-               if a is not act and _one_couple(a, act) and _divorced(a).definitely_before(end)]
-    return sorted((w for w in weddings
-                   if _one_couple(w, act) and not end.definitely_before(_wed(w))
-                   and not any(_wed(w).definitely_before(d) for d in earlier)),
-                  key=lambda w: (_wed(w).sort_key, w.cite.sort_key))
+               if _one_couple(a, act) and _divorced(a).definitely_before(end)]
+    return [w for w in theirs if not any(_wed(w).definitely_before(d) for d in earlier)]
 
 
 def _another_spouse(act: _Couple, own: list[_Couple], role: Role,
@@ -226,8 +246,8 @@ def _another_spouse(act: _Couple, own: list[_Couple], role: Role,
     out: list[_Couple] = []
     for other in by_person[role, person]:
         day = _wed(other)
-        named_otherwise = (_somebody_else(other.hers, act.hers) if role == "husband"
-                           else _somebody_else(other.his, act.his))
+        named_otherwise = (_somebody_else(other.hers, act.hers, Gender.FEMALE) if role == "husband"
+                           else _somebody_else(other.his, act.his, Gender.MALE))
         if (named_otherwise and other.people[side] not in spouses and not _approximate(day)
                 and opened.definitely_before(day) and day.definitely_before(end)):
             out.append(other)
@@ -250,22 +270,25 @@ def divorce_claims(facts: AssertionSet, *, named: Identity, placed: Identity) ->
     found: list[DivorceFinding] = []
     with_wedding = 0
     for act in acts:
-        own = _own_weddings(act, acts, weddings)
-        if not own:
+        end = _divorced(act)
+        # The couple's weddings the act can be ending, the latest last.
+        theirs = sorted((w for w in weddings if _one_couple(w, act) and not end.definitely_before(_wed(w))),
+                        key=lambda w: (_wed(w).sort_key, w.cite.sort_key))
+        if not theirs:
             continue
         with_wedding += 1
-        end = _divorced(act)
+        own = _since_previous_divorce(act, acts, theirs)
         names = (_name(act.record, act.husband), _name(act.record, act.wife))
         claim = act.dated(MarriedOn)
         if claim is not None and not _approximate(claim.date):
-            allowed = [w for w in own if _allows(w, claim.date)]
-            if not allowed:
-                nearest = min(own, key=lambda w, day=claim.date: _apart(day, _wed(w)))
+            if own and not any(_allows(w, claim.date) for w in theirs):
+                nearest = min(own, key=lambda w, day=claim.date: _apart(w, day))
                 found.append(DivorceFinding(
                     kind="other_day", cite=act.cite, names=names, married=claim.date, divorced=end,
                     other=nearest.cite, other_date=_wed(nearest)))
-                continue
-            own = allowed
+            own = [w for w in own if _allows(w, claim.date)]
+        if not own:
+            continue
         roles: tuple[Role, ...] = ("husband", "wife")
         found += [DivorceFinding(kind="other_spouse", cite=act.cite, names=names, married=_wed(own[-1]), divorced=end,
                                  other=w.cite, other_date=_wed(w), role=role,
