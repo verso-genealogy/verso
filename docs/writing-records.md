@@ -74,7 +74,7 @@ answers.
 
 | Field | Of | When | What it does |
 |---|---|---|---|
-| `source_date_error=` | `birth()`, `death()`, `divorce()` | a christening dated before the birth, a burial before the death, a divorce before the marriage its own act names | withdraws that date (of a divorce: the marriage's) |
+| `source_date_error=` | `birth()`, `death()`, `divorce()` | a christening dated before the birth, a burial before the death, a divorce before the marriage its own act names, or naming another day of it than the wedding's record | withdraws that date (of a divorce: the marriage's) |
 | `source_age_error=` | `birth()`, `death()`, `member()` | a stated age the source got wrong (of a birth: the parents' ages) | withdraws the age |
 | `previous_age_error=` | `member()` | the previous revision's age the roll carried over wrong | withdraws that figure alone |
 | `source_kin_error=` | `marriage()` | the entry's kinship contradicts itself | stands down the father check on it |

@@ -104,6 +104,19 @@ def test_one_of_two_records_of_the_wedding_is_enough() -> None:
     assert f.other.record_num == "28"
 
 
+@pytest.mark.parametrize("named, wedding", [
+    (EventDate(1913, Month.MAY, 6), {"marriage_date": EventDate(1912, circa=True)}),
+    (EventDate(1910, year_end=1912, circa_end=True), {}),
+])
+def test_an_approximate_date_of_either_contradicts_nothing(named: EventDate, wedding: dict[str, Any]) -> None:
+    assert _claims([_act(marriage_date=named)], [_wedding(7, 1920, **wedding)]).findings == []
+
+
+def test_the_nearest_record_is_the_one_cited() -> None:
+    [f] = _claims([_act(marriage_date=EventDate(1891, Month.MAY, 6))], [_wedding(7, 1890), _wedding(8, 1920)]).findings
+    assert f.other.record_num == "7"
+
+
 # --- two calendars ----------------------------------------------------------------------------------------------
 
 def _d(year: int, month: int | None = None, day: int | None = None, **more: Any) -> FactDate:
@@ -121,8 +134,8 @@ def test_the_two_day_counts_meet_where_the_calendar_changed() -> None:
     (_d(1890, 1, 29), _d(1890, 2, 10), True),       # twelve in the nineteenth
     (_d(1890, 1, 29), _d(1890, 2, 11), False),
     (_d(1918, 1, 31), _d(1918, 2, 13), True),       # the last day of the old style
-    (_d(1918, 2, 14), _d(1918, 2, 27), False),      # the new style on both sides
-    (_d(1920, 2, 9), _d(1920, 2, 22), False),
+    (_d(1918, 5, 6), _d(1918, 5, 19), True),        # and the Church's afterwards
+    (_d(1918, 5, 6), _d(1918, 5, 18), False),
     (_d(1913, 12, 25), _d(1914), True),             # a year alone, read by the new style
     (_d(1914, 1, 31), _d(1914, 4, 31), False),      # a day no month has is no day to convert
     (_d(1914, 1, 29), _d(1913, bound=Bound.BEFORE), False),
@@ -143,6 +156,10 @@ def test_one_day_by_two_calendars(a: FactDate, b: FactDate, one: bool) -> None:
     ({"him": ("Иванъ", "Петровъ", "Снегиревъ")}, {}),
     ({"her": ("Анна", "Ильина", "Чижова")}, {}),
     ({"her": ("Марѳа", "Лукина", "Чижова")}, {}),
+    ({"her": ("Анна", "Лукина?", "Чижова")}, {"her": ("Анна", "Лукина?", "Дроздова")}),
+    ({"him": ("Иванъ", "?", "Чижовъ")}, {"him": ("Иванъ", "?", "Чижовъ")}),
+    ({"him": ("Иванъ", "Петровъ", "?")}, {"him": ("Иванъ", "Петровъ", "?")}),
+    ({"him": ("Иванъ?", "Петровъ", "Чижовъ")}, {"him": ("Иванъ?", "Петровъ", "Чижовъ")}),
 ])
 def test_a_couple_not_named_in_full_or_named_otherwise_is_not_asked(act: dict[str, Any], wedding: dict[str, Any]) -> None:
     claims = _claims([_act(marriage_date=EventDate(1910), **act)], [_wedding(7, 1920, **wedding)])
@@ -161,6 +178,12 @@ def test_a_second_divorce_is_weighed_against_the_wedding_since_the_first() -> No
     assert _claims([first, second], [_wedding(7, 1920)]).findings == []
     [f] = _claims([first, second], [_wedding(7, 1920), _wedding(8, 1925)]).findings
     assert (f.cite.record_num, f.other.record_num) == ("2", "8")
+
+
+def test_another_couple_s_divorce_cuts_off_no_wedding() -> None:
+    theirs = _act(1, 1922, him=("Павелъ", "Ильинъ", "Снегиревъ"), her=("Марѳа", "Ильина", "Снегирева"))
+    claims = _claims([theirs, _act(2, 1927, marriage_date=EventDate(1919))], [_wedding(7, 1920)])
+    assert (claims.placed, [f.cite.record_num for f in claims.findings]) == (1, ["2"])
 
 
 # --- another spouse ---------------------------------------------------------------------------------------------
@@ -186,12 +209,69 @@ def test_another_wedding_outside_the_marriage_is_a_life_and_no_finding(year: int
     assert _claims([_act()], [_wedding(7, 1920), _wedding(9, year, her=OTHER_WOMAN)]).findings == []
 
 
-def test_the_term_opens_on_the_day_the_act_names() -> None:
-    """The act's own day where it names one; the record's where it does not."""
-    weddings = [_wedding(7, 1920), _wedding(9, 1920, Month.JANUARY, 5, her=OTHER_WOMAN)]
+def test_one_wrong_day_is_one_finding() -> None:
+    """Which day opens the marriage is the first question: until it is answered the second is not asked."""
+    weddings = [_wedding(7, 1920), _wedding(9, 1915, her=OTHER_WOMAN), _wedding(10, 1923, her=OTHER_WOMAN)]
+    wrong = EventDate(1910, Month.MAY, 6)
+    assert [f.kind for f in _claims([_act(marriage_date=wrong)], weddings).findings] == ["other_day"]
+    answered = _claims([_act(marriage_date=wrong, source_date_error="так в акте")], weddings).findings
+    assert [(f.kind, f.other.record_num) for f in answered] == [("other_spouse", "10")]
+
+
+@pytest.mark.parametrize("named", [EventDate(1920), EventDate(1919, year_end=1924), EventDate(1912, circa=True)])
+def test_the_marriage_opens_on_the_day_of_the_books_however_vague_the_act_is(named: EventDate) -> None:
+    weddings = [_wedding(7, 1920), _wedding(9, 1920, Month.JUNE, her=OTHER_WOMAN)]
+    [f] = _claims([_act(marriage_date=named)], weddings).findings
+    assert (f.kind, f.married, f.other.record_num) == ("other_spouse", _d(1920, 2, 9), "9")
+
+
+def _by_number(**people: str) -> Callable[[Record], Callable[[Persona], IdentityKey | None]]:
+    """A consolidation written out: `h7="a"` places the groom of №7 on `a`, `w7=` its bride."""
+    def placed(record: Record) -> Callable[[Persona], IdentityKey | None]:
+        def key(who: Persona) -> IdentityKey | None:
+            cite = next(a.cite for a in record.about(who))
+            person_ = people.get(("h" if cite.locator == "groom" else "w") + cite.record_num)
+            return (person_,) if person_ else None
+        return key
+    return placed
+
+
+@pytest.mark.parametrize("groom, found", [("a", 0), ("b", 1)])
+def test_of_two_couples_of_one_name_the_act_s_day_says_whose_divorce_it_is(groom: str, found: int) -> None:
+    weddings = [_wedding(7, 1890), _wedding(8, 1920), _wedding(9, 1922, her=OTHER_WOMAN)]
+    placed = _by_number(h7="a", h8="b", h9=groom)
+    acts = [_act(marriage_date=EventDate(1920, Month.FEBRUARY, 9))]
+    assert len(_claims(acts, weddings, placed).findings) == found
+    # An act that names no day cannot say which of the two it ends.
+    assert _claims([_act()], weddings, placed).findings == []
+
+
+def test_two_records_of_one_wedding_open_the_marriage_by_the_later() -> None:
+    weddings = [_wedding(28, 1922), _wedding(7, 1920), _wedding(9, 1921, her=OTHER_WOMAN),
+                _wedding(10, 1923, her=OTHER_WOMAN)]
+    assert [f.other.record_num for f in _claims([_act()], weddings).findings] == ["10"]
+
+
+def test_which_wedding_is_the_later_its_day_says_and_not_the_act_s() -> None:
+    """A registration of 1923 names a wedding of 1919: the later of the two is the one of 1920."""
+    weddings = [_wedding(28, 1923, marriage_date=EventDate(1919, Month.FEBRUARY, 9)), _wedding(7, 1920),
+                _wedding(9, 1919, Month.NOVEMBER, her=OTHER_WOMAN)]
     assert _claims([_act()], weddings).findings == []
-    kinds = {f.kind for f in _claims([_act(marriage_date=EventDate(1919, Month.MAY, 6))], weddings).findings}
-    assert kinds == {"other_day", "other_spouse"}
+
+
+@pytest.mark.parametrize("wife", ["w7", "w28"])
+def test_a_spouse_placed_by_either_record_of_the_wedding_is_no_other_one(wife: str) -> None:
+    weddings = [_wedding(7, 1920), _wedding(28, 1920, Month.MARCH, 1),
+                _wedding(9, 1923, her=("Аграфена", "Ильина", "Дроздова"))]
+    placed = _by_number(h7="him", h28="him", h9="him", w9="her", **{wife: "her"})
+    assert _claims([_act()], weddings, placed).findings == []
+
+
+@pytest.mark.parametrize("weddings", [
+    [_wedding(7, 1920), _wedding(9, 1923, her=OTHER_WOMAN, marriage_date=EventDate(1922, circa=True))],
+    [_wedding(7, 1923, marriage_date=EventDate(1920, circa=True)), _wedding(9, 1922, her=OTHER_WOMAN)]])
+def test_an_approximate_wedding_is_between_no_two_days(weddings: list[Any]) -> None:
+    assert _claims([_act()], weddings).findings == []
 
 
 def test_another_wedding_that_may_be_of_a_day_outside_the_term_is_no_finding() -> None:
@@ -206,9 +286,18 @@ def test_whose_the_other_wedding_is_no_name_says() -> None:
     assert _claims([_act()], weddings[1:]).findings == []
 
 
-@pytest.mark.parametrize("her", [("Анна", None, "Дроздова"), (None, None, "Дроздова")])
+@pytest.mark.parametrize("her", [
+    ("Анна", None, "Дроздова"), (None, None, "Дроздова"), ("Анна", "Лукина?", "Дроздова"), ("Анна?", "Лукина", "Дроздова"),
+    ("Анна", "?", "Дроздова"), ("?", None, "Дроздова")])
 def test_the_same_spouse_named_in_part_is_no_other_one(her: Any) -> None:
-    assert _claims([_act()], [_wedding(7, 1920), _wedding(28, 1921, her=her)]).findings == []
+    placed = _by_number(h7="him", h28="him")
+    assert _claims([_act()], [_wedding(7, 1920), _wedding(28, 1921, her=her)], placed).findings == []
+
+
+@pytest.mark.parametrize("him", [("Иванъ", None, "Чижовъ"), ("Иванъ", "Петровъ?", "Чижовъ")])
+def test_nor_is_the_husband(him: Any) -> None:
+    placed = _by_number(w7="her", w28="her")
+    assert _claims([_act()], [_wedding(7, 1920), _wedding(28, 1921, him=him)], placed).findings == []
 
 
 def test_a_spouse_the_consolidation_knows_under_another_name_is_no_other_one() -> None:
@@ -223,9 +312,9 @@ def test_a_spouse_the_consolidation_knows_under_another_name_is_no_other_one() -
 def test_the_report_says_each_finding_and_what_was_read() -> None:
     from verso.ru.cli.facts import divorce_claims_text
     weddings = [_wedding(7, 1920), _wedding(9, 1923, her=OTHER_WOMAN), _wedding(10, 1924, him=OTHER_MAN)]
-    acts = [_act(marriage_date=EventDate(1920, Month.MARCH, 19)), _act(2, her=OTHER_WOMAN, him=OTHER_MAN)]
+    acts = [_act(marriage_date=EventDate(1920, Month.MARCH, 19)), _act(2), _act(3, her=OTHER_WOMAN, him=OTHER_MAN)]
     text = divorce_claims_text(_claims(acts, weddings))
-    assert text.startswith("divorce-claims: 3 (актов о разводе: 2, из них с записью о браке той же пары: 1)"), text
+    assert text.startswith("divorce-claims: 3 (актов о разводе: 3, из них с записью о браке той же пары: 2)"), text
     assert "акт называет брак 19.03.1920, а запись о браке — 09.02.1920  divorces.py №1 → marriages.py №7" in text
     assert "брак мужа с другой (Снегирева Марфа Ильинична) 09.02.1923" in text
     assert "брак жены с другим (Снегирев Павел Ильич) 09.02.1924" in text
@@ -246,14 +335,28 @@ weddings = marriage_records(
 divorces = divorce_records(
     "ГАРО", "9", "1", "6", "Маниловка", "", 1920,
     divorce(1, 3, Month.JULY, husband=person("Иванъ", "Петровъ", "Чижовъ"), wife=person("Анна", "Лукина", "Чижова"),
-            marriage_date=EventDate(1920, Month.MARCH, 19){more}))
+            marriage_date=EventDate(1920, Month.{month}, {day}){more}))
 '''
 
 
-def _village(tmp_path: Path, more: str = "", *, folded: bool = False) -> Path:
+def test_an_act_and_a_wedding_of_one_file_numbered_alike_are_both_read() -> None:
+    """The provenance of an entry carries no kind: the two are one `Record`, and neither hides the other."""
+    from verso.ru.dsl.records.divorces import divorce_records
+    from verso.ru.dsl.records.marriages import marriage_records
+    from verso.ru.pipeline.facts import assertions_of
+    where = ("ГАРО", "9", "1", "5", "Маниловка", "", 1920)
+    books = [("civil.py", marriage_records(*where, _wedding(1, 1920))),
+             ("civil.py", divorce_records(*where, _act(1, 1920, marriage_date=EventDate(1919))))]
+    facts = AssertionSet(assertions_of(books, village="Маниловка", slots=None))
+    assert len(facts.records()) == 1
+    claims = divorce_claims(facts, named=kin_identity(), placed=_nobody)
+    assert (claims.acts, claims.placed, [f.kind for f in claims.findings]) == (1, 1, ["other_day"])
+
+
+def _village(tmp_path: Path, more: str = "", *, month: str = "MARCH", day: int = 19, folded: bool = False) -> Path:
     manilovka = village_fixture.root(tmp_path) / "Маниловка"
     (manilovka / "1920").mkdir()
-    (manilovka / "1920" / "manilovka_civil_1920.py").write_text(BOOKS.replace("{more}", more), encoding="utf-8")
+    (manilovka / "1920" / "manilovka_civil_1920.py").write_text(BOOKS.format(more=more, month=month, day=day), encoding="utf-8")
     if folded:
         from verso.ru.pipeline.translate import translate_village
         gen, _ = translate_village(manilovka)
@@ -283,7 +386,7 @@ def test_a_village_is_asked_by_the_command_and_counted_in_its_snapshot(tmp_path:
 
 def test_a_fold_of_the_two_grooms_tells_the_other_wedding(tmp_path: Path) -> None:
     from verso.ru.cli.facts import divorce_claims_report
-    report, code = divorce_claims_report(_village(tmp_path, folded=True))
+    report, code = divorce_claims_report(_village(tmp_path, month="FEBRUARY", day=9, folded=True))
     assert code == 1 and "брак мужа с другой (Снегирева Марфа Ильинична) 09.06.1920" in report
 
 
