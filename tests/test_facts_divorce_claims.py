@@ -248,7 +248,7 @@ def test_a_second_divorce_that_names_the_second_wedding_is_no_finding() -> None:
     acts = [_act(1, 1915), _act(2, 1927, marriage_date=EventDate(1925, Month.FEBRUARY, 9))]
     claims = _claims(acts, [_wedding(7, 1912), _wedding(8, 1925)])
     assert (claims.findings, claims.placed) == ([], 2)
-    about = _wedding(8, 1925, marriage_date=EventDate(1923, circa=True))
+    about = _wedding(8, 1925, marriage_date=EventDate(1921, circa=True))
     assert _claims([_act(1, 1915), _act(2, 1927, marriage_date=EventDate(1924))], [_wedding(7, 1912), about]).findings == []
 
 
