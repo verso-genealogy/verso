@@ -18,7 +18,7 @@ What moves for a corpus:
   today's, as the roll does.
 
 Nothing else a corpus generates moves. A village's site can also show its people, a page to each person the folds join of
-two records or more: only where the village asks for them; a site whose village does not keeps every byte.
+two records or more; the pages move no byte of a site whose village does not ask for them.
 
 ### Added
 
@@ -63,6 +63,8 @@ two records or more: only where the village asks for them; a site whose village 
 - `persons` is a name the site keeps for itself: a settlement's prose page `docs/persons.md` is refused, rename it.
 - A `village.toml` with `[site]` is refused by an earlier version of the library, as any key it does not know: write the table after
   every reader of the village is on this one.
+- The extra `verso-ru[site]` takes `markdown-it-py` 4.4.0 (4.3.0 before): a corpus that pins it beside the library moves
+  its pin too.
 
 ## 0.1.90 — 2026-12-23
 
