@@ -5,6 +5,67 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.91 — 2026-12-24
+
+What moves for a corpus:
+
+- every village's `facts_findings.tsv` gets a row of the new check between records, `divorce-claims`: write the snapshots
+  again on the pin (`verso facts-snapshot --village V`);
+- a GEDCOM file moves for every village (`verso export-gedcom`, and the App's export): an age in months, weeks or days
+  goes into `AGE` instead of a note, a former age reads in words, a 5.5.1 file has no `_PATR` and no two `TYPE` lines
+  that Gramps reports as errors, and an AI's notes are left out unless asked for;
+- a village's site moves where a roll writes both ages: the household's table has the previous revision's age before
+  today's, as the roll does.
+
+Nothing else a corpus generates moves. A village's site can also show its people, a page to each person the folds join of
+two records or more; the pages move no byte of a site whose village does not ask for them.
+
+### Added
+
+- `verso facts --check divorce-claims`: an act of divorce against the records of weddings. The act names another day of the
+  marriage than the record of it (one day by the old style and the new is no difference; `divorce(source_date_error=)` answers), or one of
+  the two married somebody else before the divorce. The couple is found by both names in full; whose the other wedding is,
+  the consolidation says. The report counts the acts read and those whose wedding is in the books.
+- `verso export-gedcom --ai-notes` (`GedcomOptions.ai_notes`) adds the `#` notes an AI wrote, each opened by «ИИ: ».
+- A village's site gives a page to each person its folds join of two records or more: the life by dates, the family with the
+  children of each marriage, the godparents and godchildren, and every mention, each fact with a link to its record; an index of the persons,
+  and a link to the page beside the name in a record's card. The village asks for them in its `village.toml` (`[site] published`, the year of
+  the publication); one born 110 years before it or later with no death on record has no page and is named on nobody's.
+  `[site.moved]` keeps a renamed page's old address. `verso.ru.site.build` takes `persons=` and `settings=`.
+
+### Changed
+
+- GEDCOM: an AI's `#` notes are no longer exported by default.
+- GEDCOM 5.5.1: the patronymic goes into `GIVN` alone by default; `--patronymic both` writes the `_PATR` tag too, as
+  before. In 7, which declares the tag in its header, the default stays `both`.
+- GEDCOM 5.5.1: no `TYPE` under a `CAST` and under a source's `REFN`. Gramps 6.0 reported each as an error and put a
+  note «Records not imported» on the person or the source.
+- A village's site puts a member's age at the previous revision before today's, as the review page's table does: the
+  fields of `ui-v1.json` stand in that order.
+- The household's table (`columns` of `ui-v1.json`) puts a member's age at the previous revision before today's, as a
+  roll writes them and as the card's rows (`layout`) had them. No record moves: the DSL and the records JSON keep theirs.
+
+### Fixed
+
+- GEDCOM: an age in months, weeks or days, in words or with a fraction («3 мес», «15 лет 8 мес», «полгода», «17½») is
+  written as `AGE` (`3m`, `15y 8m`, `6m`, `17y 6m`; weeks are days in 5.5.1). It was a phrase or a note.
+- GEDCOM: a former age, and one with no event, reads in words in its note: «36 лет», «1 месяц», not «36», «0.083 лет».
+- `verso scans proofsheet`: the page stays light in a viewer with a dark theme. It named the colour of its text and
+  not its ground, so its questions were dark on dark.
+- `verso scans proofsheet`: a quoted date without its day reads «октябрь», not «None.10»; one whose day the record
+  does not name at all was left out.
+- `ui-v1.json`: whose relative one is (`relationship_ref`) is asked of no burial's relative, the deceased's always
+  (`auto`): a page's «+» offered it as a text with nothing to choose. One a record writes is shown as before.
+- The parents' ages on a birth are labelled in lower case, «возраст», as the other fields' are.
+
+### Notes
+
+- `persons` is a name the site keeps for itself: a settlement's prose page `docs/persons.md` is refused, rename it.
+- A `village.toml` with `[site]` is refused by an earlier version of the library, as any key it does not know: write the table after
+  every reader of the village is on this one.
+- The extra `verso-ru[site]` takes `markdown-it-py` 4.4.0 (4.3.0 before): a corpus that pins it beside the library moves
+  its pin too.
+
 ## 0.1.90 — 2026-12-23
 
 The folds of a village keyed by its records' ids are read after `verso r1-finish`. No output of a corpus moves.
