@@ -22,8 +22,13 @@ from verso.ru.messages import t
 PART: Mapping[str, int] = {"birth": 1, "marriage": 2, "death": 3, "household": 1, "listed": 1}
 # scans.toml's letters of the sex, from the id's `m`/`f`.
 _GENDER = {"m": "м", "f": "ж"}  # i18n: content — the book's own words: мужской, женский
-_MONTHS = ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
-           "november", "december")
+_MONTH_NAMES = {"january": t("forms.month.january.nom"), "february": t("forms.month.february.nom"),
+                "march": t("forms.month.march.nom"), "april": t("forms.month.april.nom"),
+                "may": t("forms.month.may.nom"), "june": t("forms.month.june.nom"),
+                "july": t("forms.month.july.nom"), "august": t("forms.month.august.nom"),
+                "september": t("forms.month.september.nom"), "october": t("forms.month.october.nom"),
+                "november": t("forms.month.november.nom"), "december": t("forms.month.december.nom")}
+_MONTHS = tuple(_MONTH_NAMES)
 _EVENTS = {"birth": t("proofsheet.event.birth"), "baptism": t("proofsheet.event.baptism"),
            "marriage": t("proofsheet.event.marriage"), "death": t("proofsheet.event.death"),
            "burial": t("proofsheet.event.burial")}
@@ -176,7 +181,7 @@ def _date(value: Any) -> str:
         return ""
     day, month, year = value.get("day"), value.get("month"), value.get("year")
     if day is None:
-        name = str(t(f"forms.month.{month}.nom")) if month in _MONTHS else str(month or "")
+        name = str(_MONTH_NAMES[month]) if month in _MONTH_NAMES else str(month or "")
         return f"{name} {year or ''}".strip()
     text = f"{day:02d}" if isinstance(day, int) else str(day)
     if month in _MONTHS:
