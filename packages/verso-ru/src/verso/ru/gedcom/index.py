@@ -131,25 +131,26 @@ class Index:
         """The `Person` the extractors read `persona` from (filled by `assertions_of`)."""
         return cast("Person | None", self.slots.object_of(persona))
 
-    def notes_of(self, record_id: str) -> tuple[str, ...]:
-        """The `#` notes on a record's node: the researcher's (`note`), then an AI's (`ai_note`) marked «ИИ: »,
-        each in the file's order."""
-        return _texts(self._records[record_id].node)
+    def notes_of(self, record_id: str, *, ai: bool) -> tuple[str, ...]:
+        """The `#` notes on a record's node: the researcher's (`note`), then with `ai` an AI's (`ai_note`) marked
+        «ИИ: », each in the file's order."""
+        return _texts(self._records[record_id].node, ai=ai)
 
-    def file_notes_of(self, path: str) -> tuple[str, ...]:
+    def file_notes_of(self, path: str, *, ai: bool) -> tuple[str, ...]:
         """The `#` notes on a file's node (its own and those bound to nothing), as `notes_of` gives a record's."""
-        return next((_texts(doc) for rel, doc in self.files if rel == path), ())
+        return next((_texts(doc, ai=ai) for rel, doc in self.files if rel == path), ())
 
     def unreviewed(self, record_id: str) -> bool:
         """A draft: `reviewed=False`, whether or not the record is already on Geni."""
         return ratchet.unreviewed(self._records[record_id].record)
 
 
-def _texts(node: Mapping[str, Any]) -> tuple[str, ...]:
-    """The researcher's notes as written, then an AI's, each once opened by the vocabulary's mark («ИИ: …»); an empty
+def _texts(node: Mapping[str, Any], *, ai: bool) -> tuple[str, ...]:
+    """The researcher's notes as written, then with `ai` an AI's, each once opened by the vocabulary's mark («ИИ: …»); an empty
     AI's note (a bare `# ai:`) is none, as an empty note of the researcher's is dropped where the notes are written."""
+    marked = node.get(AI_NOTE, ()) if ai else ()
     return (*(str(n["text"]) for n in node.get(NOTE, ())),
-            *(vocabulary.word("ai_note", text=str(n["text"])) for n in node.get(AI_NOTE, ()) if str(n["text"]).strip()))
+            *(vocabulary.word("ai_note", text=str(n["text"])) for n in marked if str(n["text"]).strip()))
 
 
 @dataclass(frozen=True, eq=False)  # compared and hashed as itself: `Index` is neither

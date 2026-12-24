@@ -6,7 +6,8 @@ no HEAD.DATE: the bytes depend on the model only.
 What 5.5.1 lacks, and what stands in for it: no `ASSO` under an event, so an association sits on
 an `INDI` (`ASSO` + `RELA`); a void association is a `NOTE` on its event; no `EXID`, so `REFN` +
 `TYPE` and, on an `INDI`, `_UID`; no `SNOTE`, so a shared note is a `NOTE` record; an age that
-is not in the 5.5.1 grammar is a `NOTE`.
+is not in the 5.5.1 grammar is a `NOTE`, and its weeks, a unit of 7 alone, are days. Left out, since a reader of
+5.5.1 takes neither: the `TYPE` of a `CAST`, whose tag says it, and the `TYPE` of a source's `REFN`.
 """
 from __future__ import annotations
 
@@ -26,6 +27,8 @@ _DEFAULT_SUBMITTER = "VERSO"
 _AGE = re.compile(
     r"(?:[<>]?(?:\d{1,3}y(?: \d{1,2}m)?(?: \d{1,3}d)?|\d{1,2}m(?: \d{1,3}d)?|\d{1,3}d)"
     r"|CHILD|INFANT|STILLBORN)")
+# A duration of 7 with weeks in it (`1m 2w`, `6w 3d`).
+_WEEKS = re.compile(r"(?P<before>(?:.* )?)(?P<weeks>\d+)w(?: (?P<days>\d+)d)?")
 # The RELA value when the caller gave no role phrase (the projection always does).
 _ROLE_WORD = {"GODP": "Godparent", "WITN": "Witness", "OFFICIATOR": "Officiator", "OTHER": "Associate"}
 
@@ -123,7 +126,7 @@ class _Writer:
                 out.add(2, "PEDI", "foster")
         for fkey in self.layout.fams.get(p.key, ()):
             out.add(1, "FAMS", self.ptr.family(fkey), raw=True)
-        self._ids(1, p.ids)
+        self._ids(1, p.ids, typed=True)
         if p.ids:  # the first id is the person's `_UID`: the only custom tag directly under INDI
             out.add(1, "_UID", uid_of(p.ids[0].value), raw=True)
         self._citations(1, p.citations)
@@ -173,7 +176,7 @@ class _Writer:
             out.add(1, "REPO", self.ptr.repository(s.repository), raw=True)
             if s.call_number:
                 out.add(2, "CALN", s.call_number)
-        self._ids(1, s.ids)
+        self._ids(1, s.ids, typed=False)
         self._notes(1, s.notes)
         for k in s.shared:
             out.add(1, "NOTE", self.ptr.note(k), raw=True)
@@ -183,7 +186,7 @@ class _Writer:
     def _event(self, level: int, e: Event) -> None:
         out = self.out
         out.add(level, e.tag, e.value)
-        if e.type:
+        if e.type and e.tag != "CAST":
             out.add(level + 1, "TYPE", e.type)
         if e.date is not None:
             out.add(level + 1, "DATE", e.date.render("5.5.1"), raw=True)
@@ -212,14 +215,14 @@ class _Writer:
         phrases: list[str] = []
         for holder in ("HUSB", "WIFE"):
             for a in (x for x in ages if x.holder == holder):
-                if _valid_age(a.text):
+                if _valid_age(_in_days(a.text)):
                     out.add(level, holder)
-                    out.add(level + 1, "AGE", a.text, raw=True)
+                    out.add(level + 1, "AGE", _in_days(a.text), raw=True)
                 else:
                     phrases.append(a.note or a.text)
         for a in (x for x in ages if x.holder is None):
-            if _valid_age(a.text):
-                out.add(level, "AGE", a.text, raw=True)
+            if _valid_age(_in_days(a.text)):
+                out.add(level, "AGE", _in_days(a.text), raw=True)
             else:
                 phrases.append(a.note or a.text)
         for text in phrases:  # an age 5.5.1 cannot state is a note on the event, in the caller's words
@@ -241,10 +244,17 @@ class _Writer:
         for n in notes:
             self.out.add(level, "NOTE", n.text)
 
-    def _ids(self, level: int, ids: Iterable[ExternalId]) -> None:
+    def _ids(self, level: int, ids: Iterable[ExternalId], *, typed: bool) -> None:
         for i in ids:
             self.out.add(level, "REFN", i.value)
-            self.out.add(level + 1, "TYPE", i.value.partition(":")[0] if ":" in i.value else "id")
+            if typed:
+                self.out.add(level + 1, "TYPE", i.value.partition(":")[0] if ":" in i.value else "id")
+
+
+def _in_days(text: str) -> str:
+    """An age with its weeks as days (`1m 2w 3d` → `1m 17d`); any other as it is."""
+    m = _WEEKS.fullmatch(text)
+    return f"{m['before']}{int(m['weeks']) * 7 + int(m['days'] or 0)}d" if m else text
 
 
 def _valid_age(text: str) -> bool:

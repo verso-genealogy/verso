@@ -7,7 +7,7 @@
 - The **written** form is what the call wrote: the person node's `written` keys (`given.original`,
   `patronymic.original`, `surname.original`), never the built `Person`, whose `patr_orig` a roll may have
   overwritten. A surname written with `surname.in_book: false` was not in the book.
-- The patronymic by `GedcomOptions.patronymic`: `both` — the second word of GIVN and the `_PATR` tag; `givn` —
+- The patronymic by `GedcomOptions.patronymic_as`: `both` — the second word of GIVN and the `_PATR` tag; `givn` —
   GIVN alone; `tag` — the tag alone.
 """
 from __future__ import annotations
@@ -76,7 +76,7 @@ def _written(node: Mapping[str, Any] | None) -> _Pieces:
 
 
 def _name(p: _Pieces, options: GedcomOptions) -> Name:
-    in_given = options.patronymic in ("both", "givn")
+    in_given = options.patronymic_as in ("both", "givn")
     given = " ".join(w for w in (p.given, p.patronymic if in_given else "") if w)
     return Name(given=given, surname=p.surname,
                 patronymic=p.patronymic if options.patronymic_tag else "",

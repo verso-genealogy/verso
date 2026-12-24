@@ -64,6 +64,15 @@ def test_cli_writes_and_counts(tmp_path: Path, capsys: pytest.CaptureFixture[str
     assert out.read_bytes().startswith(b"\xef\xbb\xbf0 HEAD")
 
 
+def test_cli_ai_notes_flag(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    files = _rich_files()
+    files[0][1]["ai_note"] = [{"text": "Прочитано по скану.", "anchor": {"to": "file"}}]
+    folder, out = _folder(tmp_path, files), tmp_path / "x.ged"
+    for flags, there in (([], False), (["--ai-notes"], True)):
+        assert _run(["--records", str(folder), "--standard", "5.5.1", *flags, "--out", str(out)], capsys)[0] == 0
+        assert ("ИИ: Прочитано по скану." in out.read_text(encoding="utf-8")) is there
+
+
 def test_cli_records_dir_without_index(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     files = _rich_files()
     with_index = _folder(tmp_path, files, index=True, name="a")

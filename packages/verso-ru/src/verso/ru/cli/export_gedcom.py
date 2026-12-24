@@ -1,7 +1,7 @@
 """export-gedcom: a village's records as a GEDCOM file.
 
     python -m verso.ru.cli.export_gedcom (--village Горюхино | --records DIR) --standard 5.5.1|7 --out FILE
-        [--drafts] [--names modern|written] [--patronymic both|givn|tag]
+        [--drafts] [--names modern|written] [--patronymic both|givn|tag] [--ai-notes]
 
 `--village` reads the workspace's records export (`records/` at its root, or `VERSO_RECORDS`) and refuses a stale
 one (exit 2); `--records` reads any folder of records JSON, with or without an `index.json`, of one
@@ -42,13 +42,15 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--standard", required=True, choices=_STANDARDS, help=str(t("cli.export_gedcom.help_standard")))
     ap.add_argument("--drafts", action="store_true", help=str(t("cli.export_gedcom.help_drafts")))
     ap.add_argument("--names", choices=_NAMES, default="modern", help=str(t("cli.export_gedcom.help_names")))
-    ap.add_argument("--patronymic", choices=_PATRONYMICS, default="both",
+    ap.add_argument("--patronymic", choices=_PATRONYMICS,
                     help=str(t("cli.export_gedcom.help_patronymic")))
+    ap.add_argument("--ai-notes", action="store_true", help=str(t("cli.export_gedcom.help_ai_notes")))
     ap.add_argument("--allow-skipped", action="store_true", help=str(t("cli.export_gedcom.help_allow_skipped")))
     ap.add_argument("--out", required=True, help=str(t("cli.export_gedcom.help_out")))
     args = ap.parse_args(argv)
     options = GedcomOptions.parse({"standard": args.standard, "drafts": "true" if args.drafts else "false",
-                                   "names": args.names, "patronymic": args.patronymic})
+                                   "names": args.names, "ai_notes": "true" if args.ai_notes else "false",
+                                   **({"patronymic": args.patronymic} if args.patronymic else {})})
     try:
         village, files, skipped = _from_village(Path(args.village)) if args.village else _from_folder(Path(args.records))
     except (_Refused, StaleRecords) as exc:  # a stale or missing export is an input refused, not an invalid file

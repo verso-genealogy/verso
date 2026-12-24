@@ -11,8 +11,9 @@
   no end is the bound it has, `AFT` its start.
 - **The calendar** is Russia's reform, decided here and never in the core, for each end of a date on its own:
   Julian up to 31 January 1918, Gregorian from 1 February 1918; a year-only 1918 is Gregorian.
-- **Ages** (`age_text`): a number in years and months, rounded to the month (`15.5` → `15y 6m`); the scribe's
-  word («полгода») as it stands — the writers make it a `PHRASE` (7) or a `NOTE` (5.5.1).
+- **Ages** (`age_text`): in years, months, weeks and days, as the record states them («15 лет 8 мес» → `15y 8m`,
+  «полгода» → `6m`), a fraction of a year rounded to the month (`15.5` → `15y 6m`); a word that states no duration
+  («с годом») as it stands — the writers make it a `PHRASE` (7) or a `NOTE` (5.5.1).
 - **Places** (`place_of`): the place as the record writes it; where the corpus knows it (`verso.core.places`),
   its full name and its coordinates (which only 7 writes).
 """
@@ -25,6 +26,7 @@ from collections.abc import Callable, Sequence
 from verso.core.places import FIELDS, Places, parse_body
 from verso.core.targets.gedcom import Citation, Date, Event, Note, Place
 from verso.core.targets.gedcom.date import Calendar
+from verso.ru.ages import DAYS_PER_YEAR, age_number, format_age, split_age
 from verso.ru.facts.model import (
     ArrivedFrom, Assertion, BaptizedOn, Bound, BornOn, BuriedOn, DiedOn, EnumeratedIn, FactDate, MovedTo,
     ResidedIn, SurvivedUntil, Titled,
@@ -33,7 +35,8 @@ from verso.ru.gedcom import vocabulary
 
 #: The last month of the Julian calendar in Russia: January 1918 (the reform skipped 1–13 February).
 _REFORM = (1918, 2)
-_NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+_DECIMAL = re.compile(r"\d+[.,]\d+")
+_YEARS_AFTER = re.compile(r"(.*\S)\s+(?:лет|года|год)", re.IGNORECASE)  # i18n: content
 #: The order of a persona's events in its record: life's order, the attributes between.
 _ORDER = ("BIRT", "CHR", "CENS", "EVEN", "RESI", "CAST", "DEAT", "BURI")
 _TAG = {BornOn: "BIRT", BaptizedOn: "CHR", DiedOn: "DEAT", BuriedOn: "BURI"}
@@ -63,38 +66,57 @@ def fact_date(d: FactDate) -> Date | None:
     return Date(start, d.year, d.month, d.day, about=d.circa)
 
 
-def _number(age: object) -> float | None:
-    if isinstance(age, bool):
+def _as_stated(age: object) -> object:
+    """The age without the «лет» a roll's import put after one that has its unit («6 мес лет», «полгода лет») or is
+    a decimal («0.5 лет»)."""
+    m = _YEARS_AFTER.fullmatch(str(age).strip())
+    if m is None:
+        return age
+    stated = m.group(1)
+    return stated if _DECIMAL.fullmatch(stated) or any(split_age(stated)[1:]) else age
+
+
+def age_duration(age: object) -> str | None:
+    """An age the record states as GEDCOM writes a duration: `5y`, `15y 8m`, `6m`, `3w`, `12d`; None for a word that
+    states none («с годом»). A fraction of a year is months, of a month or a week days; the units the record writes
+    stay as they are («13 мес» → `13m`)."""
+    if not _states_figures(age):
         return None
-    if isinstance(age, int | float):
-        value = float(age)
-    else:
-        text = str(age).strip()
-        if not _NUMBER.fullmatch(text):
-            return None
-        value = float(text.replace(",", "."))
-    return value if math.isfinite(value) and value >= 0 else None
+    numbers = [age_number(slot) if slot else 0.0 for slot in split_age(_as_stated(age))]
+    if any(n is None for n in numbers):
+        return None
+    (years, of_year), (months, of_month), (weeks, of_week), (days, of_day) = (divmod(n or 0.0, 1) for n in numbers)
+    if of_day:
+        return None
+    of_year = _rounded(of_year * 12)
+    if of_year == 12:
+        years, of_year = years + 1, 0
+    months += of_year
+    days += _rounded(of_month * 30) + _rounded(of_week * 7)
+    if not (years or months or weeks or days) and numbers[0]:  # under half a month, written in years
+        days = _rounded(numbers[0] * DAYS_PER_YEAR)
+    units = [f"{int(n)}{unit}" for n, unit in ((years, "y"), (months, "m"), (weeks, "w"), (days, "d")) if n]
+    return " ".join(units) or "0y"
 
 
-def is_number(age: object) -> bool:
-    """Whether an age is a figure (`5`, `15.5`, `"15.5"`), which GEDCOM writes in years and months; else a word."""
-    return _number(age) is not None
+def _states_figures(age: object) -> bool:
+    if isinstance(age, float):
+        return math.isfinite(age)
+    return not isinstance(age, bool) and bool(str(age).strip())
+
+
+def _rounded(value: float) -> int:
+    return math.floor(value + 0.5)
 
 
 def age_text(age: object) -> str:
-    """An age the record states as GEDCOM writes it: `5y`, `15y 6m`, `6m`; a word that is no number as written."""
-    value = _number(age)
-    if value is None:
-        return str(age)
-    years, months = divmod(math.floor(value * 12 + 0.5), 12)
-    return " ".join([*([f"{years}y"] if years else []), *([f"{months}m"] if months else [])]) or "0y"
+    """An age as GEDCOM writes it (`age_duration`); a word that states no duration as written."""
+    return age_duration(age) or str(age)
 
 
 def age_word(age: object) -> str:
-    """An age as a note writes it: the figure as the record gives it (`5`, `15.5`), or its word."""
-    if isinstance(age, float) and age.is_integer():
-        return str(int(age))
-    return str(age)
+    """An age as a note writes it: in words («36 лет», «6 месяцев»), a word that states no figure as written."""
+    return (format_age(_as_stated(age)) if _states_figures(age) else None) or str(age)
 
 
 def place_of(written: str, known: Places) -> Place:
