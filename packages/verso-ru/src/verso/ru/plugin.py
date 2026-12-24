@@ -78,7 +78,7 @@ def _village_table(name: str) -> Callable[[Path, Mapping[str, Any]], Any]:
 
 
 # Its tables of a village.toml, in `verso.ru.corpus_data.TABLES`' order.
-VILLAGE_TABLES = {name: _village_table(name) for name in ("census", "timeline", "sheets", "csv")}
+VILLAGE_TABLES = {name: _village_table(name) for name in ("census", "timeline", "sheets", "csv", "site")}
 
 
 # `verso <команда>` — one command for each module of the plugin that runs as a program, its name

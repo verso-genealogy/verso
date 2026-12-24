@@ -5,7 +5,7 @@ corpus data with (the rest of it is the plugins').
 directory itself: the translator is handed a path, and a test's village in a temporary
 directory is no village of verso.toml. The core reads `schema`, `[geni]`, the Geni
 projects its models take, and `[export]`, which targets emit a fold's derived persons; every other table is an enabled plugin's, parsed by the plugin's
-`village_tables` hook (ru: `[census]`, `[timeline]`, `[sheets]`, `[csv]`), and a table no
+`village_tables` hook (ru: `[census]`, `[timeline]`, `[sheets]`, `[csv]`, `[site]`), and a table no
 enabled plugin reads is an unknown key. The corpus's own files (ru: `estates.toml`,
 `timeline.toml`) are the plugins' to read, through `corpus_file()`.
 

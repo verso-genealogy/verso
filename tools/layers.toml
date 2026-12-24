@@ -86,7 +86,7 @@ name = "ru.dsl"
 packages = ["verso.ru.dsl"]
 [[tier]]
 name = "ru.readers"
-packages = ["verso.ru.exporters", "verso.ru.linters", "verso.ru.targets", "verso.ru.records", "verso.ru.site"]
+packages = ["verso.ru.exporters", "verso.ru.linters", "verso.ru.targets", "verso.ru.records"]
 [[tier]]
 # The proofsheet's side that knows the books: records by r1 id from the records JSON export, the crop kinds, the
 # albums, windows and cuts — over the scan tools, the messages and the records' readers, under the entry.
@@ -105,7 +105,7 @@ name = "ru.consolidation"
 packages = ["verso.ru.consolidation"]
 [[tier]]
 name = "ru.projections"
-packages = ["verso.ru.familio", "verso.ru.gedcom", "verso.ru.persons"]
+packages = ["verso.ru.familio", "verso.ru.gedcom", "verso.ru.persons", "verso.ru.site"]
 [[tier]]
 name = "ru.entry"
 packages = ["verso.ru.cli", "verso.ru.plugin", "verso.ru.scans.cli"]

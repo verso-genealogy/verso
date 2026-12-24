@@ -2,7 +2,8 @@
 names, the search page and its index.
 
 Each function returns the page whole (`shell.page`). The pages of names list mentions — a persona of
-a record — never persons: the site folds nobody together.
+a record — never persons: who is one person is the village's folds' to say, and their pages are
+`person_pages`'.
 """
 from __future__ import annotations
 
@@ -101,9 +102,11 @@ def _defaults(book: Book, ui: Ui) -> str:
     return "; ".join(dict.fromkeys(parts))
 
 
-def book(book_: Book, ui: Ui, ctx: Context, surnames: Mapping[tuple[str, int], str] | None = None) -> str:
+def book(book_: Book, ui: Ui, ctx: Context, surnames: Mapping[tuple[str, int], str] | None = None,
+         persons: Mapping[str, Mapping[int, str]] | None = None) -> str:
     """A book's page, its records drawn whole; `surnames` (`surname_links`) — the page of the index of names each
-    persona's surname leads to."""
+    persona's surname leads to; `persons` (`person_pages.chips`) — the link to a persona's own page, by the record and
+    the persona's place in it."""
     up = shell.root(book_.path)
     linked: dict[str, dict[int, str]] = {}
     for (record, place), key in (surnames or {}).items():
@@ -132,7 +135,7 @@ def book(book_: Book, ui: Ui, ctx: Context, surnames: Mapping[tuple[str, int], s
               + "</p>")
     body = (f'{crumbs}<h1>{E(book_title(book_, ui))}</h1><ul class="facts">'
             + "".join(f"<li>{fact}</li>" for fact in facts) + f"<li>{count}</li></ul>{toc}"
-            + "".join(records.render(entry, book_, ui, linked.get(entry.id)) for entry in book_.entries))
+            + "".join(records.render(entry, book_, ui, linked.get(entry.id), (persons or {}).get(entry.id)) for entry in book_.entries))
     return shell.page(book_title(book_, ui), body, ctx=ctx, path=book_.path)
 
 
@@ -351,7 +354,7 @@ class NamePage:
     unread: bool = False                  # a reading not made out («Ал?», «Ака?риева»): the index's last section
 
 
-def _key(text_: str) -> str:
+def name_key(text_: str) -> str:
     return unicodedata.normalize("NFC", text_).lower().replace("ё", "е")  # i18n: content
 
 
@@ -360,7 +363,7 @@ def _directory(title: str) -> str:
     return re.sub(r"[^\w-]+", "-", title).strip("-")[:80] or NAMELESS
 
 
-def _fold_feminine(keys: Iterable[str]) -> dict[str, str]:
+def fold_feminine(keys: Iterable[str]) -> dict[str, str]:
     """Each key's page: a feminine form stands with its masculine one where the corpus has both
     («Сидорова» with «Сидоров», «Выдуманская» with «Выдуманский»)."""
     known = set(keys)
@@ -384,7 +387,7 @@ def _name_pages(mentions: Iterable[tuple[str, Mention]]) -> list[NamePage]:
     of a name, a letter not made out, a name read surely nowhere in the index — has a page of its own in the
     index's last section (`unread`), its address the same whatever order the records come in."""
     entries = list(enumerate(mentions))
-    keys = {_key(name) for _, (name, _) in entries if "?" not in name}
+    keys = {name_key(name) for _, (name, _) in entries if "?" not in name}
     sure: dict[str, str] = {}                   # a surely read name folded as the search folds it: its key
     for key in sorted(keys):
         sure.setdefault(model.fold(key), key)
@@ -392,24 +395,24 @@ def _name_pages(mentions: Iterable[tuple[str, Mention]]) -> list[NamePage]:
     unread: dict[str, list[tuple[int, str, Mention, bool]]] = {}
     for place, (name, mention) in entries:
         if "?" not in name:
-            by_key.setdefault(_key(name), []).append((place, name, mention, False))
+            by_key.setdefault(name_key(name), []).append((place, name, mention, False))
         elif (stem := name.rstrip("?").strip()) and "?" not in stem and (key := _sure_page(stem, keys, sure)):
             by_key.setdefault(key, []).append((place, key, mention, True))   # the page's own spelling: no new one
         else:
-            unread.setdefault(_key(name), []).append((place, name, mention, True))
-    base = _fold_feminine(by_key)
+            unread.setdefault(name_key(name), []).append((place, name, mention, True))
+    base = fold_feminine(by_key)
     grouped_: dict[str, list[tuple[int, str, Mention, bool]]] = {}
     for key in sorted(by_key):
         directory = _directory(base[key][:1].upper() + base[key][1:])
         grouped_.setdefault(directory, []).extend(by_key[key])    # two names one directory holds: one page
-    pages: list[NamePage] = [_name_page(directory, grouped_[directory]) for directory in sorted(grouped_, key=_key)]
-    taken = {_key(directory) for directory in grouped_} | {NAMELESS}   # as a file system without case sees them
-    for key in sorted(unread, key=lambda each: (_key(each.replace("?", "")), each)):
+    pages: list[NamePage] = [_name_page(directory, grouped_[directory]) for directory in sorted(grouped_, key=name_key)]
+    taken = {name_key(directory) for directory in grouped_} | {NAMELESS}   # as a file system without case sees them
+    for key in sorted(unread, key=lambda each: (name_key(each.replace("?", "")), each)):
         written = unicodedata.normalize("NFC", min(unread[key])[1])   # as first written: «?Сидоров», not «?сидоров»
         directory = _directory(written)
-        while _key(directory) in taken:                             # «?Сидоров» beside a surely read «Сидоров»
+        while name_key(directory) in taken:                             # «?Сидоров» beside a surely read «Сидоров»
             directory += "-"
-        taken.add(_key(directory))
+        taken.add(name_key(directory))
         pages.append(replace(_name_page(directory, unread[key]), title=written, unread=True))
     return pages
 
@@ -417,7 +420,7 @@ def _name_pages(mentions: Iterable[tuple[str, Mention]]) -> list[NamePage]:
 def _sure_page(stem: str, keys: set[str], sure: dict[str, str]) -> str | None:
     """The key of the surely read name a doubtful reading's `stem` is: the very spelling, else as the search folds
     it, else its masculine or feminine form so folded — or None."""
-    if (key := _key(stem)) in keys:
+    if (key := name_key(stem)) in keys:
         return key
     folded = model.fold(stem)
     kin = [folded, folded + "а"]  # i18n: content — the feminine of a masculine
@@ -432,8 +435,8 @@ def _sure_page(stem: str, keys: set[str], sure: dict[str, str]) -> str | None:
 
 def _name_page(directory: str, found_: list[tuple[int, str, Mention, bool]]) -> NamePage:
     found = sorted(found_, key=lambda each: each[0])
-    first = _key(directory)
-    spellings = sorted({_key(name) for _, name, _, _ in found}, key=lambda each: (each != first, each))
+    first = name_key(directory)
+    spellings = sorted({name_key(name) for _, name, _, _ in found}, key=lambda each: (each != first, each))
     title = ", ".join(each[:1].upper() + each[1:] for each in spellings)
     return NamePage(directory, title, tuple(mention for _, _, mention, _ in found),
                     frozenset(n for n, (_, _, _, doubt) in enumerate(found) if doubt))
@@ -466,7 +469,7 @@ def patronymic_pages(site: Site) -> list[NamePage]:
 
 def nameless(site: Site) -> tuple[Mention, ...]:
     found = [m for m in site.mentions if not m.surname and not m.patronymic]
-    return tuple(sorted(found, key=lambda m: _key(m.given or m.as_written)))
+    return tuple(sorted(found, key=lambda m: name_key(m.given or m.as_written)))
 
 
 def role_label(mention: Mention, ui: Ui) -> str:
@@ -676,6 +679,7 @@ def front(site: Site, ctx: Context) -> str:
     ways = [("years/", t("site.nav.years"), t("site.front.by_years")),
             ("books/", t("site.nav.books"), t("site.front.by_books")),
             (f"{NAMES}/", t("site.nav.names"), t("site.front.by_names")),
+            *(((f"{urls.PERSONS}/", t("site.nav.persons"), t("site.front.by_persons")),) if ctx.persons else ()),
             ("search/", t("site.nav.search"), t("site.front.by_search"))]
     # The card is its link whole, not its title alone: a reader aims at the tile, not at a word on it.
     cards = "".join(f'<li><a href="{href}"><span class="way">{E(str(title))}</span> <span>{E(str(what))}</span></a></li>'

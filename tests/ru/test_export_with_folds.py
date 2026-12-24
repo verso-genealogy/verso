@@ -55,5 +55,6 @@ def test_a_book_named_persons_in_a_year_is_a_book(tmp_path: Path) -> None:
 
 def test_the_site_reads_the_records_of_an_export_with_folds(tmp_path: Path) -> None:
     from verso.ru.cli import site
-    files, _ = site._read(_export(tmp_path))  # pyright: ignore[reportPrivateUsage]
+    files, _, persons = site._read(_export(tmp_path))  # pyright: ignore[reportPrivateUsage]
     assert files and {node.get("schema") for node in files} == {"records-v1"}
+    assert persons is not None and persons["schema"] == "persons-v1"

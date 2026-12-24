@@ -2089,6 +2089,7 @@ label = "Разделы сайта"
 years = "Годы"
 books = "Книги"
 names = "Имена"
+persons = "Люди"
 about = "О селе"
 search = "Поиск"
 
@@ -2179,6 +2180,102 @@ doubtful = "прочтение под вопросом"
 unread = "Неразобранные"
 unread_what = "Прочтения под вопросом, которые не удалось свести к уверенно прочитанному имени этого указателя: неразобранная буква, часть имени или имя, нигде больше не прочитанное уверенно."
 
+[site.persons]
+of_another = "своды села «{found}», а сайт — села «{village}»"
+unreadable = "{village}: страницы людей не собрать: {error}"
+moved_held = "[site.moved]: адрес «{old}» занимает страница человека {person}"
+moved_nowhere = "[site.moved]: «{old}» ведёт к «{new}», а у него нет страницы; пустая строка — страница снята"
+bad_date = "свод {person}: такой даты нет: {date}"
+moved_twice = "[site.moved]: у «{first}» и «{second}» один адрес"
+added_name = "Имя дополнил исследователь"
+maiden = "(урожд. {maiden})"
+circa = "ок. {year}"
+born = "род. {year}"
+died = "ум. {year}"
+mentioned = "упом. {years}"
+no_surname = "Без фамилии"
+forms = "В книгах"
+life = "Жизнь"
+family = "Семья"
+around = "Крёстные и поручители"
+all = "Все упоминания"
+by_age = "по возрасту: {age} в {year} году"
+researcher = "не из записей села: дополнил исследователь"
+couple = "{first} и {second}"
+chip = "{count} упом."
+
+[site.persons.event]
+birth = "рождение"
+baptism = "крещение"
+marriage = "брак"
+divorce = "развод"
+death = "смерть"
+burial = "погребение"
+residence = "место"
+occupation = "занятие"
+
+[site.persons.role]
+deceased_female = "умершая"
+godparent_female = "восприемница"
+soldier = "военнослужащий"
+
+[site.persons.kin]
+father = "отец"
+mother = "мать"
+brother = "брат"
+sister = "сестра"
+brothers = "братья"
+sisters = "сёстры"
+siblings = "братья и сёстры"
+by_father = "{who} по отцу"
+by_mother = "{who} по матери"
+husband = "муж"
+wife = "жена"
+children = "дети"
+one_father = "общий отец; одна ли мать, неизвестно"
+one_mother = "общая мать; один ли отец, неизвестно"
+unjoined = { one = "{count} упоминание, не сведено", few = "{count} упоминания, не сведены", many = "{count} упоминаний, не сведены", other = "{count} упоминания, не сведены" }
+godparents = "восприемники"
+godchildren = "крестники"
+surety = "поручитель у"
+
+[site.persons.beside]
+child = "ребёнок: {name}"
+bride = "невеста: {name}"
+groom = "жених: {name}"
+wife = "жена: {name}"
+husband = "муж: {name}"
+died = "умер: {name}"
+died_female = "умерла: {name}"
+
+[site.persons.hidden]
+name = "без имени, {year} года рождения или позже"
+more = "ещё {what}"
+children = { one = "{count} ребёнок, без имени: {year} года рождения или позже, смерть не записана", few = "{count} ребёнка, без имени: родились в {year} году или позже, смерть не записана", many = "{count} детей, без имени: родились в {year} году или позже, смерть не записана", other = "{count} ребёнка, без имени: родились в {year} году или позже, смерть не записана" }
+people = { one = "{count} человек, без имени: {year} года рождения или позже, смерть не записана", few = "{count} человека, без имени: родились в {year} году или позже, смерть не записана", many = "{count} человек, без имени: родились в {year} году или позже, смерть не записана", other = "{count} человека, без имени: родились в {year} году или позже, смерть не записана" }
+
+[site.persons.col]
+role = "кто в записи"
+written = "как записан"
+age = "возраст"
+record = "запись"
+
+[site.persons.fold]
+label = "Свод"
+joined = "записи соединил исследователь."
+why = "Как сведены и почему"
+
+[site.persons.index]
+what = "Люди, чьи записи соединил исследователь: {count}. У каждого не меньше двух упоминаний. Остальные упоминания — в {names}."
+names = "указателе фамилий"
+
+[site.persons.moved]
+title = "Страница переехала"
+what = "Теперь этот человек здесь: {person}."
+gone = "Этой страницы больше нет"
+gone_what = "Записи, которые на ней стояли, остались в книгах. Людей ищите в {index}."
+index = "указателе людей"
+
 [site.front]
 books = { one = "{count} книга", few = "{count} книги", many = "{count} книг", other = "{count} книги" }
 mentions = { one = "{count} упоминание человека", few = "{count} упоминания людей", many = "{count} упоминаний людей", other = "{count} упоминания людей" }
@@ -2187,6 +2284,7 @@ unreviewed = { one = "{count} запись ещё не вычитана", few = 
 by_years = "книги каждого года"
 by_books = "по архиву, фонду и делу"
 by_names = "все упоминания фамилии"
+by_persons = "люди, чьи записи соединены"
 by_search = "имя в любом написании"
 reading_title = "Как читать запись"
 reading = "Запись показана так, как она написана в источнике, в его орфографии. Рядом, серым после стрелки, стоит то, что вывела библиотека: современная форма имени, фамилия ребёнка по отцу. То, что общее для всей книги, сказано один раз — в её шапке."
@@ -2228,6 +2326,7 @@ help_license = "лицензия данных, названием"
 help_license_url = "адрес лицензии"
 help_strict = "выход 1, если какой-то файл не загрузился или на сайте есть битая ссылка"
 done = "{pages} страниц, {megabytes} МБ, {records}, не вычитано: {unreviewed} → {out}"
+persons = "страниц людей: {count}, без страницы как возможно живущие: {hidden}"
 skipped = "пропущено файлов: {count}"
 
 [census]

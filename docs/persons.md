@@ -123,7 +123,8 @@ no persona is never touched: correct it by hand. A slug is no Terraform key, so 
 
 In a village keyed by its records' ids (`[geni] addresses = "r1"`) the id of a person with a `geni()` entry is its
 profile's key (`geni_profile.p["<id>"]`): once applied it is frozen, and a corrected reading of the name is an
-update of the profile, not a new id.
+update of the profile, not a new id. A person whose page a published site has keeps its old address by a line of
+`[site.moved]` ([the pages of persons](site.md#the-pages-of-persons)).
 
 ```bash
 verso folds-repin --village V --person OLD=NEW          # list, change nothing

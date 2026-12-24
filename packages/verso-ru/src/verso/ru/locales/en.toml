@@ -2288,6 +2288,7 @@ label = "The site's sections"
 years = "Years"
 books = "Books"
 names = "Names"
+persons = "People"
 about = "About the place"
 search = "Search"
 
@@ -2378,6 +2379,102 @@ doubtful = "a reading in doubt"
 unread = "Not made out"
 unread_what = "Readings in doubt not matched with a surely read name of this index: a letter or a part of the name not made out, or a name read surely nowhere else."
 
+[site.persons]
+of_another = "the folds are of the village “{found}”, the site is of “{village}”"
+unreadable = "{village}: the pages of persons cannot be made: {error}"
+moved_held = "[site.moved]: the address “{old}” is the page of {person}"
+moved_nowhere = "[site.moved]: “{old}” leads to “{new}”, who has no page; an empty string says a page was taken down"
+bad_date = "the fold {person}: no such date: {date}"
+moved_twice = "[site.moved]: “{first}” and “{second}” have one address"
+added_name = "Added to the name by the researcher"
+maiden = "(née {maiden})"
+circa = "c. {year}"
+born = "b. {year}"
+died = "d. {year}"
+mentioned = "mentioned {years}"
+no_surname = "With no surname"
+forms = "In the books"
+life = "Life"
+family = "Family"
+around = "Godparents and sureties"
+all = "Every mention"
+by_age = "by the age: {age} in {year}"
+researcher = "not of the village's records: added by the researcher"
+couple = "{first} and {second}"
+chip = { one = "{count} mention", other = "{count} mentions" }
+
+[site.persons.event]
+birth = "birth"
+baptism = "christening"
+marriage = "marriage"
+divorce = "divorce"
+death = "death"
+burial = "burial"
+residence = "place"
+occupation = "occupation"
+
+[site.persons.role]
+deceased_female = "deceased"
+godparent_female = "godmother"
+soldier = "soldier"
+
+[site.persons.kin]
+father = "father"
+mother = "mother"
+brother = "brother"
+sister = "sister"
+brothers = "brothers"
+sisters = "sisters"
+siblings = "brothers and sisters"
+by_father = "{who}, the same father"
+by_mother = "{who}, the same mother"
+husband = "husband"
+wife = "wife"
+children = "children"
+one_father = "the same father; whether the same mother is not known"
+one_mother = "the same mother; whether the same father is not known"
+unjoined = { one = "{count} mention, not joined", other = "{count} mentions, not joined" }
+godparents = "godparents"
+godchildren = "godchildren"
+surety = "surety for"
+
+[site.persons.beside]
+child = "child: {name}"
+bride = "bride: {name}"
+groom = "groom: {name}"
+wife = "wife: {name}"
+husband = "husband: {name}"
+died = "died: {name}"
+died_female = "died: {name}"
+
+[site.persons.hidden]
+name = "not named, born in {year} or later"
+more = "and {what}"
+children = { one = "{count} child, not named: born in {year} or later, no death on record", other = "{count} children, not named: born in {year} or later, no death on record" }
+people = { one = "{count} person, not named: born in {year} or later, no death on record", other = "{count} people, not named: born in {year} or later, no death on record" }
+
+[site.persons.col]
+role = "who in the record"
+written = "as written"
+age = "age"
+record = "record"
+
+[site.persons.fold]
+label = "Fold"
+joined = "the researcher joined the records."
+why = "How and why"
+
+[site.persons.index]
+what = "Persons whose records the researcher joined: {count}. Each has two mentions or more; the rest of the mentions are in {names}."
+names = "the index of surnames"
+
+[site.persons.moved]
+title = "The page has moved"
+what = "This person is here now: {person}."
+gone = "This page is no more"
+gone_what = "The records it stood on are in the books. To find a person, see {index}."
+index = "the index of persons"
+
 [site.front]
 books = { one = "{count} book", other = "{count} books" }
 mentions = { one = "{count} mention of a person", other = "{count} mentions of people" }
@@ -2386,6 +2483,7 @@ unreviewed = { one = "{count} record is not proofread yet", other = "{count} rec
 by_years = "the books of each year"
 by_books = "by archive, fund and file"
 by_names = "every mention of a surname"
+by_persons = "persons whose records are joined"
 by_search = "a name in any spelling"
 reading_title = "How to read a record"
 reading = "A record is shown as the source writes it, in its own spelling. Beside it, in grey after an arrow, stands what the library derived — a modern form of a name, a surname a child takes from the father. A value the whole book shares is said once, at the head of the book."
@@ -2427,6 +2525,7 @@ help_license = "the licence of the data, by its name"
 help_license_url = "the licence's address"
 help_strict = "exit 1 if some file did not import or a link of the site is dead"
 done = "{pages} pages, {megabytes} MB, {records}, not proofread: {unreviewed} → {out}"
+persons = "pages of persons: {count}, with none as possibly living: {hidden}"
 skipped = "files skipped: {count}"
 
 [folds.vocabulary]

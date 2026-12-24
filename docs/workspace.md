@@ -305,7 +305,9 @@ and its settings, `<village>/village.toml`, read from the village's own director
 - `[census]` — the legacy order of the census rolls, and exceptions to the revision chain;
 - `[timeline]` — the village's eras on its timeline;
 - `[sheets]` — the Google sheet its records are imported from;
-- `[csv]` — files that write no CSV.
+- `[csv]` — files that write no CSV;
+- `[site]` — `published`, the year of the site's publication, which gives the village's people pages of their own, and
+  `moved`, the addresses of those pages that changed ([the pages of persons](site.md#the-pages-of-persons)).
 
 ## The corpus's data
 

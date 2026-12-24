@@ -134,7 +134,8 @@ def test_a_heading_is_slugged_by_its_words_and_a_repeat_is_numbered(workspace: P
 
 def test_the_names_the_site_keeps_are_said_once() -> None:
     from verso.ru import site as site_package
-    assert site_package.RESERVED == {"assets", "books", "cards", "years", "names", "patronymics", "search", "about"}
+    assert site_package.RESERVED == {"assets", "books", "cards", "years", "names", "patronymics", "persons", "search",
+                                     "about"}
 
 
 def test_a_page_named_as_the_sites_own_in_another_case_is_refused(workspace: Path) -> None:

@@ -2,8 +2,8 @@
 
 A book is what its records are cited from — the id of a record less its token — not a DSL file: two
 record sets of one shelfmark, year and kind are one book, and a record that states a shelfmark of
-its own stands in that one's book. A mention is a persona of a record: the site folds nobody into
-a person.
+its own stands in that one's book. A mention is a persona of a record: this module folds nobody into
+a person (`people` does, by the village's folds).
 """
 from __future__ import annotations
 

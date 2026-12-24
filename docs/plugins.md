@@ -53,7 +53,7 @@ each answer is kept for the workspace it was asked in and forgotten when the wor
   frozen by the plugin, and never follows the interface's language.
 - `Plugin.village_tables` — the tables of a village's `village.toml` the plugin reads, each name
   with its parser; the core reads `schema` and `[geni]`, and a table no enabled plugin reads is an
-  unknown key. verso-ru reads `[census]`, `[timeline]`, `[sheets]` and `[csv]`.
+  unknown key. verso-ru reads `[census]`, `[timeline]`, `[sheets]`, `[csv]` and `[site]`.
 - `place_attributes()` — a place's keys in `places.toml` beyond its fields and `same_as`, read into
   `Places.attributes` (verso-ru: `familio`, the place's Familio settlement).
 - `names_tables()` — the tables in the workspace's `[names] dir` (verso-ru: `names.csv`,

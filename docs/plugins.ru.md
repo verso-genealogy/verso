@@ -54,7 +54,7 @@ ru = "verso.ru.plugin:PLUGIN"
   заморожено плагином и никогда не следует языку интерфейса.
 - `Plugin.village_tables` — таблицы `village.toml` села, которые читает плагин, каждое имя с его
   разборщиком; ядро читает `schema` и `[geni]`, а таблица, которую не читает ни один включённый
-  плагин, — неизвестный ключ. verso-ru читает `[census]`, `[timeline]`, `[sheets]` и `[csv]`.
+  плагин, — неизвестный ключ. verso-ru читает `[census]`, `[timeline]`, `[sheets]`, `[csv]` и `[site]`.
 - `place_attributes()` — ключи места в `places.toml` сверх его полей и `same_as`, читаются в
   `Places.attributes` (verso-ru: `familio`, поселение места в Familio).
 - `names_tables()` — таблицы в `[names] dir` рабочего пространства (verso-ru: `names.csv`,

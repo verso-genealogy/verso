@@ -49,8 +49,23 @@ def test_a_census_entry_without_suffix_is_none(tmp_path: Path) -> None:
     assert corpus_data.village(tmp_path).census_order == ((1717, "133-5-847"), (1850, None))
 
 
+def test_the_sites_table_is_its_year_and_the_moved_pages(tmp_path: Path) -> None:
+    assert corpus_data.village(tmp_path).site == corpus_data.SiteSettings()
+    _village_toml(tmp_path, '''\
+        schema = 1
+        [site]
+        published = 2026
+        [site.moved]
+        old = "new"
+        gone = ""
+        ''')
+    site = corpus_data.village(tmp_path).site
+    assert (site.published, dict(site.moved)) == (2026, {"old": "new", "gone": ""})
+
+
 @pytest.mark.parametrize("text, key", [
     ('schema = 1\n[geni]\nproject = ["p"]\n', "geni.project"),
+    ('schema = 1\n[site]\nyear = 2026\n', "site.year"),
     ('schema = 1\nvillage = 1\n', "village"),
     ('schema = 1\n[census]\norder = [{ year = 1850, shelf = "x" }]\n', "census.order.shelf"),
 ])
@@ -63,6 +78,10 @@ def test_unknown_key_is_refused_with_the_file_and_key(tmp_path: Path, text: str,
 @pytest.mark.parametrize("text, key", [
     ('schema = 1\n[geni]\nprojects = "p"\n', "geni.projects"),
     ('schema = 1\n[census]\norder = [{ suffix = "x" }]\n', "census.order.year"),
+    ('schema = 1\n[site]\npublished = "2026"\n', "site.published"),
+    ('schema = 1\n[site]\npublished = 26\n', "site.published"),
+    ('schema = 1\n[site]\npublished = true\n', "site.published"),
+    ('schema = 1\n[site.moved]\nold = 1\n', "site.moved"),
     ('schema = "1"\n', "schema"),
 ])
 def test_a_wrong_type_is_refused_with_the_file_and_key(tmp_path: Path, text: str, key: str) -> None:
