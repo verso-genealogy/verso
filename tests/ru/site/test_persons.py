@@ -32,7 +32,7 @@ from verso.ru.dsl.records.external_sources import (
     WwiDocumentType, WwiiDocumentType, external_source_records, wwi_record, wwii_record)
 from verso.ru.dsl.records.marriages import marriage, marriage_records
 from verso.ru.folds.vocabulary import (
-    Birth, Burial, CauseOfDeath, Date, Death, Known, Name, Occupation, Reject, Residence)
+    Baptism, Birth, Burial, CauseOfDeath, Date, Death, Known, Name, Occupation, Reject, Residence)
 from verso.ru.relationship import Relationship, relative
 from verso.ru.site import Settings, model, people
 from verso.ru.site.errors import SiteError
@@ -450,7 +450,8 @@ BORN_1920 = f"{BOOK}-1/1920/birth/m1/child"
 
 @pytest.mark.parametrize("said, living", [
     (Birth(after=1916), True), (Birth(Date(1919, range="between", end_year=1920)), True), (Birth(before=1922), True),
-    (Birth(Date(None, 6, 7)), True), (Birth(Date(1915)), False), (Birth(before=1910), False)])
+    (Birth(Date(None, 6, 7)), True), (Birth(Date(1915)), False), (Birth(before=1910), False),
+    (Baptism(Date(1912)), True)])
 def test_a_loose_date_of_the_fold_does_not_open_a_page(said: Any, living: bool) -> None:
     """A birth on record in 1920: only a fixed year before the boundary says otherwise."""
     found = _people({"births": _births("1", 1920, _born(
@@ -484,7 +485,8 @@ def _rolls(first: Any, second: Any) -> people.People:
 
 
 @pytest.mark.parametrize("first, second, living", [
-    (7, 17, True), (7, 20, False), (12, 25, False), ("около 5", None, True), ("9?", None, False), (None, None, True)])
+    (7, 17, True), (7, 20, False), (12, 25, False), ("около 5", None, True), ("9?", None, False), (None, None, True),
+    ("60 лет 3 мес?", None, False), ("недоросль 15?", None, False), ("9-10 мес?", None, True), ("5 лет 11 мес", None, True)])
 def test_ages_that_disagree_are_taken_at_the_latest_birth(first: Any, second: Any, living: bool) -> None:
     """An age no parser reads counts by its number; a son of no age, by the year he is first written."""
     found = _rolls(first, second)
@@ -618,3 +620,100 @@ def test_an_undated_son_of_a_late_record_is_not_named(tmp_path: Path) -> None:
     family = _family(tmp_path, namespace, "petr", petr="Петръ")
     assert "Васил" not in " ".join(family)
     assert "1 ребёнок, без имени: 1916 года рождения или позже, смерть не записана" in " ".join(family)
+
+
+def _son(year: int, age: Any, options: Mapping[str, object] | None = None, *more: tuple[int, dict[str, Any]]) -> people.People:
+    """Петръ, son of a head, by his age in a roll of a year, and in `more`."""
+    head = member(1, person("Иванъ", "Петровъ"), CensusRole.HEAD, age=90)
+    rolls = {f"roll_{y}": _roll(y, head, member(2, person("Петръ", "Ивановъ"), CensusRole.SON, 1, **said))
+             for y, said in ((year, {"age": age}), *more)}
+    return _people(rolls, {"petr": options or {}}, petr=_ids(rolls, "Петръ"))
+
+
+def test_an_age_in_months_of_a_year_alone_may_be_of_its_end() -> None:
+    assert _son(1916, "8 мес").living("petr")
+    assert _son(1917, "1 г. 8 мес").living("petr")
+
+
+def test_a_withdrawn_age_never_shows_a_person() -> None:
+    withdrawn = (1937, {"age": 50, "source_age_error": "возраст отца"})
+    assert _son(1935, None, None, withdrawn).living("petr")
+
+
+def test_the_folds_later_birth_counts_beside_the_records() -> None:
+    cards = {"cards": external_source_records(VILLAGE, wwii_record(
+        person("Петръ", "Ивановъ"), source_url="https://pamyat-naroda.ru/heroes/memorial-chelovek_plen1/",
+        document_type=WwiiDocumentType.POW_CARD, birth_date=EventDate(1915)))}
+    for options, living in (({}, False), ({"known": (Known(Birth(Date(1918))),)}, True),
+                            ({"fixed": (Birth(Date(1915)),), "known": (Known(Birth(Date(1918))),)}, False),
+                            ({"known": (Known(Baptism(Date(1925))),)}, False),
+                            ({"known": (Known(Birth(Date(1918)), CauseOfDeath("от ран")),)}, False)):
+        assert _people(cards, {"petr": options}, petr=_ids(cards, "Петръ")).living("petr") is living, options
+
+
+def test_a_fixed_bound_holds_the_ages_within_it() -> None:
+    assert not _son(1917, 70, {"fixed": (Birth(after=1840),)}).living("petr")
+    assert _son(1917, 70, {"fixed": (Birth(after=1916),)}).living("petr")
+
+
+def test_a_rejected_year_of_an_age_is_not_reckoned_again() -> None:
+    found = _son(1880, 20, {"reject": (Reject(Birth(Date(1860, circa=True))),)}, (1870, {"age": 40}))
+    assert found.birth_year("petr") == 1830
+
+
+def test_an_undated_mother_may_be_young() -> None:
+    """A daughter of no age in a record of 1941 is a mother of 1938: she may be of 1918; of 1920, she is not."""
+    father = person("Петръ", "Ивановъ", "Сидоровъ")
+    for year, living in ((1938, True), (1920, False)):
+        namespace = {
+            "births": _births("6", year, _born(1, Gender.MALE, 3, Month.MAY, "Лука", father, person("Ѳекла", "Петрова"))),
+            "deaths_1941": death_records("ЦГА", "47", "9", "9", VILLAGE, "Церковь", 1941, *page("1", death(
+                1, Gender.MALE, 2, 4, Month.MARCH, Month.MARCH, deceased=person("Карпъ", "Ивановъ"), age=60,
+                relatives=[relative(person("Ѳекла", "Петрова"), Relationship.DAUGHTER)])))}
+        assert _people(namespace, fjokla=_ids(namespace, "Ѳекла")).living("fjokla") is living
+
+
+def test_the_folds_christening_leaves_the_recorded_birth() -> None:
+    namespace = _with_a_godson(_couple_of(IVAN_SIDOROV, (1861, "Петръ", KSENIJA)))
+    found = _people(namespace, {"petr": {"fixed": (Baptism(Date(1861, 5, 10)),)}}, petr=_ids(namespace, "Петръ"))
+    birth = found.birth("petr")
+    assert isinstance(birth, people.Event) and birth.mention is not None and birth.date.day == 3
+
+
+def test_a_fixed_date_the_record_gives_is_the_records(node: dict[str, Any], tmp_path: Path) -> None:
+    _build(node, tmp_path / "site", _folds({"petr_sidorov": {"fixed": (Birth(Date(1871, 5, 3), "Маниловка"),)}}))
+    life = _text(_page(tmp_path / "site", "persons/petr_sidorov")).split("Жизнь\n")[1]
+    assert life.startswith("рождение\n3 мая 1871 Рождения 1871, № 1 не вычитано\nрождение\n3 мая 1871 Маниловка · не из записей")
+
+
+def test_one_mother_of_no_patronymic_is_one_mother(tmp_path: Path) -> None:
+    sons = [member(n, person(name, "Ивановъ"), CensusRole.SON, 1, age=30 - n, parent_member=2)
+            for n, name in ((3, "Петръ"), (4, "Лука"))]
+    head, wife = member(1, person("Иванъ", "Петровъ"), CensusRole.HEAD, age=50), member(
+        2, person("Дарья"), CensusRole.WIFE, 1, age=48)
+    family = _family(tmp_path, {"roll_1834": _roll(1834, head, wife, *sons), **_with_a_godson({})}, "petr", petr="Петръ")
+    assert "брат" in family and not any("одна ли мать" in line for line in family)
+
+
+def test_a_loose_wife_of_two_namesakes_is_neithers() -> None:
+    namespace = _couple_of(IVAN_SIDOROV, *((year, name, KSENIJA) for year, name in (
+        (1861, "Петръ"), (1862, "Лука"), (1871, "Ѳома"), (1872, "Нилъ"), (1873, "Карпъ"))))
+    wives = _ids(namespace, "Ксенія")
+    found = _people(namespace, ivan=_ids(namespace, "Иванъ"), first=wives[:2], second=wives[2:4], petr=_ids(namespace, "Петръ"))
+    assert found.grouped(found.spouses("ivan")) == [["first"], ["second"], [wives[4]]]
+    ties = {tie.full: list(tie.keys) for tie in found.siblings("petr")}
+    assert ties[True] == [_ids(namespace, "Лука")[0]] and _ids(namespace, "Карпъ")[0] in ties[False]
+
+
+def test_a_bounded_birth_of_a_record_is_told_beside_an_age(tmp_path: Path) -> None:
+    head = member(1, person("Петръ", "Ивановъ"), CensusRole.HEAD, age=20)
+    card = external_source_records(VILLAGE, wwii_record(
+        person("Петръ", "Ивановъ"), source_url="https://pamyat-naroda.ru/heroes/memorial-chelovek_plen1/",
+        document_type=WwiiDocumentType.POW_CARD, birth_date=EventDate(1870, date_range="before")))
+    namespace = {"roll": _roll(1885, head), "cards": card}
+    own = encode_namespace(namespace, village=VILLAGE, file="1885/own.py", sha256="", ids=Ids())
+    persons = (Person("petr", tuple(Mention(each, "slug") for each in _ids(namespace, "Петръ")), {},
+                      Written("persons/own.py", 1)),)
+    _build(own, tmp_path / "site", codec.encode(Folds(VILLAGE, persons, ()), Path("no-such-village"), {}))
+    life = _text(_page(tmp_path / "site", "persons/petr")).split("Жизнь\n")[1]
+    assert "около 1865" in life and "до 1870 Карточки" in life

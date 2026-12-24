@@ -143,8 +143,9 @@ petr_1850 = ""
 - **The possibly living.** One born 110 years before the publication or later — for 2026, in 1916 or later — whose death neither
   a record nor the fold says, has no page and is not named on anybody else's: a line counts such children, brothers
   or godchildren without a name. Where records disagree about the birth, or bound it («after 1916»), the latest year
-  they allow is taken; `fixed=` of the fold settles it. A date on record weighs more than an age. One whose birth nothing dates is hidden where a record
-  of the boundary year or later names them as somebody's child, and only there. The rule is of the pages of persons alone: the books show the records as they
+  they allow is taken; `fixed=` of the fold settles it. A date on record weighs more than an age. One whose birth nothing dates is hidden where they are first written in the
+  boundary year or later and a record names them as somebody's child — a parent or a spouse is taken to be 14 or older in the record —, or where
+  another mention of the same spouse is dated so late. The rule is of the pages of persons alone: the books show the records as they
   are. `published` is written by hand, so that a rebuild makes the same bytes; it moves with a new publication.
 - **From a record.** Beside the name of one who has a page the record's card carries a count of the mentions, a link to it; the
   menu and the front page lead to the index of the persons, by surname.

@@ -171,7 +171,7 @@ class Drawing:
             said = f'<span class="{mark} when">{E(when)}</span><span class="what">{what}</span>'
             day = date.earliest if date is not None else None
             # A day unknown stands after the days of its year known: a revision has none, a wedding of its year has.
-            rows.append(((year or 0, order, day or (0, 0, 0)), _row(label, f'<div class="who-c">{said}</div>')))
+            rows.append(((year or (9999 if order == 9 else 0), order, day or (0, 0, 0)), _row(label, f'<div class="who-c">{said}</div>')))
 
         self._birth(key, add)
         self._weddings(key, add)
@@ -209,9 +209,12 @@ class Drawing:
             add(0, birth.year, label, self.date(birth.date), self._event(birth), derived=birth.mention is None,
                 date=birth.date)
         drawn = [birth] if isinstance(birth, Event) else []
-        # A record's birth has its christening beside it; any other birth leaves the christening to be told.
-        if (not drawn or (drawn[0].kind is BornOn and drawn[0].mention is None)) \
-                and (christened := self.people.event(key, BaptizedOn)) is not None:
+        for each in self.people.loose_births(key) if isinstance(birth, About) else ():
+            add(0, each.year, t("site.persons.event.birth"), self.date(each.date), self._event(each), date=each.date)
+            drawn.append(each)
+        # The christening of a birth's own record is said with it.
+        if (christened := self.people.event(key, BaptizedOn)) is not None and not any(
+                each == christened or (each.mention is not None and each.mention is christened.mention) for each in drawn):
             add(0, christened.year, t("site.persons.event.baptism"), self.date(christened.date),
                 self._event(christened), derived=christened.mention is None, date=christened.date)
             drawn.append(christened)
@@ -224,9 +227,9 @@ class Drawing:
         for date, place in dict.fromkeys(self.people.told_events(key, kind)):
             same = [each for each in drawn if each.kind is kind and (date is None or each.date == date)]
             if any(each.mention is None and each.place == place for each in same) or (same and not place) \
-                    or (date in (None, FactDate()) and not place):
+                    or (date is None and not place):
                 continue
-            year = date.year if date is not None else same[0].year if same else 9999 if order else 0
+            year = date.year if date is not None else same[0].year if same else None
             add(order, year, label, "" if date is None else self.date(date),
                 (f"{E(place)} · " if place else "") + self._researcher(), derived=True, date=date)
             any_ = True
@@ -271,11 +274,10 @@ class Drawing:
             add(9, death.year, label, self.date(death.date), self._event(death, age) + cause,
                 derived=death.mention is None, date=death.date)
         drawn = [] if death is None else [death]
-        told = self._told(key, DiedOn, 9, t("site.persons.event.death"), drawn, add)
+        self._told(key, DiedOn, 9, t("site.persons.event.death"), drawn, add)
         self._told(key, BuriedOn, 9, t("site.persons.event.burial"), drawn, add)
-        if death is None and (causes or (not told and self.people.told(key, vocabulary.Death))):
-            add(9, 9999, t("site.persons.event.death"), "", (f"{causes} · " if causes else "") + self._researcher(),
-                derived=True)
+        if death is None and causes:
+            add(9, None, t("site.persons.event.death"), "", f"{causes} · {self._researcher()}", derived=True)
 
     # ---------------------------------------------------------------- kin
 
@@ -308,18 +310,22 @@ class Drawing:
         return str(t("site.persons.kin.siblings") if any(women) else t("site.persons.kin.brothers"))
 
     def _one(self, group: Sequence[str]) -> str:
-        """A parent or a spouse; of several mentions nobody joined that name one alike, the first, and how many they are."""
+        """A parent or a spouse, one line for all alike: and how many of the mentions nobody joined."""
         if any(self.people.living(each) for each in group):
             return self._unnamed()
-        apart = "" if len(group) == 1 else (
-            f' <span class="k">({_say(t("site.persons.kin.unjoined", count=len(group)))})</span>')
-        return self.person(group[0]) + apart
+        if len(group) == 1:
+            return self.person(group[0])
+        loose = sum(len(self.people.mentions(each)) for each in group if each not in self.people.folds)
+        said: object = t("site.persons.kin.unjoined", count=loose)
+        if group[0] in self.people.folds:
+            said = t("site.persons.hidden.more", what=said)
+        return f'{self.person(group[0])} <span class="k">({_say(said)})</span>'
 
     def family(self, key: str) -> str:
         people = self.people
         rows: list[str] = []
         for women, label in ((False, t("site.persons.kin.father")), (True, t("site.persons.kin.mother"))):
-            if groups := people.grouped(each for each in people.parents(key) if people.female(each) is women):
+            if groups := people.grouped([each for each in people.parents(key) if people.female(each) is women]):
                 items = "".join(f"<li>{self._one(group)}</li>" for group in groups)
                 rows.append(_row(label, f'<ul class="kids first">{items}</ul>'))
         for tie in people.siblings(key):
