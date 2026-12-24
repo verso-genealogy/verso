@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 from calendar import Month
+from dataclasses import replace
 from pathlib import PurePosixPath
 from typing import Any, cast
 
@@ -518,6 +519,11 @@ def _event(i: Individual, tag: str) -> Event:
     return e
 
 
+def _ages(e: Event) -> tuple[Age, ...]:
+    """An event's ages without the words 5.5.1 writes in place of one its grammar cannot state."""
+    return tuple(replace(a, note="") for a in e.ages)
+
+
 def _families_of(p: Projected, key: str) -> list[Family]:
     return [f for f in p.gedcom.families if key in f.partners]
 
@@ -628,23 +634,24 @@ def test_age_rendering() -> None:
             ("полгода", "6m"), ("полтора года", "1y 6m"), ("17 л 2 мес", "17y 2m"), ("19 лет 0 мес", "19y"),
             ("3 мес", "3m"), ("13 мес", "13m"), ("4 нед", "4w"), ("1 год 2 недели 3 дня", "1y 2w 3d"), ("5 дн", "5d"),
             ("17½", "17y 6m"), ("20¾", "20y 9m"), ("19½ лет", "19y 6m"), ("5½ мес", "5m 15d"), ("0,5", "6m"),
-            ("0.5 лет", "6m"), ("0.083 лет", "1m"), ("6 мес лет", "6m"), ("полгода лет", "6m"),  # the import's «лет»
+            ("0.5 лет", "6m"), ("0.083 лет", "1m"), ("6 мес лет", "6m"), ("полгода лет", "6m"), ("1 год лет", "1y"), ("2½ года лет", "2y 6m"),  # the import's «лет»
             (15.99, "16y"), (0.02, "7d"), (0, "0y"), ("2 года", "2y")):
         assert age_duration(stated) == age_text(stated) == written, stated
     for word in ("с годом", "по году", "12/30 лет", "½ дня", "?"):  # no duration: the writers' phrase or note
         assert age_duration(word) is None and age_text(word) == word
     assert age_duration(float("nan")) is age_duration(True) is age_duration("") is None
     people = _by_key(_project())
-    ages = {n: _event(people[f"r1:Хлестаковка/47-9-755/1913/death/{n}/deceased"], "DEAT").ages
+    ages = {n: _ages(_event(people[f"r1:Хлестаковка/47-9-755/1913/death/{n}/deceased"], "DEAT"))
             for n in ("m1", "f2", "m3", "m4")}
     assert ages == {"m1": (Age("5y"),), "f2": (Age("6m"),), "m3": (Age("15y 6m"),), "m4": (Age("5y"),)}
 
 
 def test_age_in_a_note() -> None:
     for stated, written in (
-            (36, "36 лет"), ("36", "36 лет"), (1, "1 год"), (0.5, "полгода"), ("0.083 лет", "1 месяц"),
+            (36, "36 лет"), ("36", "36 лет"), (1, "1 год"), (0.5, "6 месяцев"), ("0.083 лет", "1 месяц"),
             ("6 мес лет", "6 месяцев"), ("3 нед", "3 недели"), ("полгода лет", "полгода"), ("17½", "17½"),
-            ("с годом", "с годом"), ("12/30 лет", "12/30 лет"), (0.02, "0.02")):
+            ("с годом", "с годом"), ("12/30 лет", "12/30 лет"), (0.02, "7 дней"), ("0,02", "7 дней"), (0, "0 лет"),
+            (0.375, "5 месяцев"), ("1.375", "1 год 5 месяцев"), (45.0, "45 лет"), ("1 год лет", "1 год")):  # as in AGE
         assert age_word(stated) == written, stated
 
 
@@ -652,11 +659,11 @@ def test_age_attaches_to_record_event() -> None:
     p = _rich_project()
     people = _by_key(p)
     deceased = people[f"{DEATH}/deceased"]
-    assert _event(deceased, "DEAT").ages == (Age("5y"),)
+    assert _ages(_event(deceased, "DEAT")) == (Age("5y"),)
     assert _event(deceased, "BURI").ages == ()
     head = people[f"{ROLL}/member1"]
     census = _event(head, "CENS")
-    assert census.ages == (Age("52y"),)
+    assert _ages(census) == (Age("52y"),)
     assert Note(vocabulary.word("age.previous", year=1834, age="36 лет")) in census.notes
     assert vocabulary.word("age.previous", year=1834, age="25") == "возраст в 1834 году, по прежней записи: 25"
     nephew = _event(people[f"{ROLL}/member9"], "CENS")  # the previous revision's age alone is no AGE of this roll
@@ -665,9 +672,9 @@ def test_age_attaches_to_record_event() -> None:
     (family,) = [f for f in p.gedcom.families if f.partners == (f"{RICH_WEDDING}/groom", f"{RICH_WEDDING}/bride")]
     (marr,) = family.events
     assert marr.tag == "MARR" and marr.date == Date("julian", 1850, 1, 14)
-    assert marr.ages == (Age("25y", holder="HUSB"), Age("19y", holder="WIFE"))
+    assert _ages(marr) == (Age("25y", holder="HUSB"), Age("19y", holder="WIFE"))
     christened = people[f"{BIRTH[:-2]}m4/child"]
-    assert _event(christened, "CHR").ages == (Age("11y"),)
+    assert _ages(_event(christened, "CHR")) == (Age("11y"),)
     # no event of its own in the record: a note on the individual's citation
     aged = _json(encode_namespace(fixture.aged(), village=VILLAGE, file="1900/a.py", sha256="3" * 64, ids=Ids()))
     father = _by_key(_project([("1900/a.json", aged)]))["r1:Маниловка/47-9-755/1900/birth/m1/father"]
@@ -703,7 +710,7 @@ def test_previous_age_on_a_confession_list() -> None:
     census = _event(head, "CENS")
     (note,) = census.notes
     assert "ревиз" not in note.text and note.text.endswith(": 39 лет")
-    assert census.ages == (Age("40y"),)
+    assert _ages(census) == (Age("40y"),)
 
 
 def test_undated_move_takes_no_age() -> None:
@@ -760,7 +767,7 @@ def test_wedding_family() -> None:
     assert [(a.role, a.target, a.holders) for a in marr.associations] == [
         ("WITN", f"{WEDDING}/witness1", (f"{WEDDING}/groom",)),
         ("WITN", f"{WEDDING}/witness2", (f"{WEDDING}/bride",))]
-    assert marr.ages == (Age("17y 2m", holder="HUSB"), Age("18y", holder="WIFE"))
+    assert _ages(marr) == (Age("17y 2m", holder="HUSB"), Age("18y", holder="WIFE"))
     assert family.citations[0].quality == 3
     text = write(_project(standard="5.5.1")).decode("utf-8")
     assert "\n1 MARR\n2 DATE @#DJULIAN@ 9 JAN 1900\n2 HUSB\n3 AGE 17y 2m\n2 WIFE\n3 AGE 18y\n" in text
@@ -778,12 +785,29 @@ def test_partner_age_in_words() -> None:
     assert "\n2 HUSB\n3 AGE\n4 PHRASE въ лѣтахъ\n2 WIFE\n3 AGE 18y 3w\n" in write(_project(files)).decode("utf-8")
 
 
+def test_age_beyond_the_551_grammar() -> None:
+    """5.5.1 holds two digits of months and three of days: a longer figure is a note in words, saying whose it is."""
+    ns = {"weddings": marriage_records(
+        "ЦГА", "1", "2", "3", VILLAGE, "Церковь", 1850,
+        *page("4", marriage(1, 14, Month.JANUARY, groom=person("Павелъ", "Ивановъ"), bride=person("Анна", "Петрова"),
+                            groom_age="240 мес", bride_age=18)))}
+    files = [("1850/w.json", _json(encode_namespace(ns, village=VILLAGE, file="1850/w.py", sha256="6" * 64, ids=Ids())))]
+    assert "\n2 NOTE возраст жениха: 240 месяцев\n" in write(_project(files, standard="5.5.1")).decode("utf-8")
+    assert "\n2 HUSB\n3 AGE 240m\n" in write(_project(files)).decode("utf-8")
+    for age, note in (("1000 дн", "1000 дней"), ("с годом", "с годом")):  # a person's own event
+        ns = {"deaths": death_records("ЦГА", "1", "2", "3", VILLAGE, "Церковь", 1850, *page("4", death(
+            1, Gender.MALE, 3, 5, Month.MARCH, Month.MARCH, deceased=person("Иванъ"), age=age)))}
+        doc = _json(encode_namespace(ns, village=VILLAGE, file="1850/d.py", sha256="7" * 64, ids=Ids()))
+        text = write(_project([("1850/d.json", doc)], standard="5.5.1")).decode("utf-8")
+        assert f"\n2 NOTE возраст по записи: {note}\n" in text, text
+
+
 def test_divorce_family() -> None:
     (family,) = _families_of(_project(), f"{DIVORCE}/husband")
     assert family.partners == (f"{DIVORCE}/husband", f"{DIVORCE}/wife")
     (div,) = family.events
     assert div.tag == "DIV" and div.date == Date("gregorian", 1923, 7, 3)
-    assert div.ages == (Age("24y", holder="HUSB"), Age("29y", holder="WIFE"))
+    assert _ages(div) == (Age("24y", holder="HUSB"), Age("29y", holder="WIFE"))
 
 
 def test_household_pairs_only() -> None:

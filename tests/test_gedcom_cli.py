@@ -73,6 +73,13 @@ def test_cli_ai_notes_flag(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
         assert ("ИИ: Прочитано по скану." in out.read_text(encoding="utf-8")) is there
 
 
+def test_cli_patronymic_default_is_the_standards(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    folder, out = _folder(tmp_path, _rich_files()), tmp_path / "x.ged"
+    for standard, flags, there in (("5.5.1", [], False), ("5.5.1", ["--patronymic", "both"], True), ("7", [], True)):
+        assert _run(["--records", str(folder), "--standard", standard, *flags, "--out", str(out)], capsys)[0] == 0
+        assert ("\n2 _PATR " in out.read_text(encoding="utf-8")) is there, (standard, flags)
+
+
 def test_cli_records_dir_without_index(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     files = _rich_files()
     with_index = _folder(tmp_path, files, index=True, name="a")

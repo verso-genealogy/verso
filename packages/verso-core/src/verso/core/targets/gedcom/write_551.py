@@ -6,8 +6,9 @@ no HEAD.DATE: the bytes depend on the model only.
 What 5.5.1 lacks, and what stands in for it: no `ASSO` under an event, so an association sits on
 an `INDI` (`ASSO` + `RELA`); a void association is a `NOTE` on its event; no `EXID`, so `REFN` +
 `TYPE` and, on an `INDI`, `_UID`; no `SNOTE`, so a shared note is a `NOTE` record; an age that
-is not in the 5.5.1 grammar is a `NOTE`, and its weeks, a unit of 7 alone, are days. Left out, since a reader of
-5.5.1 takes neither: the `TYPE` of a `CAST`, whose tag says it, and the `TYPE` of a source's `REFN`.
+is not in the 5.5.1 grammar is a `NOTE`, and its weeks, a unit of 7 alone, are days. Left out, though the
+standard allows both, since Gramps reports each as an error: the `TYPE` of a `CAST`, whose tag says it, and the
+`TYPE` of a source's `REFN`.
 """
 from __future__ import annotations
 

@@ -43,7 +43,7 @@ from verso.ru.facts.model import (
     WitnessedAt,
 )
 from verso.ru.gedcom import vocabulary
-from verso.ru.gedcom.events import age_duration, age_text, age_word, events_of, fact_date
+from verso.ru.gedcom.events import age_text, age_word, events_of, fact_date
 from verso.ru.gedcom.families import families_of
 from verso.ru.gedcom.index import Index, InputRefused, NodeIds, record_id_of
 from verso.ru.gedcom.individuals import individual_of
@@ -196,7 +196,8 @@ class _Build:
         for tag in _AGED:
             for i, e in enumerate(events):
                 if e.tag == tag and not e.ages and self._ages_at(e) and _dated_as(a, e):
-                    events[i] = replace(e, ages=(Age(age_text(a.age)),))
+                    note = vocabulary.word("age.record", age=age_word(a.age))
+                    events[i] = replace(e, ages=(Age(age_text(a.age), note=note),))
                     return
         key = self.keys[p]
         for fi, f in enumerate(self.families):
@@ -221,11 +222,8 @@ class _Build:
             self.notes[p].append(note)
 
     def _partner_age(self, p: Persona, a: AgedYears, tag: str, holder: Literal["HUSB", "WIFE"]) -> Age:
-        """A partner's age under the family's event. A word that states no duration is a note in 5.5.1, which the
-        vocabulary words by whose it is: the partner's role in the entry, else by the slot and the event."""
-        duration = age_duration(a.age)
-        if duration is not None:
-            return Age(duration, holder=holder)
+        """A partner's age under the family's event. An age the standard's grammar cannot state is a note in 5.5.1,
+        which the vocabulary words by whose it is: the partner's role in the entry, else by the slot and the event."""
         role = str(self.nodes[p.id].get("role") or "")
         if not vocabulary.known(f"age.of.{role}"):
             role = {("MARR", "HUSB"): "groom", ("MARR", "WIFE"): "bride"}.get((tag, holder),

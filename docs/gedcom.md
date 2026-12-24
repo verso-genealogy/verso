@@ -61,7 +61,7 @@ The file is built from the [facts layer](checks.md)'s assertions: a claim an aut
 | a move away, an arrival | `EVEN` of type «Убыл», «Прибыл», with the place and the reason as a note |
 | a residence | `RESI` with `PLAC` |
 | a person's age | `AGE` under the event of the same record it is dated to; the previous figure of a roll or a confession list, and an age with no event, as a note |
-| a marriage, a divorce | `MARR`, `DIV` on the pair's `FAM`; the partner's age under it (a word that states no duration: in 5.5.1 a note that says whose, «возраст жениха: …») |
+| a marriage, a divorce | `MARR`, `DIV` on the pair's `FAM`; the partner's age under it (an age the standard cannot state, such as a word that names no duration: in 5.5.1 a note that says whose, «возраст жениха: …») |
 | a pair, a child's parents | `FAM`, per record: a child of both stated parents is a `CHIL` of the pair, of one parent a `CHIL` of that parent's own `FAM`, a foster child has `PEDI FOSTER`; a household makes no `FAM` of its own |
 | a godparent | `ASSO` with `GODP` on the child, under `CHR` in 7, on the child's `INDI` with `RELA` in 5.5.1 |
 | a surety at a wedding | `ASSO` with `WITN` under `MARR` in 7; on the vouched partner's `INDI` in 5.5.1 (on both partners when the side is not stated) |
@@ -82,8 +82,10 @@ for a draft (a draft's member the book does not name carries both notes).
 7), from 1 February 1918 Gregorian; a year alone of 1918 is Gregorian. Each end of a range has its own calendar. An
 approximate date is `ABT`, a bound `BEF` or `AFT`, a span `BET … AND …`. An age is written in the units the
 record states: «15 лет 8 мес» is `15y 8m`, «полгода» `6m`, «4 нед» `4w` in 7 and `28d` in 5.5.1, which has no weeks. A
-fraction of a year is rounded to the month (`15.5` is `15y 6m`). A word that states no duration («с годом») is a
-`PHRASE` in 7 and a note in 5.5.1. An age that goes into a note is written in words («36 лет», «6 месяцев»). A 5.5.1
+fraction of a year is rounded to the month (`15.5` is `15y 6m`; under half a month, to the day), a fraction of a month
+or a week to the day («5½ мес» is `5m 15d`). A word that states no duration («с годом») is a
+`PHRASE` in 7 and a note in 5.5.1. An age that goes into a note is written in words («36 лет», «6 месяцев»), one
+with a fraction sign («17½») as the record writes it. A 5.5.1
 line holds 254 characters (255 with its end); a longer text goes on in `CONC` lines, never split beside a space.
 
 The words a reader sees in the file — event types, roles, source titles — are Russian, the corpus's language, and

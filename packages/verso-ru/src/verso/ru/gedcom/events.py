@@ -36,6 +36,7 @@ from verso.ru.gedcom import vocabulary
 #: The last month of the Julian calendar in Russia: January 1918 (the reform skipped 1–13 February).
 _REFORM = (1918, 2)
 _DECIMAL = re.compile(r"\d+[.,]\d+")
+_UNITS = {"y": "лет", "m": "мес", "d": "дн"}  # i18n: content
 _YEARS_AFTER = re.compile(r"(.*\S)\s+(?:лет|года|год)", re.IGNORECASE)  # i18n: content
 #: The order of a persona's events in its record: life's order, the attributes between.
 _ORDER = ("BIRT", "CHR", "CENS", "EVEN", "RESI", "CAST", "DEAT", "BURI")
@@ -67,13 +68,14 @@ def fact_date(d: FactDate) -> Date | None:
 
 
 def _as_stated(age: object) -> object:
-    """The age without the «лет» a roll's import put after one that has its unit («6 мес лет», «полгода лет») or is
-    a decimal («0.5 лет»)."""
+    """The age without the «лет» a roll's import put after one that has its unit («6 мес лет», «полгода лет», «1 год
+    лет») or is a decimal («0.5 лет»)."""
     m = _YEARS_AFTER.fullmatch(str(age).strip())
     if m is None:
         return age
     stated = m.group(1)
-    return stated if _DECIMAL.fullmatch(stated) or any(split_age(stated)[1:]) else age
+    has_unit = split_age(stated) != (stated, "", "", "")
+    return stated if has_unit or _DECIMAL.fullmatch(stated) else age
 
 
 def age_duration(age: object) -> str | None:
@@ -115,8 +117,15 @@ def age_text(age: object) -> str:
 
 
 def age_word(age: object) -> str:
-    """An age as a note writes it: in words («36 лет», «6 месяцев»), a word that states no figure as written."""
-    return (format_age(_as_stated(age)) if _states_figures(age) else None) or str(age)
+    """An age as a note writes it: in words («36 лет», «6 месяцев»), a decimal of the same months or days as its
+    `AGE`; one with a fraction sign («17½»), or a word that states no figure, as written."""
+    if not _states_figures(age):
+        return str(age)
+    stated = _as_stated(age)
+    if isinstance(stated, float) or _DECIMAL.fullmatch(str(stated)):
+        duration = age_duration(stated)
+        stated = " ".join(f"{unit[:-1]} {_UNITS[unit[-1]]}" for unit in duration.split()) if duration else stated
+    return format_age(stated) or str(age)
 
 
 def place_of(written: str, known: Places) -> Place:
