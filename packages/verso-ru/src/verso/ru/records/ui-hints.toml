@@ -328,11 +328,12 @@ fields = [
   { path = "previous_age_error", label = "ui.field.previous_age_error", checks = true },
 ]
 hidden = []
-# The roll's page draws the household as a table: the person's three names, then the columns a roll has.
+# The roll's page draws the household as a table: the person's three names, then the columns a roll has. The previous
+# revision's age stands before today's, as a roll writes them: the table is read beside the scan.
 view = "table"
 columns = [
   "number", "person.given.original", "person.patronymic.original", "person.surname.original", "role", "ref_member",
-  "age", "previous_age", "departure.year", "departure.reason",
+  "previous_age", "age", "departure.year", "departure.reason",
 ]
 layout = [
   ["number", "role", "ref_member"],

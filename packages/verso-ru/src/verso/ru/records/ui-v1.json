@@ -1217,8 +1217,8 @@
       "person.surname.original",
       "role",
       "ref_member",
-      "age",
       "previous_age",
+      "age",
       "departure.year",
       "departure.reason"
      ],

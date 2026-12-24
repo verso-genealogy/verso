@@ -264,6 +264,14 @@ def test_the_household_is_drawn_as_a_table_of_its_members():
         assert column in item or (owner in members["item"]["persons"] and rest in persona), column
 
 
+def test_a_member_s_previous_age_stands_before_todays_as_the_roll_writes_them():
+    """The table and the card's rows give the two ages in the roll's order: both are read beside the scan."""
+    (members,) = _schema()["kinds"]["household"]["groups"]
+    at = members["columns"].index("previous_age")
+    assert members["columns"][at:at + 2] == ["previous_age", "age"]
+    assert ["previous_age", "age"] in members["layout"]
+
+
 def test_the_page_rules_of_a_household_name_only_what_it_has():
     """`ref_hint`'s path, `patronymic_hint`'s person field and `age_gap`'s table are the kind's: refused else."""
     for rule, edit, path in (("ref_hint", {"path": "nowhere"}, "nowhere"),
