@@ -101,6 +101,25 @@ def test_odd_ids_read(tmp_path: Path):
     assert index.quote([ids[6]]).header == "Рождение № 5, л. 5об"
 
 
+@pytest.mark.parametrize(("written", "said"), [
+    ({"day": 9, "month": "october"}, "09.10"),
+    ({"day": 9, "month": "october", "year": 1900}, "09.10.1900"),
+    ({"day": None, "month": "october"}, "октябрь"),
+    ({"month": "october"}, "октябрь"),
+    ({"month": "october", "year": 1900}, "октябрь 1900"),
+    ({"day": None, "month": None, "year": 1900}, "1900"),
+    ({"day": None, "month": None}, None),
+])
+def test_a_date_without_its_day_is_its_month(tmp_path: Path, written: dict[str, object], said: str | None):
+    root = _hand_export(tmp_path, [f"r1:{BOOK}/1-2-3/1900/death/m2"])
+    file = root / "Село" / "1900" / "f.json"
+    document = json.loads(file.read_text(encoding="utf-8"))
+    document["documents"][0]["pages"][0]["records"][0]["written"] = {"burial": written}
+    file.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
+    lines = RecordIndex.load(root, "Село").quote([f"r1:{BOOK}/1-2-3/1900/death/m2"]).lines
+    assert lines == ((("погребён", said),) if said else ())
+
+
 def test_skipped_files_are_surfaced(tmp_path: Path):
     index = RecordIndex.load(_hand_export(tmp_path, [], {"1900/bad.py": "ValueError: x"}), "Село")
     assert index.skipped == {"1900/bad.py": "ValueError: x"}

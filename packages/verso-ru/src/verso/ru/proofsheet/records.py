@@ -170,16 +170,21 @@ def _header(ref: RecordRef) -> str:
 
 
 def _date(value: Any) -> str:
-    if not isinstance(value, Mapping) or "day" not in value:
+    """«09.10», «09.10.1818»; a date of which the book gives no day is its month by name, «октябрь» — a bare «10»
+    would read as a day."""
+    if not isinstance(value, Mapping):
         return ""
-    month = value.get("month")
-    text = f"{value['day']:02d}" if isinstance(value["day"], int) else str(value["day"])
+    day, month, year = value.get("day"), value.get("month"), value.get("year")
+    if day is None:
+        name = str(t(f"forms.month.{month}.nom")) if month in _MONTHS else str(month or "")
+        return f"{name} {year or ''}".strip()
+    text = f"{day:02d}" if isinstance(day, int) else str(day)
     if month in _MONTHS:
         text += f".{_MONTHS.index(month) + 1:02d}"
     elif month:
         text += f" {month}"
-    if value.get("year"):
-        text += f".{value['year']}"
+    if year:
+        text += f".{year}"
     return text
 
 

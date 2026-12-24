@@ -1,4 +1,5 @@
-body{font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;max-width:1150px;margin:0 auto;padding:16px 16px 90px;color:#222}
+:root{color-scheme:only light!important;background:#fff!important}
+body{font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;max-width:1150px;margin:0 auto;padding:16px 16px 90px;background:#fff!important;color:#222!important}
 h1{font-size:24px;margin:.2em 0}
 h2{font-size:19px;margin:1.2em 0 .4em}
 .meta{color:#777;font-size:13px;margin:0 0 .8em}

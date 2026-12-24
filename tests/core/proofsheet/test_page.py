@@ -67,6 +67,15 @@ def test_page_has_no_external_reference():
     assert srcs and all(s.startswith("crops/") for s in srcs)
 
 
+def test_page_is_light_wherever_it_is_shown():
+    """A viewer of its own dark theme sets a dark ground and `color-scheme`: the page names both, and outranks it."""
+    style = re.search(r"<style>(.*?)</style>", render(), re.S)
+    assert style
+    assert ":root{color-scheme:only light!important;background:#fff!important}" in style.group(1)
+    body = re.search(r"^body\{(.*?)\}", style.group(1), re.M)
+    assert body and {"background:#fff!important", "color:#222!important"} <= set(body.group(1).split(";"))
+
+
 def test_storage_key_carries_hash():
     spec = spec_of()
     _, data = data_block(render(spec))
