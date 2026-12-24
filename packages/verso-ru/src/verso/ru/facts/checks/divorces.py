@@ -3,9 +3,9 @@
 An act of divorce mints no profile, so no consolidation says who its two people are. The check places the COUPLE
 instead, by both names at once: the husband's given name, patronymic and surname and the wife's given name and
 patronymic, every one of them stated in the act and in the record of the wedding. A patronymic is compared by the
-father it names («Егоровна» is «Георгиевна»). The wife's surname is not compared —
-an act writes her married or her maiden one, a wedding the maiden. A couple with one of these missing on either side, or
-read with a «?», is not asked: a name in part would be a guess.
+father it names («Егоровна» is «Георгиевна»). The wife's surname is not compared — an act writes her married or her
+maiden one, a wedding the maiden. A couple with one of these missing on either side, or read with a «?», is not asked: a
+name in part would be a guess.
 
 Two questions, each a contradiction and neither a threshold:
 
@@ -14,15 +14,15 @@ allows it. A record that dates the wedding by one calendar and an act by the oth
 it: the Church went on counting by the old style. So do an act and a late registration's own day, which the act may name
 in the wedding's place. An approximate date, of the act or of any record of the couple's wedding, leaves the question
 unasked. The act ends a wedding since the couple's previous divorce; one that names the day of an older wedding of
-theirs is not asked either question.
+theirs — two acts of one divorce, or two couples of the same names — is asked neither question.
 
 **Another spouse.** Between the wedding and the divorce one of the two marries somebody else. Whose wedding that is, is
 the consolidation's word and not a name's: the couple's own wedding is a record whose groom and bride it places, so the
 other wedding is found by its person. The own wedding is the one the act's day allows, or any of theirs where it names
 none. Nothing is asked without it, or while the act contradicts it (the first question comes first), or where the
 consolidation places the couple's weddings on two men or two women — namesakes, or a fold not made yet. The other spouse
-is another one by the given name or the patronymic: where neither differs, or one is left out or doubtful, the finding
-would be a guess, and a surname alone is none — a bride's is her father's in one book and her first husband's in another.
+is another one by the given name or the patronymic, whichever both records state and state without a doubt; a surname
+alone tells nobody apart — a bride's is her father's in one book and her first husband's in another.
 
 A wedding of the same couple after the divorce is no finding of either: they may marry again.
 
@@ -30,7 +30,6 @@ A wedding of the same couple after the divorce is no finding of either: they may
 """
 from __future__ import annotations
 
-from calendar import isleap
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import date
@@ -130,14 +129,22 @@ def _in_full(key: IdentityKey | None, parts: int) -> bool:
     return key is not None and len(key) >= parts and all(key[:parts])
 
 
+def _fathers(patronymic: str, gender: Gender) -> frozenset[str]:
+    """The keys of the father a folded patronymic names, asked of the names table with the capital the fold took. None
+    for one the table refuses: a workspace's ignored name is listed as its book spells it, which the fold does not keep."""
+    try:
+        return patronymic_keys(patronymic.capitalize(), gender)
+    except ValueError:
+        return frozenset()
+
+
 def _one_name(a: IdentityKey, b: IdentityKey, gender: Gender) -> bool:
     """Whether two names can be one person's by the given name and the patronymic: a patronymic missing on either side
-    is no difference, nor are two spellings of one father's name. The names table is asked with the capital the key folds."""
+    is no difference, nor are two spellings of one father's name."""
     if a[0] != b[0]:
         return False
-    his, hers = a[1], b[1]
-    return not his or not hers or his == hers or bool(
-        patronymic_keys(his.capitalize(), gender) & patronymic_keys(hers.capitalize(), gender))
+    one, other = a[1], b[1]
+    return not one or not other or one == other or bool(_fathers(one, gender) & _fathers(other, gender))
 
 
 def _one_couple(a: _Couple, b: _Couple) -> bool:
@@ -156,12 +163,9 @@ def _somebody_else(a: IdentityKey | None, b: IdentityKey | None, gender: Gender)
 
 
 def _new_style(day: tuple[int, int, int]) -> int | None:
-    """The Julian Day Number of a day the new style writes, or None for a day no month has. 29 February of 1900 — the
-    old style's, and the end of a `FactDate` that says the month alone — is the new style's 28th."""
-    year, month, of_month = day
+    """The Julian Day Number of a day the new style writes, or None for a day no month of it has."""
     try:
-        return date(year, month, 28 if (month, of_month) == (2, 29) and not isleap(year) else of_month).toordinal() \
-            + _ORDINAL_TO_JDN
+        return date(*day).toordinal() + _ORDINAL_TO_JDN
     except ValueError:
         return None
 
@@ -170,6 +174,9 @@ def _span(d: FactDate, count: Callable[[tuple[int, int, int]], int | None]) -> t
     """The first and the last day of a date as `count` numbers them, an open end infinite; None for a day no month has."""
     first = -inf if d.earliest is None else count(d.earliest)
     last = inf if d.latest is None else count(d.latest)
+    if last is None and d.latest is not None:
+        # The month alone, ended by the old style's calendar: February of 1900 has a 29th there and none by the new.
+        last = count((*d.latest[:2], 28))
     return None if first is None or last is None else (first, last)
 
 
@@ -189,11 +196,13 @@ def _approximate(d: FactDate) -> bool:
 
 
 def _apart(wedding: _Couple, named_day: FactDate) -> float:
-    """How many days lie between the act's day and the nearest the record can be of."""
-    spans = [_span(d, day_number) for d in (named_day, *_days(wedding))]
-    act = spans[0]
-    return min((max(day[0] - act[1], act[0] - day[1], 0) for day in spans[1:] if day is not None), default=inf) \
-        if act is not None else inf
+    """How many days lie between the act's day and the nearest the record can be of; 31 April counts as the 28th."""
+    def number(day: tuple[int, int, int]) -> int | None:
+        return day_number(day) or day_number((*day[:2], 28))
+
+    act = _span(named_day, number)
+    spans = [_span(d, number) for d in _days(wedding)]
+    return min((max(day[0] - act[1], act[0] - day[1], 0) for day in spans if day and act), default=inf)
 
 
 def _allows(wedding: _Couple, named_day: FactDate) -> bool:
@@ -281,12 +290,14 @@ def divorce_claims(facts: AssertionSet, *, named: Identity, placed: Identity) ->
         names = (_name(act.record, act.husband), _name(act.record, act.wife))
         claim = act.dated(MarriedOn)
         if claim is not None and not _approximate(claim.date):
-            if own and not any(_allows(w, claim.date) for w in theirs):
+            # An approximate record of an older wedding allows any day too, and is no answer for the later one.
+            allowed = [w for w in own if _allows(w, claim.date)]
+            if own and not allowed and not any(same_day(claim.date, d) for w in theirs for d in _days(w)):
                 nearest = min(own, key=lambda w, day=claim.date: _apart(w, day))
                 found.append(DivorceFinding(
                     kind="other_day", cite=act.cite, names=names, married=claim.date, divorced=end,
                     other=nearest.cite, other_date=_wed(nearest)))
-            own = [w for w in own if _allows(w, claim.date)]
+            own = allowed
         if not own:
             continue
         roles: tuple[Role, ...] = ("husband", "wife")

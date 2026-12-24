@@ -23,6 +23,7 @@ from verso.ru.facts.extract.divorces import facts_from_divorces
 from verso.ru.facts.extract.marriages import facts_from_marriages
 from verso.ru.facts.identity import IdentityKey, kin_identity
 from verso.ru.facts.model import AssertionSet, Bound, FactDate, NameClaim, Persona, Record
+from verso.ru.gender import Gender
 
 HIM = ("Иванъ", "Петровъ", "Чижовъ")
 HER = ("Анна", "Лукина", "Чижова")
@@ -122,6 +123,9 @@ def test_the_nearest_record_is_the_one_cited() -> None:
     (EventDate(1890, year_end=1910), [_wedding(7, 1880), _wedding(8, 1912)], "8"),
     (EventDate(1920, Month.APRIL, 25), [_wedding(7, 1920, Month.MARCH, 24, marriage_date=EventDate(1912, Month.MAY, 6)),
                                         _wedding(8, 1919)], "7"),
+    # A day no month has, of the act or of the record, is still near its own month.
+    (EventDate(1920, Month.APRIL, 31), [_wedding(7, 1890), _wedding(8, 1920, Month.MAY, 12)], "8"),
+    (EventDate(1920, Month.MAY, 12), [_wedding(7, 1890), _wedding(8, 1920, Month.APRIL, 31)], "8"),
     # A record that says the month alone is as near as its last day.
     (EventDate(1920, Month.APRIL, 15), [_wedding(7, 1920, Month.MARCH, None), _wedding(8, 1920, Month.MAY, 12)], "7"),
 ])
@@ -139,7 +143,7 @@ def _d(year: int, month: int | None = None, day: int | None = None, **more: Any)
 def test_the_two_day_counts_meet_where_the_calendar_changed() -> None:
     assert day_number((1918, 2, 1)) == check._new_style((1918, 2, 14))
     assert check._new_style((1918, 2, 30)) is None
-    assert check._new_style((1900, 2, 29)) == check._new_style((1900, 2, 28))
+    assert check._new_style((1900, 2, 29)) is None
 
 
 @pytest.mark.parametrize("a, b, one", [
@@ -157,7 +161,7 @@ def test_the_two_day_counts_meet_where_the_calendar_changed() -> None:
     (_d(1914, 1, 29), _d(1914, 2, 9, bound=Bound.AFTER), True),     # 11 February by the new
     (_d(1914, 1, 29), _d(1914, 2, 12, bound=Bound.AFTER), False),
     (_d(1900, 1, 25), _d(1900, 2), True),           # a February of twenty-eight days by the new style
-    (_d(1900, 2, 16), _d(1900, 2, 29), True),
+    (_d(1900, 2, 16), _d(1900, 2, 29), False),
     (_d(1900, 2, 17), _d(1900, 3), True),
     (_d(1904, 2, 16), _d(1904, 2, 29), True),
     (_d(1900, 1, 18), _d(1900, 2), False),
@@ -209,6 +213,16 @@ def test_a_patronymic_is_the_father_and_not_his_spelling(act: str, wedding: str)
     assert (claims.placed, [f.kind for f in claims.findings]) == (1, ["other_day"])
 
 
+def test_a_patronymic_the_names_table_refuses_is_compared_as_written(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A workspace may ignore a name of its book; its folded form is on no list, and the table raises."""
+    def refuse(patronymic: str, _gender: Gender) -> frozenset[str]:
+        raise ValueError(patronymic)
+    monkeypatch.setattr(check, "patronymic_keys", refuse)
+    act = _act(marriage_date=EventDate(1910))
+    assert len(_claims([act], [_wedding(7, 1920)]).findings) == 1
+    assert _claims([act], [_wedding(7, 1920, her=("Анна", "Ильина", "Дроздова"))]).placed == 0
+
+
 def test_a_wife_by_the_other_spelling_of_her_father_is_no_other_wife() -> None:
     weddings = [_wedding(7, 1920, her=("Анна", "Егорова", "Дроздова")), _wedding(9, 1923, her=("Анна", "Георгіева", "Снегирева"))]
     claims = _claims([_act(her=("Анна", "Егорова", "Чижова"))], weddings, _by_number(h7="him", h9="him"))
@@ -220,6 +234,13 @@ def test_an_earlier_divorce_of_the_same_names_hides_no_wedding_of_the_very_day()
     acts = [_act(1, 1922), _act(2, 1927, marriage_date=EventDate(1920, Month.FEBRUARY, 9))]
     claims = _claims(acts, [_wedding(7, 1920), _wedding(8, 1925)])
     assert (claims.findings, claims.placed) == ([], 2)
+
+
+def test_an_approximate_older_wedding_is_the_day_of_no_later_act() -> None:
+    weddings = [_wedding(7, 1912, marriage_date=EventDate(1905, circa=True)), _wedding(8, 1925)]
+    [f] = _claims([_act(1, 1915), _act(2, 1927, marriage_date=EventDate(1922, Month.MAY, 6))], weddings).findings
+    assert (f.cite.record_num, f.other.record_num) == ("2", "8")
+    assert _claims([_act(1, 1915), _act(2, 1927, marriage_date=EventDate(1905, Month.MAY, 6))], weddings).findings == []
 
 
 def test_an_act_of_an_older_wedding_is_not_asked_of_the_marriages_since() -> None:

@@ -97,8 +97,9 @@ These compare the records of a village by the names they write, so they too spea
   registration's own day —, answered by `divorce(source_date_error=)`; and one of the two married somebody else between
   the wedding and the divorce. Whose that other wedding is, only the consolidation says, so the second question needs
   the person's weddings folded, and waits until the act's day is no contradiction; no field answers it. A wedding of the
-  couple after the divorce is no finding, and an approximate date, of the act or of the wedding, contradicts nothing.
-  The report's first line counts the acts read — dated, both spouses named — and those whose wedding is in the books.
+  couple after the divorce is no finding, and an approximate date, of the act or of the wedding, contradicts nothing. An
+  act that names the day of a wedding before the couple's previous divorce is asked neither question. The report's first
+  line counts the acts read — dated, both spouses named — and those whose wedding is in the books.
 
 `--json` gives `death-age`, `sibling-spacing` and `stale-claims` to a tool.
 
