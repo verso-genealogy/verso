@@ -5,6 +5,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.93 — 2026-12-25
+
+Nothing a corpus generates moves. A member of a confession list may keep the number the scribe wrote, apart from their place in
+the household.
+
+### Added
+
+- `member(source_number=)`: the number the scribe wrote beside a person. An исповедная роспись counts men and women
+  apart, each straight through the whole roll; the member's own `number` stays its place in the household, which
+  references and ids go by. Of what is generated only the records JSON holds it
+  (`source_number`). Written into an unread record a review list names, it is an edit as any other: the record's
+  fingerprint moves.
+- The interface schema's rule `number_series` on a household: a page of an исповедная роспись suggests the next number
+  of a member's sex and marks one that does not follow (`household_hints.series_hint`, `series_gap`).
+
+### Fixed
+
+- Reading a roll whose two series hold one number twice, `of_targets` took «чей» for the first member with that number.
+  A member is never taken for its own, and a number two others hold names neither, unless one of them is the head.
+
 ## 0.1.92 — 2026-12-25
 
 Nothing a corpus generates moves. A village with no Geni tree finishes its move to record ids, and a page may label a field
