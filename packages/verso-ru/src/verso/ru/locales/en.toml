@@ -2869,6 +2869,7 @@ delete = "to delete: {path}"
 ask = "nothing written: check the edit, then --write"
 refused = "{village}: refused, nothing written — {why}"
 written = "written: {path}; next: verso generate-tf (the same bytes), commit"
+written_no_tree = "written: {path}; next: verso folds-check --translate, commit"
 
 [cli.r1_forget]
 description = "A key gone from the translation let go of, its Geni resource kept ([geni] addresses = \"r1\")."

@@ -419,6 +419,12 @@ def test_a_union_of_several_records_by_a_coincidence_of_labels_needs_its_pin(tmp
         with pytest.raises(GenerationError, match=rf"antipa_savvich_hrapov_and_mavra_zaharovna_hrapova_5_1850: .*"
                                                   rf"{book}/m5#parents;{book}/m5~repeat#parents"):
             _keys(v, {})
+        # Addressing no resource (a village with no Geni tree), it takes its first key unpinned.
+        ids = RecordIds.for_village(v)
+        gen, _ = translate_village(v, strict=True, ids=ids)
+        loose = GeniKeys.build(gen, ids, village_identity(v), addressed=False)
+        assert _key_of(loose, "geni_union", "antipa_savvich_hrapov_and_mavra_zaharovna_hrapova_5_1850") == \
+            f"{book}/m5#parents"
         _, keys = _keys(v)                                   # the fixture's union_keys.tsv pins it
         assert _key_of(keys, "geni_union", "antipa_savvich_hrapov_and_mavra_zaharovna_hrapova_5_1850") == \
             f"{book}/m5#parents"

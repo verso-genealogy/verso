@@ -272,7 +272,8 @@ it. The command writes `geni.py` and deletes `r1-map.tsv`, nothing else — not 
 state. A village with no `legacy` and no res_name of the union side left is finished: said so, exit 0, nothing
 written, so a run again changes nothing. A village whose `legacy` was removed by hand, its union side left in
 res_names (read as before), is not: the command writes that side in keys. A keyed village with no tree, or with no
-`geni()` entry, is finished the same way.
+`geni()` entry, is finished the same way; one with no tree is translated with every review list it has, as
+`verso folds-check` reads it, and needs no `union_keys.tsv`.
 
 Refused, exit 1, nothing written: a village not keyed (with a tree, `verso r1-migrate` comes first; without one, the
 switch, since only a keyed village folds by its mentions), the migration's batch pending, a keyed tree that cannot be

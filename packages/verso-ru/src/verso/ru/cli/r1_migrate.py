@@ -245,11 +245,13 @@ class KeyedTree:
 
 
 def keyed_tree(village: Path, pins: Mapping[str, tuple[str, ...]] | None = None, *,
-               declared: bool = True, translated: tuple[Any, Any] | None = None) -> tuple[KeyedTree | None, list[Refusal]]:
+               declared: bool = True, translated: tuple[Any, Any] | None = None,
+               addressed: bool = True) -> tuple[KeyedTree | None, list[Refusal]]:
     """The village's keyed tree, translated as `verso generate-tf` translates a keyed village (strict, its folds held
     to the translation) — or of `translated`, (the translation, its ids) made so already —, keyed with `pins` (None:
     its `union_keys.tsv`); None and the refusals (`load`, `keys`) where it cannot be built — a `moved` out of an
-    address it declares among them, unless `declared` is False (`generate_tf.keyed_state_blocks`)."""
+    address it declares among them, unless `declared` is False (`generate_tf.keyed_state_blocks`). `addressed` false: a
+    village with no Geni tree, whose unions need no pin (`GeniKeys.build`)."""
     from verso.core.pipeline.config import village_config
     from verso.core.pipeline.folds import village_identity
     from verso.core.records.ids import RecordIds
@@ -275,7 +277,7 @@ def keyed_tree(village: Path, pins: Mapping[str, tuple[str, ...]] | None = None,
         return None, [Refusal("keys", str(t("cli.r1_migrate.keys", why=str(e)))) for e in refused]
     try:
         held = read_union_keys(geni_dir / _UNION_KEYS_FILE) if pins is None else pins
-        keys = GeniKeys.build(gen, ids, village_identity(village), held)
+        keys = GeniKeys.build(gen, ids, village_identity(village), held, addressed=addressed)
         tree = foreach.render_files(dict(gen.iter_outputs()).items(), keys)
         previous = geni_dir / "_moved_consolidated_profiles.tf"
         folds, pinned, warnings = keyed_state_blocks(village_config(village), keys, tree, geni_dir,
