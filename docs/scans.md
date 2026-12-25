@@ -126,9 +126,10 @@ it lies, to the turned page and cuts it level; the line it writes says the turn.
 ## Proofsheets
 
 `verso scans proofsheet` puts questions about readings to the owner: a spec (`proofsheet-v1`, TOML) lists the questions
-and the records they are about; `build` cuts the crops from the albums' remembered windows and writes one static page;
-the owner's answers, copied from the page, are read back into `answers.toml`. Nothing is applied by the tool: the
-answers are for whoever edits the records next ([the skill](../plugins/verso-reading/README.md) `verso-reading:proofsheet`).
+and the records they are about; `build` cuts the crops from the albums' remembered windows and writes one static page,
+light or dark as the system is; the owner's answers, copied from the page, are read back into `answers.toml`. Nothing is
+applied by the tool: the answers are for whoever edits the records next
+([the skill](../plugins/verso-reading/README.md) `verso-reading:proofsheet`).
 
 ```bash
 verso scans proofsheet check SPEC [--frames ROOT] [--village DIR] [--records DIR] [--export-hint T] [--remember-hint T] [--structure]

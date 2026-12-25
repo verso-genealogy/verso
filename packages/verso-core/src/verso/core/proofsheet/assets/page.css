@@ -1,37 +1,53 @@
-:root{color-scheme:only light!important;background:#fff!important}
-body{font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;max-width:1150px;margin:0 auto;padding:16px 16px 90px;background:#fff!important;color:#222!important}
+/* The page follows the system's theme, or a viewer's that sets `data-theme` or this root's `color-scheme`. Every colour
+   is one light-dark() pair, so the ground and the text turn together, whoever chose the theme; the two grounds and the
+   text outrank a viewer's own. The crops keep the scan's colours in both. Print is light. */
+:root{
+--ps-ground:light-dark(#fff,#16181d);--ps-text:light-dark(#222,#e6e8ec);--ps-soft:light-dark(#555,#b4b9c2);--ps-faint:light-dark(#777,#989ea9);
+--ps-link:light-dark(#456,#a3bfda);--ps-clear:light-dark(#789,#94a7ba);
+--ps-hint:light-dark(#757575,#b0b5be);
+--ps-rule:light-dark(#ddd,#3a3e47);--ps-line:light-dark(#ccc,#434853);--ps-frame:light-dark(#bbb,#565c68);
+--ps-head:light-dark(#eee,#262a31);--ps-panel:light-dark(#f6f6f6,#20232a);
+--ps-red:light-dark(#c0392b,#f0786a);--ps-red-bg:light-dark(#fdeeee,#3b2224);
+--ps-green:light-dark(#2a9d4b,#52c878);--ps-green-bg:light-dark(#eef8ee,#1c3426);
+--ps-gold:light-dark(#e0b000,#e3bc3f);--ps-gold-bg:light-dark(#fff7d6,#383019);
+color-scheme:light dark;background:var(--ps-ground)!important}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+@media print{:root:root{color-scheme:light!important}}
+:root body{font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;max-width:1150px;margin:0 auto;padding:16px 16px 90px;background:var(--ps-ground)!important;color:var(--ps-text)!important}
 h1{font-size:24px;margin:.2em 0}
 h2{font-size:19px;margin:1.2em 0 .4em}
-.meta{color:#777;font-size:13px;margin:0 0 .8em}
-section.question{border-top:2px solid #ddd;margin-top:1.4em;padding-top:.2em}
+.meta{color:var(--ps-faint);font-size:13px;margin:0 0 .8em}
+section.question{border-top:2px solid var(--ps-rule);margin-top:1.4em;padding-top:.2em}
 table.facts{border-collapse:collapse;margin:.5em 0}
-table.facts th,table.facts td{border:1px solid #ccc;padding:4px 10px;text-align:left;vertical-align:top}
-table.facts th{background:#eee;font-weight:600}
-tr.current td{background:#fdeeee}
-tr.proposed td{background:#eef8ee}
+table.facts th,table.facts td{border:1px solid var(--ps-line);padding:4px 10px;text-align:left;vertical-align:top}
+table.facts th{background:var(--ps-head);font-weight:600}
+tr.current td{background:var(--ps-red-bg)}
+tr.proposed td{background:var(--ps-green-bg)}
 figure{margin:.6em 0;display:inline-block;vertical-align:top;max-width:100%}
-figure img{max-width:100%;border:1px solid #bbb;display:block}
-figure.current img{border:2px solid #c0392b}
-figure.proposed img{border:2px solid #2a9d4b}
-figcaption{font-size:13px;color:#555;margin-top:2px}
+figure img{max-width:100%;border:1px solid var(--ps-frame);display:block}
+figure.current img{border:2px solid var(--ps-red)}
+figure.proposed img{border:2px solid var(--ps-green)}
+figcaption{font-size:13px;color:var(--ps-soft);margin-top:2px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
 .row figure,.row details{flex:1 1 0;min-width:0}
 details{margin:.5em 0}
-summary{cursor:pointer;color:#456}
+summary{cursor:pointer;color:var(--ps-link)}
 .box{margin:.5em 0;padding:6px 12px;border-left:5px solid}
 .box p{margin:.2em 0;display:inline}
-.pro{background:#eef8ee;border-color:#2a9d4b}
-.con{background:#fdeeee;border-color:#c0392b}
-.ask{background:#fff7d6;border-color:#e0b000}
-.answer{margin:.6em 0 1em;padding:6px 10px;background:#f6f6f6;border-radius:4px}
+.pro{background:var(--ps-green-bg);border-color:var(--ps-green)}
+.con{background:var(--ps-red-bg);border-color:var(--ps-red)}
+.ask{background:var(--ps-gold-bg);border-color:var(--ps-gold)}
+.answer{margin:.6em 0 1em;padding:6px 10px;background:var(--ps-panel);border-radius:4px}
 .answer label{display:block;margin:2px 0}
 .answer .plabel p{margin:.2em 0;font-weight:600}
-.rec{color:#2a9d4b;font-size:13px}
+.rec{color:var(--ps-green);font-size:13px}
 textarea{width:100%;box-sizing:border-box;margin-top:4px;font:inherit}
-.clear{margin-top:4px;font-size:12px;background:none;border:0;color:#789;cursor:pointer;text-decoration:underline}
-code{background:#eee;padding:0 3px}
-.outro{margin-top:1.6em;color:#555}
-footer{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #ccc;padding:10px 16px;text-align:center}
+textarea::placeholder{color:var(--ps-hint);opacity:1}
+.clear{margin-top:4px;font-size:12px;background:none;border:0;color:var(--ps-clear);cursor:pointer;text-decoration:underline}
+code{background:var(--ps-head);padding:0 3px}
+.outro{margin-top:1.6em;color:var(--ps-soft)}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--ps-ground);border-top:1px solid var(--ps-line);padding:10px 16px;text-align:center}
 footer button{font:inherit;padding:6px 16px;cursor:pointer}
-#status{margin-left:12px;color:#555}
+#status{margin-left:12px;color:var(--ps-soft)}
 textarea#fallback{display:block;margin-top:8px}textarea#fallback[hidden]{display:none}

@@ -67,13 +67,78 @@ def test_page_has_no_external_reference():
     assert srcs and all(s.startswith("crops/") for s in srcs)
 
 
-def test_page_is_light_wherever_it_is_shown():
-    """A viewer of its own dark theme sets a dark ground and `color-scheme`: the page names both, and outranks it."""
-    style = re.search(r"<style>(.*?)</style>", render(), re.S)
-    assert style
-    assert ":root{color-scheme:only light!important;background:#fff!important}" in style.group(1)
-    body = re.search(r"^body\{(.*?)\}", style.group(1), re.M)
-    assert body and {"background:#fff!important", "color:#222!important"} <= set(body.group(1).split(";"))
+def page_style() -> str:
+    m = re.search(r"<style>(.*?)</style>", render(), re.S)
+    assert m
+    return re.sub(r"/\*.*?\*/", "", m.group(1), flags=re.S)
+
+
+def colours(style: str) -> dict[str, tuple[str, str]]:
+    """The page's named colours: name -> (light, dark)."""
+    return {n: (a, b) for n, a, b in re.findall(r"--ps-([\w-]+):light-dark\((#\w+),(#\w+)\)", style)}
+
+
+def contrast(a: str, b: str) -> float:
+    """WCAG's contrast of two `#rgb` or `#rrggbb` colours."""
+    def luminance(colour: str) -> float:
+        digits = colour[1:]
+        if len(digits) == 3:
+            digits = "".join(2 * d for d in digits)
+        parts = [int(digits[k:k + 2], 16) / 255 for k in (0, 2, 4)]
+        r, g, b = (p / 12.92 if p <= 0.04045 else ((p + 0.055) / 1.055) ** 2.4 for p in parts)
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    high, low = sorted((luminance(a), luminance(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def test_page_follows_the_theme_and_names_its_ground():
+    """The system's theme, or a viewer's: the ground and the text turn together and outrank a viewer's own."""
+    style = page_style()
+    root = re.search(r"^:root\{(.*?)\}", style, re.M | re.S)
+    assert root and "color-scheme:light dark;background:var(--ps-ground)!important" in root.group(1)
+    body = re.search(r"^:root body\{(.*?)\}", style, re.M)
+    assert body and {"background:var(--ps-ground)!important", "color:var(--ps-text)!important"} <= set(body.group(1).split(";"))
+    for theme in ("light", "dark"):
+        assert f":root[data-theme={theme}]{{color-scheme:{theme}}}" in style
+    assert "@media print{:root:root{color-scheme:light!important}}" in style
+
+
+def test_every_colour_has_both_themes():
+    """A colour written outside the pairs would stay as it is when the theme turns."""
+    style = page_style()
+    assert set(re.findall(r"var\(--([\w-]+)\)", style)) == {f"ps-{name}" for name in colours(style)}
+    rules = re.sub(r"--[\w-]+:light-dark\([^)]*\);?", "", style)
+    for prop, value in re.findall(r"([\w-]*(?:color|background|border[\w-]*))\s*:\s*([^;}]+)", rules):
+        if prop in ("color-scheme", "border-radius", "border-collapse"):
+            continue
+        rest = re.sub(r"var\(--ps-[\w-]+\)|!important|\b\d+px\b|\bsolid\b|\bnone\b|\b0\b", "", value).strip()
+        assert not rest, (prop, value)
+
+
+def test_the_light_theme_is_as_the_sheets_were():
+    assert {name: light for name, (light, _) in colours(page_style()).items()} == {
+        "ground": "#fff", "text": "#222", "soft": "#555", "faint": "#777", "link": "#456", "clear": "#789",
+        "hint": "#757575", "rule": "#ddd", "line": "#ccc", "frame": "#bbb", "head": "#eee", "panel": "#f6f6f6",
+        "red": "#c0392b", "red-bg": "#fdeeee", "green": "#2a9d4b", "green-bg": "#eef8ee",
+        "gold": "#e0b000", "gold-bg": "#fff7d6"}
+
+
+def test_a_crop_keeps_the_colours_of_the_scan():
+    style = page_style()
+    assert not re.search(r"filter|blend", style)
+    faded = re.findall(r"([^{}]+)\{[^{}]*opacity", style)
+    assert [selector.strip() for selector in faded] == ["textarea::placeholder"]
+
+
+def test_text_is_readable_in_the_dark():
+    pairs = {name: dark for name, (_, dark) in colours(page_style()).items()}
+    for ink, grounds in {"text": ("ground", "head", "panel", "red-bg", "green-bg", "gold-bg"), "soft": ("ground", "head"),
+                         "faint": ("ground",), "link": ("ground", "head"), "clear": ("panel",), "green": ("panel",),
+                         "hint": ("panel",)}.items():
+        for ground in grounds:
+            assert contrast(pairs[ink], pairs[ground]) >= 4.5, (ink, ground)
+    for mark, ground in (("red", "red-bg"), ("green", "green-bg"), ("gold", "gold-bg"), ("red", "ground"), ("green", "ground")):
+        assert contrast(pairs[mark], pairs[ground]) >= 3, (mark, ground)
 
 
 def test_storage_key_carries_hash():
