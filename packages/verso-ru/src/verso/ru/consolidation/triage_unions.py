@@ -13,7 +13,8 @@ ones are obvious before you hand-author `_moved_consolidated_unions.tf`:
 
 In a village keyed by its records' ids none of the three is safe — `verso verify-plan` refuses every keyed
 union's delete — and none takes a `moved`: a key that joined another union is let go of (`verso r1-forget`), a key
-that was renamed is pinned (`terraform/geni/union_keys.tsv`).
+that was renamed is pinned (`terraform/geni/union_keys.tsv`); only a union of the hand-written `managed.tf` is let go
+of by hand.
 
 Partner/children profile ids are resolved to their terraform resource names by
 scanning the plan's own geni_profile changes, so the output is human-readable
@@ -33,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -190,7 +192,7 @@ def format_rebinds(rebinds: list[UnionRebind]) -> str:
         lines.append("    → this resource is bound to ANOTHER couple's Geni union; "
                      "do NOT merge the two partners")
         lines.append("      (they are different people) — re-bind the union instead: "
-                     "state rm + import the correct union id, or a moved block.")
+                     "state rm + import the correct union id" + ("." if address.is_keyed(r.address) else ", or a moved block."))
     return "\n".join(lines)
 
 
@@ -201,14 +203,18 @@ _ADVICE = {
 }
 
 
-def _advice(union: UnionTriage) -> str:
-    """What to do about one union. A keyed one (`geni_union.u["…"]`) has no `moved` to write and no safe delete."""
+def _advice(union: UnionTriage, village: str) -> str:
+    """What to do about one union. A keyed one (`geni_union.u["…"]`) has no safe delete, and no `moved` to write but for
+    a union of `managed.tf` (`<label>#managed`), which no command writes."""
     if not address.is_keyed(union.address):
         return _ADVICE[union.classification]
-    return str(text("triage_unions.keyed", key=_resource_name(union.address)))
+    key = address.parse(union.address).key or ""
+    if key.endswith("#managed"):
+        return str(text("triage_unions.keyed_managed", address=union.address, absorbed=address.absorbed("geni_union", key)))
+    return str(text("triage_unions.keyed", village=shlex.quote(village), key=shlex.quote(key)))
 
 
-def format_triage(triage: list[UnionTriage]) -> str:
+def format_triage(triage: list[UnionTriage], village: str = ".") -> str:
     if not triage:
         return "no geni_union deletes/replaces in this plan."
     order = {"live-children": 0, "live-couple": 1, "husk": 2}
@@ -222,7 +228,7 @@ def format_triage(triage: list[UnionTriage]) -> str:
         uid = f" [{t.union_id}]" if t.union_id else ""
         lines.append(f"{t.classification:13} {t.action:7} {_resource_name(t.address)}{uid}")
         lines.append(f"              partners={t.partners or '[]'}  children={t.children or '[]'}")
-        lines.append(f"              → {_advice(t)}")
+        lines.append(f"              → {_advice(t, village)}")
     return "\n".join(lines)
 
 
@@ -240,7 +246,7 @@ def main() -> int:
     else:
         plan = plan_paths(args.village).load_json()
 
-    print(format_triage(collect_union_triage(plan)))
+    print(format_triage(collect_union_triage(plan), args.village or "."))
     print()
     print(format_rebinds(collect_union_rebinds(plan)))
     return 0

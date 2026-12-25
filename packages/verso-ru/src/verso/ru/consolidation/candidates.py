@@ -59,7 +59,7 @@ import os
 import re
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -79,11 +79,9 @@ from verso.ru.ages import age_bounds, age_number, has_fraction
 from verso.ru.facts.checks.stated_age import (
     DEFAULT_TOLERANCE_DAYS, DEFAULT_TOLERANCE_FRACTION)
 from verso.core.corpus_data import addresses_mode
-from verso.core.folds.model import Implied, Mention
 from verso.core.records.ids import RecordIds
 from verso.core.targets.geni import address
-from verso.ru.consolidation.fold_writer import VillageMap, geni_src, mention_src, minted_map, person_src
-from verso.ru.folds.text import q
+from verso.ru.consolidation.fold_writer import VillageMap, fold_drafts, minted_map
 from verso.ru.messages import t as text
 
 # Ceiling on the slack allowed between a burial's stated age and the time
@@ -1456,39 +1454,18 @@ def existing_canonical_for(members: list[str],
     return None
 
 
-def _fold_draft(person: str, survivor: dict[str, Any], stubs: list[str], notes: str, minted: VillageMap, *,
-                append: bool, tree: bool) -> str:
-    """One fold as `persons/` and `geni.py` write it: a new person with the entry whose keeper is the survivor's
-    mention, or the mentions to add to a person there is. Without a Geni `tree` no profile is kept: a bare entry."""
-    found: dict[str, list[Mention | Implied]] = {
-        stub: [*(Mention(pid, minted.slug[pid]) for pid in minted.personas.get(stub, []) if minted.slug.get(pid)),
-               *(Implied(record, "head", pin) for record, pin in minted.heads.get(stub, []))]
-        for stub in stubs}
-    lines = [f"# {survivor['name']}", *(line.strip() for line in notes.splitlines()),
-             *(f"# {text('candidates.keyed_no_mention', name=stub)}" for stub, mentions in found.items() if not mentions)]
-    mentions = [m for each in found.values() for m in each]
-    if append:
-        lines += [f"# {text('candidates.keyed_append', person=person)}", *(f"{mention_src(m)}," for m in mentions)]
-    elif mentions:
-        kept = (found.get(survivor["stub"]) or mentions)[0]
-        keeper = kept.id if isinstance(kept, Mention) else f"{kept.record}/head"
-        options = [f"keeper={q(keeper)}", "moved=True"] if tree else []
-        lines += [person_src(person, mentions), geni_src(person, None, options)]
-    return "\n".join(lines) + "\n"
-
-
 def draft_config(targets: list[dict[str, Any]],
                  existing_clusters: dict[str, list[str]] | None = None,
                  union_by_child: dict[str, str] | None = None,
                  occ_by_stub: dict[str, Occurrence] | None = None,
-                 minted: VillageMap | None = None, *, tree: bool = True) -> str:
+                 fold: Callable[[str, Iterable[str]], str] | None = None) -> str:
     """Survivor-first profiles_to_consolidate stubs for HIGH-confidence local
     matches. Survivor (profile_names[0]) = the earliest-year occurrence.
 
-    `minted` (a village keyed by its records' ids: which mentions mint each
-    res_name) drafts the folds instead, `person(…)` and `geni(…)`, and no
-    state blocks: the generator writes a profile's, and a union takes none.
-    `tree` says whether the village has a Geni tree, whose profiles a fold keeps.
+    `fold` (a village keyed by its records' ids: `fold_drafts`) drafts the
+    folds instead, `person(…)` and `geni(…)` as the fold writer would write
+    them, and no state blocks: the generator writes a profile's, and a union
+    takes none.
 
     Canonical keys are surname-qualified (using any member's surname) to avoid
     colliding with the many bare given+patronymic keys; a key that already
@@ -1596,10 +1573,10 @@ def draft_config(targets: list[dict[str, Any]],
             f'    #   ⚠ NOT appended to the existing "{cl["split_from"]}" '
             f'cluster: {cl["split_reason"]}\n'
         ) if cl.get("split_reason") else ""
-        if minted is not None:
+        if fold is not None:
             notes = f'{chain_note}{span_note}{split_note}{cl.get("collision_note", "")}'
-            blocks.append(_fold_draft(canonical, survivor, new_stubs, notes, minted,
-                                      append=bool(prior), tree=tree))
+            blocks.append("\n".join([f"# {survivor['name']}", *(line.strip() for line in notes.splitlines()),
+                                     fold(canonical if prior else survivor["stub"], new_stubs)]) + "\n")
             continue
         is_infant = {"child", "deceased"} <= {occs[m].get("role") for m in members}
         header = "auto-drafted (infant born-and-died)" if is_infant else \
@@ -1621,7 +1598,7 @@ def draft_config(targets: list[dict[str, Any]],
         )
     if not blocks:
         return "# No high-confidence local matches to draft.\n"
-    if minted is not None:
+    if fold is not None:
         return f"{text('candidates.keyed_head', count=len(blocks))}\n\n" + "\n".join(blocks)
     out = ("# Draft profiles_to_consolidate entries (review before pasting):\n"
            f"# {len(blocks)} high-confidence cluster(s).\n"
@@ -1866,8 +1843,9 @@ def _emit_report(results: list[dict[str, Any]], out_base: str, village_dir: Path
     candidates went to; else the village's): a corpus's output check runs the sweep on the checkout under
     test and must write nothing into it."""
     report = preliminary_report(results)
-    draft = draft_config(results, existing_clusters, union_by_child, occ_by_stub, minted,
-                         tree=(village_dir / "terraform" / "geni").is_dir())
+    fold = None if minted is None else fold_drafts(village_dir, minted,
+                                                   tree=(village_dir / "terraform" / "geni").is_dir())
+    draft = draft_config(results, existing_clusters, union_by_child, occ_by_stub, fold)
     report_path = (report_dir or village_dir) / f"{out_base}_consolidation_report.md"
     report_path.write_text(report + "\n\n" + "=" * 70 + "\n\n" + draft)
     print(f"wrote {report_path}", file=sys.stderr)

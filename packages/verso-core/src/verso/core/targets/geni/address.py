@@ -132,8 +132,9 @@ def parse(text: str) -> Address:
 
 
 def is_keyed(text: str) -> bool:
-    """Whether `text` is the address of an instance of a `for_each` block (`geni_profile.p["…"]`)."""
-    return _KEYED.fullmatch(text) is not None
+    """Whether `text` is the address of an instance of a kind's one `for_each` block (`geni_profile.p["…"]`)."""
+    keyed = _KEYED.fullmatch(text)
+    return keyed is not None and KIND_LABEL.get(keyed["rtype"]) == keyed["label"]
 
 
 def _managed(record: Mapping[str, Any]) -> None:

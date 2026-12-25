@@ -2754,6 +2754,7 @@ person_conflict = "moved не сцепить с блоками terraform/geni: {
 person_left = "{address}: из него ведёт ожидающий moved из {path} (в {to}) — объявленный снова, адрес не пройдёт план Terraform: примените тот moved, запустите verso stale-moved --prune, потом переименуйте"
 
 [folds.writer]
+not_drafted = "{key}: черновика нет, свести рукой — {why}"
 no_survivor = "{person}: ни одно упоминание свода не даёт профиля, который держит стейт — сведите вручную"
 two_survivors = "{person}: не сказано, какой профиль остаётся ({keys}) — назовите ключ выжившего ключом свода или впишите keeper= вручную"
 nameless = "{key}: выживший безымянен, а id лица делается из имени — сведите вручную"
@@ -2895,8 +2896,8 @@ not_a_move = "порция миграции только переносит, а 
 identity_shift = "{key} получил бы человека, который был у {other}: люди записи сместились по местам — перенесите их профили в стейте (`moved` на ключ, попарно), а не переименовывайте их друг в друга"
 keyed_union_delete = "союз с ключом будет УДАЛЁН: ключ влился в другой союз (его отпускает verso r1-forget), сменился (план создаёт ту же семью заново: закрепите старый ключ в terraform/geni/union_keys.tsv) или исправлен id записи (verso r1-move)"
 keyed_profile_delete = "живой профиль Geni будет УДАЛЁН: его ключ ушёл из дерева. Живому профилю, сведённому в человека, нужны keeper= и moved=True в geni(…) этого человека; записи с исправленным номером, полом или местом — verso r1-move; ушедшей записи или человеку — verso r1-forget"
-keyed_multi_parent = "окажется сразу в {count} союзах родителей ({unions}) — это конфликт duplicate_parents на Geni, и создаст его сам apply. Обычно это профиль родителя из одной записи, не сведённый в его человека: добавьте упоминание записи человеку в persons/, а оставшийся союз отпустите (verso r1-forget)"
-keyed_union_shared_id = "у {count} живых союзов один id Geni {id} — Geni слил союзы, когда слились их супруги. Его сохраняет один: сведите супругов, союзы сойдутся, а ушедшие ключи отпустите (verso r1-forget), иначе apply упадёт с «Marriage already has two partners»"
+keyed_multi_parent = "окажется сразу в {count} союзах родителей ({unions}) — это конфликт duplicate_parents на Geni, и создаст его сам apply. Обычно это профиль родителя из одной записи, не сведённый в его человека: добавьте упоминание записи человеку в persons/ (а пока в geni.py есть legacy=, туда и её res_name), оставшийся союз отпустите: verso r1-forget, а союз из managed.tf уберите оттуда рукой"
+keyed_union_shared_id = "у {count} живых союзов один id Geni {id} — Geni слил союзы, когда слились их супруги. Его сохраняет один: сведите супругов, союзы сойдутся, а ушедшие ключи отпустите (verso r1-forget, союз из managed.tf — рукой), иначе apply упадёт с «Marriage already has two partners»"
 
 [cli.r1_migrate]
 description = "Одна порция блоков moved: стейт села от меток к id его записей ([geni] addresses = \"r1\")."
@@ -3035,13 +3036,14 @@ res_name_addresses = "{village}: ресурсы Geni адресуются по r
 res_name_command = "verso {command} устарела и уйдёт в 0.2 вместе с адресами по res_name: селу с адресами по id записей ([geni] addresses = \"r1\") она не нужна"
 
 [triage_unions]
-keyed = "verso verify-plan его не пропустит, а moved писать не нужно. Ключ влился в другой союз пары: verso r1-forget '{key}'. План создаёт ту же семью под новым ключом: закрепите старый в terraform/geni/union_keys.tsv строкой <старый ключ><табуляция><новый ключ>. Ни то, ни другое: ошибка в своде"
+keyed = "verso verify-plan его не пропустит, а moved писать не нужно. Ключ влился в другой союз пары: verso r1-forget --village {village} {key}. План создаёт ту же семью под новым ключом: закрепите старый в terraform/geni/union_keys.tsv строкой <старый ключ><табуляция><новый ключ> (если у старого ключа строка уже есть, новый дописывается в неё через «;»). Ни то, ни другое: ошибка в своде"
+keyed_managed = "союз из managed.tf: верните его запись туда или, если он должен уйти, напишите рукой в файле _moved_*.tf: moved {{ from = {address}  to = {absorbed} }} и removed {{ from = {absorbed}  lifecycle {{ destroy = false }} }}"
 
 [drift]
-keyed_merge = "свести в одного человека: упоминание поглощённой записи — в вызов человека в persons/, а в geni.py — keeper= (упоминание, чей профиль уцелел) и moved=True"
+keyed_merge = "свести в одного человека: упоминание поглощённой записи — в вызов человека в persons/, а в geni.py — keeper= (упоминание, чей профиль уцелел) и moved=True; пока в geni.py есть legacy=, туда же и res_name записи"
 
 [tree_conflicts]
-keyed_review = "канонический↔канонический или сведён в другом месте — после слияния, рукой: упоминания поглощённого человека перенести в вызов уцелевшего, его person(…) и geni(…) удалить, затем verso r1-forget <его id>"
+keyed_review = "канонический↔канонический или сведён в другом месте — после слияния, рукой: упоминания и параметры поглощённого человека перенести в person(…) и geni(…) уцелевшего (если уцелевшего ещё нет среди людей — сначала написать их; пока в geni.py есть legacy=, перенести и res_name), вызовы поглощённого удалить, затем verso r1-forget <его id>"
 keyed_nothing = "--write: сводов AUTO нет, писать нечего (своды REVIEW и UNMAPPED — рукой, после слияния)."
 keyed_next = """Затем, после `folds-check --translate` и `generate-tf`:
   1. {plan} (план с обновлением)
@@ -3049,6 +3051,4 @@ keyed_next = """Затем, после `folds-check --translate` и `generate-tf
   3. снова план и выгрузка, затем `verso verify-plan --village {village}` (удалений быть не должно)"""
 
 [candidates]
-keyed_head = "# Черновик сводов (проверьте, прежде чем вставлять), уверенных: {count}. person(…) — в persons/<фамилия>.py, geni(…) — в geni.py.\n# keeper — упоминание, чей профиль на Geni должен уцелеть. Затем: verso folds-check --translate; в селе с деревом Geni ещё verso generate-tf, план, verso triage-unions."
-keyed_append = "ДОБАВИТЬ человеку «{person}»: упоминания, а в его geni(…) — moved=True и keeper=, который у него уже был"
-keyed_no_mention = "{name}: нет записи, которую можно упомянуть, — свести рукой"
+keyed_head = "# Черновик сводов (проверьте, прежде чем вставлять), уверенных: {count}. Вызовы каждого человека — какими им быть, под именем их файла (если человек уже есть, замените его вызовы).\n# keeper — упоминание, чей профиль на Geni должен уцелеть. Затем: verso folds-check --translate; в селе с деревом Geni ещё verso generate-tf, план, verso triage-unions."

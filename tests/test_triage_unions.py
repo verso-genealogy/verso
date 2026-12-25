@@ -7,6 +7,7 @@ unions during a consolidation.
 """
 from __future__ import annotations
 
+import shlex
 import unittest
 
 from verso.ru.consolidation import triage_unions as tu
@@ -190,10 +191,24 @@ class KeyedAdvice(unittest.TestCase):
                        {"partners": ["profile-a"], "children": ["profile-b"]}):
             union = _union("x", ["delete"], {"id": "u1", **before}) | {"address": f'geni_union.u["{self.KEY}"]'}
             out = tu.format_triage(tu.collect_union_triage(_plan(union)))
-            self.assertIn(f"verso r1-forget '{self.KEY}'", out)
+            self.assertIn(f"verso r1-forget --village . '{self.KEY}'", out)
             self.assertIn("union_keys.tsv", out)
             for old in tu._ADVICE.values():
                 self.assertNotIn(old, out)
+
+    def test_the_command_quotes_the_village_and_the_key(self):
+        union = _union("x", ["delete"], {"id": "u1"}) | {"address": """geni_union.u["r1:Обломовка/1'2/1850/birth/m7#parents"]"""}
+        out = tu.format_triage(tu.collect_union_triage(_plan(union)), "Старая Обломовка")
+        command = out[out.index("verso r1-forget"):].split(". ")[0]
+        self.assertEqual(shlex.split(command), ["verso", "r1-forget", "--village", "Старая Обломовка",
+                                                "r1:Обломовка/1'2/1850/birth/m7#parents"])
+
+    def test_a_union_of_managed_tf_is_let_go_of_by_hand(self):
+        at = 'geni_union.u["foma_and_agafija#managed"]'
+        out = tu.format_triage(tu.collect_union_triage(_plan(_union("x", ["delete"], {"id": "u1"}) | {"address": at})))
+        self.assertIn(f"moved {{ from = {at}  to = geni_union.absorbed_", out)
+        self.assertNotIn("r1-forget", out)
+        self.assertNotIn("union_keys.tsv", out)
 
     def test_a_labelled_union_keeps_its_advice(self):
         out = tu.format_triage(tu.collect_union_triage(_plan(_union("husk", ["delete"], {"id": "u1"}))))

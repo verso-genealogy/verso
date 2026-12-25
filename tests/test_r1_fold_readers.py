@@ -22,7 +22,8 @@ from verso.core.targets.geni import address
 from verso.ru.cli import facts, generate_tf, r1_rekey
 from verso.ru.cli.r1_migrate import MOVED_FILE
 from verso.ru.consolidation import candidates, merge_plan, name_variants
-from verso.ru.consolidation.fold_writer import minted_map
+from verso.ru.consolidation.fold_writer import (
+    PERSONS_MODULE, append_statement, calls, ensure_import, fold_drafts, load_errors, minted_map, remove_statement)
 from verso.ru.pipeline.translate import translate_village
 
 _BIRTH = '''
@@ -94,9 +95,9 @@ def _village(tmp_path: Path, *, crosswise: bool = False, by_sex: bool = False) -
         yield v
 
 
-#: The draft of the two loose births' fathers: the mentions the fold that is their person takes.
-_APPENDED = "".join(f'mention("r1:Заманиловка/12-3-46/1850/birth/{birth}/father", "foma_lukich_brjukvin"),\n'
-                    for birth in ("m9", "m10"))
+#: The two loose births' fathers, as the draft gives them to the fold that is their person.
+_APPENDED = [f'mention("r1:Заманиловка/12-3-46/1850/birth/{birth}/father", "foma_lukich_brjukvin")'
+             for birth in ("m9", "m10")]
 
 
 def _slug(role: str) -> str:
@@ -114,14 +115,18 @@ def _sweep(v: Path, out: Path, capsys: pytest.CaptureFixture[str]) -> dict[str, 
 
 def test_the_sweep_knows_the_folds_after_finish(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     """The draft appends the two loose births to the fold that is their person, and the surname the fold taught
-    corroborates — the same report, byte for byte, with `legacy` and without."""
+    corroborates — the same report, byte for byte, with `legacy` and without; the draft alone is written as the village
+    writes its folds."""
     with _village(tmp_path) as v:
         before = _sweep(v, tmp_path / "before", capsys)
         assert _finish(v, "--write") == 0
         assert "legacy" not in (v / "geni.py").read_text(encoding="utf-8")
         after = _sweep(v, tmp_path / "after", capsys)
-    assert before["learned"] and _APPENDED in before["report"]
+    assert before["learned"] and all(m in before["report"] for m in _APPENDED)
+    before["report"], legacy_draft = before["report"].split("=" * 70)
+    after["report"], draft = after["report"].split("=" * 70)
     assert after == before
+    assert "legacy=" in legacy_draft and "legacy=" not in draft
 
 
 def test_a_synthesized_report_knows_the_folds_after_finish(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
@@ -133,38 +138,78 @@ def test_a_synthesized_report_knows_the_folds_after_finish(tmp_path: Path, capsy
         swept = _sweep(v, tmp_path / "out", capsys)["report"]
         assert candidates.main(["--village", str(v), "--sweep", "--out", str(tmp_path / "out" / "c.json"),
                                 "--synthesize", str(verdicts)]) == 0
-    assert capsys.readouterr().out == swept and _APPENDED in swept
+    assert capsys.readouterr().out == swept and all(m in swept for m in _APPENDED)
 
 
-def test_the_draft_of_a_keyed_village_is_a_fold_that_loads(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
-    """The fold taken out, the sweep drafts it anew as `persons/` and `geni.py` write it: pasted, it loads, its keeper one
-    of its mentions; without a Geni tree there is no profile to keep, and the entry is bare."""
-    with _village(tmp_path) as v:
-        assert _finish(v, "--write") == 0
-        targets, clusters, minted, occs = _loose(v)
-        draft = candidates.draft_config(targets, clusters, {}, occs, minted)
-        bare = candidates.draft_config(targets, clusters, {}, occs, minted, tree=False)
-    person, geni = draft.split("\ngeni(")
-    assert "profiles_to_consolidate" not in draft and "moved {" not in draft
-    mentions = [f"r1:Заманиловка/12-3-46/1850/birth/{birth}/father" for birth in ("m9", "m10")]
-    assert all(f'mention("{m}", "foma_lukich_brjukvin")' in person for m in mentions)
-    assert f'keeper="{mentions[0]}"' in geni and "moved=True" in geni
-    assert "keeper=" not in bare and "moved=True" not in bare and bare.split("\ngeni(")[0] == person
-    for text in (draft, bare):
-        compile(text, "draft", "exec")
-
-
-def _loose(v: Path) -> tuple[list[dict[str, Any]], dict[str, list[str]], Any, dict[str, Any]]:
-    """The two loose births' fathers as one high-confidence pair of a village with no fold of theirs."""
+def _drafted(v: Path, role: str, clusters: dict[str, list[str]], *, tree: bool = True) -> str:
+    """The draft of the two loose births' persons of one role, taken for one high-confidence pair."""
     ids = RecordIds.for_village(v)
     gen, _ = translate_village(v, ids=ids)
     minted = minted_map(gen, ids)
     occs = candidates.by_stub(candidates.load_occurrences(gen), gen.consolidation)
-    first, second = (next(stub for stub, pids in minted.personas.items()
-                          if f"r1:Заманиловка/12-3-46/1850/birth/{birth}/father" in pids) for birth in ("m9", "m10"))
+    first, second = (minted.minted[f"r1:Заманиловка/12-3-46/1850/birth/{birth}/{role}"] for birth in ("m9", "m10"))
     pair = {"target": occs[first].public(), "geni": [],
             "local": [{"confidence": "high", "score": 120, "evidence": [], "cand": occs[second].public()}]}
-    return [pair], {}, minted, occs
+    return candidates.draft_config([pair], clusters, {}, occs, fold_drafts(v, minted, tree=tree))
+
+
+def _paste(v: Path, draft: str) -> None:
+    """The draft put into the files it names: a person there is already has its calls replaced."""
+    for rel, call in re.findall(r"(?ms)^# (persons/\S+\.py|geni\.py)\n((?:person|geni)\(.*?\))\n?(?=\n|\Z|# )", draft):
+        path = v / rel
+        name, key = re.match(r'(\w+)\("([^"]+)"', call).groups()  # type: ignore[union-attr]
+        text = path.read_text(encoding="utf-8") if path.exists() else "# A new file of folds.\n"
+        found = calls(text, name).get(key)
+        text = append_statement(remove_statement(text, found[0]) if found else text, call)
+        path.write_text(ensure_import(text, PERSONS_MODULE, ["mention", "person"]) if name == "person" else text,
+                        encoding="utf-8")
+
+
+@pytest.mark.parametrize("finished", [True, False])
+@pytest.mark.parametrize(("role", "person", "clusters"), [
+    ("father", "foma_lukich_brjukvin", ["_1850_03_04_foma_lukich_brjukvin_mk_births_7_father"]),    # a person there is
+    ("godparent1", None, None)])
+def test_a_pasted_draft_loads_and_generates(tmp_path: Path, capsys: pytest.CaptureFixture[str], finished: bool,
+                                            role: str, person: str | None, clusters: list[str] | None):
+    with _village(tmp_path) as v:
+        if finished:
+            assert _finish(v, "--write") == 0
+        persons = (v / "persons" / "brjukvin.py").read_text(encoding="utf-8")
+        draft = _drafted(v, role, {person: clusters} if person and clusters else {})
+        assert (v / "persons" / "brjukvin.py").read_text(encoding="utf-8") == persons
+        for birth in ("m9", "m10"):
+            assert f'mention("r1:Заманиловка/12-3-46/1850/birth/{birth}/{role}"' in draft
+        assert "moved=True" in draft and "profiles_to_consolidate" not in draft and ("legacy=" in draft) is not finished
+        if person is not None:
+            assert f'person("{person}"' in draft
+            if finished:        # its profile is the person's own: the keeper is a mention it had, not one it takes
+                assert 'keeper="r1:Заманиловка/12-3-46/1850/birth/m7/father"' in draft
+        elif finished:
+            assert 'keeper="r1:Заманиловка/12-3-46/1850/birth/m9/godparent1"' in draft
+        _paste(v, draft)
+        assert load_errors(v) == []
+        assert generate_tf.main(["--village", str(v)]) == 0, capsys.readouterr().err
+
+
+def test_a_draft_without_a_geni_tree_keeps_no_profile(tmp_path: Path):
+    with _village(tmp_path) as v:
+        assert _finish(v, "--write") == 0
+        draft = _drafted(v, "godparent1", {}, tree=False)
+    assert "geni(" in draft and "keeper=" not in draft and "moved=True" not in draft
+
+
+def test_a_draft_never_takes_the_id_of_a_person_with_no_geni_entry(tmp_path: Path):
+    with _village(tmp_path) as v:
+        assert _finish(v, "--write") == 0
+        persons = v / "persons" / "brjukvin.py"
+        persons.write_text(persons.read_text(encoding="utf-8") + (
+            '\nperson("savva_kuzmich_chernilkin",\n'
+            '       mention("r1:Заманиловка/12-3-46/1850/birth/m7/father", "savva_kuzmich_chernilkin"))\n').replace(
+                "birth/m7/father", "birth/m8/godparent1"), encoding="utf-8")
+        draft = _drafted(v, "godparent1", {})
+        assert 'person("savva_kuzmich_chernilkin_2"' in draft
+        _paste(v, draft)
+        assert load_errors(v) == []
 
 
 def test_a_profile_a_hint_names_is_not_loose_after_finish(tmp_path: Path, capsys: pytest.CaptureFixture[str]):

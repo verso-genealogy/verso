@@ -54,7 +54,7 @@ from __future__ import annotations
 import ast
 import re
 from collections import Counter
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
@@ -386,7 +386,7 @@ def geni_src(key: str, legacy: Sequence[str] | None, options: Sequence[str] = ("
     """A `geni(…)` entry: its `legacy` (None: none, a fold by mentions), then `options`."""
     pad = " " * len("geni(")
     args = [*([] if legacy is None else [f"legacy={_list_src(legacy, pad + ' ' * len('legacy='))}"]), *options]
-    return f"geni({q(key)},\n" + ",\n".join(pad + a for a in args) + ")"
+    return f"geni({q(key)}" + "".join(f",\n{pad}{a}" for a in args) + ")"
 
 
 # ── the files, edited in memory, written all at once or not at all ─────────────────────────────────────────────
@@ -487,6 +487,7 @@ class _Writer:
         self.village = village
         self.vm = vmap
         self.absorb = set(absorb)
+        self.tree = True                # whether a profile on Geni is to be kept (`fold_drafts`)
         self.state = read_state(village)
         self.files = _Files(village)
         # A keyed village reads a fold's keys as res_names; once no `legacy` stands it folds by the mentions.
@@ -716,10 +717,10 @@ class _Writer:
         text = self.files.get(GENI_FILE)
         _, call = calls(text, "geni")[key]
         text = extend_list(text, call, "legacy", [q(s) for s in added])
-        if not e.moved:
+        if not e.moved and self.tree:
             _, call = calls(text, "geni")[key]
             text = set_keyword(text, call, "moved", "True")
-        if keeper is not None:
+        if keeper is not None and self.tree:
             _, call = calls(text, "geni")[key]
             text = set_keyword(text, call, "keeper", q(keeper))
             e.keeper = keeper
@@ -760,7 +761,8 @@ class _Writer:
         if not text.strip():
             text = f"# {self.village.name}: the Geni side of the folds — never published.\n"
         if self.by_mentions:
-            text = append_statement(text, geni_src(key, None, (f"keeper={q(keeper or '')}", "moved=True")))
+            options = (f"keeper={q(keeper or '')}", "moved=True") if self.tree else ()
+            text = append_statement(text, geni_src(key, None, options))
             legacy = []
         else:
             text = append_statement(text, geni_src(key, legacy))
@@ -801,6 +803,22 @@ def write_folds(village: Path, entries: Mapping[str, Iterable[str]], *, absorb: 
         out.status[key] = how if written == key else f"{how} as {written}"
         out.persons[written] = writer.source(written)
     return _finish(village, writer.files, out)
+
+
+def fold_drafts(village: Path, vmap: VillageMap, *, tree: bool = True) -> Callable[[str, Iterable[str]], str]:
+    """A function that says how a fold would read: the calls `write_folds` would write for a key and its res_names, or
+    why it would write none. The folds drafted before count as written; nothing on disk changes. Without a Geni `tree`
+    a fold by mentions keeps no profile: no `keeper=`, no `moved=True`."""
+    writer = _Writer(village, vmap, ())
+    writer.tree = tree
+
+    def draft(key: str, names: Iterable[str]) -> str:
+        try:
+            person, _ = writer.fold(key, names)
+        except Refused as error:
+            return f"# {t('folds.writer.not_drafted', key=key, why=error)}"
+        return writer.source(person)
+    return draft
 
 
 def bare_persons(village: Path, vmap: VillageMap) -> dict[str, list[str]]:

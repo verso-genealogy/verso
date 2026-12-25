@@ -65,7 +65,7 @@ layers with `verso names check` and edits them with `verso names`.
 Geni resources addressed by labels built from names; `verso generate-tf` warns of it (`DeprecationWarning`). In 0.2 a
 key of the records' ids is the only address, and `verso moved-blocks`, `verso detector` and
 `verso canonicalize-legacy-tf`, which work on the labels alone and warn too, go with them. An applied village moves with
-`verso r1-migrate` and `verso r1-finish` ([a corrected record id](geni.md#a-corrected-record-id)) before it takes 0.2; a
+`verso r1-migrate` and `verso r1-finish` ([finishing a migration](geni.md#finishing-a-migration)) before it takes 0.2; a
 village with no state yet writes `addresses = "r1"` and generates.
 
 ## The DSL's version

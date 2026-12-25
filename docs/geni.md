@@ -114,7 +114,7 @@ village keyed by its records' ids (`[geni] addresses = "r1"`) a keyed union's de
 which deletes it — is an error. The key joined another union of the couple (`verso r1-forget`), was renamed — the
 plan creates the same family under a new key: pin the old one in `union_keys.tsv` —, or its record's id was corrected
 (`verso r1-move`). There the report's advice names these, and a `mention` in `persons/` for a profile to fold, not a
-`moved` and `profile_names`. `multi_parent_child`
+`moved` and `profile_names`; a union of `managed.tf` (`<label>#managed`) alone is let go of by hand. `multi_parent_child`
 is read from what the plan says will exist after the apply, not from the changes alone: the pair is usually
 one union already there and one being created, and neither looks wrong alone. A union whose children are
 known only at apply is skipped.
@@ -198,7 +198,7 @@ refuses it as well.
 ## A corrected record id
 
 In a village keyed by its records' ids a key moves with its record's id: a corrected number, sex (`…/birth/m7` →
-`…/birth/f7`), shelfmark or book's year, or a mention's slot corrected (`…/witness1` → `…/witness2`). Correct the DSL
+`…/birth/f7`), shelfmark or book's year (of a book of one record: below), or a mention's slot corrected (`…/witness1` → `…/witness2`). Correct the DSL
 first, then:
 
 ```

@@ -4,7 +4,8 @@ records' ids (`[geni] addresses = "r1"`).
     verso r1-move --village DIR OLD NEW [--state STATE.json] [--write]
 
 There a key never moves on a re-read name (that is an `update`), but it moves with its record's id: a corrected number,
-sex, shelfmark or book's year (`verso.core.records.ids`), or a mention's slot corrected. Without a `moved` the plan
+sex, shelfmark or book's year (`verso.core.records.ids`; of a book of one record, for it carries one), or a
+mention's slot corrected. Without a `moved` the plan
 would destroy the live resource and create it again. OLD and NEW are ids of rule r1, both of a record
 (`r1:<village>/<shelfmark>/<year>/<kind>/<number>`) or both of a mention (`…/<role><slot>`); the DSL says NEW already
 (it was corrected before this is run).

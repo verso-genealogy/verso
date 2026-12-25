@@ -196,6 +196,12 @@ class KeyedAdvice(unittest.TestCase):
         for word in ("union_keys.tsv", "verso r1-move", "verso r1-forget"):
             self.assertIn(word, detail)
 
+    def test_a_union_of_managed_tf_that_goes(self):
+        plan = _plan(self._keyed("geni_union", "foma_and_agafija#managed", ["delete"], {"id": "u1"}, None))
+        detail = self._detail(plan, "union_delete")
+        self.assertIn("managed.tf", detail)
+        self.assertNotIn("r1-forget", detail)
+
     def test_one_id_in_two_unions(self):
         plan = _plan(*(self._keyed("geni_union", f"{self.RECORD}#{kind}", ["no-op"], {"id": "u1"}, {"id": "u1"})
                        for kind in ("parents", "marriage")))

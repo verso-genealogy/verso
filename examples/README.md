@@ -22,7 +22,7 @@ toy/
     terraform/geni/main.tf      # the module's frame; generate-tf writes the rest
 ```
 
-The base answers with pre-reform church forms (e.g. Иван → Иоанн in the old-spelling fields and resource ids); a row of the example's own layer (`names/`) overrides that.
+The base answers with pre-reform church forms (e.g. Иван → Иоанн in the old-spelling fields); a row of the example's own layer (`names/`) overrides that.
 
 `python examples/run.py` copies `toy/` to a temporary directory and runs `verso` over the copy,
 step by step:

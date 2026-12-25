@@ -449,9 +449,12 @@ def check_plan(plan: dict[str, Any], *,
         elif rtype == "geni_union" and (_is_delete(rc) or (_is_replace(rc) and _key(rc) is not None)):
             before = (rc.get("change") or {}).get("before") or {}
             children = before.get("children") or []
-            if _key(rc) is not None:
+            key = _key(rc)
+            if key is not None:
                 violations.append(Violation(
-                    "error", "union_delete", addr, str(t("verify_plan.keyed_union_delete"))))
+                    "error", "union_delete", addr,
+                    str(t("triage_unions.keyed_managed", address=addr, absorbed=address.absorbed("geni_union", key))
+                        if key.endswith("#managed") else t("verify_plan.keyed_union_delete"))))
             elif children:
                 violations.append(Violation(
                     "error", "union_delete_with_children", addr,

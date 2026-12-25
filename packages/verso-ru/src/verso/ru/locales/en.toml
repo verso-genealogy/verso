@@ -2640,6 +2640,7 @@ person_conflict = "the moved cannot be chained with those of terraform/geni: {wh
 person_left = "{address}: a pending moved of {path} leads out of it (to {to}) — declared again, Terraform refuses the plan: apply that moved, run verso stale-moved --prune, then rename"
 
 [folds.writer]
+not_drafted = "{key}: no draft, fold it by hand — {why}"
 no_survivor = "{person}: no mention of the fold gives a profile the state holds — fold it by hand"
 two_survivors = "{person}: which profile survives is not said ({keys}) — name the survivor's key as the fold's, or write keeper= by hand"
 nameless = "{key}: the survivor names no one, and a person's id is made of its name — fold it by hand"
@@ -2781,8 +2782,8 @@ not_a_move = "a migration's batch only moves, and this is {actions}"
 identity_shift = "{key} would take the person {other} had: the record's people moved between its slots — move their profiles in the state (a `moved` a key, in pairs) instead of renaming them into each other"
 keyed_union_delete = "a keyed union would be DELETED: its key joined another union (verso r1-forget lets it go), was renamed (the plan creates the same family anew: pin the old key in terraform/geni/union_keys.tsv), or its record's id was corrected (verso r1-move)"
 keyed_profile_delete = "a real Geni profile would be DELETED: its key left the tree. A live profile folded into a person needs keeper= and moved=True in the person's geni(…); a record whose number, sex or slot was corrected, verso r1-move; a record or a person gone, verso r1-forget"
-keyed_multi_parent = "would end up in {count} parent unions ({unions}) — that IS a Geni duplicate_parents conflict, created by the apply. Usually a parent's profile of one record that was never folded into the parent's person: add the record's mention to the person in persons/, then verso r1-forget the union that is left over"
-keyed_union_shared_id = "{count} live union resources share Geni id {id} — Geni fused the unions when their partners merged. One of them keeps it: fold the partners and the unions join, then verso r1-forget the keys that go (else the apply fails with «Marriage already has two partners»)"
+keyed_multi_parent = "would end up in {count} parent unions ({unions}) — that IS a Geni duplicate_parents conflict, created by the apply. Usually a parent's profile of one record that was never folded into the parent's person: add the record's mention to the person in persons/ (and its res_name to the legacy= of geni.py, while there is one), then verso r1-forget the union that is left over (one of managed.tf is taken out of it by hand)"
+keyed_union_shared_id = "{count} live union resources share Geni id {id} — Geni fused the unions when their partners merged. One of them keeps it: fold the partners and the unions join, then verso r1-forget the keys that go, one of managed.tf by hand (else the apply fails with «Marriage already has two partners»)"
 
 [cli.r1_migrate]
 description = "One batch of moved blocks carrying a village's state from its labels to its records' ids ([geni] addresses = \"r1\")."
@@ -2921,13 +2922,14 @@ res_name_addresses = "{village}: its Geni resources are addressed by res_name, w
 res_name_command = "verso {command} is deprecated and goes in 0.2, with the res_name addresses: a village keyed by its records' ids ([geni] addresses = \"r1\") does without it"
 
 [triage_unions]
-keyed = "verso verify-plan refuses it, and there is no moved to write. The key joined another union of the couple: verso r1-forget '{key}'. The plan creates the same family under a new key: pin the old one in terraform/geni/union_keys.tsv, a line <old key><tab><new key>. Neither: a fold is wrong"
+keyed = "verso verify-plan refuses it, and there is no moved to write. The key joined another union of the couple: verso r1-forget --village {village} {key}. The plan creates the same family under a new key: pin the old one in terraform/geni/union_keys.tsv, a line <old key><tab><new key> (where the old key has a line, the new one joins it after «;»). Neither: a fold is wrong"
+keyed_managed = "a union of managed.tf: put its entry back there, or, if it is to go, write by hand in a _moved_*.tf: moved {{ from = {address}  to = {absorbed} }} and removed {{ from = {absorbed}  lifecycle {{ destroy = false }} }}"
 
 [drift]
-keyed_merge = "fold into one person: the absorbed record's mention in the person's call in persons/, and in geni.py keeper= (the mention whose profile survived) and moved=True"
+keyed_merge = "fold into one person: the absorbed record's mention in the person's call in persons/, and in geni.py keeper= (the mention whose profile survived) and moved=True; while geni.py has legacy=, the record's res_name goes there too"
 
 [tree_conflicts]
-keyed_review = "canonical↔canonical or folded elsewhere — after the merge, by hand: the absorbed person's mentions into the survivor's call, its own person(…) and geni(…) deleted, then verso r1-forget <its id>"
+keyed_review = "canonical↔canonical or folded elsewhere — after the merge, by hand: the absorbed person's mentions and options go into the survivor's person(…) and geni(…) (written first where no person holds the survivor; while geni.py has legacy=, the res_names too), its own calls are deleted, then verso r1-forget <its id>"
 keyed_nothing = "--write: no AUTO folds to write (REVIEW and UNMAPPED folds: by hand, after the merge)."
 keyed_next = """Then, after `folds-check --translate` and `generate-tf`:
   1. {plan} (a refreshed plan)
@@ -2935,6 +2937,4 @@ keyed_next = """Then, after `folds-check --translate` and `generate-tf`:
   3. plan and export again, then `verso verify-plan --village {village}` (expect 0-destroy)"""
 
 [candidates]
-keyed_head = "# Draft folds (review before pasting), {count} high-confidence: person(…) goes into persons/<surname>.py, geni(…) into geni.py.\n# keeper is the mention whose Geni profile is to survive. Then: verso folds-check --translate; with a Geni tree also verso generate-tf, a plan, verso triage-unions."
-keyed_append = "APPEND to the person \"{person}\": its mentions, and in its geni(…) moved=True with a keeper= it had before"
-keyed_no_mention = "{name}: no record to mention — fold it by hand"
+keyed_head = "# Draft folds (review before pasting), {count} high-confidence: each person's calls as they are to read, by the file they go into (a person there is already keeps its place: replace its calls).\n# keeper is the mention whose Geni profile is to survive. Then: verso folds-check --translate; with a Geni tree also verso generate-tf, a plan, verso triage-unions."
