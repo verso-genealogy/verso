@@ -2984,6 +2984,7 @@ delete = "удалится: {path}"
 ask = "ничего не записано: проверьте правку, затем --write"
 refused = "{village}: отказ, ничего не записано — {why}"
 written = "записано: {path}; дальше: verso generate-tf (те же байты), коммит"
+written_no_tree = "записано: {path}; дальше: verso folds-check --translate, коммит"
 
 [cli.r1_forget]
 description = "Ключ, которого больше нет в переводе, отпускается, ресурс на Geni остаётся ([geni] addresses = \"r1\")."

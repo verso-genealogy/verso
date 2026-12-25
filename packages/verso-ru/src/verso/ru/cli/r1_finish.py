@@ -274,7 +274,8 @@ def rewrite(text: str, plan: Finish) -> str:
 # --- the plan ------------------------------------------------------------------------------------------------------
 
 def _translated(village: Path) -> tuple[Any, Any, KeyedTree]:
-    """The village translated as `verso generate-tf` translates it, with its keyed tree; `Refused` where it cannot."""
+    """The village translated with the lists its folds are read by (`ratchet.village_lists`: with a Geni tree, as
+    `verso generate-tf` translates it), with its keyed tree; `Refused` where it cannot."""
     from verso.core.folds.model import FoldError
     from verso.core.records.ids import RecordIds
     from verso.ru.cli.r1_migrate import keyed_tree
@@ -285,7 +286,7 @@ def _translated(village: Path) -> tuple[Any, Any, KeyedTree]:
         gen, _ = translate_village(village, strict=True, ids=ids, lists=ratchet.village_lists(village))
     except (RuntimeError, GenerationError, FoldError) as e:
         raise Refused(t("cli.r1_finish.translate", why=str(e))) from None
-    built, refused = keyed_tree(village, translated=(gen, ids))
+    built, refused = keyed_tree(village, translated=(gen, ids), addressed=(village / "terraform" / "geni").is_dir())
     if built is None:
         raise Refused("\n".join(r.text for r in refused))
     return gen, ids, built
@@ -546,7 +547,10 @@ def main(argv: list[str] | None = None) -> int:
     plan.path.write_text(plan.after, encoding="utf-8")
     if plan.map_file is not None:
         plan.map_file.unlink()
-    print(t("cli.r1_finish.written", path=plan.path), file=sys.stderr)
+    if (village / "terraform" / "geni").is_dir():
+        print(t("cli.r1_finish.written", path=plan.path), file=sys.stderr)
+    else:                       # no tree to generate: `generate-tf` would begin one
+        print(t("cli.r1_finish.written_no_tree", path=plan.path), file=sys.stderr)
     return 0
 
 

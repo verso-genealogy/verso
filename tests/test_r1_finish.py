@@ -208,25 +208,61 @@ def test_finish_a_village_without_terraform(tmp_path: Path):
         assert not (v / "terraform").exists()
 
 
-def test_finish_a_village_without_terraform_reads_every_list(tmp_path: Path):
+def _unread_birth(v: Path) -> None:
+    """The folded couple's birth unread, on Familio's list alone; and a scribe's repeat of another couple's, whose two
+    unions meet under one label."""
+    from verso.core import ratchet
+    births = "1850/zamanilovka_births_1850.py"
+    repeat = "".join(f"""                 birth(8, Gender.MALE, 6, 7{tag},
+                       child=person("Нилъ"),
+                       father=person("Антипъ", "Саввинъ", "Чернилкинъ"),
+                       mother=person("Мавра", "Захарова")),
+""" for tag in ("", ', tag="b"'))
+    text = (v / births).read_text(encoding="utf-8")
+    text = text.replace("birth(7, Gender.MALE, 4, 5,", "birth(7, Gender.MALE, 4, 5, reviewed=False,")
+    text = text.replace('"Брюквина"))),\n', '"Брюквина")),\n' + repeat.rstrip(",\n") + "),\n")
+    (v / births).write_text(text, encoding="utf-8")
+    held = [ratchet.Entry(births, p.fingerprint, p.label) for p in ratchet.record_prints(text)[:1]]
+    (v / ratchet.FAMILIO.file).write_text(ratchet.format_list(held, ratchet.FAMILIO.header), encoding="utf-8")
+
+
+def test_finish_a_village_without_terraform_reads_every_list(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     """With no Geni tree the folds serve the other targets: one resting on an unread birth that Familio's list alone
-    admits is finished as `folds-check` reads it. A village with a tree reads Geni's list alone."""
+    admits is finished as `folds-check` reads it, and a union of several records needs no pin."""
     from verso.core import ratchet
     from verso.ru.pipeline.translate import translate_village
-    births = "1850/zamanilovka_births_1850.py"
     with folds_fixture.village(tmp_path / "village") as v:
         (v / "village.toml").write_text(_R1, encoding="utf-8")
-        text = (v / births).read_text(encoding="utf-8").replace("birth(7, Gender.MALE, 4, 5,",
-                                                                "birth(7, Gender.MALE, 4, 5, reviewed=False,")
-        (v / births).write_text(text, encoding="utf-8")
-        assert _finish(v) == 1                                   # held by no list: the folds name nobody
-        held = [ratchet.Entry(births, p.fingerprint, p.label) for p in ratchet.record_prints(text)]
-        (v / ratchet.FAMILIO.file).write_text(ratchet.format_list(held, ratchet.FAMILIO.header), encoding="utf-8")
-        lists = ratchet.village_lists(v)
-        before = dict(translate_village(v, lists=lists)[0].iter_outputs())
+        _unread_birth(v)
+        listed = (v / ratchet.FAMILIO.file).read_text(encoding="utf-8")
+        (v / ratchet.FAMILIO.file).unlink()
+        assert _finish(v) == 1                                   # on no list: the folds name nobody
+        (v / ratchet.FAMILIO.file).write_text(listed, encoding="utf-8")
+        before = dict(translate_village(v, lists=("geni", "familio"))[0].iter_outputs())
+        capsys.readouterr()
         assert _finish(v, "--write") == 0
+        said = capsys.readouterr().err
+        assert "folds-check" in said and "generate-tf" not in said
         assert "legacy" not in (v / "geni.py").read_text(encoding="utf-8")
-        assert dict(translate_village(v, lists=lists)[0].iter_outputs()) == before
+        assert dict(translate_village(v, lists=("geni", "familio"))[0].iter_outputs()) == before
+        assert not (v / "terraform").exists()
+
+
+def test_finish_a_village_with_a_tree_reads_genis_list_alone_and_asks_the_pin(tmp_path: Path,
+                                                                              capsys: pytest.CaptureFixture[str]):
+    """The same village with a Geni tree: Familio's list admits nothing there, and once Geni's does, the union of two
+    records still needs its pin."""
+    from verso.core import ratchet
+    with folds_fixture.village(tmp_path / "village") as v:
+        (v / "village.toml").write_text(_R1, encoding="utf-8")
+        _geni_dir(v).mkdir(parents=True)
+        _unread_birth(v)
+        assert _finish(v) == 1
+        said = capsys.readouterr().err
+        assert "_1850_03_04_foma_lukich_brjukvin_mk_births_7_father" in said and "union_keys.tsv" not in said
+        (v / ratchet.FAMILIO.file).rename(v / ratchet.GENI.file)
+        assert _finish(v) == 1
+        assert "union_keys.tsv" in capsys.readouterr().err
 
 
 def test_finish_refuses_unmigrated(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
