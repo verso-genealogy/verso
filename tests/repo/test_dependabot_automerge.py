@@ -47,7 +47,13 @@ def test_ci_takes_a_queue_group_by_the_queues_push():
     assert "gh-readonly-queue/main/**" in on["push"]["branches"]
     # An event of GITHUB_TOKEN starts no workflow, and a second trigger would run each group twice.
     assert "merge_group" not in on
-    assert "merge_group" not in json.dumps(_ci()["jobs"])
+    jobs = _ci()["jobs"]
+    assert "merge_group" not in json.dumps(jobs)
+    # The ratchets compare a group with its base: `event.before` of a ref just made is all zeros, and they would
+    # quietly compare with nothing.
+    assert jobs["changes"]["outputs"]["group_base"] == "${{ steps.diff.outputs.group_base }}"
+    ratchets = next(s for s in jobs["test"]["steps"] if "make ui-ratchet" in str(s.get("run", "")))
+    assert "needs.changes.outputs.group_base || github.event.before" in ratchets["env"]["BASE"]
 
 
 def _git(cwd: Path, *args: str) -> str:

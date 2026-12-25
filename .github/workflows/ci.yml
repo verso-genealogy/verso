@@ -16,8 +16,9 @@ name: CI
 # queued the PR, and GitHub starts no workflow from an event of GITHUB_TOKEN: a PR queued by
 # dependabot-automerge.yml got no run, and the queue dropped it after its 30 minutes. The push is
 # github-merge-queue[bot]'s own, whoever queued. Not both events: each group would run twice.
-# A push heeds `[skip ci]` and `merge_group` does not: a PR with it in any commit's message (the squash joins them
-# all) gets no run in the queue, so it stays out of a PR's commits.
+# A push heeds GitHub's skip markers (`[skip ci]`, `[ci skip]`, `[no ci]`, `[skip actions]`, `[actions skip]`, the
+# trailer `skip-checks: true`) and `merge_group` did not. The squash takes the PR's title and every commit's message, so a
+# marker in any of them means no run in the queue, and the PR dropped after 30 minutes: keep them out of a PR.
 on:
   push:
     branches: [ main, 'gh-readonly-queue/main/**' ]
