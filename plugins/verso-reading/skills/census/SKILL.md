@@ -108,7 +108,8 @@ How to brief each agent, and which model: open `delegating.md`.
 
 Encode per the project's census extraction rules — role in the source's own word, `ref_member` for a non-head parent,
 pre-reform orthography, no `comment=` on `household()`. A confession list: `census_records(**CONFESSION_LIST)` and
-the project's confession-list rules — same roles and `ref_member`, always the двор number, never `previous_age`.
+the project's confession-list rules — same roles and `ref_member`, always the двор number, never `previous_age`;
+`member(number)` 1 to N, the scribe's own number in `source_number=` (`confession-lists.md`).
 
 - **`reviewed=False`** while any reading is open (`census_records(reviewed=False)` for the file,
   `household(reviewed=…)` per двор); an unreviewed household emits no profiles, document or union.

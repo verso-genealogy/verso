@@ -54,6 +54,8 @@ The library's rules of a record, for a project with none of its own:
   decimal, never moved into the comment (verso-ru 0.1.55 and later reads them);
 - dates as the book writes them, Julian until 1918; a christening in the next year needs `k_year=`;
 - part 1 runs two series of numbers, boys and girls: `(number, Gender)` says which «№ 4»;
+- a confession list numbers men and women apart, straight through the roll: that number is `source_number=` (verso-ru
+  0.1.93 and later), `member(number)` is 1 to N in the household;
 - a civil-registry book is `civil=True`, its second date the day of registration; a civil birth act's parents' ages
   go into `father_age=` / `mother_age=` (the first reading), not the comment — a doubt about one stays in the comment;
   a civil marriage act's earlier wedding goes into `marriage_date=`, the spouses' births it writes into
