@@ -10,7 +10,7 @@ A household member's `of` («чей») is read by `of_targets`, by one rule: whe
 the head of the household, oneself or no member at all is no link (`None`) — never a guess; a household where only
 some members are numbered is read by numbers, so an `of` naming an unnumbered member names nobody. An исповедная
 роспись numbers men and women apart, so two members may carry one number: oneself is never meant by it, and a number
-two others carry names neither. A «?» on the
+two others carry names neither, unless one of them is the head. A «?» on the
 `of` («2?») is taken off and reported as `doubtful`.
 """
 from __future__ import annotations
@@ -164,9 +164,7 @@ def of_targets(persons: Sequence[Mapping[str, Any]]) -> list[OfTarget]:
         doubtful = said is not None and "?" in said
         key = said.replace("?", "").strip().rstrip(".") if said is not None else ""
         named = [j for j in index.get(key, ()) if j != i] if key else []
-        target = named[0] if len(named) == 1 else None
-        under_head = target is not None and persons[target].get("role") == "head"
-        if under_head:
-            target = None
+        under_head = any(persons[j].get("role") == "head" for j in named)
+        target = named[0] if len(named) == 1 and not under_head else None
         result.append(OfTarget(target, doubtful, under_head))
     return result

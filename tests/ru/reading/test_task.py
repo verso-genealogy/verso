@@ -375,6 +375,12 @@ def test_of_naming_a_number_of_both_series():
         (None, False), (None, False), (1, False), (None, False)]
 
 
+def test_of_naming_the_head_whose_number_a_woman_shares():
+    # the first household of a roll: the head and his wife are both № 1
+    got = task.of_targets(_members(("1", "head", None), ("1", "wife", None), ("2", "son", "1"), ("2", "daughter", None)))
+    assert got[2] == task.OfTarget(None, False, True)
+
+
 def test_of_in_a_household_numbered_in_part_is_by_number():
     # the second member is unnumbered: «of» 2 names nobody (not the place), 5 names the numbered one
     assert _targets(("5", "head", None), (None, "wife", None), ("6", "son", "2"), ("7", "grandson", "6")) == [

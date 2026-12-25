@@ -46,7 +46,7 @@ PERSONA_NOT_SHOWN = frozenset({"gender", "surname.in_book", "status_defaulted", 
                                "patronymic.old", "surname.modern", "maiden_surname.modern"})
 # A member's fields the table's first columns hold, and the ones no column shows.
 _MEMBER_HEAD = frozenset({"number", "role", "ref_member"})
-_MEMBER_NOT_SHOWN = frozenset({"hidden"})
+_MEMBER_NOT_SHOWN = frozenset({"hidden", "source_number"})
 _CARD_DATES = ("date", "birth_date", "draft_date", "casualty_date", "feat_date")
 _CARD_SOURCE = ("archive", "fund", "inventory", "case", "archive_location", "original_text", "bibliography")
 _DATE_PARTS = frozenset({"year", "month", "day", "year_end", "month_end", "day_end"})
