@@ -7,7 +7,14 @@ Part of the `census` skill.
 Searched the same way — двор → page index, interpolate, jump — with a weaker fingerprint.
 
 - **Locating the двор**: the number stands in the leftmost column **against the first line of its household**. The two
-  «Число людей» columns beside it are *running totals*: a «100» there is not двор 100. Expect ~3–5 дворы a page.
+  «Число людей» columns beside it number *people*: a «100» there is not двор 100. Expect ~3–5 дворы a page.
+- **Men and women are numbered apart**, each straight through the whole roll, so one household holds, say, men 118–120
+  and women 117–121, and № 118 is two people. The scribe's number goes into `member(source_number=)` (verso-ru 0.1.93 and
+  later; an earlier one refuses it: leave the number out). `member(number)`, the first argument, is the member's place in
+  the household, 1 to N: `ref_member` goes by it, never by the scribe's.
+- **The numbers check the reading**: within a sex they run on without a gap, over the household's end too. One that does
+  not follow is a number misread, a line missed, a wrong age column or the scribe's own slip: look again, and write what
+  stands there. Write only a number read on the page, never one counted out.
 - **The age column decides the sex** («Мужеска пола» / «Женска пола»); when your reading of a name disagrees, the
   column wins. **Exactly one age per person.**
 - **A name may wrap onto a second line** («Иванова жена Пелагея / Петрова» is one woman) with no age of its own:
