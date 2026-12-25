@@ -93,6 +93,13 @@ def test_a_household_s_previous_ages_stand_before_todays_as_the_roll_writes_them
     assert _text(first).index("33") < _text(first).index("45")
 
 
+def test_the_scribes_own_number_of_a_member_is_not_drawn(changed: Change, site: model.Site, ui: Ui) -> None:
+    def numbered(node: dict[str, Any]) -> None:
+        household = next(d for d in node["documents"] if "/1828/" in d["id"])["pages"][0]["records"][0]
+        household["persons"][0]["link"]["written"] |= {"source_number": 264}
+    assert _drawn(changed(numbered), ui, HOUSEHOLDS, "94") == _drawn(site, ui, HOUSEHOLDS, "94")
+
+
 def test_a_line_of_a_list_names_its_person_without_a_role(site: model.Site, ui: Ui) -> None:
     drawn = _drawn(site, ui, LISTED, "1")
     assert '<div class="role"></div>' in drawn and "возраст 40 лет" in _text(drawn)

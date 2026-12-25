@@ -81,7 +81,8 @@ _MEMBER = _f("""number:int person:person role:CensusRole age:age ref_member:int
     departure_year:int arrival_reason:str departure_reason:str previous_age:age
     record_number:intstr birth_day:int birth_month:Month birth_year:int parent_member:int
     spouse_member:int source_age_error:str previous_age_error:str father_ref:str
-    secondary_role:CensusRole secondary_ref_member:int hidden:bool=False""")
+    secondary_role:CensusRole secondary_ref_member:int hidden:bool=False
+    source_number:int""")
 _HOUSEHOLD = _f("""page:str case:str comment:str reviewed:bool record_day:int record_month:Month
     family_id:intstr tag:str members:Members=[]""")
 _BOOK = "archive:str fund:str inventory:str case:str village:str church:str year:int"

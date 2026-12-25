@@ -1207,6 +1207,11 @@
         "type": "text",
         "label": "ui.field.previous_age_error",
         "checks": true
+       },
+       {
+        "path": "source_number",
+        "type": "integer",
+        "label": "ui.field.source_number"
        }
       ],
       "persons": [
@@ -1306,6 +1311,14 @@
      "role": "role",
      "number": "number",
      "ref": "ref_member"
+    },
+    {
+     "rule": "number_series",
+     "group": "members",
+     "path": "source_number",
+     "without": "previous_age",
+     "role": "role",
+     "hidden": "hidden"
     },
     {
      "rule": "age_gap",

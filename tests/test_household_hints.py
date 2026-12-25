@@ -16,7 +16,14 @@ from verso.ru.census_revisions import PREVIOUS_AGE_REVISION_YEAR
 from verso.ru.facts.checks.parent_ages import FATHER_MIN
 from verso.ru.linters import on_json
 from verso.ru.linters.checks.census_age import PREV_AGE_COMMENT_RE
-from verso.ru.records.household_hints import AgeGap, age_gap, patronymic_hint, ref_hint
+from verso.ru.records.household_hints import (
+    AgeGap,
+    age_gap,
+    patronymic_hint,
+    ref_hint,
+    series_gap,
+    series_hint,
+)
 
 
 def _rules() -> dict[str, dict[str, Any]]:
@@ -32,6 +39,7 @@ _RULES = _rules()
 PARAMS: dict[str, Any] = _params("ref_hint")
 AGE_GAP: dict[str, Any] = _params("age_gap", but=("prior_comment",))   # the pattern is CAI002's (a test holds it)
 ROLES: dict[str, Any] = _params("patronymic_hint")
+SERIES: dict[str, Any] = _params("number_series", but=("without", "role"))   # the page's own: which book, whose sex
 
 
 def m(number: int, given: str, patronymic: str | None, role: str, *, ref: int | None = None, age: Any = None,
@@ -273,3 +281,69 @@ def test_the_prior_revision_marker_is_cai002_s():
 def test_schema_parameters_are_the_libraries_numbers():
     assert PARAMS["min_gap"] == FATHER_MIN
     assert {int(k): v for k, v in AGE_GAP["gaps"].items()} == dict(PREVIOUS_AGE_REVISION_YEAR)
+
+
+M, F = "male", "female"
+#: An исповедная роспись's household: men from 41, women from 57.
+ROLL = [m(1, "Иванъ", "Петровъ", "head", age=45, source_number=41),
+        m(2, "Анна", "Ильина", "wife", age=44, source_number=57),
+        m(3, "Ѳедоръ", None, "son", age=20),
+        m(4, "Марья", "Ѳедорова", "wife", ref=3, age=19),
+        m(5, "Степанъ", None, "son", age=12)]
+SEXES = [M, F, M, F, M]
+
+
+def _hints(rows: list[dict[str, Any]], sexes: list[str | None]) -> list[int | None]:
+    return [series_hint(rows, sexes, i, **SERIES) for i in range(len(rows))]
+
+
+def _gaps(rows: list[dict[str, Any]], sexes: list[str | None]) -> list[int | None]:
+    return [series_gap(rows, sexes, i, **SERIES) for i in range(len(rows))]
+
+
+def _with(rows: list[dict[str, Any]], index: int, **link: Any) -> list[dict[str, Any]]:
+    rows = copy.deepcopy(rows)
+    rows[index]["link"]["written"].update(link)
+    return rows
+
+
+def test_two_first_numbers_number_the_household():
+    assert _hints(ROLL, list(SEXES)) == [None, None, 42, 58, 43]
+    assert _gaps(ROLL, list(SEXES)) == [None] * 5
+
+
+def test_nothing_is_offered_above_the_first_written_number_of_a_sex():
+    assert _hints(_with(ROLL, 0, source_number=None), list(SEXES)) == [None, None, None, 58, None]
+
+
+def test_a_number_out_of_its_series_is_marked_with_the_one_expected():
+    rows = _with(ROLL, 4, source_number=44)
+    assert _gaps(rows, list(SEXES)) == [None, None, None, None, 43]
+    # the series goes on from the number written
+    rows.append(m(6, "Яковъ", None, "son", age=1))
+    assert _hints(rows, [*SEXES, M])[5] == 45
+
+
+def test_a_man_and_a_woman_may_hold_one_number():
+    rows = _with(_with(ROLL, 0, source_number=57), 2, source_number=58)
+    assert _hints(rows, list(SEXES)) == [None, None, None, 58, 59]
+    assert _gaps(rows, list(SEXES)) == [None] * 5
+
+
+def test_a_member_the_roll_does_not_name_takes_no_number():
+    rows = _with(ROLL, 2, hidden=True)
+    assert _hints(rows, list(SEXES)) == [None, None, None, 58, 42]
+    assert _hints(rows, [M, F, None, F, M]) == [None, None, None, 58, 42]
+
+
+def test_no_number_past_a_member_whose_sex_is_not_known():
+    assert _hints(ROLL, [M, F, None, F, M]) == [None] * 5
+    # a number written below it starts the count again
+    assert _hints(_with(ROLL, 3, source_number=60), [M, F, None, F, F])[4] == 61
+    assert _gaps(_with(ROLL, 3, source_number=60), [M, F, None, F, F]) == [None] * 5
+
+
+def test_the_series_rule_is_for_the_book_with_one_age_column():
+    from verso.ru.dsl.records.census import CONFESSION_LIST
+    assert CONFESSION_LIST["single_age_column"] is True
+    assert (_RULES["number_series"]["without"], _RULES["number_series"]["path"]) == ("previous_age", "source_number")

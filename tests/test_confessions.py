@@ -106,6 +106,34 @@ def test_record_type_keeps_find_person_working():
     assert _records().record_type == "исповедная роспись"
 
 
+# --- the scribe's own number, counted apart by sex ----------------------------
+
+def _numbered(*numbers: int | None):
+    return _records_of(*(member(n, person(name, patronymic), role, age=age, source_number=number)
+                         for n, (name, patronymic, role, age), number in zip(
+                             (1, 2, 3), (("Харитонъ", "Пахомовъ", CensusRole.HEAD, 66),
+                                         ("Анисья", "Сидорова", CensusRole.WIFE, 44),
+                                         ("Игнатій", None, CensusRole.SON, 12)), numbers, strict=True)))
+
+
+def _records_of(*members):
+    return census_records(
+        "ГАРО", "735", "265", "53", "Заманиловка", 1828, *page("34", household("71", *members)),
+        record_month=Month.MARCH,
+        defaults=RecordDefaults(status_male=ECON_PEASANT_MALE, status_female=ECON_PEASANT_FEMALE), **CONFESSION_LIST)
+
+
+def test_the_scribes_number_is_kept_beside_the_members_own():
+    # Men and women are counted apart, so one двор may hold a number twice.
+    members = _numbered(264, 264, 265).households[0].members
+    assert [m.number for m in members] == [1, 2, 3]
+    assert [m.source_number for m in members] == [264, 264, 265]
+
+
+def test_the_scribes_number_moves_no_generated_byte():
+    assert _emit(_numbered(264, 264, 265)) == _emit(_numbered(None, None, None)) == _emit()
+
+
 # --- and what it must NOT change --------------------------------------------
 
 def _census():

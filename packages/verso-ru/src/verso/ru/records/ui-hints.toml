@@ -327,6 +327,7 @@ fields = [
   { path = "spouse_member", label = "ui.field.spouse_member", ref = { to = "item" } },
   { path = "source_age_error", label = "ui.field.source_age_error", checks = true },
   { path = "previous_age_error", label = "ui.field.previous_age_error", checks = true },
+  { path = "source_number", label = "ui.field.source_number" },
 ]
 hidden = []
 # The roll's page draws the household as a table: the person's three names, then the columns a roll has. The previous
@@ -744,6 +745,19 @@ from_role = "head"
 role = "role"
 number = "number"
 ref = "ref_member"
+
+# A roll with no previous revision (an исповедная роспись) numbers its men and its women apart, each straight through:
+# `path` is the scribe's number, the page's in place of the member's own where the book's reading `without` says no. The
+# next of a sex is suggested the number after the one before (`verso.ru.records.household_hints.series_hint`), and one
+# that does not follow it is marked (`series_gap`). A member the roll does not name (`hidden`) has none. `role` is the
+# field a member's sex is of.
+[[kinds.household.rules]]
+rule = "number_series"
+group = "members"
+path = "source_number"
+without = "previous_age"
+role = "role"
+hidden = "hidden"
 
 # A member's two ages are one revision apart: `age_gap` flags the pair off that gap by more than a year, as CAI002
 # does. The table is the revision chain — a roll's year and the revision its previous-age column counts from

@@ -1,8 +1,9 @@
-"""The household page's three suggestions: whose a row is, a brother's patronymic, an age off the revision gap.
+"""The household page's suggestions: whose a row is, a brother's patronymic, an age off the revision gap, the roll's own
+number.
 
 The review page draws a roll's household as a table and, as the reader types, offers what the roll's own
-conventions imply (`ui-v1`'s rules `ref_hint`, `patronymic_hint`, `age_gap`; the parameters stand in the schema, which
-is their single source). These are the library's answers; the App mirrors them in JS and a golden file holds the two
+conventions imply (`ui-v1`'s rules `ref_hint`, `patronymic_hint`, `age_gap`, `number_series`; the parameters stand in
+the schema, which is their single source). These are the library's answers; the App mirrors them in JS and a golden file holds the two
 equal. A hint is a suggestion: nothing here writes into a record, and a figure the roll states is never replaced.
 
 A household is read as the records JSON writes it: `members` is the household node's `persons` — each a persona
@@ -23,7 +24,7 @@ from typing import Any
 
 from verso.ru.linters.checks.census_age import CAI002_TOLERANCE, json_age_years, link_age_pair
 
-__all__ = ["AgeGap", "age_gap", "patronymic_hint", "ref_hint"]
+__all__ = ["AgeGap", "age_gap", "patronymic_hint", "ref_hint", "series_gap", "series_hint"]
 
 type Member = Mapping[str, Any]
 
@@ -145,3 +146,51 @@ def age_gap(member: Member, book_year: int, *, gaps: Mapping[str, int], age: str
     expected = book_year - previous_year
     found = pair.age - pair.previous
     return None if abs(found - expected) <= CAI002_TOLERANCE else AgeGap(expected, found)
+
+
+def _expected(members: Sequence[Member], sexes: Sequence[str | None], index: int, *, path: str,
+              hidden: str) -> int | None:
+    """The number the row `index` holds if its sex's count runs on from the last written one above it, each row of that
+    sex left unwritten on the way taking one. None where nothing above is written, and where a row whose sex is not
+    known stands between: it may be one of the count."""
+    row = members[index]
+    if sexes[index] is None or _field(row, hidden) is True:
+        return None
+    steps = 1
+    for i in range(index - 1, -1, -1):
+        if _field(members[i], hidden) is True:
+            continue
+        if sexes[i] is None:
+            return None
+        if sexes[i] != sexes[index]:
+            continue
+        written = _field(members[i], path)
+        if written is None:
+            steps += 1
+            continue
+        number = _whole(written)
+        return None if number is None else number + steps
+    return None
+
+
+def series_hint(members: Sequence[Member], sexes: Sequence[str | None], index: int, *, path: str,
+                hidden: str) -> int | None:
+    """The scribe's number of the row `index` where it is not written (`path`): the next of its sex.
+
+    An исповедная роспись counts men and women apart, each straight through the roll. `sexes` are the members' (`male`,
+    `female`), None where not known — by the role, else as the reader of the names has it: the records JSON states no sex
+    of a head. Nothing is offered to a member the roll does not name (`hidden`)."""
+    if _field(members[index], path) is not None:
+        return None
+    return _expected(members, sexes, index, path=path, hidden=hidden)
+
+
+def series_gap(members: Sequence[Member], sexes: Sequence[str | None], index: int, *, path: str,
+               hidden: str) -> int | None:
+    """The number expected of the row `index` where the one written does not follow its sex's count; else None. A gap is
+    a line left out as often as the scribe's own slip: a mark for the reader, no finding."""
+    number = _whole(_field(members[index], path))
+    if number is None:
+        return None
+    expected = _expected(members, sexes, index, path=path, hidden=hidden)
+    return None if expected == number else expected
