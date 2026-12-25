@@ -8,17 +8,22 @@ name: CI
 # names — the steps skip, not the jobs — since the ruleset requires them by name. A tag runs nothing
 # here: it names a «Release» commit main has just run (publish.yml takes the tag), and the «Open X.Y.Z.dev0»
 # commit after it says `[skip ci]` (AGENTS.md).
-# The merge queue (the ruleset of main) runs it on each group too (`merge_group`): the group's head is main with
-# the queued PRs squashed on top, and the jobs the ruleset requires report on it before main moves. A group's
-# ref is its own (gh-readonly-queue/main/…), so its run has a concurrency group of its own and is never cancelled
-# here; the queue itself drops a group it no longer wants.
+# The merge queue (the ruleset of main) runs it on each group too: the group's head is main with the queued PRs
+# squashed on top, and the jobs the ruleset requires report on it before main moves. A group's ref is its own
+# (gh-readonly-queue/main/…), so its run has a concurrency group of its own and is never cancelled here; the queue
+# itself drops a group it no longer wants.
+# The group is taken by the queue's PUSH of that ref, not by `merge_group`. A `merge_group` event belongs to whoever
+# queued the PR, and GitHub starts no workflow from an event of GITHUB_TOKEN: a PR queued by
+# dependabot-automerge.yml got no run, and the queue dropped it after its 30 minutes. The push is
+# github-merge-queue[bot]'s own, whoever queued. Not both events: each group would run twice.
+# A push heeds GitHub's skip markers (`[skip ci]`, `[ci skip]`, `[no ci]`, `[skip actions]`, `[actions skip]`, the
+# trailer `skip-checks: true`) and `merge_group` did not. The squash takes the PR's title and every commit's message, so a
+# marker in any of them means no run in the queue, and the PR dropped after 30 minutes: keep them out of a PR.
 on:
   push:
-    branches: [ main ]
+    branches: [ main, 'gh-readonly-queue/main/**' ]
   pull_request:
     branches: [ main ]
-  merge_group:
-    types: [ checks_requested ]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -33,14 +38,16 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       code: ${{ steps.diff.outputs.code }}
+      group_base: ${{ steps.diff.outputs.group_base }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           fetch-depth: 2
 
       # A PR's checkout is its merge commit: HEAD^1 is main as it is now, so the diff is what the PR changes.
-      # A merge group's head may hold several squashed PRs over its base: the diff is base_sha..HEAD, the base
-      # fetched by its sha (the checkout's two commits hold it only for a group of one).
+      # A merge group's head may hold several squashed PRs over its base: the diff is base..HEAD, the base
+      # fetched by its sha (the checkout's two commits hold it only for a group of one). The base is the tail of the
+      # group's ref, gh-readonly-queue/main/pr-<number>-<base sha>; a ref that names none runs everything.
       # Prose is the Markdown no test reads with the library installed: the root's, docs/*.md (not docs/reference,
       # written from the code, nor docs/scans*.md, which tests/ru/scans/test_surface.py reads), the IDE
       # plugins' READMEs and the changelog's fragments (changelog.d/, which the text checks read in either lane).
@@ -48,17 +55,19 @@ jobs:
       # included — and so is an empty diff. A test that starts reading a prose file takes it out of the pattern.
       - name: Code, or prose alone
         id: diff
-        env:
-          GROUP_BASE: ${{ github.event.merge_group.base_sha }}
         run: |
           set -euo pipefail
           code=true
-          if [ "$GITHUB_EVENT_NAME" = pull_request ] || [ "$GITHUB_EVENT_NAME" = merge_group ]; then
-            if [ "$GITHUB_EVENT_NAME" = merge_group ]; then
+          group_base=""
+          if [[ "$GITHUB_REF" =~ ^refs/heads/gh-readonly-queue/.*-([0-9a-f]{40})$ ]]; then
+            group_base="${BASH_REMATCH[1]}"
+          fi
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] || [ -n "$group_base" ]; then
+            if [ -n "$group_base" ]; then
               # A failed fetch or diff runs everything: this job failing would skip the required jobs that
               # need it, and a skipped required check lets the queue merge a group nothing tested.
-              if ! changed=$(git fetch --quiet --depth=1 origin "$GROUP_BASE" && git diff --name-only "$GROUP_BASE" HEAD); then
-                echo "::warning::no diff against the group's base $GROUP_BASE — everything runs"
+              if ! changed=$(git fetch --quiet --depth=1 origin "$group_base" && git diff --name-only "$group_base" HEAD); then
+                echo "::warning::no diff against the group's base $group_base — everything runs"
                 changed=""
               fi
             else
@@ -70,6 +79,7 @@ jobs:
             printf '%s\n' "$changed"
           fi
           echo "code=$code" | tee -a "$GITHUB_OUTPUT"
+          echo "group_base=$group_base" | tee -a "$GITHUB_OUTPUT"
 
   test:
     name: 'Tests (Python ${{ matrix.python }})'
@@ -132,7 +142,7 @@ jobs:
       - name: UI text
         if: env.CODE == 'true'
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha || needs.changes.outputs.group_base || github.event.before }}
         run: |
           set -euo pipefail
           if [ -n "${BASE:-}" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ] \

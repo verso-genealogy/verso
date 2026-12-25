@@ -3,11 +3,11 @@ name: Dependabot auto-merge
 # Squash-merges every open Dependabot pull request whose head commit has
 # finished ALL its checks successfully, once a day: wait for green, merge.
 #
-# WHY NOT GitHub's native auto-merge. Native auto-merge waits for the checks a
-# branch-protection rule marks *required*, and this repo cannot name such a set:
-# its workflows are path-filtered, so on any given PR some of them never
-# report at all. A required check that never reports blocks the PR forever —
-# including the ones written by hand. This job
+# WHY NOT GitHub's native auto-merge. Native auto-merge waits for the checks the
+# ruleset of main marks *required*, and those are ci.yml's alone: the IDE plugins'
+# workflows are path-filtered, so on most PRs they never report, and a required
+# check that never reports blocks the PR forever — including the ones written by
+# hand. A bump of a plugin's dependency would merge with its own tests red. This job
 # asks the opposite question, "has everything that DID start finished green".
 #
 # WHY A SCHEDULE AND NOT workflow_run. Run on workflow_run, such a job never
@@ -21,10 +21,14 @@ name: Dependabot auto-merge
 #
 # With the merge queue on (the ruleset of main), a PR reaches main through the
 # queue alone: the job enqueues it, the queue runs CI on the group and merges it,
-# and that merge runs the push-side workflows on main like any other. Before the
-# queue is on (or if enqueueing is refused) it merges by REST as before; a merge
-# made with GITHUB_TOKEN does not trigger the push-side workflows on main —
-# deliberate, since the same commits were just tested on the PR.
+# and that merge runs the push-side workflows on main like any other. CI takes the
+# group by the queue's own push, not by `merge_group`: that event would be
+# GITHUB_TOKEN's here, and starts nothing (the head of ci.yml). Without a queue it
+# merges by REST; a merge made with GITHUB_TOKEN does not trigger the push-side
+# workflows on main — deliberate, since the same commits were just tested on the PR.
+# With the queue on, a refused enqueue is refused by REST too, and the PR waits for a
+# hand merge: so it goes with some bumps of the actions themselves, which edit
+# .github/workflows/ and may need a permission GITHUB_TOKEN cannot be given.
 
 on:
   schedule:
