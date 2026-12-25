@@ -646,6 +646,13 @@ class TestNextSteps(unittest.TestCase):
             self.assertNotIn("union blocks", next_steps(self.VILLAGE, self.CONFIG, folds=folds))
 
 
+def test_a_keyed_village_goes_on_with_triage_unions_not_the_detector() -> None:
+    steps = tc.keyed_next_steps(Path("Old Village"))
+    assert "verso triage-unions --village 'Old Village'" in steps and "verso r1-forget" in steps
+    assert "union_keys.tsv" in steps and "detector" not in steps
+    assert "verso verify-plan --village 'Old Village'" in steps
+
+
 # --- `--write` prints the steps after what it wrote -----------------------------------------------------------
 
 #: What each stubbed `write_folds` was given for the keys the state holds.
@@ -710,6 +717,13 @@ def test_write_of_the_folds_goes_on_after_the_fold_report(tmp_path: Path, monkey
     assert out.index("Then, after `folds-check --translate`", report) > report
     assert out.endswith(next_steps(Path("Old Village"), Path("Old Village/generate_config_names.py"),
                                    folds=True) + "\n")
+
+
+def test_write_in_a_keyed_village_names_no_detector(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (tmp_path / "Old Village").mkdir()
+    (tmp_path / "Old Village" / "village.toml").write_text('schema = 1\n[geni]\naddresses = "r1"\n', encoding="utf-8")
+    out = _write_run(tmp_path, monkeypatch, folds=Written(files=["geni.py"], status={"ivan_petrovich": "extended"}))
+    assert out.endswith(tc.keyed_next_steps(Path("Old Village")) + "\n") and "detector" not in out
 
 
 def test_write_of_the_folds_gives_the_writer_the_keys_the_state_holds(tmp_path: Path,

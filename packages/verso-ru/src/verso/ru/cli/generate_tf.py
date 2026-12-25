@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+import warnings
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -411,6 +412,9 @@ def main(argv: list[str] | None = None) -> int:
     village_dir = Path(args.village)
     output_dir = Path(args.output_dir) if args.output_dir else village_dir / "terraform" / "geni"
     output_dir.mkdir(parents=True, exist_ok=True)
+    if addresses_mode(village_dir) != "r1":
+        from verso.ru.messages import t
+        warnings.warn(str(t("deprecated.res_name_addresses", village=village_dir)), DeprecationWarning, stacklevel=1)
     r1_tree = kept_beside(output_dir, village_dir / "terraform" / "geni")    # before a file is written
 
     # Late import so tests can exercise discovery without pulling translator deps.

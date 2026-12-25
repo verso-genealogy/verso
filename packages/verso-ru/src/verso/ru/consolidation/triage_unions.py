@@ -11,6 +11,10 @@ ones are obvious before you hand-author `_moved_consolidated_unions.tf`:
                                              removed{destroy=false}; a plain
                                              destroy detaches the children
 
+In a village keyed by its records' ids none of the three is safe — `verso verify-plan` refuses every keyed
+union's delete — and none takes a `moved`: a key that joined another union is let go of (`verso r1-forget`), a key
+that was renamed is pinned (`terraform/geni/union_keys.tsv`).
+
 Partner/children profile ids are resolved to their terraform resource names by
 scanning the plan's own geni_profile changes, so the output is human-readable
 (the manual `curl …/api/union-NNN` step this replaces returned bare ids).
@@ -34,8 +38,9 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from verso.ru.consolidation.plan import plan_paths
 from verso.core.targets.geni import address
+from verso.ru.consolidation.plan import plan_paths
+from verso.ru.messages import t as text
 
 
 @dataclass(frozen=True)
@@ -196,6 +201,13 @@ _ADVICE = {
 }
 
 
+def _advice(union: UnionTriage) -> str:
+    """What to do about one union. A keyed one (`geni_union.u["…"]`) has no `moved` to write and no safe delete."""
+    if not address.is_keyed(union.address):
+        return _ADVICE[union.classification]
+    return str(text("triage_unions.keyed", key=_resource_name(union.address)))
+
+
 def format_triage(triage: list[UnionTriage]) -> str:
     if not triage:
         return "no geni_union deletes/replaces in this plan."
@@ -210,7 +222,7 @@ def format_triage(triage: list[UnionTriage]) -> str:
         uid = f" [{t.union_id}]" if t.union_id else ""
         lines.append(f"{t.classification:13} {t.action:7} {_resource_name(t.address)}{uid}")
         lines.append(f"              partners={t.partners or '[]'}  children={t.children or '[]'}")
-        lines.append(f"              → {_ADVICE[t.classification]}")
+        lines.append(f"              → {_advice(t)}")
     return "\n".join(lines)
 
 

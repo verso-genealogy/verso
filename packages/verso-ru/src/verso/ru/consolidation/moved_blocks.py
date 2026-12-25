@@ -36,6 +36,7 @@ import argparse
 import json
 import re
 import sys
+import warnings
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -297,6 +298,7 @@ def main(argv: list[str] | None = None) -> int:
     if addresses_mode(paths.village_dir) == "r1":
         print(t("r1_refused.moved_blocks", village=paths.village_dir), file=sys.stderr)
         return 1
+    warnings.warn(str(t("deprecated.res_name_command", command="moved-blocks")), DeprecationWarning, stacklevel=1)
     plan = (json.loads(Path(args.plan).read_text(encoding="utf-8"))
             if args.plan else paths.load_json())
 

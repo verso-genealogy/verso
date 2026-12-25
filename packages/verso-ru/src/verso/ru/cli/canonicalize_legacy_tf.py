@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
+import warnings
 from collections import defaultdict
 from pathlib import Path
 
@@ -478,6 +479,7 @@ def run(village: str, translator_dir: Path, apply: bool,
     if addresses_mode(village) == "r1":
         print(t("r1_refused.canonicalize_legacy_tf", village=village), file=sys.stderr)
         return 1
+    warnings.warn(str(t("deprecated.res_name_command", command="canonicalize-legacy-tf")), DeprecationWarning, stacklevel=1)
     legacy_dir = Path(village) / "terraform" / "geni"
     if not legacy_dir.is_dir():
         print(f"no terraform dir for village {village}", file=sys.stderr)

@@ -2,4 +2,5 @@
 schema = 1
 
 [geni]
+addresses = "r1"
 projects = ["data.geni_project.stepanchikovo.id"]

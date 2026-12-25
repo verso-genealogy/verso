@@ -131,6 +131,11 @@ def parse(text: str) -> Address:
     raise ValueError(f"not a resource's address: {text!r}")
 
 
+def is_keyed(text: str) -> bool:
+    """Whether `text` is the address of an instance of a `for_each` block (`geni_profile.p["…"]`)."""
+    return _KEYED.fullmatch(text) is not None
+
+
 def _managed(record: Mapping[str, Any]) -> None:
     if record.get("mode", "managed") != "managed" or record.get("module_address"):
         raise ValueError(f"not a managed resource of the root module: {record.get('address') or record}")

@@ -17,10 +17,13 @@ from tests.ru import folds_fixture
 from tests.test_r1_finish import _GENI, _finish, _geni_dir
 from tests.test_r1_folds_by_mentions import _GODPARENT, _HINTS, _MEMBER2
 from tests.test_r1_migrate import _run, _settled
+from verso.core.records.ids import RecordIds
 from verso.core.targets.geni import address
 from verso.ru.cli import facts, generate_tf, r1_rekey
 from verso.ru.cli.r1_migrate import MOVED_FILE
 from verso.ru.consolidation import candidates, merge_plan, name_variants
+from verso.ru.consolidation.fold_writer import minted_map
+from verso.ru.pipeline.translate import translate_village
 
 _BIRTH = '''
                  birth({num}, Gender.MALE, {day}, {day},
@@ -91,6 +94,11 @@ def _village(tmp_path: Path, *, crosswise: bool = False, by_sex: bool = False) -
         yield v
 
 
+#: The draft of the two loose births' fathers: the mentions the fold that is their person takes.
+_APPENDED = "".join(f'mention("r1:Заманиловка/12-3-46/1850/birth/{birth}/father", "foma_lukich_brjukvin"),\n'
+                    for birth in ("m9", "m10"))
+
+
 def _slug(role: str) -> str:
     return {"father": "foma_lukich_chernilkin", "mother": "agafija_petrovna_chernilkina"}[role]
 
@@ -112,7 +120,7 @@ def test_the_sweep_knows_the_folds_after_finish(tmp_path: Path, capsys: pytest.C
         assert _finish(v, "--write") == 0
         assert "legacy" not in (v / "geni.py").read_text(encoding="utf-8")
         after = _sweep(v, tmp_path / "after", capsys)
-    assert before["learned"] and "APPEND to existing cluster (3 existing + 2 new)" in before["report"]
+    assert before["learned"] and _APPENDED in before["report"]
     assert after == before
 
 
@@ -125,7 +133,38 @@ def test_a_synthesized_report_knows_the_folds_after_finish(tmp_path: Path, capsy
         swept = _sweep(v, tmp_path / "out", capsys)["report"]
         assert candidates.main(["--village", str(v), "--sweep", "--out", str(tmp_path / "out" / "c.json"),
                                 "--synthesize", str(verdicts)]) == 0
-    assert capsys.readouterr().out == swept and "APPEND to existing cluster" in swept
+    assert capsys.readouterr().out == swept and _APPENDED in swept
+
+
+def test_the_draft_of_a_keyed_village_is_a_fold_that_loads(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """The fold taken out, the sweep drafts it anew as `persons/` and `geni.py` write it: pasted, it loads, its keeper one
+    of its mentions; without a Geni tree there is no profile to keep, and the entry is bare."""
+    with _village(tmp_path) as v:
+        assert _finish(v, "--write") == 0
+        targets, clusters, minted, occs = _loose(v)
+        draft = candidates.draft_config(targets, clusters, {}, occs, minted)
+        bare = candidates.draft_config(targets, clusters, {}, occs, minted, tree=False)
+    person, geni = draft.split("\ngeni(")
+    assert "profiles_to_consolidate" not in draft and "moved {" not in draft
+    mentions = [f"r1:Заманиловка/12-3-46/1850/birth/{birth}/father" for birth in ("m9", "m10")]
+    assert all(f'mention("{m}", "foma_lukich_brjukvin")' in person for m in mentions)
+    assert f'keeper="{mentions[0]}"' in geni and "moved=True" in geni
+    assert "keeper=" not in bare and "moved=True" not in bare and bare.split("\ngeni(")[0] == person
+    for text in (draft, bare):
+        compile(text, "draft", "exec")
+
+
+def _loose(v: Path) -> tuple[list[dict[str, Any]], dict[str, list[str]], Any, dict[str, Any]]:
+    """The two loose births' fathers as one high-confidence pair of a village with no fold of theirs."""
+    ids = RecordIds.for_village(v)
+    gen, _ = translate_village(v, ids=ids)
+    minted = minted_map(gen, ids)
+    occs = candidates.by_stub(candidates.load_occurrences(gen), gen.consolidation)
+    first, second = (next(stub for stub, pids in minted.personas.items()
+                          if f"r1:Заманиловка/12-3-46/1850/birth/{birth}/father" in pids) for birth in ("m9", "m10"))
+    pair = {"target": occs[first].public(), "geni": [],
+            "local": [{"confidence": "high", "score": 120, "evidence": [], "cand": occs[second].public()}]}
+    return [pair], {}, minted, occs
 
 
 def test_a_profile_a_hint_names_is_not_loose_after_finish(tmp_path: Path, capsys: pytest.CaptureFixture[str]):

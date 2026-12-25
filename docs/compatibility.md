@@ -61,6 +61,13 @@ layer is three TSV files alone; `verso names layer-diff` writes them from the ol
 deduplication warn (`DeprecationWarning`) and go in 0.2 with `names.csv`. A workspace of schema 6 checks its
 layers with `verso names check` and edits them with `verso names`.
 
+**Addresses by res_name — until 0.2.** A village whose `village.toml` does not say `[geni] addresses = "r1"` has its
+Geni resources addressed by labels built from names; `verso generate-tf` warns of it (`DeprecationWarning`). In 0.2 a
+key of the records' ids is the only address, and `verso moved-blocks`, `verso detector` and
+`verso canonicalize-legacy-tf`, which work on the labels alone and warn too, go with them. An applied village moves with
+`verso r1-migrate` and `verso r1-finish` ([a corrected record id](geni.md#a-corrected-record-id)) before it takes 0.2; a
+village with no state yet writes `addresses = "r1"` and generates.
+
 ## The DSL's version
 
 `DSL_API` rises only when a name of the facade goes or is renamed; a new keyword argument with a

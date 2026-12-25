@@ -168,6 +168,48 @@ def _pv(*unions):
     }
 
 
+class KeyedAdvice(unittest.TestCase):
+    """A plan keyed by the records' ids: the advice is the folds' and `r1-forget`'s, no `moved`, no `profile_names`."""
+
+    RECORD = "r1:Заманиловка/12-3-46/1850/birth/m7"
+
+    def _detail(self, plan, kind):
+        found = [v for v in vp.check_plan(plan) if v.kind == kind]
+        self.assertEqual([v.severity for v in found], ["error"])
+        for old in ("profile_names", "moved block", "moved/removed", "state rm"):
+            self.assertNotIn(old, found[0].detail)
+        return found[0].detail
+
+    def _keyed(self, rtype, key, actions, before, after):
+        rc = _rc(rtype, "x", actions, before, after)
+        return rc | {"address": f'{rtype}.{rtype[5]}["{key}"]', "name": rtype[5], "index": key}
+
+    def test_a_profile_that_goes(self):
+        plan = _plan(self._keyed("geni_profile", f"{self.RECORD}/child", ["delete"], {"id": "p1"}, None))
+        detail = self._detail(plan, "profile_delete")
+        for word in ("keeper=", "verso r1-move", "verso r1-forget"):
+            self.assertIn(word, detail)
+
+    def test_a_union_that_goes(self):
+        plan = _plan(self._keyed("geni_union", f"{self.RECORD}#parents", ["delete"], {"id": "u1"}, None))
+        detail = self._detail(plan, "union_delete")
+        for word in ("union_keys.tsv", "verso r1-move", "verso r1-forget"):
+            self.assertIn(word, detail)
+
+    def test_one_id_in_two_unions(self):
+        plan = _plan(*(self._keyed("geni_union", f"{self.RECORD}#{kind}", ["no-op"], {"id": "u1"}, {"id": "u1"})
+                       for kind in ("parents", "marriage")))
+        self.assertIn("verso r1-forget", self._detail(plan, "union_shared_id"))
+
+    def test_a_child_of_two_unions(self):
+        unions = [
+            {"address": f'geni_union.u["{self.RECORD}#{kind}"]', "type": "geni_union", "name": "u",
+             "index": f"{self.RECORD}#{kind}", "values": {"id": kind, "children": ["profile-1"]}}
+            for kind in ("parents", "marriage")]
+        plan = {"resource_changes": [], "planned_values": {"root_module": {"resources": unions}}}
+        self.assertIn("persons/", self._detail(plan, "multi_parent_child"))
+
+
 class MultiParentChild(unittest.TestCase):
     """A child in two parent unions IS a Geni duplicate_parents conflict.
 

@@ -16,6 +16,7 @@ import argparse
 import json
 import re
 import sys
+import warnings
 from collections import defaultdict
 from difflib import get_close_matches
 from pathlib import Path
@@ -1101,6 +1102,7 @@ def main(argv: list[str] | None = None) -> int | None:
     if keyed is not None:
         print(t("r1_refused.detector", village=keyed), file=sys.stderr)
         return 1
+    warnings.warn(str(t("deprecated.res_name_command", command="detector")), DeprecationWarning, stacklevel=1)
 
     try:
         profiles_to_consolidate = _load_consolidate_config(args.config).profiles_to_consolidate

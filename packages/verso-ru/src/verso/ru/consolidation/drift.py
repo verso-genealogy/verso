@@ -6,7 +6,8 @@ every externally-changed / to-be-changed resource into the reconciliation classe
 printing the fix recipe per class:
 
   MERGE            profile/union id or guid changed  → fold into the canonical
-                   (add to profiles_to_consolidate, hand-author removed{destroy=false})
+                   (add to profiles_to_consolidate, hand-author removed{destroy=false}; in a village keyed by
+                   its records' ids: a mention in persons/, keeper= and moved=True in geni.py)
   PROJECT-REPLACE  projects delta forces a replace   → pin via additional_info if the
                    membership is an explicit link, else it's a co-author location-association
                    (apply "access denied") → needs lifecycle ignore_changes. Never accept the
@@ -31,7 +32,10 @@ import subprocess
 import sys
 from collections import defaultdict
 from typing import Any
+
+from verso.core.targets.geni import address
 from verso.core.tools import tool
+from verso.ru.messages import t
 
 
 def _load_plan(arg: str, plan_file: str) -> dict[str, Any]:
@@ -166,6 +170,8 @@ def main(argv: list[str] | None = None) -> int:
         cat, detail = found
         buckets[cat].append(f"  {d['address']}  ({detail})")
 
+    keyed = any(address.is_keyed(rc.get("address", ""))
+                for part in ("resource_drift", "resource_changes") for rc in plan.get(part) or [])
     order = ["MERGE", "PROJECT-REPLACE", "CONTENT", "DERIVED-NAME"]
     total = sum(len(v) for v in buckets.values())
     if plan.get("resource_drift"):
@@ -176,7 +182,8 @@ def main(argv: list[str] | None = None) -> int:
         rows = buckets.get(cat, [])
         if not rows:
             continue
-        print(f"── {cat} ({len(rows)}) — {_RECIPE[cat]}")
+        recipe = t("drift.keyed_merge") if cat == "MERGE" and keyed else _RECIPE[cat]
+        print(f"── {cat} ({len(rows)}) — {recipe}")
         print("\n".join(sorted(rows)))
         print()
     for cat in buckets:  # any unexpected category

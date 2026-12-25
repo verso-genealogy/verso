@@ -58,11 +58,12 @@ from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
+from typing import Any
 
 from verso.core.corpus_data import addresses_mode
 from verso.core.folds.model import FoldError, FoldErrors, Implied, Mention
 from verso.core import ratchet
-from verso.core.records.ids import ID_SCHEME
+from verso.core.records.ids import ID_SCHEME, RecordIds
 from verso.core.targets.geni.layer import GENI_FILE
 from verso.ru.folds.text import file_of, q
 from verso.ru.targets.geni.batches import UnreadBlock, left_keys
@@ -272,13 +273,19 @@ class VillageMap:
 
 def village_map(village: Path) -> VillageMap:
     """The village translated as `verso folds-check --translate` translates it, read for its res_names."""
-    from verso.core.folds.index import persona_slots
-    from verso.core.records.ids import RecordIds, records_of
-    from verso.ru.folds.rules import implies, slug_of
     from verso.ru.pipeline.translate import translate_village
 
     ids = RecordIds.for_village(village)
     gen, _ = translate_village(village, ids=ids, lists=ratchet.village_lists(village))
+    return minted_map(gen, ids)
+
+
+def minted_map(gen: Any, ids: RecordIds) -> VillageMap:
+    """What `gen`, a village's finished translation, minted, by the ids of its records."""
+    from verso.core.folds.index import persona_slots
+    from verso.core.records.ids import records_of
+    from verso.ru.folds.rules import implies, slug_of
+
     out = VillageMap()
     for _, record_set in gen.fed_sources:
         for record in records_of(record_set):
@@ -357,7 +364,7 @@ def read_state(village: Path) -> _State:
     return _State(persons, entries, owner)
 
 
-def _mention_src(m: Mention | Implied) -> str:
+def mention_src(m: Mention | Implied) -> str:
     if isinstance(m, Mention):
         return f"mention({q(m.id)}, {q(m.slug)})"
     return f"implied({q(m.record)}, {q(m.role)}, {q(m.pin)})"
@@ -372,7 +379,7 @@ def _list_src(items: Sequence[str], pad: str) -> str:
 
 def person_src(key: str, mentions: Sequence[Mention | Implied]) -> str:
     pad = " " * len("person(")
-    return f"person({q(key)},\n" + ",\n".join(pad + _mention_src(m) for m in mentions) + ")"
+    return f"person({q(key)},\n" + ",\n".join(pad + mention_src(m) for m in mentions) + ")"
 
 
 def geni_src(key: str, legacy: Sequence[str] | None, options: Sequence[str] = ("moved=True",)) -> str:
@@ -690,7 +697,7 @@ class _Writer:
     def _mention_in(self, rel: str, key: str, mentions: Sequence[Mention | Implied]) -> None:
         text = self.files.get(rel)
         _, call = calls(text, "person")[key]
-        text = append_args(text, call, [_mention_src(m) for m in mentions])
+        text = append_args(text, call, [mention_src(m) for m in mentions])
         self.files.set(rel, ensure_import(text, PERSONS_MODULE, _used(text, ("implied", "mention"))))
         person = self.state.persons[key]
         person.mentions += mentions

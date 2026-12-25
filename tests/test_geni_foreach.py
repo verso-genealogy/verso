@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import textwrap
+import warnings
 from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
@@ -576,6 +577,17 @@ def _blocks(text: str) -> list[tuple[str, ...]]:
 
 def _p(key: str) -> str:
     return address.render("geni_profile", key)
+
+
+@pytest.mark.usefixtures("no_fmt")
+def test_only_a_village_on_res_names_is_warned_that_they_go(tmp_path: Path):
+    with _zamanilovka(tmp_path) as v:
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            assert _generate(v, tmp_path / "keyed") == 0
+        assert not [w for w in caught if "0.2" in str(w.message)]
+    with _zamanilovka(tmp_path / "label", r1=False) as v, pytest.warns(DeprecationWarning, match=r"res_name.*0\.2"):
+        assert _generate(v, tmp_path / "labelled") == 0
 
 
 @pytest.mark.usefixtures("no_fmt")

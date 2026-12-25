@@ -38,7 +38,9 @@ Pipeline:
 
 `--synthesize <verdicts.json>` re-reads the candidates plus AI verdicts and
 writes the final `<base>_consolidation_report.md` + ready-to-paste
-`profiles_to_consolidate` draft entries. This tool never edits config files.
+`profiles_to_consolidate` draft entries — in a village keyed by its records' ids
+(`[geni] addresses = "r1"`) the folds themselves, `person(…)` and `geni(…)`. This tool never
+edits config files.
 
 Run:
     python3 -m verso.ru.consolidation.candidates --village Горюхино --sweep
@@ -76,7 +78,13 @@ from verso.ru.ages import split_age as _split_age
 from verso.ru.ages import age_bounds, age_number, has_fraction
 from verso.ru.facts.checks.stated_age import (
     DEFAULT_TOLERANCE_DAYS, DEFAULT_TOLERANCE_FRACTION)
+from verso.core.corpus_data import addresses_mode
+from verso.core.folds.model import Implied, Mention
+from verso.core.records.ids import RecordIds
 from verso.core.targets.geni import address
+from verso.ru.consolidation.fold_writer import VillageMap, geni_src, mention_src, minted_map, person_src
+from verso.ru.folds.text import q
+from verso.ru.messages import t as text
 
 # Ceiling on the slack allowed between a burial's stated age and the time
 # actually lived. It is the flat ±1 year the interval reading replaced: that
@@ -1448,12 +1456,39 @@ def existing_canonical_for(members: list[str],
     return None
 
 
+def _fold_draft(person: str, survivor: dict[str, Any], stubs: list[str], notes: str, minted: VillageMap, *,
+                append: bool, tree: bool) -> str:
+    """One fold as `persons/` and `geni.py` write it: a new person with the entry whose keeper is the survivor's
+    mention, or the mentions to add to a person there is. Without a Geni `tree` no profile is kept: a bare entry."""
+    found: dict[str, list[Mention | Implied]] = {
+        stub: [*(Mention(pid, minted.slug[pid]) for pid in minted.personas.get(stub, []) if minted.slug.get(pid)),
+               *(Implied(record, "head", pin) for record, pin in minted.heads.get(stub, []))]
+        for stub in stubs}
+    lines = [f"# {survivor['name']}", *(line.strip() for line in notes.splitlines()),
+             *(f"# {text('candidates.keyed_no_mention', name=stub)}" for stub, mentions in found.items() if not mentions)]
+    mentions = [m for each in found.values() for m in each]
+    if append:
+        lines += [f"# {text('candidates.keyed_append', person=person)}", *(f"{mention_src(m)}," for m in mentions)]
+    elif mentions:
+        kept = (found.get(survivor["stub"]) or mentions)[0]
+        keeper = kept.id if isinstance(kept, Mention) else f"{kept.record}/head"
+        options = [f"keeper={q(keeper)}", "moved=True"] if tree else []
+        lines += [person_src(person, mentions), geni_src(person, None, options)]
+    return "\n".join(lines) + "\n"
+
+
 def draft_config(targets: list[dict[str, Any]],
                  existing_clusters: dict[str, list[str]] | None = None,
                  union_by_child: dict[str, str] | None = None,
-                 occ_by_stub: dict[str, Occurrence] | None = None) -> str:
+                 occ_by_stub: dict[str, Occurrence] | None = None,
+                 minted: VillageMap | None = None, *, tree: bool = True) -> str:
     """Survivor-first profiles_to_consolidate stubs for HIGH-confidence local
     matches. Survivor (profile_names[0]) = the earliest-year occurrence.
+
+    `minted` (a village keyed by its records' ids: which mentions mint each
+    res_name) drafts the folds instead, `person(…)` and `geni(…)`, and no
+    state blocks: the generator writes a profile's, and a union takes none.
+    `tree` says whether the village has a Geni tree, whose profiles a fold keeps.
 
     Canonical keys are surname-qualified (using any member's surname) to avoid
     colliding with the many bare given+patronymic keys; a key that already
@@ -1553,6 +1588,19 @@ def draft_config(targets: list[dict[str, Any]],
         else:
             note = ""
             names = "\n".join(f'            "{stub}",' for stub in members)
+        chain_note = (
+            "    #   ⚠ chain-linked (A~B, B~C, no A~C edge) — verify this is one "
+            "person, not two\n"
+        ) if len(members) > 2 and not _is_clique(members, edges) else ""
+        split_note = (
+            f'    #   ⚠ NOT appended to the existing "{cl["split_from"]}" '
+            f'cluster: {cl["split_reason"]}\n'
+        ) if cl.get("split_reason") else ""
+        if minted is not None:
+            notes = f'{chain_note}{span_note}{split_note}{cl.get("collision_note", "")}'
+            blocks.append(_fold_draft(canonical, survivor, new_stubs, notes, minted,
+                                      append=bool(prior), tree=tree))
+            continue
         is_infant = {"child", "deceased"} <= {occs[m].get("role") for m in members}
         header = "auto-drafted (infant born-and-died)" if is_infant else \
             "auto-drafted (HIGH confidence)"
@@ -1562,14 +1610,6 @@ def draft_config(targets: list[dict[str, Any]],
             "    #   block that detector.suggest_union_blocks prints into\n"
             "    #   terraform/geni/_moved_consolidated_unions.tf\n"
         ) if is_infant else ""
-        chain_note = (
-            "    #   ⚠ chain-linked (A~B, B~C, no A~C edge) — verify this is one "
-            "person, not two\n"
-        ) if len(members) > 2 and not _is_clique(members, edges) else ""
-        split_note = (
-            f'    #   ⚠ NOT appended to the existing "{cl["split_from"]}" '
-            f'cluster: {cl["split_reason"]}\n'
-        ) if cl.get("split_reason") else ""
         blocks.append(
             f'    # {survivor["name"]} — {header}{note}\n'
             f'{union_note}{chain_note}{span_note}{split_note}'
@@ -1581,6 +1621,8 @@ def draft_config(targets: list[dict[str, Any]],
         )
     if not blocks:
         return "# No high-confidence local matches to draft.\n"
+    if minted is not None:
+        return f"{text('candidates.keyed_head', count=len(blocks))}\n\n" + "\n".join(blocks)
     out = ("# Draft profiles_to_consolidate entries (review before pasting):\n"
            f"# {len(blocks)} high-confidence cluster(s).\n"
            "profiles_to_consolidate = {\n" + "\n".join(blocks) + "\n}\n")
@@ -1704,7 +1746,10 @@ def main(argv=None) -> int:
     from verso.ru.pipeline.translate import translate_village
 
     print(f"Translating {village_dir.name} …", file=sys.stderr)
-    gen, _ = translate_village(village_dir)
+    keyed = addresses_mode(village_dir) == "r1"
+    ids = RecordIds.for_village(village_dir) if keyed else None
+    gen, _ = translate_village(village_dir, ids=ids)
+    minted = minted_map(gen, ids) if ids is not None else None
     union_by_child = union_child_index(gen.canonical_unions())
     all_occs = load_occurrences(gen)
     occ_by_stub = by_stub(all_occs, gen.consolidation)
@@ -1714,7 +1759,7 @@ def main(argv=None) -> int:
         verdicts = json.loads(Path(args.synthesize).read_text())
         results = apply_verdicts(results, verdicts)
         _emit_report(results, out_base, village_dir, existing_clusters, union_by_child, occ_by_stub,
-                     report_dir=out_path.parent if args.out else None)
+                     report_dir=out_path.parent if args.out else None, minted=minted)
         return 0
 
     # Folded is the translator's answer — the config spelling a stub was
@@ -1809,19 +1854,20 @@ def main(argv=None) -> int:
     # Includes the ALREADY-consolidated people: they are excluded as candidates
     # but an append has to be checked against their records (append_conflict).
     _emit_report(results, out_base, village_dir, existing_clusters, union_by_child, occ_by_stub,
-                 report_dir=out_path.parent if args.out else None)
+                 report_dir=out_path.parent if args.out else None, minted=minted)
     return 0
 
 
 def _emit_report(results: list[dict[str, Any]], out_base: str, village_dir: Path,
                  existing_clusters: dict[str, list[str]], union_by_child: dict[str, str],
                  occ_by_stub: dict[str, Occurrence] | None = None, *,
-                 report_dir: Path | None = None) -> None:
+                 report_dir: Path | None = None, minted: VillageMap | None = None) -> None:
     """Print the report and write it to `report_dir` (with `--out`, the directory the
     candidates went to; else the village's): a corpus's output check runs the sweep on the checkout under
     test and must write nothing into it."""
     report = preliminary_report(results)
-    draft = draft_config(results, existing_clusters, union_by_child, occ_by_stub)
+    draft = draft_config(results, existing_clusters, union_by_child, occ_by_stub, minted,
+                         tree=(village_dir / "terraform" / "geni").is_dir())
     report_path = (report_dir or village_dir) / f"{out_base}_consolidation_report.md"
     report_path.write_text(report + "\n\n" + "=" * 70 + "\n\n" + draft)
     print(f"wrote {report_path}", file=sys.stderr)

@@ -2893,7 +2893,10 @@ person = "лицо"
 help_moves_only = "план миграции: каждое изменение ресурса — no-op (перенос); выходы не читаются"
 not_a_move = "порция миграции только переносит, а здесь {actions}"
 identity_shift = "{key} получил бы человека, который был у {other}: люди записи сместились по местам — перенесите их профили в стейте (`moved` на ключ, попарно), а не переименовывайте их друг в друга"
-keyed_union_delete = "союз с ключом будет УДАЛЁН: ключ союза сменился вместе с записью — перенесите его (`moved`) или отпустите (`removed` с destroy = false)"
+keyed_union_delete = "союз с ключом будет УДАЛЁН: ключ влился в другой союз (его отпускает verso r1-forget), сменился (план создаёт ту же семью заново: закрепите старый ключ в terraform/geni/union_keys.tsv) или исправлен id записи (verso r1-move)"
+keyed_profile_delete = "живой профиль Geni будет УДАЛЁН: его ключ ушёл из дерева. Живому профилю, сведённому в человека, нужны keeper= и moved=True в geni(…) этого человека; записи с исправленным номером, полом или местом — verso r1-move; ушедшей записи или человеку — verso r1-forget"
+keyed_multi_parent = "окажется сразу в {count} союзах родителей ({unions}) — это конфликт duplicate_parents на Geni, и создаст его сам apply. Обычно это профиль родителя из одной записи, не сведённый в его человека: добавьте упоминание записи человеку в persons/, а оставшийся союз отпустите (verso r1-forget)"
+keyed_union_shared_id = "у {count} живых союзов один id Geni {id} — Geni слил союзы, когда слились их супруги. Его сохраняет один: сведите супругов, союзы сойдутся, а ушедшие ключи отпустите (verso r1-forget), иначе apply упадёт с «Marriage already has two partners»"
 
 [cli.r1_migrate]
 description = "Одна порция блоков moved: стейт села от меток к id его записей ([geni] addresses = \"r1\")."
@@ -3023,6 +3026,29 @@ foreign_removed = "{path}: блок removed в файле, который пиш
 next = "дальше: verso folds-check --translate, verso generate-tf и план без изменений, кроме блоков состояния"
 
 [r1_refused]
-moved_blocks = "{village}: адреса села — id записей ([geni] addresses = \"r1\"), переименований больше нет — перечитанное имя меняет профиль на месте (update); исправленный номер, пол, шифр или год записи — verso r1-move, сдвиг людей по местам ловит verso verify-plan"
+moved_blocks = "{village}: адреса села — id записей ([geni] addresses = \"r1\"), переименований больше нет — перечитанное имя меняет профиль на месте (update); исправленный номер или пол записи — verso r1-move, сдвиг людей по местам ловит verso verify-plan"
 canonicalize_legacy_tf = "{village}: адреса села — id записей ([geni] addresses = \"r1\"), res_name приводить не к чему — ключ не меняется, когда имя перечитано"
-detector = "{village}: адреса села — id записей ([geni] addresses = \"r1\"), в его плане ключи, а detector пишет и печатает res_name — свод пишет verso tree-conflicts --write или рука (persons/*.py, geni.py), moved и removed сводов и союзов — verso generate-tf, текст документа — verso document-sync; гейт — verso verify-plan"
+detector = "{village}: адреса села — id записей ([geni] addresses = \"r1\"), в его плане ключи, а detector пишет и печатает res_name — свод пишет verso tree-conflicts --write или рука (persons/*.py, geni.py), moved и removed сводов — verso generate-tf, ушедший ключ союза отпускает verso r1-forget, текст документа — verso document-sync; гейт — verso verify-plan"
+
+[deprecated]
+res_name_addresses = "{village}: ресурсы Geni адресуются по res_name; этот способ устарел и уйдёт в 0.2: переведите село на id его записей — verso r1-migrate и verso r1-finish; село, у которого ещё нет стейта, пишет в village.toml [geni] addresses = \"r1\""
+res_name_command = "verso {command} устарела и уйдёт в 0.2 вместе с адресами по res_name: селу с адресами по id записей ([geni] addresses = \"r1\") она не нужна"
+
+[triage_unions]
+keyed = "verso verify-plan его не пропустит, а moved писать не нужно. Ключ влился в другой союз пары: verso r1-forget '{key}'. План создаёт ту же семью под новым ключом: закрепите старый в terraform/geni/union_keys.tsv строкой <старый ключ><табуляция><новый ключ>. Ни то, ни другое: ошибка в своде"
+
+[drift]
+keyed_merge = "свести в одного человека: упоминание поглощённой записи — в вызов человека в persons/, а в geni.py — keeper= (упоминание, чей профиль уцелел) и moved=True"
+
+[tree_conflicts]
+keyed_review = "канонический↔канонический или сведён в другом месте — после слияния, рукой: упоминания поглощённого человека перенести в вызов уцелевшего, его person(…) и geni(…) удалить, затем verso r1-forget <его id>"
+keyed_nothing = "--write: сводов AUTO нет, писать нечего (своды REVIEW и UNMAPPED — рукой, после слияния)."
+keyed_next = """Затем, после `folds-check --translate` и `generate-tf`:
+  1. {plan} (план с обновлением)
+  2. `verso triage-unions --village {village}` — союзы, чьи ключи уходят: ключ, влившийся в другой союз, отпустить (`verso r1-forget`), а тот, что план создаёт заново, закрепить в terraform/geni/union_keys.tsv
+  3. снова план и выгрузка, затем `verso verify-plan --village {village}` (удалений быть не должно)"""
+
+[candidates]
+keyed_head = "# Черновик сводов (проверьте, прежде чем вставлять), уверенных: {count}. person(…) — в persons/<фамилия>.py, geni(…) — в geni.py.\n# keeper — упоминание, чей профиль на Geni должен уцелеть. Затем: verso folds-check --translate; в селе с деревом Geni ещё verso generate-tf, план, verso triage-unions."
+keyed_append = "ДОБАВИТЬ человеку «{person}»: упоминания, а в его geni(…) — moved=True и keeper=, который у него уже был"
+keyed_no_mention = "{name}: нет записи, которую можно упомянуть, — свести рукой"

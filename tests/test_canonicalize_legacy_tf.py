@@ -18,3 +18,12 @@ def test_canonicalize_legacy_tf_refuses_r1(tmp_path: Path, capsys: pytest.Captur
     assert canonicalize_legacy_tf.main(["--village", str(village), "--translator-dir", str(before), "--apply"]) == 1
     assert "r1" in capsys.readouterr().err
     assert list((village / "terraform" / "geni").iterdir()) == []
+
+
+def test_canonicalize_legacy_tf_warns_that_it_goes(tmp_path: Path) -> None:
+    village = tmp_path / "Обломовка"
+    (village / "terraform" / "geni").mkdir(parents=True)
+    translated = tmp_path / "out"
+    translated.mkdir()
+    with pytest.warns(DeprecationWarning, match=r"canonicalize-legacy-tf .*0\.2"):
+        canonicalize_legacy_tf.main(["--village", str(village), "--translator-dir", str(translated)])

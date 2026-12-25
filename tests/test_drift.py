@@ -144,3 +144,15 @@ def test_main_lists_planned_creates_and_deletes_apart(monkeypatch, capsys):
     assert "planned changes: 0 resource(s)" in out
     assert "── PLANNED-CREATE (1)\n  geni_profile.new" in out and "── PLANNED-DELETE (1)\n  geni_profile.old" in out
     assert "MERGE" not in out and "PROJECT-REPLACE" not in out
+
+
+def test_the_merge_recipe_of_a_keyed_village_names_the_folds(monkeypatch, capsys):
+    from verso.ru.consolidation import drift
+    change = {"actions": ["update"], "before": {"id": "profile-1"}, "after": {"id": "profile-2"}}
+    for address, said, unsaid in (('geni_profile.p["r1:Заманиловка/1-2-3/1850/birth/m7/child"]', "keeper=",
+                                   "profiles_to_consolidate"),
+                                  ("geni_profile.foma", "profiles_to_consolidate", "keeper=")):
+        monkeypatch.setattr(drift, "_load_plan", _serving({"resource_drift": [{"address": address, "change": change}]}))
+        assert drift.main(["x"]) == 0
+        out = capsys.readouterr().out
+        assert "MERGE (1)" in out and said in out and unsaid not in out
