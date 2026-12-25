@@ -202,9 +202,11 @@ class GeniKeys:
 
     @classmethod
     def build(cls, gen: Any, ids: RecordIds, identity: Identity,
-              union_keys: Mapping[str, tuple[str, ...]] = _NONE) -> GeniKeys:
+              union_keys: Mapping[str, tuple[str, ...]] = _NONE, *, addressed: bool = True) -> GeniKeys:
         """Key every resource `gen` declared (after its `finalize()`): `ids` counted the records it was fed,
-        `identity` is the village's (`village_identity`), `union_keys` the village's pins (`read_union_keys`)."""
+        `identity` is the village's (`village_identity`), `union_keys` the village's pins (`read_union_keys`).
+        `addressed` false: a village with no Geni tree, whose keys address no resource, so a union of several
+        records needs no pin and takes its first key."""
         twice = gen.minted_twice()
         if twice:
             first, second = twice[0]
@@ -231,7 +233,7 @@ class GeniKeys:
                 if d.rtype == "geni_profile":
                     keys[i] = _profile_key(d, ids, personas, reach, where(i))
                 elif d.rtype == "geni_union":
-                    keys[i] = _union_key(d, ids, personas, pins, where(i), folds)
+                    keys[i] = _union_key(d, ids, personas, pins, where(i), folds, addressed=addressed)
                     union_sources[keys[i]] = tuple(_union_sources(d, ids, personas, where(i), folds))
                 elif d.rtype == "geni_document":
                     keys[i] = _document_key(d, ids, where(i), getattr(gen, "village_dir", None))
@@ -419,14 +421,15 @@ _MEMBER = re.compile(r"member(\d+)")
 
 
 def _union_key(d: Declaration, ids: RecordIds, personas: Mapping[int, tuple[object, str]],
-               pins: Mapping[str, str], where: str, folds: _FoldPartners | None = None) -> str:
+               pins: Mapping[str, str], where: str, folds: _FoldPartners | None = None, *,
+               addressed: bool = True) -> str:
     keys = _union_sources(d, ids, personas, where, folds)
     pinned = list(dict.fromkeys(pins[k] for k in keys if k in pins))
     if len(pinned) > 1:
         raise GenerationError(str(t("geni.keys.two_pins", where=where, first=pinned[0], second=pinned[1])))
     if pinned:
         return pinned[0]
-    if len(keys) > 1 and not d.canonical:
+    if len(keys) > 1 and not d.canonical and addressed:
         raise GenerationError(str(t("geni.keys.coincidence", where=where, sources=", ".join(keys),
                                     line=";".join(keys))))
     return min(keys, key=_natural)

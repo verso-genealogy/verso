@@ -275,7 +275,7 @@ def keyed_tree(village: Path, pins: Mapping[str, tuple[str, ...]] | None = None,
         return None, [Refusal("keys", str(t("cli.r1_migrate.keys", why=str(e)))) for e in refused]
     try:
         held = read_union_keys(geni_dir / _UNION_KEYS_FILE) if pins is None else pins
-        keys = GeniKeys.build(gen, ids, village_identity(village), held)
+        keys = GeniKeys.build(gen, ids, village_identity(village), held, addressed=geni_dir.is_dir())
         tree = foreach.render_files(dict(gen.iter_outputs()).items(), keys)
         previous = geni_dir / "_moved_consolidated_profiles.tf"
         folds, pinned, warnings = keyed_state_blocks(village_config(village), keys, tree, geni_dir,

@@ -20,6 +20,10 @@ a fold's res_name (a `legacy` string, a keeper) two appearances were minted as �
 two births — is one profile, its first key, as the tree takes it (each a mention of the fold's person: generate-tf
 refuses a `legacy` string folding one that is not).
 
+A village without a Geni tree is translated as `folds-check` translates it, with every list it has
+(`ratchet.village_lists`): its folds serve Familio alone, and may rest on records Familio's list alone admits. Its keys
+address no resource, so its unions need no pin (`union_keys.tsv`).
+
 The edited `geni.py` is translated (as `reading` gives it: nothing written yet) and its keyed tree held to the
 tree's bytes before — the generated files, the folds' state blocks, the raw translation; a byte that moves refuses it.
 Without `--write` it prints the edit (a unified diff) and the file it would delete, and writes nothing. With it, it
@@ -48,6 +52,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from verso.core import ratchet
 from verso.core.corpus_data import addresses_mode
 from verso.core.targets.geni import address
 from verso.ru.cli.r1_move import Refused, without_libcst
@@ -277,7 +282,7 @@ def _translated(village: Path) -> tuple[Any, Any, KeyedTree]:
     from verso.ru.targets.geni.translator.keys import GenerationError
     ids = RecordIds.for_village(village)
     try:
-        gen, _ = translate_village(village, strict=True, ids=ids)
+        gen, _ = translate_village(village, strict=True, ids=ids, lists=ratchet.village_lists(village))
     except (RuntimeError, GenerationError, FoldError) as e:
         raise Refused(t("cli.r1_finish.translate", why=str(e))) from None
     built, refused = keyed_tree(village, translated=(gen, ids))

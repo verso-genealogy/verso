@@ -208,6 +208,27 @@ def test_finish_a_village_without_terraform(tmp_path: Path):
         assert not (v / "terraform").exists()
 
 
+def test_finish_a_village_without_terraform_reads_every_list(tmp_path: Path):
+    """With no Geni tree the folds serve the other targets: one resting on an unread birth that Familio's list alone
+    admits is finished as `folds-check` reads it. A village with a tree reads Geni's list alone."""
+    from verso.core import ratchet
+    from verso.ru.pipeline.translate import translate_village
+    births = "1850/zamanilovka_births_1850.py"
+    with folds_fixture.village(tmp_path / "village") as v:
+        (v / "village.toml").write_text(_R1, encoding="utf-8")
+        text = (v / births).read_text(encoding="utf-8").replace("birth(7, Gender.MALE, 4, 5,",
+                                                                "birth(7, Gender.MALE, 4, 5, reviewed=False,")
+        (v / births).write_text(text, encoding="utf-8")
+        assert _finish(v) == 1                                   # held by no list: the folds name nobody
+        held = [ratchet.Entry(births, p.fingerprint, p.label) for p in ratchet.record_prints(text)]
+        (v / ratchet.FAMILIO.file).write_text(ratchet.format_list(held, ratchet.FAMILIO.header), encoding="utf-8")
+        lists = ratchet.village_lists(v)
+        before = dict(translate_village(v, lists=lists)[0].iter_outputs())
+        assert _finish(v, "--write") == 0
+        assert "legacy" not in (v / "geni.py").read_text(encoding="utf-8")
+        assert dict(translate_village(v, lists=lists)[0].iter_outputs()) == before
+
+
 def test_finish_refuses_unmigrated(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     """A village with a res_name tree, not keyed: refused, nothing written."""
     with _res_name_village(tmp_path, _GENI) as v:
