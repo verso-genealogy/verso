@@ -628,6 +628,10 @@ bride_marriage_number = "№ брака"
 age = "возраст"
 cause_of_death = "причина смерти"
 
+[ui.card]
+groom_marriage_number = "который брак"
+bride_marriage_number = "который брак"
+
 [ui.quick]
 cause_of_death = "+ причина смерти"
 godparent = "+ восприемник"

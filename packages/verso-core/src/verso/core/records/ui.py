@@ -113,7 +113,8 @@ OFFER_GENDERS = frozenset({"male", "female"})
 FORMAT = (
     "schema", "records", "kinds", "person", "persona", "enums", "books", "label", "fields", "slots", "groups",
     "events", "draft", "rules", "rule", "path", "type", "enum", "catalog", "widget", "hidden", "ref",
-    "to", "choices", "role", "gender", "party", "wife_of", "row", "quick", "name", "item", "persons", "layout",
+    "to", "choices", "role", "gender", "party", "wife_of", "row", "row_label", "quick", "name", "item", "persons",
+    "layout",
     "orderable", "day", "month", "year", "late_days", "follows", "creatable", "code", "forms",
     "fills", "flags", "presets", "field", "fallback", "package", "of", "queue",
     "from", "advance", "after", "event", "number", "refs",          # the rules' keys
@@ -214,7 +215,8 @@ class _Build:
                quick: bool = False) -> list[dict[str, Any]]:
         """The fields of `cls` as `hint` places them, in its order, then its hidden ones; every data
         field of `cls` but those of `skip` must be placed once. `quick`: a field may name its one-click
-        adder — a record's own field alone, never a person's, an item's or a book's."""
+        adder, and the shorter label it has in a slot's row (`row_label`) — a record's own field alone, never a
+        person's, an item's or a book's."""
         spec = self.voc.specs[cls]
         keys = self.voc.json_keys[cls]
         data = {keys[f.name]: f for f in spec.fields
@@ -253,6 +255,10 @@ class _Build:
                 if not quick:
                     raise UiError(t("records.ui.quick_not_here", kind=where, path=path))
                 field["quick"] = self.label(item["quick"])   # the adder's words: «+ <field>»
+            if "row_label" in item:
+                if not quick:
+                    raise UiError(t("records.ui.row_label_not_here", kind=where, path=path))
+                field["row_label"] = self.label(item["row_label"])
             for flag in FLAGS:
                 if flag in item:
                     if item[flag] is not True:
@@ -344,6 +350,11 @@ class _Build:
         for role in roles:
             if role not in seen:
                 raise UiError(t("records.ui.unplaced", kind=code_, path=role))
+        # A field's shorter label stands in its person's block, whose title says whose it is: nowhere else.
+        beside = {p for slot in slots for p in slot.get("row", ())}
+        for f in fields:
+            if "row_label" in f and f["path"] not in beside:
+                raise UiError(t("records.ui.row_label_not_here", kind=code_, path=f["path"]))
 
         # The lists of entities: a group each, its items' fields placed as a class's are.
         lists = {f.name: item for f in spec.fields if (item := _entity_list(self.voc, f.type)) is not None}

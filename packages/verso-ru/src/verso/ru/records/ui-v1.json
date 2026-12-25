@@ -526,22 +526,26 @@
     {
      "path": "groom_marriage_number",
      "type": "integer",
-     "label": "ui.field.groom_marriage_number"
+     "label": "ui.field.groom_marriage_number",
+     "row_label": "ui.card.groom_marriage_number"
     },
     {
      "path": "bride_marriage_number",
      "type": "integer",
-     "label": "ui.field.bride_marriage_number"
+     "label": "ui.field.bride_marriage_number",
+     "row_label": "ui.card.bride_marriage_number"
     },
     {
      "path": "groom_age",
      "type": "age",
-     "label": "ui.field.groom_age"
+     "label": "ui.field.groom_age",
+     "row_label": "ui.row.groom_age"
     },
     {
      "path": "bride_age",
      "type": "age",
-     "label": "ui.field.bride_age"
+     "label": "ui.field.bride_age",
+     "row_label": "ui.row.bride_age"
     },
     {
      "path": "page",

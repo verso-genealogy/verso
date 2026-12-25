@@ -829,6 +829,11 @@ bride_marriage_number = "marriage no."
 age = "age"
 cause_of_death = "cause of death"
 
+# A field's label on a card, in the block of the person it is of, where it is not `ui.row`'s.
+[ui.card]
+groom_marriage_number = "which marriage"
+bride_marriage_number = "which marriage"
+
 [ui.quick]
 cause_of_death = "+ cause of death"
 godparent = "+ godparent"
