@@ -395,3 +395,22 @@ def test_a_wife_is_of_a_slot_of_her_own_kind():
     mother["wife_of"] = "groom"
     with pytest.raises(UiError):
         build_ui(V, hints)
+
+
+def test_no_two_labels_of_one_person_s_row_say_whose_it_is_or_the_same():
+    """In its person's block a field needs no «жениха»: the row's words are short, and tell its fields apart."""
+    schema = load_ui()
+    said: dict[tuple[str, str], list[str]] = {}
+    for kind, spec in schema["kinds"].items():
+        fields = {f["path"]: f for f in spec["fields"] if not f.get("hidden")}
+        for slot in spec["slots"]:
+            if "row" in slot:
+                keys = [fields[p].get("row_label", fields[p]["label"]) for p in slot["row"]]
+                said[kind, slot["role"]] = [i18n.render(i18n.Message("verso.ru", k, {}), "ru") for k in keys]
+    assert said == {
+        ("birth", "father"): ["возраст"], ("birth", "mother"): ["возраст"],
+        ("marriage", "groom"): ["возраст", "который брак"], ("marriage", "bride"): ["возраст", "который брак"],
+        ("death", "deceased"): ["возраст", "причина смерти"]}
+    # The full label stays, for where the person is not beside it: a history, a refusal, the title.
+    ages = {f["path"]: f["label"] for f in schema["kinds"]["marriage"]["fields"] if not f.get("hidden")}
+    assert i18n.render(i18n.Message("verso.ru", ages["groom_age"], {}), "ru") == "возраст жениха"

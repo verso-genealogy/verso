@@ -207,6 +207,7 @@ unknown_ref = "{kind}: {path} — a reference is to an item of its group or a sl
 unknown_gender = "{kind}: {path} — no such gender {gender}"
 not_a_catalog = "{kind}: {path} — only a text field draws its values from a catalog"
 quick_not_here = "{kind}: {path} — a one-click adder is a record's own field's alone"
+row_label_not_here = "{kind}: {path} — a short label is said in a person's row alone, and no slot's row names the field"
 unplaced_enum = "{enum}: an enumeration with no labels in the hints"
 unknown_member = "{enum}: {code} — no such member"
 bad_single = "{enum}: single — a list of the enumeration's members"

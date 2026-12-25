@@ -347,7 +347,8 @@ depends on its neighbours.
 `ui-v1.json`, beside `records-v1.json`, says how a page draws and edits a record: for each kind
 of record its fields in order, each with its `path` (its JSON key), its `type` (the vocabulary's:
 `text`, `integer`, `boolean`, `age`, `enum`, `catalog`, `ref`) and its `label`; its people's slots
-(`godparent` 1–4), the slot a record's field is drawn beside (`row`), the one-click adder a slot or a
+(`godparent` 1–4), the slot a record's field is drawn beside (`row`) and
+the shorter label it may have there, where the slot says whose it is (`row_label`: «возраст» for «возраст жениха»), the one-click adder a slot or a
 record's own field offers while the record has none (`quick`, its words a label: «+ восприемник»,
 «+ причина смерти»), its lists of entities as groups
 (`relatives`, `members`) with their items' fields, its dates (`events`), and what a new record opens

@@ -142,6 +142,31 @@ def test_an_adder_on_a_person_s_or_a_book_s_field_is_refused():
     assert _refused(hints, "quick_not_here")["path"] == "year"
 
 
+def test_a_field_in_a_person_s_row_may_have_a_shorter_label():
+    hints = _hints()
+    note = hints["kinds"]["note"]
+    note["slots"][0]["row"] = ["number"]
+    _field(note["fields"], "number")["row_label"] = "ui.note.page"
+    fields = build_ui(TOY_VOCABULARY, hints)["kinds"]["note"]["fields"]
+    number = _field(fields, "number")
+    assert (number["label"], number["row_label"]) == ("ui.note.number", "ui.note.page")
+    assert "row_label" not in _field(fields, "page")
+    _field(note["fields"], "number")["row_label"] = "ui.nowhere"
+    assert _refused(hints, "unknown_label")["key"] == "ui.nowhere"
+
+
+def test_a_shorter_label_out_of_a_person_s_row_is_refused():
+    hints = _hints()
+    _field(hints["kinds"]["note"]["fields"], "number")["row_label"] = "ui.note.page"     # no slot's row holds it
+    assert _refused(hints, "row_label_not_here") == {"kind": "note", "path": "number"}
+    hints = _hints()
+    hints["person"]["fields"][0]["row_label"] = "ui.person.name"
+    assert _refused(hints, "row_label_not_here") == {"kind": "who", "path": "full_name"}
+    hints = _hints()
+    _field(hints["books"]["notes"]["fields"], "year")["row_label"] = "ui.book.year"
+    assert _refused(hints, "row_label_not_here")["path"] == "year"
+
+
 def _refused(hints: dict[str, Any], key: str) -> dict[str, object]:
     with pytest.raises(UiError) as caught:
         build_ui(TOY_VOCABULARY, hints)
