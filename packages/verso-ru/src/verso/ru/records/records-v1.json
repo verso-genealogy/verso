@@ -3107,6 +3107,12 @@
       "string",
       "null"
      ]
+    },
+    "source_number": {
+     "type": [
+      "integer",
+      "null"
+     ]
     }
    },
    "additionalProperties": false
@@ -3347,6 +3353,12 @@
     "hidden": {
      "type": [
       "boolean",
+      "null"
+     ]
+    },
+    "source_number": {
+     "type": [
+      "integer",
       "null"
      ]
     }

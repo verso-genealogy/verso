@@ -382,7 +382,7 @@ position_values(node, position=Position(5, 21))     # {"index": 6}, or {"members
 Книга предлагает, чем может быть новая книга её набора (`presets`: `[{name, label}]` — у сказки `confessions`, тот
 `preset`, что у `BookSpec`). Группа может рисоваться не статья за статьёй: `view` (`table`) со своими `columns`, оба
 вместе — поле статьи или её человека (`person.given.original`). `rules` вида — то, что страница выполняет на его
-собственных полях: `follows`, `late`, `shown_when`, `renumber`, `ref_choices`, а у двора — три подсказки по мере ввода,
+собственных полях: `follows`, `late`, `shown_when`, `renumber`, `ref_choices`, а у двора — четыре подсказки по мере ввода,
 которые ничего не пишут в запись:
 
 - `ref_hint` — чей сын, дочь или жена (`path`, поле, которое оно заполняет: `ref_member`): ребёнок ролей `children` —
@@ -393,11 +393,15 @@ position_values(node, position=Position(5, 21))     # {"index": 6}, or {"members
   члена, которого называет его ссылка, а без ссылки — члена роли `from_role` (главы).
 - `age_gap` — два возраста члена, разошедшиеся с промежутком ревизий больше чем на год, как их читает CAI002: `gaps` —
   цепочка ревизий (год сказки → год прошлой ревизии), `prior_comment` — метка прошлого возраста в комментарии.
+- `number_series` — номер, который члену даёт сам источник (`path`: `source_number`), свой ряд у каждого пола, в книге,
+  чьё чтение `without` говорит «нет» (`previous_age`: исповедная роспись). Пустому предлагается следующий своего пола
+  после последнего записанного выше; записанный, который не продолжает этот счёт, помечается. У члена, которого
+  роспись не называет (`hidden`), нет ни номера, ни места в счёте; за членом, чей пол не известен, ответа нет.
 
 Правило называет каждое поле статьи, которое читает: `renumber` — `number` и `refs`, `shown_when` — `when.gender_of`,
-три подсказки — свои: `role`, `number`, `age` (`ref_hint`); `role`, `number`, `ref` (`patronymic_hint`); `age`,
+подсказки — свои: `role`, `number`, `age` (`ref_hint`); `role`, `number`, `ref` (`patronymic_hint`); `age`,
 `previous`, `departure_year`, `departure_reason`, `hidden`, `comment` (`age_gap`), — так что страница читает члена
-только по путям правила. Ответы библиотеки — `verso.ru.records.household_hints`, которые читают те же ключи. Ключ,
+только по путям правила. `number_series` называет `path`, `role` (поле, чей пол у члена) и `hidden`. Ответы библиотеки — `verso.ru.records.household_hints`, которые читают те же ключи. Ключ,
 которого сборка не может прочесть, отвергается: `records.ui.unknown_rule_key`, `rule_not_table` (таблица, которая не
 таблица), `rule_bad_value` (ключа нет или в нём значение не того вида), `unknown_path` (поля в группе нет),
 `bad_view`, `bad_preset`.

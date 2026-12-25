@@ -65,6 +65,10 @@ its AGENTS.md; an agent that finds none there writes by these. The calls and the
   A text there is DSL v1's and deprecated: kept as written, read by no check (DVC001 offers the `EventDate`).
 - **Part 1 of a metric book runs two series of numbers**, boys and girls («Мужескаго пола | Женскаго
   пола»), so «№ 4» is in a year twice: the pair `(number, Gender)` says which.
+- **An исповедная роспись numbers its people the same way**, men and women apart, each straight through the whole
+  roll. That number is `member(source_number=)`; `number`, the first argument, stays the member's place in the
+  household, 1 to N, since `ref_member` and the record's id go by it and a man and a woman of one household may
+  hold the same number of the scribe's.
 
 ## What the source contradicts, and what only looks wrong
 

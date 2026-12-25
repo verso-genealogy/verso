@@ -8,7 +8,9 @@ answers: it is made on purpose, with a new measurement, and `tests/ru/reading` h
 A household member's `of` («чей») is read by `of_targets`, by one rule: when no member has a written `number`,
 `of` is the 1-based place of the member in `persons`; otherwise it is a member's `number`. An `of` that names
 the head of the household, oneself or no member at all is no link (`None`) — never a guess; a household where only
-some members are numbered is read by numbers, so an `of` naming an unnumbered member names nobody. A «?» on the
+some members are numbered is read by numbers, so an `of` naming an unnumbered member names nobody. An исповедная
+роспись numbers men and women apart, so two members may carry one number: oneself is never meant by it, and a number
+two others carry names neither. A «?» on the
 `of` («2?») is taken off and reported as `doubtful`.
 """
 from __future__ import annotations
@@ -151,19 +153,20 @@ def of_targets(persons: Sequence[Mapping[str, Any]]) -> list[OfTarget]:
     told apart from the other two by `under_head`."""
     numbers = [(_text(p.get("number")) or "").replace("?", "").strip().rstrip(".") or None for p in persons]
     by_place = not any(numbers)
-    index: dict[str, int] = {}
+    index: dict[str, list[int]] = {}
     for i, number in enumerate(numbers):
         key = str(i + 1) if by_place else number
         if key is not None:
-            index.setdefault(key, i)
+            index.setdefault(key, []).append(i)
     result: list[OfTarget] = []
     for i, person in enumerate(persons):
         said = _text(person.get("of"))
         doubtful = said is not None and "?" in said
         key = said.replace("?", "").strip().rstrip(".") if said is not None else ""
-        target = index.get(key) if key else None
-        under_head = target is not None and target != i and persons[target].get("role") == "head"
-        if target == i or under_head:
+        named = [j for j in index.get(key, ()) if j != i] if key else []
+        target = named[0] if len(named) == 1 else None
+        under_head = target is not None and persons[target].get("role") == "head"
+        if under_head:
             target = None
         result.append(OfTarget(target, doubtful, under_head))
     return result

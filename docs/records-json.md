@@ -377,7 +377,7 @@ source from 1 (`members/3/age`; its person's fields `members/3/person/given.orig
 A book offers what a new book of its set can be made as (`presets`: `[{name, label}]` — the census's `confessions`,
 the `preset` of `BookSpec`). A group may be drawn otherwise than item by item: `view` (`table`) with its `columns`, the
 two together — an item's field or its person's (`person.given.original`). A kind's `rules` are what a page runs on its
-own fields: `follows`, `late`, `shown_when`, `renumber`, `ref_choices`, and, on a household, three suggestions as it is
+own fields: `follows`, `late`, `shown_when`, `renumber`, `ref_choices`, and, on a household, four suggestions as it is
 typed, which never write into a record:
 
 - `ref_hint` — whose a son, a daughter or a wife is (`path`, the field it fills: `ref_member`): a child of the
@@ -388,11 +388,15 @@ typed, which never write into a record:
   patronymic of the member his reference names, of the `from_role` member (the head) where none is written.
 - `age_gap` — a member's two ages off the revision gap by more than a year, as CAI002 reads them: `gaps` is the
   revision chain (a roll's year → its previous revision's), `prior_comment` the comment's marker of the previous age.
+- `number_series` — the number the source itself gives a member (`path`: `source_number`), counted apart by sex, in a
+  book whose reading `without` says no (`previous_age`: an исповедная роспись). An empty one is suggested the next of
+  its sex after the last written above it; a written one that does not follow that count is marked. No number, and no
+  place in the count, for a member the roll does not name (`hidden`); no answer past a member whose sex is not known.
 
-A rule names every item field it reads: `renumber` its `number` and `refs`, `shown_when` its `when.gender_of`, the three
+A rule names every item field it reads: `renumber` its `number` and `refs`, `shown_when` its `when.gender_of`, the
 hints theirs — `role`, `number`, `age` (`ref_hint`); `role`, `number`, `ref` (`patronymic_hint`); `age`, `previous`,
 `departure_year`, `departure_reason`, `hidden`, `comment` (`age_gap`) — so a page reads a member through the rule's
-paths alone. The library's answers are `verso.ru.records.household_hints`, which read the same keys. A key the build
+paths alone. `number_series` names its `path`, `role` (the field a member's sex is of) and `hidden`. The library's answers are `verso.ru.records.household_hints`, which read the same keys. A key the build
 cannot read is refused: `records.ui.unknown_rule_key`, `rule_not_table` (a table that is not one), `rule_bad_value`
 (a key missing or holding the wrong kind of value), `unknown_path` (a field the group lacks), `bad_view`, `bad_preset`.
 

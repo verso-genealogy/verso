@@ -66,6 +66,8 @@ RULE_KEYS: dict[str, frozenset[str]] = {
     "patronymic_hint": frozenset({"rule", "group", "path", "of_role", "from_role", "role", "number", "ref"}),
     "age_gap": frozenset({"rule", "group", "gaps", "prior_comment", "age", "previous", "departure_year",
                           "departure_reason", "hidden", "comment"}),
+    # The number the source itself gives an item, counted apart by sex (`path`), in a book whose reading `without` is no.
+    "number_series": frozenset({"rule", "group", "path", "without", "role", "hidden"}),
 }
 RULES = frozenset(RULE_KEYS)
 #: The household hints' keys that each name an item field of the rule's group — the fields it reads, every one of them
@@ -74,6 +76,7 @@ HINT_FIELDS: dict[str, tuple[str, ...]] = {
     "ref_hint": ("role", "number", "age"),
     "patronymic_hint": ("role", "number", "ref"),
     "age_gap": ("age", "previous", "departure_year", "departure_reason", "hidden", "comment"),
+    "number_series": ("path", "role", "hidden"),
 }
 #: The household hints' other keys, by the kind of value each holds: a list of codes, a code (or a pattern), a whole
 #: number.
@@ -82,6 +85,7 @@ HINT_VALUES: dict[str, dict[str, str]] = {
                  "min_husband_age": "whole", "max_wife_older": "whole"},
     "patronymic_hint": {"of_role": "code", "from_role": "code"},
     "age_gap": {"prior_comment": "code"},
+    "number_series": {"without": "code"},
 }
 #: A rule's keys that hold a table, and the keys each table takes: `follows`'s `advance` compares two days,
 #: `shown_when`'s `when` names the book's two readings and the item field its gender is of.

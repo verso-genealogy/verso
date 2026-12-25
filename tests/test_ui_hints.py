@@ -69,7 +69,7 @@ def test_every_record_field_is_placed():
                     assert f.name in defaults, f"{spec.code}.{f.name}"
                 continue
             assert keys[f.name] in placed.get(spec.code, set()), f"{spec.code}: {keys[f.name]}"
-    assert count == 309
+    assert count == 310
 
 
 def test_every_label_has_both_languages():
@@ -152,7 +152,7 @@ def test_the_page_s_tables_are_in_the_hints():
     assert follows == [{"rule": "follows", "from": "birth.month", "to": "baptism.month",
                         "advance": {"day_from": "birth.day", "day_to": "baptism.day"}}]
     assert {r["rule"] for r in schema["kinds"]["household"]["rules"]} == {
-        "shown_when", "renumber", "ref_hint", "patronymic_hint", "age_gap"}
+        "shown_when", "renumber", "ref_hint", "patronymic_hint", "age_gap", "number_series"}
     assert {k: v["draft"]["slots"] for k, v in schema["kinds"].items() if v["draft"]["creatable"]} == {
         "birth": ["child", "father", "mother"], "marriage": ["groom", "bride"], "death": ["deceased"],
         "household": []}
@@ -302,7 +302,8 @@ def test_the_page_rules_of_a_household_name_only_what_it_has():
 
 #: The item fields each household hint reads, by the rule's key: the page reads a member only through them.
 HINT_FIELDS = {"ref_hint": ("role", "number", "age"), "patronymic_hint": ("role", "number", "ref"),
-               "age_gap": ("age", "previous", "departure_year", "departure_reason", "hidden", "comment")}
+               "age_gap": ("age", "previous", "departure_year", "departure_reason", "hidden", "comment"),
+               "number_series": ("path", "role", "hidden")}
 
 
 def test_the_household_hints_name_the_item_fields_they_read():
