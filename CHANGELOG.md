@@ -5,6 +5,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.92 — 2026-12-25
+
+Nothing a corpus generates moves. A village with no Geni tree finishes its move to record ids, and a page may label a field
+shorter where it stands in its person's row.
+
+### Added
+
+- `ui-v1.json`: a record's field drawn in a person's row may have a shorter label there, `row_label`, a key as `label` is. A
+  wedding's four have one: «возраст» for the groom's and the bride's age, «который брак» for the number of their marriage
+  (`ui.card.groom_marriage_number`, `ui.card.bride_marriage_number`). `label` stays the full one; a page that does not read
+  `row_label` draws what it drew. The sites and every generated file are as they were.
+
+### Fixed
+
+- `verso r1-finish` finishes a village with no Geni tree whose folds rest on unread records Familio's list admits: it
+  reads the lists `verso folds-check` reads, and asks no `union_keys.tsv` of a village that addresses no resource. It
+  refused such a village before. A village with a Geni tree is finished as it was.
+
 ## 0.1.91 — 2026-12-24
 
 What moves for a corpus:
