@@ -126,7 +126,8 @@ verso candidates --sweep --village Степанчиково
   (`--sweep`) against the rest, on the family around them: a shared spouse or relative counts, a name alone
   is at most `low` (`--sweep` leaves `low` out). It writes `<name>.candidates.json` and
   `<name>_consolidation_report.md` into the village (or `--out FILE` for the JSON, the report beside it),
-  and for each `high` group a `profiles_to_consolidate` entry ready to paste; it never edits the config.
+  and for each `high` group a `profiles_to_consolidate` entry ready to paste — in a village keyed by its
+  records' ids the `person(…)` and `geni(…)` calls; it never edits the config or the folds.
   `--no-infants` turns off the pairing of a child's birth with an infant's burial; `--geni-matches` also
   asks Geni's matches of the profiles already applied. It exits 0.
 - `verso union-duplicates --village Степанчиково` — two people of one name inside one union, likely one
@@ -177,11 +178,12 @@ These read the saved plan, `_plan.json` ([the plan](geni.md#the-plan)).
   after the merge. A village keyed by its records' ids (`[geni] addresses = "r1"`) it refuses, exit 1: its
   plan names keys, and the detector writes res_names. There a fold is written by
   `verso tree-conflicts --write` or by hand, and `verso generate-tf` writes the `moved` and `removed` of
-  folds and unions.
+  folds. The command goes in 0.2 with the res_name addresses ([compatibility](compatibility.md#the-workspaces-schema)).
 - `verso triage-unions --village Степанчиково` — each union the plan deletes or replaces: `husk` (no
   partners, no children — safe), `live-couple` (partners — prefer a `moved`), `live-children` (children — a
   `moved` or `removed { destroy = false }` is needed); and an update that changes both the partners and the
-  children, a union bound to the wrong couple. A report, not a gate: [the gate](geni.md#the-gate) is
+  children, a union bound to the wrong couple. In a village keyed by its records' ids no delete is safe: each
+  line says to let the key go (`verso r1-forget`) or to pin it (`union_keys.tsv`). A report, not a gate: [the gate](geni.md#the-gate) is
   `verso verify-plan`.
 - `verso audit-unions` and `verso audit-matches` (in the village's directory) ask Geni, before an apply:
   whether a union the plan creates already exists there (then `terraform import` it, and

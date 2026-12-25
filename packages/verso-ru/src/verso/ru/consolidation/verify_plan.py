@@ -62,6 +62,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from verso.core.targets.geni import address
 from verso.ru.consolidation.plan import export_command, plan_paths
 from verso.ru.messages import t
 
@@ -404,6 +405,8 @@ def check_plan(plan: dict[str, Any], *,
     for child, addrs in sorted(_multi_parent_children(plan).items()):
         violations.append(Violation(
             "error", "multi_parent_child", child,
+            str(t("verify_plan.keyed_multi_parent", count=len(addrs), unions=", ".join(sorted(addrs))))
+            if any(map(address.is_keyed, addrs)) else
             f"would end up in {len(addrs)} parent unions "
             f"({', '.join(sorted(addrs))}) — that IS a Geni duplicate_parents "
             "conflict, created by the apply. Usually a per-record parent stub "
@@ -415,6 +418,8 @@ def check_plan(plan: dict[str, Any], *,
     for uid, addrs in sorted(_live_union_id_groups(plan).items()):
         violations.append(Violation(
             "error", "union_shared_id", ", ".join(sorted(addrs)),
+            str(t("verify_plan.keyed_union_shared_id", count=len(addrs), id=uid))
+            if any(map(address.is_keyed, addrs)) else
             f"{len(addrs)} live union resources share Geni id {uid} — Geni fused "
             "the unions when their partners merged; one resource must keep it and "
             "the other(s) need a moved/removed block or a `state rm` before apply "
@@ -426,6 +431,7 @@ def check_plan(plan: dict[str, Any], *,
         if rtype == "geni_profile" and _is_delete(rc):
             violations.append(Violation(
                 "error", "profile_delete", addr,
+                str(t("verify_plan.keyed_profile_delete")) if _key(rc) is not None else
                 "a real Geni profile would be DELETED — a fold must moved the "
                 "keeper + removed{destroy=false} the rest (check the keeper pin), "
                 "or a renamed record needs a moved block",
@@ -443,9 +449,12 @@ def check_plan(plan: dict[str, Any], *,
         elif rtype == "geni_union" and (_is_delete(rc) or (_is_replace(rc) and _key(rc) is not None)):
             before = (rc.get("change") or {}).get("before") or {}
             children = before.get("children") or []
-            if _key(rc) is not None:
+            key = _key(rc)
+            if key is not None:
                 violations.append(Violation(
-                    "error", "union_delete", addr, str(t("verify_plan.keyed_union_delete"))))
+                    "error", "union_delete", addr,
+                    str(t("triage_unions.keyed_managed", address=addr, absorbed=address.absorbed("geni_union", key))
+                        if key.endswith("#managed") else t("verify_plan.keyed_union_delete"))))
             elif children:
                 violations.append(Violation(
                     "error", "union_delete_with_children", addr,

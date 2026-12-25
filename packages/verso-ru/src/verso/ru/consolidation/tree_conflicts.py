@@ -33,7 +33,8 @@ consolidation back-end the rest of the pipeline uses. It:
      village's folds or its config with the writer `verso detector --write` uses (`write_new_entries_to_file`,
      `generate_moved_block: True`; on a village that writes its folds, `write_folds`). It does **not** run the Geni merge (discovery
      is read-only, the merge stays manual) and does **not** author the union blocks the merge
-     needs: `verso detector`, on a refreshed plan, prints them to paste by hand (`next_steps`).
+     needs: `verso detector`, on a refreshed plan, prints them to paste by hand (`next_steps`); in a village keyed by
+     its records' ids a union's key stays, is let go of (`verso r1-forget`) or is pinned (`union_keys.tsv`).
 
 ⚠️ Run `--write` **after** the Geni merge, never before: folding two profiles
 that still carry distinct live guids would plan a destroy. This is now ENFORCED,
@@ -66,6 +67,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from verso.core.corpus_data import addresses_mode
 from verso.ru.naming import names_registry
 from verso.ru.naming.orthography import canonicalize_name
 from verso.ru.consolidation.conflict_capture import (
@@ -75,6 +77,7 @@ from verso.ru.consolidation.detector import (
 from verso.ru.consolidation.fold_writer import folds_village, write_folds
 from verso.ru.consolidation.fold_writer import report as fold_report
 from verso.ru.consolidation.plan import export_command, plan_command, plan_paths
+from verso.ru.messages import t
 
 # Fold tiers.
 AUTO = "AUTO"        # absorbed is a plain stub → safe to append to survivor's canonical
@@ -463,9 +466,10 @@ def _res_line(label: str, cand: Candidate, res: str | None,
 
 
 def format_report(reports: list[ConflictReport], stale: int,
-                  adjudicated: int = 0, failed: int = 0, *, folds: bool = False) -> str:
+                  adjudicated: int = 0, failed: int = 0, *, folds: bool = False, keyed: bool = False) -> str:
     """The triage, conflict by conflict. `folds`: the village writes its folds (`persons/`, `geni.py`), and an
-    AUTO fold's wiring is named in their words, not the config's."""
+    AUTO fold's wiring is named in their words, not the config's. `keyed`: it is keyed by its records' ids, where a
+    REVIEW fold is wired by hand."""
     lines: list[str] = []
     actionable = [r for r in reports if r.folds]
     head = (f"Tree conflicts: {len(reports)} inspected, {len(actionable)} actionable, "
@@ -535,7 +539,8 @@ def format_report(reports: list[ConflictReport], stale: int,
                              f"\"{fold.survivor_canonical}\".profile_names "
                              f"(run with --write, AFTER the merge)")
             elif fold.tier == REVIEW:
-                lines.append("      3. wire: canonical↔canonical or folded elsewhere — "
+                lines.append(f"      3. wire: {t('tree_conflicts.keyed_review')}" if keyed else
+                             "      3. wire: canonical↔canonical or folded elsewhere — "
                              "after the merge, `verso detector --write` on a refreshed plan")
             elif fold.tier == DONE:
                 lines.append("      3. wire: already folded onto the survivor's "
@@ -549,6 +554,13 @@ def format_report(reports: list[ConflictReport], stale: int,
         lines.append("Fold tiers: " + ", ".join(
             f"{k}={v}" for k, v in sorted(tier_counts.items())))
     return "\n".join(lines)
+
+
+def keyed_next_steps(village: Path) -> str:
+    """`next_steps` of a village keyed by its records' ids: no block is pasted — `verso triage-unions` names the unions
+    whose keys go, and each is let go of or pinned."""
+    v = shlex.quote(str(village))
+    return str(t("tree_conflicts.keyed_next", plan=f"`{plan_command(village)}` + `{export_command(village)}`", village=v))
 
 
 def next_steps(village: Path, config: Path, *, folds: bool) -> str:
@@ -840,7 +852,8 @@ def main() -> int:
     if args.mapped_only:
         reports = filter_mapped(reports)
     reports, adjudicated = filter_adjudicated(reports, load_adjudicated())
-    print(format_report(reports, stale, adjudicated, failed, folds=fold_dir is not None))
+    keyed = addresses_mode(village_dir) == "r1"
+    print(format_report(reports, stale, adjudicated, failed, folds=fold_dir is not None, keyed=keyed))
 
     if args.write:
         # Wiring must follow the Geni merge. Verify it actually happened
@@ -851,7 +864,8 @@ def main() -> int:
             print(f"\n--write: REFUSING to wire \"{absorbed_res}\" — {reason}")
         new_entries = build_new_entries(reports, exclude_absorbed=set(blocked))
         if not new_entries:
-            print("\n--write: no AUTO folds to write "
+            print("\n" + str(t("tree_conflicts.keyed_nothing")) if keyed else
+                  "\n--write: no AUTO folds to write "
                   "(REVIEW folds: `verso detector --write` on a refreshed plan, after the merge; "
                   "UNMAPPED: by hand).")
         elif fold_dir is not None:
@@ -864,7 +878,8 @@ def main() -> int:
             if written.errors:
                 return 1
             if written.files:
-                print(next_steps(shown_village, shown_config, folds=True))
+                print(keyed_next_steps(shown_village) if keyed
+                      else next_steps(shown_village, shown_config, folds=True))
         else:
             print(f"\n--write: appending {len(new_entries)} canonical fold(s) into "
                   f"{config_path.name} …")

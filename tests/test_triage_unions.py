@@ -7,9 +7,13 @@ unions during a consolidation.
 """
 from __future__ import annotations
 
+import shlex
+import tempfile
 import unittest
+from pathlib import Path
 
 from verso.ru.consolidation import triage_unions as tu
+from verso.ru.targets.geni.batches import left_keys
 
 
 def _profile(name, pid):
@@ -177,6 +181,43 @@ class CollectUnionRebinds(unittest.TestCase):
     def test_no_rebinds_reports_nothing(self):
         self.assertIn("no union re-binding",
                       tu.format_rebinds(tu.collect_union_rebinds(_plan())))
+
+
+
+class KeyedAdvice(unittest.TestCase):
+    """A union keyed by its record's id: no `moved` to write, no safe delete."""
+
+    KEY = "r1:Заманиловка/12-3-47/1850/household/4#family-1"
+
+    def test_each_class_says_to_let_the_key_go_or_to_pin_it(self):
+        for before in ({"partners": [], "children": []}, {"partners": ["profile-a"], "children": []},
+                       {"partners": ["profile-a"], "children": ["profile-b"]}):
+            union = _union("x", ["delete"], {"id": "u1", **before}) | {"address": f'geni_union.u["{self.KEY}"]'}
+            out = tu.format_triage(tu.collect_union_triage(_plan(union)))
+            self.assertIn(f"verso r1-forget --village . '{self.KEY}'", out)
+            self.assertIn("union_keys.tsv", out)
+            for old in tu._ADVICE.values():
+                self.assertNotIn(old, out)
+
+    def test_the_command_quotes_the_village_and_the_key(self):
+        union = _union("x", ["delete"], {"id": "u1"}) | {"address": """geni_union.u["r1:Обломовка/1'2/1850/birth/m7#parents"]"""}
+        out = tu.format_triage(tu.collect_union_triage(_plan(union)), "Старая Обломовка")
+        command = out[out.index("verso r1-forget"):].split(". ")[0]
+        self.assertEqual(shlex.split(command), ["verso", "r1-forget", "--village", "Старая Обломовка",
+                                                "r1:Обломовка/1'2/1850/birth/m7#parents"])
+
+    def test_a_union_of_managed_tf_is_let_go_of_by_hand(self):
+        at = 'geni_union.u["foma_and_agafija#managed"]'
+        out = tu.format_triage(tu.collect_union_triage(_plan(_union("x", ["delete"], {"id": "u1"}) | {"address": at})))
+        with tempfile.TemporaryDirectory() as d:            # the blocks as they are printed are read as written ones
+            (Path(d) / "_moved_x.tf").write_text(out[out.index("moved {"):], encoding="utf-8")
+            self.assertEqual(left_keys(Path(d), "geni_union"), {"foma_and_agafija#managed"})
+        self.assertNotIn("r1-forget", out)
+        self.assertNotIn("union_keys.tsv", out)
+
+    def test_a_labelled_union_keeps_its_advice(self):
+        out = tu.format_triage(tu.collect_union_triage(_plan(_union("husk", ["delete"], {"id": "u1"}))))
+        self.assertIn(tu._ADVICE["husk"], out)
 
 
 if __name__ == "__main__":

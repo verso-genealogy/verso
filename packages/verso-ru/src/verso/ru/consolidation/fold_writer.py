@@ -54,15 +54,16 @@ from __future__ import annotations
 import ast
 import re
 from collections import Counter
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
+from typing import Any
 
 from verso.core.corpus_data import addresses_mode
 from verso.core.folds.model import FoldError, FoldErrors, Implied, Mention
 from verso.core import ratchet
-from verso.core.records.ids import ID_SCHEME
+from verso.core.records.ids import ID_SCHEME, RecordIds
 from verso.core.targets.geni.layer import GENI_FILE
 from verso.ru.folds.text import file_of, q
 from verso.ru.targets.geni.batches import UnreadBlock, left_keys
@@ -272,13 +273,19 @@ class VillageMap:
 
 def village_map(village: Path) -> VillageMap:
     """The village translated as `verso folds-check --translate` translates it, read for its res_names."""
-    from verso.core.folds.index import persona_slots
-    from verso.core.records.ids import RecordIds, records_of
-    from verso.ru.folds.rules import implies, slug_of
     from verso.ru.pipeline.translate import translate_village
 
     ids = RecordIds.for_village(village)
     gen, _ = translate_village(village, ids=ids, lists=ratchet.village_lists(village))
+    return minted_map(gen, ids)
+
+
+def minted_map(gen: Any, ids: RecordIds) -> VillageMap:
+    """What `gen`, a village's finished translation, minted, by the ids of its records."""
+    from verso.core.folds.index import persona_slots
+    from verso.core.records.ids import records_of
+    from verso.ru.folds.rules import implies, slug_of
+
     out = VillageMap()
     for _, record_set in gen.fed_sources:
         for record in records_of(record_set):
@@ -357,7 +364,7 @@ def read_state(village: Path) -> _State:
     return _State(persons, entries, owner)
 
 
-def _mention_src(m: Mention | Implied) -> str:
+def mention_src(m: Mention | Implied) -> str:
     if isinstance(m, Mention):
         return f"mention({q(m.id)}, {q(m.slug)})"
     return f"implied({q(m.record)}, {q(m.role)}, {q(m.pin)})"
@@ -372,14 +379,14 @@ def _list_src(items: Sequence[str], pad: str) -> str:
 
 def person_src(key: str, mentions: Sequence[Mention | Implied]) -> str:
     pad = " " * len("person(")
-    return f"person({q(key)},\n" + ",\n".join(pad + _mention_src(m) for m in mentions) + ")"
+    return f"person({q(key)},\n" + ",\n".join(pad + mention_src(m) for m in mentions) + ")"
 
 
 def geni_src(key: str, legacy: Sequence[str] | None, options: Sequence[str] = ("moved=True",)) -> str:
     """A `geni(…)` entry: its `legacy` (None: none, a fold by mentions), then `options`."""
     pad = " " * len("geni(")
     args = [*([] if legacy is None else [f"legacy={_list_src(legacy, pad + ' ' * len('legacy='))}"]), *options]
-    return f"geni({q(key)},\n" + ",\n".join(pad + a for a in args) + ")"
+    return f"geni({q(key)}" + "".join(f",\n{pad}{a}" for a in args) + ")"
 
 
 # ── the files, edited in memory, written all at once or not at all ─────────────────────────────────────────────
@@ -480,6 +487,7 @@ class _Writer:
         self.village = village
         self.vm = vmap
         self.absorb = set(absorb)
+        self.tree = True                # whether a profile on Geni is to be kept (`fold_drafts`)
         self.state = read_state(village)
         self.files = _Files(village)
         # A keyed village reads a fold's keys as res_names; once no `legacy` stands it folds by the mentions.
@@ -690,7 +698,7 @@ class _Writer:
     def _mention_in(self, rel: str, key: str, mentions: Sequence[Mention | Implied]) -> None:
         text = self.files.get(rel)
         _, call = calls(text, "person")[key]
-        text = append_args(text, call, [_mention_src(m) for m in mentions])
+        text = append_args(text, call, [mention_src(m) for m in mentions])
         self.files.set(rel, ensure_import(text, PERSONS_MODULE, _used(text, ("implied", "mention"))))
         person = self.state.persons[key]
         person.mentions += mentions
@@ -709,10 +717,10 @@ class _Writer:
         text = self.files.get(GENI_FILE)
         _, call = calls(text, "geni")[key]
         text = extend_list(text, call, "legacy", [q(s) for s in added])
-        if not e.moved:
+        if not e.moved and self.tree:
             _, call = calls(text, "geni")[key]
             text = set_keyword(text, call, "moved", "True")
-        if keeper is not None:
+        if keeper is not None and self.tree:
             _, call = calls(text, "geni")[key]
             text = set_keyword(text, call, "keeper", q(keeper))
             e.keeper = keeper
@@ -753,7 +761,8 @@ class _Writer:
         if not text.strip():
             text = f"# {self.village.name}: the Geni side of the folds — never published.\n"
         if self.by_mentions:
-            text = append_statement(text, geni_src(key, None, (f"keeper={q(keeper or '')}", "moved=True")))
+            options = (f"keeper={q(keeper or '')}", "moved=True") if self.tree else ()
+            text = append_statement(text, geni_src(key, None, options))
             legacy = []
         else:
             text = append_statement(text, geni_src(key, legacy))
@@ -794,6 +803,25 @@ def write_folds(village: Path, entries: Mapping[str, Iterable[str]], *, absorb: 
         out.status[key] = how if written == key else f"{how} as {written}"
         out.persons[written] = writer.source(written)
     return _finish(village, writer.files, out)
+
+
+def fold_drafts(village: Path, vmap: VillageMap, *, tree: bool = True) -> Callable[[str, Iterable[str]], str]:
+    """A function that says how a fold would read: the calls `write_folds` would write for a key and its res_names, or
+    why it would write none. The folds drafted before count as written; nothing on disk changes. Without a Geni `tree`
+    a fold by mentions keeps no profile: no `keeper=`, no `moved=True`."""
+    writer = _Writer(village, vmap, ())
+    writer.tree = tree
+
+    def draft(key: str, names: Iterable[str]) -> str:
+        before = {k: p.file for k, p in writer.state.persons.items()}
+        try:
+            person, _ = writer.fold(key, names)
+        except Refused as error:
+            return f"# {t('folds.writer.not_drafted', key=key, why=error)}"
+        struck = [f"# {t('folds.writer.struck', person=k, file=file)}\n" for k, file in before.items()
+                  if k not in writer.state.persons]
+        return "".join(struck) + writer.source(person)
+    return draft
 
 
 def bare_persons(village: Path, vmap: VillageMap) -> dict[str, list[str]]:

@@ -175,6 +175,8 @@ CYR = "_1880_іoann_12а"
 def test_a_label_with_a_letter_of_the_books_reads_as_its_name():
     assert address.name(f"geni_document.{CYR}") == CYR
     assert address.parse(f"geni_profile.{CYR}") == address.Address("geni_profile", CYR, None)
+    assert not address.is_keyed(f"geni_profile.{CYR}") and address.is_keyed(f'geni_profile.p["{CYR}"]')
+    assert not address.is_keyed('geni_union.wed["a"]')      # a hand-written for_each block, not the kind's one
 
 
 def test_the_detector_and_triage_read_a_label_of_the_books_and_a_deferred_data_source():

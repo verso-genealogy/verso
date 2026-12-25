@@ -131,6 +131,12 @@ def parse(text: str) -> Address:
     raise ValueError(f"not a resource's address: {text!r}")
 
 
+def is_keyed(text: str) -> bool:
+    """Whether `text` is the address of an instance of a kind's one `for_each` block (`geni_profile.p["…"]`)."""
+    keyed = _KEYED.fullmatch(text)
+    return keyed is not None and KIND_LABEL.get(keyed["rtype"]) == keyed["label"]
+
+
 def _managed(record: Mapping[str, Any]) -> None:
     if record.get("mode", "managed") != "managed" or record.get("module_address"):
         raise ValueError(f"not a managed resource of the root module: {record.get('address') or record}")

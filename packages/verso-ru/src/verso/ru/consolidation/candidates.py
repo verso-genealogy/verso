@@ -38,7 +38,9 @@ Pipeline:
 
 `--synthesize <verdicts.json>` re-reads the candidates plus AI verdicts and
 writes the final `<base>_consolidation_report.md` + ready-to-paste
-`profiles_to_consolidate` draft entries. This tool never edits config files.
+`profiles_to_consolidate` draft entries — in a village keyed by its records' ids
+(`[geni] addresses = "r1"`) the folds themselves, `person(…)` and `geni(…)`. This tool never
+edits config files.
 
 Run:
     python3 -m verso.ru.consolidation.candidates --village Горюхино --sweep
@@ -57,7 +59,7 @@ import os
 import re
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -76,7 +78,11 @@ from verso.ru.ages import split_age as _split_age
 from verso.ru.ages import age_bounds, age_number, has_fraction
 from verso.ru.facts.checks.stated_age import (
     DEFAULT_TOLERANCE_DAYS, DEFAULT_TOLERANCE_FRACTION)
+from verso.core.corpus_data import addresses_mode
+from verso.core.records.ids import RecordIds
 from verso.core.targets.geni import address
+from verso.ru.consolidation.fold_writer import VillageMap, fold_drafts, minted_map
+from verso.ru.messages import t as text
 
 # Ceiling on the slack allowed between a burial's stated age and the time
 # actually lived. It is the flat ±1 year the interval reading replaced: that
@@ -1451,9 +1457,15 @@ def existing_canonical_for(members: list[str],
 def draft_config(targets: list[dict[str, Any]],
                  existing_clusters: dict[str, list[str]] | None = None,
                  union_by_child: dict[str, str] | None = None,
-                 occ_by_stub: dict[str, Occurrence] | None = None) -> str:
+                 occ_by_stub: dict[str, Occurrence] | None = None,
+                 fold: Callable[[str, Iterable[str]], str] | None = None) -> str:
     """Survivor-first profiles_to_consolidate stubs for HIGH-confidence local
     matches. Survivor (profile_names[0]) = the earliest-year occurrence.
+
+    `fold` (a village keyed by its records' ids: `fold_drafts`) drafts the
+    folds instead, `person(…)` and `geni(…)` as the fold writer would write
+    them, and no state blocks: the generator writes a profile's, and a union
+    takes none.
 
     Canonical keys are surname-qualified (using any member's surname) to avoid
     colliding with the many bare given+patronymic keys; a key that already
@@ -1505,7 +1517,7 @@ def draft_config(targets: list[dict[str, Any]],
             continue
         for cl in group:
             cl["key"] = f"{key}_{cl['survivor'].get('year') or 'x'}"
-        siblings = ", ".join(cl["key"] for cl in group)
+        siblings = ", ".join(cl["key"] if fold is None else cl["survivor"]["stub"] for cl in group)
         for cl in group:
             cl["collision_note"] = (
                 f"    #   ⚠ same generated key as {siblings} — no HIGH edge links "
@@ -1553,6 +1565,19 @@ def draft_config(targets: list[dict[str, Any]],
         else:
             note = ""
             names = "\n".join(f'            "{stub}",' for stub in members)
+        chain_note = (
+            "    #   ⚠ chain-linked (A~B, B~C, no A~C edge) — verify this is one "
+            "person, not two\n"
+        ) if len(members) > 2 and not _is_clique(members, edges) else ""
+        split_note = (
+            f'    #   ⚠ NOT appended to the existing "{cl["split_from"]}" '
+            f'cluster: {cl["split_reason"]}\n'
+        ) if cl.get("split_reason") else ""
+        if fold is not None:
+            notes = f'{chain_note}{span_note}{split_note}{cl.get("collision_note", "")}'
+            blocks.append("\n".join([f"# {survivor['name']}", *(line.strip() for line in notes.splitlines()),
+                                     fold(canonical if prior else survivor["stub"], new_stubs)]) + "\n")
+            continue
         is_infant = {"child", "deceased"} <= {occs[m].get("role") for m in members}
         header = "auto-drafted (infant born-and-died)" if is_infant else \
             "auto-drafted (HIGH confidence)"
@@ -1562,14 +1587,6 @@ def draft_config(targets: list[dict[str, Any]],
             "    #   block that detector.suggest_union_blocks prints into\n"
             "    #   terraform/geni/_moved_consolidated_unions.tf\n"
         ) if is_infant else ""
-        chain_note = (
-            "    #   ⚠ chain-linked (A~B, B~C, no A~C edge) — verify this is one "
-            "person, not two\n"
-        ) if len(members) > 2 and not _is_clique(members, edges) else ""
-        split_note = (
-            f'    #   ⚠ NOT appended to the existing "{cl["split_from"]}" '
-            f'cluster: {cl["split_reason"]}\n'
-        ) if cl.get("split_reason") else ""
         blocks.append(
             f'    # {survivor["name"]} — {header}{note}\n'
             f'{union_note}{chain_note}{span_note}{split_note}'
@@ -1581,6 +1598,8 @@ def draft_config(targets: list[dict[str, Any]],
         )
     if not blocks:
         return "# No high-confidence local matches to draft.\n"
+    if fold is not None:
+        return f"{text('candidates.keyed_head', count=len(blocks))}\n\n" + "\n".join(blocks)
     out = ("# Draft profiles_to_consolidate entries (review before pasting):\n"
            f"# {len(blocks)} high-confidence cluster(s).\n"
            "profiles_to_consolidate = {\n" + "\n".join(blocks) + "\n}\n")
@@ -1704,7 +1723,10 @@ def main(argv=None) -> int:
     from verso.ru.pipeline.translate import translate_village
 
     print(f"Translating {village_dir.name} …", file=sys.stderr)
-    gen, _ = translate_village(village_dir)
+    keyed = addresses_mode(village_dir) == "r1"
+    ids = RecordIds.for_village(village_dir) if keyed else None
+    gen, _ = translate_village(village_dir, ids=ids)
+    minted = minted_map(gen, ids) if ids is not None else None
     union_by_child = union_child_index(gen.canonical_unions())
     all_occs = load_occurrences(gen)
     occ_by_stub = by_stub(all_occs, gen.consolidation)
@@ -1714,7 +1736,7 @@ def main(argv=None) -> int:
         verdicts = json.loads(Path(args.synthesize).read_text())
         results = apply_verdicts(results, verdicts)
         _emit_report(results, out_base, village_dir, existing_clusters, union_by_child, occ_by_stub,
-                     report_dir=out_path.parent if args.out else None)
+                     report_dir=out_path.parent if args.out else None, minted=minted)
         return 0
 
     # Folded is the translator's answer — the config spelling a stub was
@@ -1809,19 +1831,21 @@ def main(argv=None) -> int:
     # Includes the ALREADY-consolidated people: they are excluded as candidates
     # but an append has to be checked against their records (append_conflict).
     _emit_report(results, out_base, village_dir, existing_clusters, union_by_child, occ_by_stub,
-                 report_dir=out_path.parent if args.out else None)
+                 report_dir=out_path.parent if args.out else None, minted=minted)
     return 0
 
 
 def _emit_report(results: list[dict[str, Any]], out_base: str, village_dir: Path,
                  existing_clusters: dict[str, list[str]], union_by_child: dict[str, str],
                  occ_by_stub: dict[str, Occurrence] | None = None, *,
-                 report_dir: Path | None = None) -> None:
+                 report_dir: Path | None = None, minted: VillageMap | None = None) -> None:
     """Print the report and write it to `report_dir` (with `--out`, the directory the
     candidates went to; else the village's): a corpus's output check runs the sweep on the checkout under
     test and must write nothing into it."""
     report = preliminary_report(results)
-    draft = draft_config(results, existing_clusters, union_by_child, occ_by_stub)
+    fold = None if minted is None else fold_drafts(village_dir, minted,
+                                                   tree=(village_dir / "terraform" / "geni").is_dir())
+    draft = draft_config(results, existing_clusters, union_by_child, occ_by_stub, fold)
     report_path = (report_dir or village_dir) / f"{out_base}_consolidation_report.md"
     report_path.write_text(report + "\n\n" + "=" * 70 + "\n\n" + draft)
     print(f"wrote {report_path}", file=sys.stderr)

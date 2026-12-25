@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import unittest
 
+import pytest
+
 from verso.ru.consolidation import moved_blocks as mb
 
 
@@ -325,6 +327,15 @@ class NameListResNames(unittest.TestCase):
         pairs, unpaired = mb.pair_profiles(plan)
         self.assertEqual(pairs, [])
         self.assertEqual(len(unpaired), 1)
+
+
+def test_moved_blocks_warns_that_it_goes(tmp_path):
+    village = tmp_path / "Обломовка"
+    village.mkdir()
+    plan = tmp_path / "plan.json"
+    plan.write_text('{"resource_changes": []}', encoding="utf-8")
+    with pytest.warns(DeprecationWarning, match=r"moved-blocks .*0\.2"):
+        assert mb.main(["--village", str(village), "--plan", str(plan)]) == 0
 
 
 def test_moved_blocks_refuses_r1(tmp_path, capsys):

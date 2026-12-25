@@ -274,7 +274,7 @@ and its settings, `<village>/village.toml`, read from the village's own director
 
 - `[geni]` — the Geni projects every profile joins, and `project_rules`: a project for a profile
   whose place (its name or its expanded location) contains a substring, and `addresses`: what its Geni
-  resources are addressed by, `"res_name"` (the label built from names, when not written) or `"r1"` (a key
+  resources are addressed by, `"res_name"` (the label built from names, when not written; [until 0.2](compatibility.md#the-workspaces-schema)) or `"r1"` (a key
   built from the records' ids: `verso generate-tf` writes each file's resources as `locals` keyed so, and
   `resources.tf` declares `geni_profile.p`, `geni_union.u` and `geni_document.d` over them, the unions of a
   hand-written `managed.tf`'s `local.geni_union_managed` too; `terraform plan` fails on a key two of them

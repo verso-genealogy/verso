@@ -478,5 +478,6 @@ def test_detector_on_a_res_name_village_reads_the_plan(tmp_path: Path, monkeypat
     (village / "generate_config_names.py").write_text("profiles_to_consolidate = {}\n", encoding="utf-8")
     (village / "_plan.json").write_text('{"resource_changes": []}', encoding="utf-8")
     monkeypatch.chdir(village)
-    assert cp.main([]) is None
+    with pytest.warns(DeprecationWarning, match=r"detector .*0\.2"):
+        assert cp.main([]) is None
     assert "No duplicate profiles found" in capsys.readouterr().out
