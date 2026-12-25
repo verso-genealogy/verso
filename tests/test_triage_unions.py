@@ -8,9 +8,12 @@ unions during a consolidation.
 from __future__ import annotations
 
 import shlex
+import tempfile
 import unittest
+from pathlib import Path
 
 from verso.ru.consolidation import triage_unions as tu
+from verso.ru.targets.geni.batches import left_keys
 
 
 def _profile(name, pid):
@@ -206,7 +209,9 @@ class KeyedAdvice(unittest.TestCase):
     def test_a_union_of_managed_tf_is_let_go_of_by_hand(self):
         at = 'geni_union.u["foma_and_agafija#managed"]'
         out = tu.format_triage(tu.collect_union_triage(_plan(_union("x", ["delete"], {"id": "u1"}) | {"address": at})))
-        self.assertIn(f"moved {{ from = {at}  to = geni_union.absorbed_", out)
+        with tempfile.TemporaryDirectory() as d:            # the blocks as they are printed are read as written ones
+            (Path(d) / "_moved_x.tf").write_text(out[out.index("moved {"):], encoding="utf-8")
+            self.assertEqual(left_keys(Path(d), "geni_union"), {"foma_and_agafija#managed"})
         self.assertNotIn("r1-forget", out)
         self.assertNotIn("union_keys.tsv", out)
 

@@ -813,11 +813,14 @@ def fold_drafts(village: Path, vmap: VillageMap, *, tree: bool = True) -> Callab
     writer.tree = tree
 
     def draft(key: str, names: Iterable[str]) -> str:
+        before = {k: p.file for k, p in writer.state.persons.items()}
         try:
             person, _ = writer.fold(key, names)
         except Refused as error:
             return f"# {t('folds.writer.not_drafted', key=key, why=error)}"
-        return writer.source(person)
+        struck = [f"# {t('folds.writer.struck', person=k, file=file)}\n" for k, file in before.items()
+                  if k not in writer.state.persons]
+        return "".join(struck) + writer.source(person)
     return draft
 
 

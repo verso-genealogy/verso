@@ -22,7 +22,7 @@ those apart, so anything ambiguous is printed, never written.
 Pure and network-free (reads the plan JSON only), like verify_plan.
 
 A village addressed by its records' ids (`[geni] addresses = "r1"`) is refused, exit 1, before any plan is read: a
-re-read name is an `update` of its key, there is no rename to pair; a corrected record number, sex, shelfmark or year
+re-read name is an `update` of its key, there is no rename to pair; a corrected record number or sex
 is the r1-move command's, and a shift of people between a record's slots is caught by `verso verify-plan`
 (identity_shift).
 

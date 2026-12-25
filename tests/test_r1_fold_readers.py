@@ -198,6 +198,23 @@ def test_a_draft_without_a_geni_tree_keeps_no_profile(tmp_path: Path):
     assert "geni(" in draft and "keeper=" not in draft and "moved=True" not in draft
 
 
+def test_a_draft_that_takes_a_person_whole_names_the_call_to_delete(tmp_path: Path):
+    """A person with no `geni(…)` entry whose mention the fold takes: left there, the mention would be claimed twice."""
+    with _village(tmp_path) as v:
+        assert _finish(v, "--write") == 0
+        other = v / "persons" / "other.py"
+        other.write_text('from verso.ru.dsl.persons import mention, person\n\nperson("savva_other",\n'
+                         '       mention("r1:Заманиловка/12-3-46/1850/birth/m10/godparent1", "savva_kuzmich_chernilkin"))\n',
+                         encoding="utf-8")
+        assert load_errors(v) == []
+        draft = _drafted(v, "godparent1", {})
+        assert re.search(r'(?m)^# .*person\("savva_other", …\).*persons/other\.py', draft)
+        _paste(v, draft)
+        assert load_errors(v) != []
+        other.unlink()
+        assert load_errors(v) == []
+
+
 def test_a_draft_never_takes_the_id_of_a_person_with_no_geni_entry(tmp_path: Path):
     with _village(tmp_path) as v:
         assert _finish(v, "--write") == 0

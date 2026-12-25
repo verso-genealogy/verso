@@ -2754,6 +2754,7 @@ person_conflict = "moved не сцепить с блоками terraform/geni: {
 person_left = "{address}: из него ведёт ожидающий moved из {path} (в {to}) — объявленный снова, адрес не пройдёт план Terraform: примените тот moved, запустите verso stale-moved --prune, потом переименуйте"
 
 [folds.writer]
+struck = "удалите вызов person(\"{person}\", …) в {file}: его упоминания теперь у человека ниже"
 not_drafted = "{key}: черновика нет, свести рукой — {why}"
 no_survivor = "{person}: ни одно упоминание свода не даёт профиля, который держит стейт — сведите вручную"
 two_survivors = "{person}: не сказано, какой профиль остаётся ({keys}) — назовите ключ выжившего ключом свода или впишите keeper= вручную"
@@ -3037,7 +3038,17 @@ res_name_command = "verso {command} устарела и уйдёт в 0.2 вме
 
 [triage_unions]
 keyed = "verso verify-plan его не пропустит, а moved писать не нужно. Ключ влился в другой союз пары: verso r1-forget --village {village} {key}. План создаёт ту же семью под новым ключом: закрепите старый в terraform/geni/union_keys.tsv строкой <старый ключ><табуляция><новый ключ> (если у старого ключа строка уже есть, новый дописывается в неё через «;»). Ни то, ни другое: ошибка в своде"
-keyed_managed = "союз из managed.tf: верните его запись туда или, если он должен уйти, напишите рукой в файле _moved_*.tf: moved {{ from = {address}  to = {absorbed} }} и removed {{ from = {absorbed}  lifecycle {{ destroy = false }} }}"
+keyed_managed = """союз из managed.tf: верните его запись туда или, если он должен уйти, напишите рукой в файле _moved_*.tf:
+moved {{
+  from = {address}
+  to   = {absorbed}
+}}
+removed {{
+  from = {absorbed}
+  lifecycle {{
+    destroy = false
+  }}
+}}"""
 
 [drift]
 keyed_merge = "свести в одного человека: упоминание поглощённой записи — в вызов человека в persons/, а в geni.py — keeper= (упоминание, чей профиль уцелел) и moved=True; пока в geni.py есть legacy=, туда же и res_name записи"
@@ -3051,4 +3062,4 @@ keyed_next = """Затем, после `folds-check --translate` и `generate-tf
   3. снова план и выгрузка, затем `verso verify-plan --village {village}` (удалений быть не должно)"""
 
 [candidates]
-keyed_head = "# Черновик сводов (проверьте, прежде чем вставлять), уверенных: {count}. Вызовы каждого человека — какими им быть, под именем их файла (если человек уже есть, замените его вызовы).\n# keeper — упоминание, чей профиль на Geni должен уцелеть. Затем: verso folds-check --translate; в селе с деревом Geni ещё verso generate-tf, план, verso triage-unions."
+keyed_head = "# Черновик сводов (проверьте, прежде чем вставлять), уверенных: {count}. Вызовы каждого человека — какими им быть, под именем их файла (если человек уже есть, замените его вызовы; новому файлу нужны импорты: from verso.ru.dsl.persons import implied, mention, person; from verso.core.targets.geni.layer import geni).\n# keeper — упоминание, чей профиль на Geni должен уцелеть. Затем: verso folds-check --translate; в селе с деревом Geni ещё verso generate-tf, план, verso triage-unions."

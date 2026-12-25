@@ -1517,7 +1517,7 @@ def draft_config(targets: list[dict[str, Any]],
             continue
         for cl in group:
             cl["key"] = f"{key}_{cl['survivor'].get('year') or 'x'}"
-        siblings = ", ".join(cl["key"] for cl in group)
+        siblings = ", ".join(cl["key"] if fold is None else cl["survivor"]["stub"] for cl in group)
         for cl in group:
             cl["collision_note"] = (
                 f"    #   ⚠ same generated key as {siblings} — no HIGH edge links "
