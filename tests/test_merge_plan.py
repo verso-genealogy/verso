@@ -523,6 +523,60 @@ def test_a_union_that_names_a_dup_by_its_id_follows_the_merge() -> None:
     assert [(d.profile_id, d.union_id) for d in out.detaches] == [("profile-1", "union-8")]
 
 
+def test_a_dup_merged_into_another_dup_is_followed_to_the_last() -> None:
+    def build(union: dict[str, Any], *more: dict[str, Any]) -> mp.MergePlan:
+        return mp.build({"resource_changes": [
+            _profile("tit", "profile-1"), _profile("mother", "profile-2", gender="female"),
+            _profile("elder", "profile-3"), _profile("tit_gp", "profile-9", ("forget",)),
+            _profile("tit_old", "profile-8", ("forget",)), union, *more,
+        ]}, {"tit_gp": "tit"}, into={"tit_old": "profile-9"})
+    for named in ("profile-9", "profile-1"):    # the union names the middle of the chain, or its end
+        out = build(_union("u", "union-7", ("update",), ["profile-8", "profile-2"], ["profile-3"],
+                           after_partners=[named, "profile-2"]))
+        assert {m.keep_id for m in out.merges} == {"profile-9", "profile-1"} and out.detaches == []
+    out = build(_union("u", "union-7", ("no-op",), ["profile-9", "profile-2"], ["profile-3"]),
+                _union("old", "union-8", ("forget",), ["profile-8", "profile-2"], ["profile-3"]))
+    assert out.detaches == []
+    assert ("union-8", "fuses") in {(w.union_id, w.expect) for w in out.watches}
+
+
+def test_no_detach_while_the_other_union_s_couple_or_the_child_is_open() -> None:
+    people = [_profile("tit", "profile-1"), _profile("mother", "profile-2", gender="female"),
+              _profile("elder", "profile-3"), _profile("ermolaj", "profile-5"),
+              _profile("lost", "profile-9", ("forget",))]
+    couple = ["profile-1", "profile-2"]
+    lost_before = _union("b", "union-2", ("update",), ["profile-9"], [], after_children=["profile-3"])
+    lost_after = _union("b", "union-2", ("update",), ["profile-5"], [], after_partners=["profile-9"],
+                        after_children=["profile-3"])
+    for other in (lost_before, lost_after):
+        for left in (_union("a", "union-1", ("update",), couple, ["profile-3"], after_children=[]),
+                     _union("a", "union-1", ("forget",), couple, ["profile-3"])):
+            out = mp.build({"resource_changes": [*people, left, other]}, {})
+            assert out.merges[0].phase == mp.UNRESOLVED
+            assert "profile-3" not in {d.profile_id for d in out.detaches}
+            assert any("detach-union -yes profile-3 union-1" in n and "profile-9 is not decided" in n for n in out.notes)
+    # The child itself is the one not decided.
+    out = mp.build({"resource_changes": [
+        *people, _union("a", "union-1", ("forget",), couple, ["profile-9"]),
+        _union("b", "union-2", ("no-op",), ["profile-5"], ["profile-9"])]}, {})
+    assert out.detaches == [] and any("detach-union -yes profile-9 union-1" in n for n in out.notes)
+
+
+def test_two_kept_unions_the_merges_make_one_couple_lose_nobody() -> None:
+    def build(**known: Any) -> mp.MergePlan:
+        return mp.build({"resource_changes": [
+            _profile("tit", "profile-1"), _profile("mother", "profile-2", gender="female"),
+            _profile("elder", "profile-3"), _profile("tit_1877", "profile-9", ("forget",)),
+            _union("a", "union-1", ("update",), ["profile-1", "profile-2"], ["profile-3"], after_children=[]),
+            _union("b", "union-2", ("update",), ["profile-9", "profile-2"], [],
+                   after_partners=["profile-1", "profile-2"], **known),
+        ]}, {"tit_1877": "tit"})
+    for known in ({"after_children": ["profile-3"]}, {"unknown": ("children",)}):
+        out = build(**known)
+        assert out.detaches == [] and "Geni fuses the two" in out.notes[0] and "union-2 b" in out.notes[0]
+    assert [(d.profile_id, d.union_id) for d in build().detaches] == [("profile-3", "union-1")]
+
+
 def test_a_child_with_no_other_parent_union_is_not_detached() -> None:
     plan = {"resource_changes": [
         _profile("father", "profile-1"),

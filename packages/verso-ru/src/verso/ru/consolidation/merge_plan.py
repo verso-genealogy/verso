@@ -51,9 +51,10 @@ What it reads, and the rules it applies:
    after the apply (Geni does not fuse a one-partner union into a parent's
    marriage — which union survives a fusion depends on the order of the merges).
    An update that drops a member from a union needs the same: the provider adds
-   partners and children and never takes one out. A union one of whose partners
-   is an UNRESOLVED or CONFLICT merge is detached from by nobody: the merge once
-   named may fuse it, or show it to be another couple's. Its detach is a note.
+   partners and children and never takes one out. Where the member's own
+   merge, or that of a partner of the union or of the other union that holds the
+   member, is UNRESOLVED or a CONFLICT, the detach is a note: that merge once
+   settled may fuse the two, or show the union to be another couple's.
 
    ⚠ A union that gets a member this plan CREATES shows none of that set: the
    member's id is known only after the apply, a set with an unknown element is
@@ -663,7 +664,11 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
     merged = out.merged()
 
     def m(x: str) -> str:
-        return merged.get(x, x)
+        seen: set[str] = set()                  # a dup may merge into another dup: follow to the last
+        while x in merged and x not in seen:
+            seen.add(x)
+            x = merged[x]
+        return x
 
     post_children: dict[str, list[UnionChange]] = defaultdict(list)
     by_partners: dict[frozenset[str], UnionChange] = {}
@@ -691,14 +696,15 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
         """Whether a merge no run makes leaves open whose union `u` is — of a partner of it, or of the unions `others`
         that hold `member` too, or of `member` itself: then its detach is a note, for the merge once named may fuse
         the two, or show `u` to be another couple's."""
-        doubted = sorted(blocked & {member, *(q for o in (u, *others) for q in o.before_partners),
-                                    *(q for o in others for q in o.after_partners or () if q)})
+        doubted = sorted(blocked & {m(member), *(m(q) for o in (u, *others) for q in o.before_partners),
+                                    *(m(q) for o in others for q in o.after_partners or () if q)})
         if doubted and (m(member), u.union_id) not in undecided:
             undecided.add((m(member), u.union_id))
             out.notes.append(
                 f"{u.label()}: {why}, but the merge of {', '.join(doubted)} is not decided (UNRESOLVED or CONFLICT "
-                "above), so nothing is detached. Name the canonical with --into and run merge-plan again BEFORE the "
-                "apply; if they are different people, detach by hand after it (no later plan may list it): "
+                "above), so nothing is detached. Settle it as its own line above says — a CONFLICT may mean another "
+                "couple's union: read it on Geni first — and run merge-plan again BEFORE the apply. Only if the member "
+                "is really to leave this union, detach it by hand after the apply (no later plan may list it): "
                 f"geni profile detach-union -yes {m(member)} {u.union_id}")
         return bool(doubted)
 
@@ -763,11 +769,26 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
             continue
         same = kept_as[u.union_id]              # what one address lists, another need not
         kept = {m(x) for o in same for x in o.after_known()}   # a hand-written union may name a dup by its id
+        couple = frozenset(m(q) for q in u.before_partners)
+        twins = [o for us in kept_as.values() for o in us if o.union_id != u.union_id and couple
+                 and frozenset(m(q) for q in o.before_partners) == couple
+                 and early & {*u.before_partners, *o.before_partners}]
         for x in u.before_members:
             role = "partner" if x in u.before_partners else "child"
             if any(o.partners_unknown if role == "partner" else o.children_unknown for o in same):
                 continue                        # not read as dropped: `after` holds none of the set
-            if m(x) not in kept and x not in blocked and not left_open(u, x, f"the plan drops the {role} {m(x)}"):
+            if m(x) in kept or x in blocked:
+                continue
+            fused = [o for o in twins if m(x) in {m(q) for q in o.after_known()}
+                     or (o.partners_unknown if role == "partner" else o.children_unknown)]
+            if fused:
+                out.notes.append(
+                    f"{u.label()}: the plan drops the {role} {m(x)}, but the merges give this union the partners of "
+                    f"{_listed(fused)}, which has or may have that {role} too. Geni fuses the two, so nothing is detached: "
+                    "one couple is kept under two addresses — read both unions after the merges")
+                continue
+            others = [o for o in post_children.get(m(x), []) if o.union_id != u.union_id] if role == "child" else []
+            if not left_open(u, x, f"the plan drops the {role} {m(x)}", others):
                 detaches.setdefault((m(x), u.union_id), Detach(
                     m(x), u.union_id, u.address,
                     f"the plan drops a {role}, and the provider never takes a member "
