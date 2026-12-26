@@ -186,8 +186,8 @@ def _previous_revision(records: Any) -> int | None:
     theirs are 4 years older, which is 1811. Read as a date, it put 433 ages
     twenty years early and 90 four years late.
 
-    The table is the one CAI002 checks the same two columns with, so the linter
-    and this extractor cannot date one column two ways. Where the table has no
+    CAI002 measures the same two columns by the roll's own year, and by this table
+    where it writes none; CAI006 says where that year contradicts the roll's ages. Where the table has no
     entry the book's own word is all there is — one book of 1782, whose
     five comparable members agree with it.
     """

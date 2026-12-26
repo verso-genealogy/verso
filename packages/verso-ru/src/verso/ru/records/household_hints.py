@@ -13,7 +13,7 @@ item path (`role`, `number`, `ref`, `age`, … — `departure.year` walks into t
 two read the same columns. A role is the code the schema's rule names (`son`, `wife`). `index` is 0-based into
 `members`.
 
-`age_gap` reads the pair as CAI002 does (`census_age.link_age_pair`, the one place that says which members it skips),
+`age_gap` reads the pair as CAI002 does (`census_age.link_ages`, the one place that says which members it skips),
 so the page and the linter cannot disagree.
 """
 from __future__ import annotations
@@ -22,7 +22,7 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from verso.ru.linters.checks.census_age import CAI002_TOLERANCE, json_age_years, link_age_pair
+from verso.ru.linters.checks.census_age import CAI002_TOLERANCE, json_age_years, link_ages
 
 __all__ = ["AgeGap", "age_gap", "patronymic_hint", "ref_hint", "series_gap", "series_hint"]
 
@@ -127,20 +127,22 @@ def patronymic_hint(members: Sequence[Member], index: int, *, path: str, of_role
 
 
 def age_gap(member: Member, book_year: int, *, gaps: Mapping[str, int], age: str, previous: str, departure_year: str,
-            departure_reason: str, hidden: str, comment: str) -> AgeGap | None:
+            departure_reason: str, hidden: str, comment: str, previous_year: int | None = None) -> AgeGap | None:
     """The member's two ages, where they are off the revision gap by more than a year (CAI002's finding); else None.
 
-    `gaps` is the schema's table: a book's year → the year of the revision its previous-age column counts from. The
-    other parameters are the item fields CAI002 reads — the two ages, the departure's two fields, the hidden mark, the
+    `gaps` is the schema's table: a book's year → the year of the revision its previous-age column counts from;
+    `previous_year` the year the book itself writes, which goes before it (`census_age.previous_year_of`). The other
+    parameters are the item fields CAI002 reads — the two ages, the departure's two fields, the hidden mark, the
     comment its «прошлая РС» marker stands in."""
-    previous_year = gaps.get(str(book_year))
+    if previous_year is None or previous_year >= book_year:
+        previous_year = gaps.get(str(book_year))
     if previous_year is None:
         return None
-    # The pair is read under the factory's names, which `link_age_pair` takes; a field not written is not there.
+    # The pair is read under the factory's names, which `link_ages` takes; a field not written is not there.
     read = {"age": age, "previous_age": previous, "departure_year": departure_year,
             "departure_reason": departure_reason, "hidden": hidden, "comment": comment}
     link = {name: value for name, at in read.items() if (value := _field(member, at)) is not None}
-    pair = link_age_pair(link, book_year)
+    pair = link_ages(link)
     if pair is None:
         return None
     expected = book_year - previous_year

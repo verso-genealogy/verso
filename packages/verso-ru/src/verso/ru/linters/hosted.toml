@@ -335,7 +335,7 @@ class = "context"
 severity = "warn"
 scope = "record"
 needs = ["book"]
-note = "age minus previous age disagrees with the revision gap (the book's year, census_revisions)"
+note = "age minus previous age disagrees with the revision gap (the book's year and its previous revision's, census_revisions)"
 
 [CAI003]
 class = "written"
@@ -354,6 +354,13 @@ class = "written"
 severity = "warn"
 scope = "record"
 note = "a member who died or married out carries a birth year without day and month"
+
+[CAI006]
+class = "context"
+severity = "warn"
+scope = "set"
+needs = ["book"]
+note = "a roll's ages, most of them, count from another revision than the year it writes (or the chain gives)"
 
 [CML001]
 class = "source"

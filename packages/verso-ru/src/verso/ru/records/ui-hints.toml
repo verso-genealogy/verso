@@ -761,7 +761,8 @@ hidden = "hidden"
 
 # A member's two ages are one revision apart: `age_gap` flags the pair off that gap by more than a year, as CAI002
 # does. The table is the revision chain — a roll's year and the revision its previous-age column counts from
-# (`verso.ru.census_revisions.PREVIOUS_AGE_REVISION_YEAR`; a test holds them equal). A member departed (either of the
+# (`verso.ru.census_revisions.PREVIOUS_AGE_REVISION_YEAR`; a test holds them equal) — for a roll that writes no
+# `prev_revision_year` of its own, which goes before it. A member departed (either of the
 # departure's two fields written) or hidden is not asked.
 [[kinds.household.rules]]
 rule = "age_gap"

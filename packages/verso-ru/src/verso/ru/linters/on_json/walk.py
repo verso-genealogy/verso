@@ -21,6 +21,7 @@ from verso.core.records.replay import Position, replay_alone, replay_file
 from verso.core.workspace import LexiconNotConfigured, WorkspaceError
 from verso.ru import corpus_data
 from verso.ru.domain import marital_status, statuses
+from verso.ru.linters.checks.census_age import RollAges
 from verso.ru.linters.checks.census_redundancy import ROLE_GENDER_BY_NAME
 from verso.ru.linters.issue import Param, Text, neutral
 from verso.ru.messages import t
@@ -122,6 +123,11 @@ class FileView:
         # Whether some set of the file names a place the corpus knows (ULC001's gate): a view of less than the file
         # is told it (`lint_record`, `lint_header`); None is the file's own answer, asked of its documents.
         self.file_scope: bool | None = None
+        # What a roll's ages say of its previous revision (CAI006, and CAI002's silence on such a roll): a view of less
+        # than the roll (`partial`) is told it, by the same two entries; the file's own is counted once per document.
+        self.partial = False
+        self.told_ages: RollAges | None = None
+        self.counted_ages: dict[int, RollAges | None] = {}
 
     def run_mates(self, run: Mapping[str, Any]) -> frozenset[bool]:  # noqa: ARG002 — the hook of RecordView
         """The `reviewed` of the unflagged records of a page run that the run's own records do not show: none for a
@@ -236,14 +242,16 @@ class RecordView(FileView):
     nothing else. The objects a rule reads of it are built alone (`replay_alone`), with the record's `position`.
 
     `file_scope` is the one fact of the whole file ULC001 asks, `run_levels` what the rest of the record's page run
-    shows RVR001 (`run_mates`)."""
+    shows RVR001 (`run_mates`), `ages` what the whole roll's ages say (`roll_ages`), None where the caller does not know."""
 
     def __init__(self, node: Mapping[str, Any], *, header: Mapping[str, Any], page: str | None, position: Position,
-                 file_scope: bool | None = None, run_levels: Collection[bool] | None = None) -> None:
+                 file_scope: bool | None = None, run_levels: Collection[bool] | None = None,
+                 ages: RollAges | None = None) -> None:
         document = {**{k: v for k, v in header.items() if k != "pages"}, "pages": [{"page": page, "records": [node]}]}
         super().__init__({"schema": SCHEMA_ID, "documents": [document]})
         self.node, self.header, self.page, self.position = node, header, page, position
         self.file_scope = file_scope
+        self.partial, self.told_ages = True, ages
         self.run_levels = frozenset(run_levels or ())
         self._alone: tuple[Any, Any] | None = None
 

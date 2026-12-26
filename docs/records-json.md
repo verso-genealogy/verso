@@ -387,7 +387,8 @@ typed, which never write into a record:
 - `patronymic_hint` — a member of `of_role` (a brother) written with no patronymic (`path`, a person's field) takes the
   patronymic of the member his reference names, of the `from_role` member (the head) where none is written.
 - `age_gap` — a member's two ages off the revision gap by more than a year, as CAI002 reads them: `gaps` is the
-  revision chain (a roll's year → its previous revision's), `prior_comment` the comment's marker of the previous age.
+  revision chain (a roll's year → its previous revision's), read where the roll writes no `prev_revision_year` of its own,
+  `prior_comment` the comment's marker of the previous age.
 - `number_series` — the number the source itself gives a member (`path`: `source_number`), counted apart by sex, in a
   book whose reading `without` says no (`previous_age`: an исповедная роспись). An empty one is suggested the next of
   its sex after the last written above it; a written one that does not follow that count is marked. No number, and no

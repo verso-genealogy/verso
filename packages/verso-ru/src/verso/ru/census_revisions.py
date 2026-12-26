@@ -18,7 +18,8 @@ preceding standard revision whose prev_age column they would have re-surveyed.
 
 One table, the revision chain: which revision a roll's previous-age column
 counts from — `PREVIOUS_AGE_REVISION_YEAR`, checked against the ages themselves in
-every book the corpus holds; the linters, the facts layer and the translator read it.
+every book the corpus holds; the facts layer and the translator read it, and the age
+checks (CAI002, CAI006) of a roll that writes no year of its own.
 Until 0.1.0 the translator read a second table, frozen for live Geni profiles, whose
 three differences from the chain were the corpus's, not history's: 1815 → 1795 (the
 legacy CSV's value, Горюхино 58-9-832), and no entry for 1721 (Горюхино) nor for
@@ -26,9 +27,11 @@ legacy CSV's value, Горюхино 58-9-832), and no entry for 1721 (Горю�
 `1857 - age` to `1850 - prev_age`). They live in those villages' village.toml now
 (`[census] prev_revision`), and `prev_revision_year` takes them as overrides.
 
-None of this is `census_records(prev_revision_year=)`. That kwarg is a GATE — «this
-roll has a known prior revision», read for birth-location inference and only
-for whether it is set — and real files contradict each other on its value.
+None of this is `census_records(prev_revision_year=)`. To the translator that kwarg is a
+GATE — «this roll has a known prior revision», read for birth-location inference and
+only for whether it is set. Its value is what the age checks measure a roll's two age
+columns by (`linters.checks.census_age.previous_year_of`), and CAI006 says where the
+ages of the whole roll contradict it.
 """
 from collections.abc import Mapping
 from types import MappingProxyType

@@ -14,7 +14,7 @@ The baseline ratchet (`dsllint --baseline FILE`) keeps a row per advisory findin
 |---|---|---|
 | `ages` | AGE001, AGE002 | AST-based linter to validate `age`, `groom_age`, and `bride_age` literals on `death(...)` and `marriage(...)` DSL calls (and a card's `age=`), written as keywords or in their positional places. |
 | `birth_redundancy` | BRD001, BRD002, BRD003, BRD004, BRD005, BRD006 | AST-based linter that flags redundant surname *and* residence kwargs on a `birth()` record's `mother` / `child` when the generator would auto-derive the identical value. |
-| `census_age` | CAI001, CAI002, CAI003, CAI004, CAI005 | AST-based linters (CAI001–CAI005) that WARN on internally inconsistent census `member(...)` age data. |
+| `census_age` | CAI001, CAI002, CAI003, CAI004, CAI005, CAI006 | AST-based linters (CAI001–CAI006) that WARN on internally inconsistent census `member(...)` age data. |
 | `census_member_lines` | CML001 | AST-based linter (CML001) requiring every `member()` in a census record to start its own line. |
 | `census_parent_link` | CPL001, CPL002, CPL003, CPL004, CPL005, CPL006, CPL007, CPL008, CPL009, CPL010, CPL011, CPL012 | AST-based linters (CPL001-CPL012) that WARN on census members whose parent/spouse link is silently lost — or silently invented — in the generated tree. |
 | `census_redundancy` | CRD001, CRD002, CRD003, CRD004, CRD005, CRD006 | CRD001 — AST linter that flags redundant surname / patronymic arguments on a census `member()`'s `person()` when `CensusHousehold.__init__` would auto-derive the identical value from the household head / husband / father. |
