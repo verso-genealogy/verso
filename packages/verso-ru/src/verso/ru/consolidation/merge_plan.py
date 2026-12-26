@@ -54,7 +54,9 @@ What it reads, and the rules it applies:
    partners and children and never takes one out. Where the member's own
    merge, or that of a partner of the union or of the other union that holds the
    member, is UNRESOLVED or a CONFLICT, the detach is a note: that merge once
-   settled may fuse the two, or show the union to be another couple's.
+   settled may fuse the two, or show the union to be another couple's. So is
+   the detach from a kept union that the merges make one couple with another
+   kept union holding the member: Geni fuses the two.
 
    ⚠ A union that gets a member this plan CREATES shows none of that set: the
    member's id is known only after the apply, a set with an unknown element is
@@ -672,30 +674,44 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
 
     post_children: dict[str, list[UnionChange]] = defaultdict(list)
     by_partners: dict[frozenset[str], UnionChange] = {}
-    # A union whose partners are unknown gets one the plan creates: until the apply it stands with those it has, and
-    # the merges run before it — a union they give the same partners fuses with it.
-    until_apply: dict[frozenset[str], UnionChange] = {}
     for u in view.unions:
         if u.after_children is None or u.after_partners is None:
             continue
         for c in u.after_children:
             if c:
                 post_children[m(c)].append(u)
-        if u.partners_unknown and u.union_id and u.before_partners and "delete" not in u.actions:
-            until_apply[frozenset(m(q) for q in u.before_partners)] = u
         partners = u.after_partners
         if partners and all(partners) and "delete" not in u.actions:
             by_partners[frozenset(m(q) for q in partners if q)] = u
     touched = set(merged)
-    early = {mg.dup_id for mg in out.phase(BEFORE)}
     blocked = {mg.dup_id for mg in out.merges if mg.phase in (UNRESOLVED, CONFLICT)}
     detaches: dict[tuple[str, str], Detach] = {}
     undecided: set[tuple[str, str | None]] = set()
 
+    def members(of: Iterable[str | None]) -> frozenset[str]:
+        return frozenset(m(q) for q in of if q)
+
+    def twins(u: UnionChange) -> list[UnionChange]:
+        """The kept unions the merges, which run before the apply, give the partners `u` stands with: Geni fuses each
+        with `u`. Two that stand alike already it has not fused, and no merge makes it."""
+        return [o for us in kept_as.values() for o in us if o.union_id != u.union_id and u.before_partners
+                and members(o.before_partners) == members(u.before_partners)
+                and set(o.before_partners) != set(u.before_partners)]
+
+    def open_twins(u: UnionChange) -> list[UnionChange]:
+        """The kept unions that may be of `u`'s couple once the merges not decided are: a partner of such a merge may
+        be anybody, the others are who they are."""
+        def may_be(theirs: frozenset[str]) -> bool:
+            ours = members(u.before_partners)
+            return len(ours) == len(theirs) != 0 and 0 < len(theirs - ours) and (
+                len((ours - theirs) - blocked) <= len((theirs - ours) & blocked))
+        return [o for us in kept_as.values() for o in us if o.union_id != u.union_id
+                and (may_be(members(o.before_partners)) or may_be(members(o.after_partners or ())))]
+
     def left_open(u: UnionChange, member: str, why: str, others: Sequence[UnionChange] = ()) -> bool:
         """Whether a merge no run makes leaves open whose union `u` is — of a partner of it, or of the unions `others`
-        that hold `member` too, or of `member` itself: then its detach is a note, for the merge once named may fuse
-        the two, or show `u` to be another couple's."""
+        that hold `member` too or may be `u`'s twins, or of `member` itself: then its detach is a note, for the merge
+        once named may fuse the two, or show `u` to be another couple's."""
         doubted = sorted(blocked & {m(member), *(m(q) for o in (u, *others) for q in o.before_partners),
                                     *(m(q) for o in others for q in o.after_partners or () if q)})
         if doubted and (m(member), u.union_id) not in undecided:
@@ -724,9 +740,8 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
             continue  # one union under two addresses already: the other keeps it, its members with it
         partners = frozenset(m(q) for q in u.before_partners)
         joined = by_partners.get(partners)
-        if joined is None and (twin := until_apply.get(partners)) is not None and early & {
-                *u.before_partners, *twin.before_partners}:
-            joined = twin                   # the merge is what fuses them: two that stand alike already have not
+        if joined is None and (fusing := twins(u)):
+            joined = fusing[0]
         if joined is not None and joined.union_id is None:
             out.notes.append(
                 f"{u.label()}: the plan creates {joined.address} with the same partners — the "
@@ -744,13 +759,15 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
                "partner alone to fuse with" if len(u.before_partners) == 1 else
                "terraform forgets it, Geni keeps it: its partners do not merge into the "
                "partners of one union the plan keeps")
+        maybe_twins = open_twins(u)
         for c in u.before_children:
             others = [o for o in post_children.get(m(c), []) if o.address != u.address]
             maybe = "" if others else _may_hold(view, partners, m)
-            if others and left_open(u, c, f"{m(c)} also stands in {others[0].label()}", others):
+            if others and left_open(u, c, f"{m(c)} also stands in {others[0].label()}",
+                                    [*others, *maybe_twins]):
                 continue
             if maybe and left_open(u, c, f"{m(c)} may also stand in {maybe}, whose children are known only after the "
-                                         "apply"):
+                                         "apply", maybe_twins):
                 continue
             if others:
                 detaches.setdefault((m(c), u.union_id), Detach(
@@ -769,25 +786,26 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
             continue
         same = kept_as[u.union_id]              # what one address lists, another need not
         kept = {m(x) for o in same for x in o.after_known()}   # a hand-written union may name a dup by its id
-        couple = frozenset(m(q) for q in u.before_partners)
-        twins = [o for us in kept_as.values() for o in us if o.union_id != u.union_id and couple
-                 and frozenset(m(q) for q in o.before_partners) == couple
-                 and early & {*u.before_partners, *o.before_partners}]
         for x in u.before_members:
             role = "partner" if x in u.before_partners else "child"
             if any(o.partners_unknown if role == "partner" else o.children_unknown for o in same):
                 continue                        # not read as dropped: `after` holds none of the set
             if m(x) in kept or x in blocked:
                 continue
-            fused = [o for o in twins if m(x) in {m(q) for q in o.after_known()}
-                     or (o.partners_unknown if role == "partner" else o.children_unknown)]
-            if fused:
+
+            def holds(o: UnionChange, who: Collection[str], child: bool = role == "child") -> bool:
+                shown = o.after_children if child else o.after_partners
+                return (o.children_unknown if child else o.partners_unknown) or bool(members(shown or ()) & set(who))
+
+            if fused := [o for o in twins(u) if holds(o, {m(x)})]:
                 out.notes.append(
                     f"{u.label()}: the plan drops the {role} {m(x)}, but the merges give this union the partners of "
                     f"{_listed(fused)}, which has or may have that {role} too. Geni fuses the two, so nothing is detached: "
-                    "one couple is kept under two addresses — read both unions after the merges")
+                    "one couple is kept under two addresses — read both unions after the merges, and only if they still "
+                    f"stand apart: geni profile detach-union -yes {m(x)} {u.union_id}")
                 continue
             others = [o for o in post_children.get(m(x), []) if o.union_id != u.union_id] if role == "child" else []
+            others += [o for o in open_twins(u) if holds(o, {m(x), *blocked})]    # one not decided may be `x`
             if not left_open(u, x, f"the plan drops the {role} {m(x)}", others):
                 detaches.setdefault((m(x), u.union_id), Detach(
                     m(x), u.union_id, u.address,

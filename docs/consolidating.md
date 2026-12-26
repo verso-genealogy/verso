@@ -211,7 +211,9 @@ person of each forgotten profile in the config, in the unions the plan rebuilds,
 history; `--into DUP=CANONICAL` names one by hand. One it cannot place is UNRESOLVED, one the config and the
 unions place differently is a CONFLICT: neither is ever run, and either exits 1. Nor is a member
 detached from a union while a merge is open so: the member's own, or that of a partner of the union or of the other
-union that holds the member. The detach is a note, with its command, until that merge is settled. It reads `.plan` or
+union that holds the member. The detach is a note, with its command, until that merge is settled. So is a detach
+from a kept union that the merges make one couple with another kept union holding the member: Geni fuses the two.
+It reads `.plan` or
 `.plan-fast` through `--plan` too, and warns when the plan is newer than the `_plan.json` it read.
 
 It runs the merges itself only when told: `--run-before` the merges before the apply, `--run-after` those

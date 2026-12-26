@@ -545,7 +545,8 @@ def test_no_detach_while_the_other_union_s_couple_or_the_child_is_open() -> None
               _profile("elder", "profile-3"), _profile("ermolaj", "profile-5"),
               _profile("lost", "profile-9", ("forget",))]
     couple = ["profile-1", "profile-2"]
-    lost_before = _union("b", "union-2", ("update",), ["profile-9"], [], after_children=["profile-3"])
+    lost_before = _union("b", "union-2", ("update",), ["profile-9"], [], after_partners=["profile-1", "profile-5"],
+                         after_children=["profile-3"])
     lost_after = _union("b", "union-2", ("update",), ["profile-5"], [], after_partners=["profile-9"],
                         after_children=["profile-3"])
     for other in (lost_before, lost_after):
@@ -562,6 +563,57 @@ def test_no_detach_while_the_other_union_s_couple_or_the_child_is_open() -> None
     assert out.detaches == [] and any("detach-union -yes profile-9 union-1" in n for n in out.notes)
 
 
+def test_no_detach_while_another_union_may_be_the_same_couple() -> None:
+    # `lost` may be Tit: then union-2 is his marriage too, and Geni fuses it with union-1.
+    def said(left: dict[str, Any], *more: dict[str, Any], partners: list[str], into: dict[str, str] | None = None,
+             **known: Any) -> tuple[set[tuple[str, str]], str]:
+        out = mp.build({"resource_changes": [
+            _profile("tit", "profile-1"), _profile("mother", "profile-2", gender="female"),
+            _profile("elder", "profile-3"), _profile("ermolaj", "profile-5"),
+            _profile("lost", "profile-9", ("forget",)), left,
+            _union("b", "union-2", ("update",), partners, [], **known), *more,
+        ]}, {}, into=into)
+        return {(d.profile_id, d.union_id) for d in out.detaches}, "\n".join(out.notes)
+    couple = ["profile-1", "profile-2"]
+    partner = _union("a", "union-1", ("update",), couple, [], after_partners=["profile-5", "profile-2"])
+    child = _union("a", "union-1", ("update",), couple, ["profile-3"], after_children=[])
+    cases: list[tuple[dict[str, Any], str, tuple[str, ...]]] = [
+        (partner, "profile-1", ()), (child, "profile-3", ("children",))]
+    for left, member, unknown in cases:
+        detaches, notes = said(left, partners=["profile-9", "profile-2"], unknown=unknown)
+        assert detaches == set() and "profile-9 is not decided" in notes
+        assert f"detach-union -yes {member} union-1" in notes
+        # No couple of his: the drop is a drop.
+        assert said(left, partners=["profile-9", "profile-5"], unknown=unknown)[0] == {(member, "union-1")}
+    # A forgotten union beside it, its child in a third.
+    gone = _union("a", "union-1", ("forget",), couple, ["profile-3"])
+    third = _union("c", "union-3", ("update",), ["profile-5"], [], after_children=["profile-3"])
+    detaches, notes = said(gone, third, partners=["profile-9", "profile-2"])
+    assert detaches == set() and "profile-9 is not decided" in notes
+    # Settled, the two fuse, though the apply gives the kept one another partner.
+    detaches, notes = said(gone, partners=["profile-9", "profile-2"], after_partners=["profile-5", "profile-2"],
+                           after_children=["profile-3"], into={"lost": "tit"})
+    assert ("profile-3", "union-1") not in detaches
+
+
+def test_a_partner_s_parents_not_decided_do_not_hold_his_own_detach() -> None:
+    out = mp.build({"resource_changes": [
+        _profile("tit", "profile-1"), _profile("mother", "profile-2", gender="female"),
+        _profile("lost", "profile-9", ("forget",)),
+        _union("u", "union-1", ("update",), ["profile-1", "profile-2"], [], after_partners=["profile-2"]),
+        _union("parents", "union-3", ("no-op",), ["profile-9"], ["profile-1"]),
+    ]}, {})
+    assert [(d.profile_id, d.union_id) for d in out.detaches] == [("profile-1", "union-1")]
+
+
+def test_a_circle_of_merges_ends() -> None:
+    out = mp.build({"resource_changes": [
+        _profile("a", "profile-8", ("forget",)), _profile("b", "profile-9", ("forget",)), _profile("c", "profile-3"),
+        _union("u", "union-1", ("forget",), ["profile-8"], ["profile-3"]),
+    ]}, {}, into={"a": "profile-9", "b": "profile-8"})
+    assert out.detaches == [] and len(out.merges) == 2
+
+
 def test_two_kept_unions_the_merges_make_one_couple_lose_nobody() -> None:
     def build(**known: Any) -> mp.MergePlan:
         return mp.build({"resource_changes": [
@@ -574,7 +626,17 @@ def test_two_kept_unions_the_merges_make_one_couple_lose_nobody() -> None:
     for known in ({"after_children": ["profile-3"]}, {"unknown": ("children",)}):
         out = build(**known)
         assert out.detaches == [] and "Geni fuses the two" in out.notes[0] and "union-2 b" in out.notes[0]
+        assert "stand apart: geni profile detach-union -yes profile-3 union-1" in out.notes[0]
     assert [(d.profile_id, d.union_id) for d in build().detaches] == [("profile-3", "union-1")]
+    # Two that name the dup alike already: no merge fuses them now.
+    alike = ["profile-9", "profile-2"]
+    out = mp.build({"resource_changes": [
+        _profile("tit", "profile-1"), _profile("mother", "profile-2", gender="female"),
+        _profile("elder", "profile-3"), _profile("tit_1877", "profile-9", ("forget",)),
+        _union("a", "union-1", ("update",), alike, ["profile-3"], after_children=[]),
+        _union("b", "union-2", ("no-op",), alike, ["profile-3"]),
+    ]}, {"tit_1877": "tit"})
+    assert [(d.profile_id, d.union_id) for d in out.detaches] == [("profile-3", "union-1")]
 
 
 def test_a_child_with_no_other_parent_union_is_not_detached() -> None:
