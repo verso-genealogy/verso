@@ -103,6 +103,7 @@ from collections import defaultdict
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import asdict, dataclass, field
 from datetime import datetime
+from itertools import permutations
 from pathlib import Path
 from typing import Any, Protocol
 from verso.core.records import ids
@@ -693,18 +694,22 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
 
     def twins(u: UnionChange) -> list[UnionChange]:
         """The kept unions the merges, which run before the apply, give the partners `u` stands with: Geni fuses each
-        with `u`. Two that stand alike already it has not fused, and no merge makes it."""
+        with `u`. Two of one couple no merge touches it has not fused, and nothing makes it."""
         return [o for us in kept_as.values() for o in us if o.union_id != u.union_id and u.before_partners
                 and members(o.before_partners) == members(u.before_partners)
-                and set(o.before_partners) != set(u.before_partners)]
+                and any(m(q) != q for q in (*o.before_partners, *u.before_partners))]
 
     def open_twins(u: UnionChange) -> list[UnionChange]:
         """The kept unions that may be of `u`'s couple once the merges not decided are: a partner of such a merge may
-        be anybody, the others are who they are."""
+        be anybody of the same sex, the others are who they are."""
+        def one(a: str, b: str) -> bool:
+            sexes = {view.gender(a), view.gender(b)} - {None}
+            return a == b or (not blocked.isdisjoint((a, b)) and len(sexes) < 2)
+
         def may_be(theirs: frozenset[str]) -> bool:
             ours = members(u.before_partners)
-            return len(ours) == len(theirs) != 0 and 0 < len(theirs - ours) and (
-                len((ours - theirs) - blocked) <= len((theirs - ours) & blocked))
+            return bool(ours) and len(ours) == len(theirs) and ours != theirs and any(
+                all(map(one, ours, order, strict=True)) for order in permutations(theirs))
         return [o for us in kept_as.values() for o in us if o.union_id != u.union_id
                 and (may_be(members(o.before_partners)) or may_be(members(o.after_partners or ())))]
 
@@ -741,7 +746,7 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
         partners = frozenset(m(q) for q in u.before_partners)
         joined = by_partners.get(partners)
         if joined is None and (fusing := twins(u)):
-            joined = fusing[0]
+            joined = fusing[-1]
         if joined is not None and joined.union_id is None:
             out.notes.append(
                 f"{u.label()}: the plan creates {joined.address} with the same partners — the "
