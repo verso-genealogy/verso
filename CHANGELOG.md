@@ -5,6 +5,52 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.95 — 2026-12-27
+
+Nothing a corpus generates moves. `verso merge-plan` lists far fewer needless detaches: none it cannot see to be dropped, and a note
+in place of one an open merge may decide. `verso r1-move` and `verso r1-forget` take ids with a space; a proofsheet cuts the windows
+drawn on a whole frame where they lie; `verso triage-unions` no longer suspects a union for a member the plan creates in it.
+
+### Added
+
+- `verso.core.scans.stanza.ON_FRAME` and `RecordWindow.on`: what a window of `scans.toml` is a fraction of, the whole
+  frame as shot or ("") its page's leaf. `verso.core.scans.window.Box.turned`: a window on its sheet turned by quarters.
+
+### Fixed
+
+- `verso merge-plan` no longer reads a union's living members as dropped when the same plan creates a new member of it.
+  Terraform shows none of such a set before the apply, and the command listed everybody in it for
+  `geni profile detach-union`; with `--run-after` it detached them. It now detaches nobody from a set it cannot read,
+  names the union in a note, and asks for a run on the second, refreshed plan. For the same reason it no longer calls a
+  forgotten union a child's only parent union, nor picks a merge's canonical by a union's children, where the child
+  may stand in a set it cannot read: it says so, as it does of a merge it cannot check against the unions.
+- `verso merge-plan` no longer lists a detach from a union the plan keeps under another address.
+- `verso r1-move` and `verso r1-forget` take the ids of a village or a shelfmark with a space in its name
+  (`r1:Малые Глупцы/12-3-45 А/…`). Every such id was refused as no id of rule r1.
+- `verso merge-plan` lists no detach, and `--run-after` runs none, while a merge that decides it is UNRESOLVED or a
+  CONFLICT: the member's own, or that of a partner of the union or of the other union that holds the member. Such a
+  merge, once settled, may fuse the two unions or show the first to be another couple's. The detach is a note with its
+  command.
+- `verso merge-plan` follows a merge in a union that names the merged profile by its Geni id, as a hand-written one may,
+  and a merge into a profile that itself merges into a third: it listed a detach of the survivor from that union.
+- `verso merge-plan` detaches nobody from a union the plan keeps where the merges make it one couple with another it
+  keeps, and that one holds the member: Geni fuses the two. A note names them.
+- A proofsheet reads a window's `on = "frame"` in `scans.toml`: such a window — the review App's, drawn on the
+  whole frame of a spread or of a turned album, or over both pages of a spread — is a fraction of the
+  whole frame as shot, and was cut as a fraction of the page's leaf, beside its record. A `record` crop now cuts it from
+  the whole frame, a `spread` takes its band, and a `page` marks it where it lies. A window without the key is cut as before.
+- `verso triage-unions` no longer calls a union a suspected mis-binding when the plan creates its new partner or child.
+  Terraform shows none of such a set before the apply, and the report read everybody in it as removed. A union whose
+  partners and children both change, one of the sets not shown, is listed apart, to be checked by hand.
+
+### Notes
+
+- Read the list of `verso merge-plan` before `--run-after` where a hand-written union names a forgotten profile by its Geni id: a
+  detach that an open merge decides may still be listed there. Two `--into` that send two profiles into each other are not
+  refused, and make a wrong one.
+- After the refreshed plan a merge resolved by the unions alone may read as UNRESOLVED, and its detaches are then notes that
+  `--run-after` does not run: give the same `--into` again.
+
 ## 0.1.94 — 2026-12-26
 
 Nothing a corpus generates moves. Addresses by res_name are deprecated and go in 0.2; in a village keyed by its records' ids the
