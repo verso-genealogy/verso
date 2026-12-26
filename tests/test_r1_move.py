@@ -79,6 +79,17 @@ def _texts(v: Path) -> dict[str, str]:
             if p.is_file() and p.suffix in (".py", ".tf", ".toml", ".tsv")}
 
 
+def spaced(v: Path) -> None:
+    """The village's records and folds with a space in its name and in the marriages' shelfmark: `Малая Заманиловка`,
+    `12-3-45 А`."""
+    for path in [p for p in v.rglob("*") if p.suffix in (".py", ".tsv")]:
+        text = path.read_text(encoding="utf-8")
+        for old, new in (('", "Заманиловка",', '", "Малая Заманиловка",'), ("r1:Заманиловка/", "r1:Малая Заманиловка/"),
+                         ('"3", "45"', '"3", "45 А"'), ("/12-3-45/", "/12-3-45 А/")):
+            text = text.replace(old, new)
+        path.write_text(text, encoding="utf-8")
+
+
 def _moves(text: str) -> list[tuple[str, str]]:
     return [(m["frm"], m["to"]) for m in _MOVED.finditer(text)]
 
@@ -139,6 +150,18 @@ def test_r1_move_rewrites_a_pin_of_a_book_with_a_part_whole():
     assert renamed == f"# pins\n{roll}/1#family-1\t{roll}/1#family-1;{roll}/5#family-2\n"
 
 
+def test_level_takes_a_space_of_a_village_or_a_shelfmark():
+    book = "r1:Малая Заманиловка/12-3-45 А/1849/marriage"
+    assert r1_move.level(book) == "book"
+    assert r1_move.level(f"{book}/3") == "record"
+    assert r1_move.level(f"{book}/3/groom") == "mention"
+    assert r1_move.level("r1:Малая Заманиловка/card/wwi/99-9-999") == "record"
+    for wrong in (f"{book} /3", f"{book}/3 ", f"{book}/3/the groom", "r1: Заманиловка/12-3-45/1849/marriage/3",
+                  "r1:Заманиловка /12-3-45/1849/marriage/3", "r1:Малая\tЗаманиловка/12-3-45/1849/marriage/3",
+                  "r1:Малая\nЗаманиловка/12-3-45/1849/marriage/3"):
+        assert r1_move.level(wrong) is None, wrong
+
+
 def test_r1_move_renumbered_record(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     """№ 3 read as № 4: a `moved` for every key that grew from the record — its witness's profile, its document, its
     union (pinned: the pin follows) and the groom's persona, which a pending fold absorbs — persons/*.py and
@@ -171,6 +194,33 @@ def test_r1_move_renumbered_record(tmp_path: Path, capsys: pytest.CaptureFixture
     for old in (_d(_M3), _p(f"{_M3}/witness1"), _u(f"{_M3}#couple")):
         assert _follow(everything, old) in instances, old
     assert _follow(everything, _p(f"{_M3}/groom")) == address.absorbed("geni_profile", f"{_M4}/groom")
+
+
+def test_r1_move_in_a_village_with_a_space_in_its_name(tmp_path: Path):
+    """The village and the marriages' shelfmark with a space (`Малая Заманиловка`, `45 А`): № 3 read as № 4 moves the
+    same keys, the folds and the pin follow, and the tree takes each old address to an instance it declares."""
+    book = "r1:Малая Заманиловка/12-3-45 А/1849/marriage"
+    m3, m4 = f"{book}/3", f"{book}/4"
+    with _zamanilovka(tmp_path, _without_legacy(_GENI)) as v:
+        (v / _PINS).parent.mkdir(parents=True, exist_ok=True)
+        (v / _PINS).write_text(f"# pins\n{_PIN}", encoding="utf-8")
+        spaced(v)
+        applied = _state_file(tmp_path / "applied.json", _instances(v))
+        _renumber(v)
+        assert _write(v, m3, m4, applied) == 0
+        moves = _moves((v / _FIX).read_text(encoding="utf-8"))
+        assert moves == sorted([
+            (_d(m3), _d(m4)),
+            (_p(f"{m3}/groom"), _p(f"{m4}/groom")),
+            (_p(f"{m3}/witness1"), _p(f"{m4}/witness1")),
+            (_u(f"{m3}#couple"), _u(f"{m4}#couple")),
+        ])
+        assert f'"{m4}/groom"' in (v / _PERSONS).read_text(encoding="utf-8")
+        assert f"{m4}#couple\t{m4}#couple;" in (v / _PINS).read_text(encoding="utf-8")
+        instances = _instances(v)
+        everything = _all_moves(v)
+    for old in (_d(m3), _p(f"{m3}/witness1"), _u(f"{m3}#couple")):
+        assert _follow(everything, old) in instances, old
 
 
 def test_r1_move_sex_correction(tmp_path: Path):

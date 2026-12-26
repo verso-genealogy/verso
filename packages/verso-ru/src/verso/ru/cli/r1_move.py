@@ -86,11 +86,15 @@ def without_libcst(command: str) -> bool:
 
 def level(id_: str) -> str | None:
     """What an id of rule r1 names, by its segments as `ids.parse` reads them (a year where the third is all digits):
-    `book` (a record set's document), `record`, `mention`; None for no such id."""
-    if not id_.startswith(f"{ID_SCHEME}:") or any(c.isspace() for c in id_) or "#" in id_:
+    `book` (a record set's document), `record`, `mention`; None for no such id. A space is a village's (`Малые
+    Глупцы`) or a shelfmark's (`12-3-45 А`), inside the segment and nowhere else."""
+    if not id_.startswith(f"{ID_SCHEME}:") or "#" in id_:
         return None
     segments = id_[len(ID_SCHEME) + 1:].split("/")
     if len(segments) < 3 or not all(segments):
+        return None
+    if any(s != s.strip() for s in segments) or any(
+            c.isspace() and (c != " " or n > 1) for n, s in enumerate(segments) for c in s):
         return None
     record = 5 if segments[2].isdigit() else 4
     return {record - 1: "book", record: "record", record + 1: "mention"}.get(len(segments))

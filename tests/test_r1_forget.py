@@ -15,7 +15,7 @@ from tests.test_geni_foreach import _GENI, _zamanilovka
 from tests.test_r1_folds_by_mentions import _without_legacy
 from tests.test_r1_migrate import _PROVIDER, _TERRAFORM, _plan, _settle, _workdir
 from tests.test_r1_move import (_BIRTHS, _BOOK, _FIX, _M3, _M4, _MARRIAGES, _d, _edit, _keyed, _moves, _p, _texts, _u,
-                                _write)
+                                _write, spaced)
 from tests.test_r1_move import _no_fmt  # noqa: F401 — the fixture, by its name
 from verso.core.targets.geni import address
 from verso.ru.cli import generate_tf, r1_forget
@@ -80,6 +80,19 @@ def test_r1_forget_reads_the_type_from_the_key():
     assert r1_forget.resource_type("foma_lukich_brjukvin") == "geni_profile"
     for wrong in ("foma lukich", f"{_M5}#", f"{_M5}/groom#couple", "r1:Заманиловка", f"{_M5}/groom/x"):
         assert r1_forget.resource_type(wrong) is None, wrong
+
+
+def test_r1_forget_in_a_village_with_a_space_in_its_name(tmp_path: Path):
+    gone = "r1:Малая Заманиловка/12-3-45 А/1849/marriage/5"
+    keys = {"geni_union": f"{gone}#couple", "geni_document": gone, "geni_profile": f"{gone}/groom"}
+    with _second_gone(tmp_path) as v:
+        spaced(v)
+        assert _forget(v, *keys.values(), "--write") == 0
+        text = (v / _FIX).read_text(encoding="utf-8")
+        assert generate_tf.main(["--village", str(v)]) == 0
+    pairs = sorted((address.render(rtype, key), address.absorbed(rtype, key)) for rtype, key in keys.items())
+    assert _moves(text) == pairs
+    assert [m["frm"] for m in _REMOVED.finditer(text)] == sorted(to for _, to in pairs)
 
 
 @pytest.mark.parametrize(("why", "key", "said"), [
