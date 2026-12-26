@@ -268,7 +268,7 @@ def previous_year_of(year: int, written: object = None) -> int | None:
 class RollAges(NamedTuple):
     """What a whole roll's pairs of ages say of the year they are counted from (`roll_ages`)."""
     previous_year: int | None      # the year CAI002 counts by: the roll's own, else the chain's
-    written: bool                  # the roll writes it
+    stated: int | None             # the year the roll writes: `previous_year`, but where it is not before the roll's own
     pairs: int                     # the members whose two ages can be compared
     agree: int                     # those of them within the tolerance of `previous_year`
     counted: int | None = None     # another year most of them agree on, where most contradict `previous_year`
@@ -280,13 +280,20 @@ class RollAges(NamedTuple):
 
     @property
     def variant(self) -> str:
-        """CAI006's variant: the year is the roll's own, or the chain's for a roll that writes none."""
-        return "written" if self.written else "by_chain"
+        """CAI006's variant: the year is the roll's own, the chain's for a roll that writes none, or the chain's for a
+        roll that writes one not before its own."""
+        if self.stated is None:
+            return "by_chain"
+        return "written" if self.stated == self.previous_year else "not_before"
 
     def params(self, year: int) -> dict[str, Any]:
         """CAI006's params, for a roll of `year` that is `misdated`."""
-        return {"year": year, "previous_year": self.previous_year, "counted": self.counted,
-                "agree": self.counted_agree, "pairs": self.pairs}
+        return {**self.identity(year), "counted": self.counted, "agree": self.counted_agree, "pairs": self.pairs}
+
+    def identity(self, year: int) -> dict[str, Any]:
+        """What the finding is known by: the year it is about. A member added or an age corrected moves the counts, and
+        the finding stays the one it was."""
+        return {"year": year, "previous_year": self.previous_year if self.stated is None else self.stated}
 
 
 def roll_ages(diffs: Sequence[int], year: int, written: object = None) -> RollAges:
@@ -294,28 +301,28 @@ def roll_ages(diffs: Sequence[int], year: int, written: object = None) -> RollAg
     comparable member (`link_ages`), `written` the year the roll writes (`prev_revision_year`).
 
     `counted` is given only where the roll as a whole contradicts its year: `ROLL_PAIRS` pairs or more, over half of
-    them off it, and over half of them agreeing on another. Of the years within the tolerance of the commonest
-    difference the chain's is taken, where it is one: scribes round, and a roll of 1858 may be 7 years off 1850."""
+    them off it, and over half of them agreeing on another. The chain's year is asked first — scribes round, and a roll
+    of 1858 may be 7 years off 1850 —, then the year the most pairs agree on, the commonest difference before another."""
     previous = previous_year_of(year, written)
-    own = isinstance(written, int) and previous == written
+    stated = written if isinstance(written, int) and not isinstance(written, bool) else None
     if previous is None:
-        return RollAges(None, False, len(diffs), 0)
+        return RollAges(None, stated, len(diffs), 0)
 
     def agreeing(at: int) -> int:
         return sum(abs(diff - (year - at)) <= CAI002_TOLERANCE for diff in diffs)
 
-    said = RollAges(previous, own, len(diffs), agreeing(previous))
+    said = RollAges(previous, stated, len(diffs), agreeing(previous))
     if len(diffs) < ROLL_PAIRS or said.agree * 2 >= len(diffs):
         return said
     times = Counter(diffs)
-    counted = year - max(times, key=lambda diff: (times[diff], diff))
+    near = {diff + off for diff in times for off in range(-CAI002_TOLERANCE, CAI002_TOLERANCE + 1) if diff + off > 0}
+    by_ages = [year - diff for diff in sorted(near, key=lambda diff: (agreeing(year - diff), times[diff], diff),
+                                              reverse=True)[:1]]
     chain = _PREV_REVISION_YEAR.get(year)
-    if chain is not None and abs(chain - counted) <= CAI002_TOLERANCE:
-        counted = chain
-    agree = agreeing(counted)
-    if counted >= year or agree * 2 <= len(diffs):
-        return said
-    return said._replace(counted=counted, counted_agree=agree)
+    for counted in ([chain] if chain is not None else []) + by_ages:
+        if (agree := agreeing(counted)) * 2 > len(diffs):
+            return said._replace(counted=counted, counted_agree=agree)
+    return said
 
 
 def _collect(tree: ast.AST, lines: list[str] | None = None) -> list[dict[str, object]]:
@@ -331,9 +338,11 @@ def _issues(tree: ast.AST, lines: list[str] | None = None) -> list[Issue]:
         census_year = _census_year(census)
         members = _member_calls(census)
         previous_year = None
-        if census_year is not None:
-            kw = _kwargs(census).get("prev_revision_year")
-            written = _int_literal(kw.value) if kw is not None else None
+        kw = _kwargs(census).get("prev_revision_year")
+        written = _int_literal(kw.value) if kw is not None else None
+        # A year written as a name or an expression is not read here, and is not «none written»: the roll is left alone.
+        unread = kw is not None and written is None and not isinstance(kw.value, ast.Constant)
+        if census_year is not None and not unread:
             previous_year = previous_year_of(census_year, written)
             ages = roll_ages([p.age - p.previous for m in members if (p := _member_pair(m)) is not None],
                              census_year, written)
@@ -366,8 +375,9 @@ def _found(code: str, variant: str, line: int, pin: Mapping[str, Any], **params:
 
 def _misdated(census: ast.Call, year: int, ages: RollAges, lines: list[str] | None) -> Issue:
     """CAI006, at the year the roll writes, or at the call that writes none."""
-    pin = _kwarg_range(census, "prev_revision_year", lines) if ages.written else {}
-    return _found("CAI006", ages.variant, census.lineno, pin, **ages.params(year))[0]
+    pin: dict[str, Any] = dict(_kwarg_range(census, "prev_revision_year", lines))
+    return issue("CAI006", ages.variant, pin.get("line", census.lineno), level="warn", col=pin.get("col"),
+                 end_col=pin.get("end_col"), identity=ages.identity(year), **ages.params(year))
 
 
 def _check_member(m: ast.Call, census_year: int | None, previous_year: int | None,

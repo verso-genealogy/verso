@@ -131,6 +131,33 @@ class TestPreviousRevisionOfTheRoll(unittest.TestCase):
         issues = _roll((47, 40), (27, 20), (32, 25), written=1834)
         self.assertEqual(issues[0]["message"].params["counted"], 1850)
 
+    def test_the_chains_year_is_found_though_a_stray_difference_is_as_common(self):
+        issues = _roll((47, 40), (28, 20), (34, 25), (50, 20), (61, 30), written=1834)
+        self.assertEqual(_said(issues), [("CAI006", "written")])
+        self.assertEqual(issues[0]["message"].params["counted"], 1850)
+
+    def test_without_the_chain_the_year_most_pairs_agree_on_is_named(self):
+        issues = _roll((38, 20), (28, 10), (39, 20), (29, 10), (40, 20), (30, 10), year=1782, written=1745)
+        params = issues[0]["message"].params
+        self.assertEqual((params["counted"], params["agree"]), (1763, 6))
+
+    def test_a_year_not_before_the_roll_is_said_as_written(self):
+        issues = _roll((48, 32), (27, 11), (36, 20), written=1858)
+        self.assertEqual(_said(issues), [("CAI006", "not_before")])
+        self.assertEqual(issues[0]["message"].params["previous_year"], 1858)
+
+    def test_a_year_that_cannot_be_read_leaves_the_roll_alone(self):
+        self.assertEqual(_said(_roll((48, 32), (27, 11), (36, 20), written="PREV")), [])
+        self.assertEqual(_said(_roll((48, 32), written="1840 + 2")), [])
+        self.assertEqual(_said(_roll((48, 32), written="None")), [("CAI002", "gap")])
+
+    def test_a_member_added_leaves_the_finding_the_one_it_was(self):
+        before = _roll((48, 40), (27, 20), (33, 25), written=1834)[0]["message"]
+        after = _roll((48, 40), (27, 20), (33, 25), (12, 4), written=1834)[0]["message"]
+        self.assertNotEqual(before.params, after.params)
+        self.assertEqual(before.identity, after.identity)
+        self.assertEqual(before.identity, {"year": 1858, "previous_year": 1834})
+
 
 class TestCai002Flags(unittest.TestCase):
     def test_int_ages_off_flagged(self):

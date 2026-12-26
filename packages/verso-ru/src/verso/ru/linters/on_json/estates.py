@@ -34,7 +34,8 @@ What the checks read off the SYNTAX alone has no JSON counterpart, and the walk 
   which read literals: the book's year (PAF001, ZGS003, CAI002's census year: dsllint is silent on a roll of `YEAR`, the
   walk fires), its village and default residence (RTV001, RTV002), and the token of ZGS004 for a status held in a
   name (the identifier there, the words here). A year passed by keyword is the same: PAF001 reads a positional one
-  only, ZGS003 both; the walk reads the book's `year`.
+  only, ZGS003 both; the walk reads the book's `year`. A roll's `prev_revision_year` held in a name is the same: the
+  check says nothing of that roll's ages (CAI002, CAI006), the walk measures them by it.
 * ZGS005 takes the first of the three name spellings in the order of `person()`'s parameters; the check takes
   the positional ones first, then the keywords in the order the source wrote them.
 * NOR001 reads the book's year as the walk reads ZGS003's — a year held in a name is the value here, nothing to the
@@ -772,7 +773,7 @@ def cai006(view: FileView) -> Iterator[Finding]:
             continue
         ages = _ages_of(view, doc)
         if ages is not None and ages.misdated:
-            yield finding("CAI006", ages.variant, doc["id"], **ages.params(year))
+            yield finding("CAI006", ages.variant, doc["id"], identity=ages.identity(year), **ages.params(year))
 
 
 # --- ZGS001-ZGS006: the books of the civil registry ---------------------------------------------------------
