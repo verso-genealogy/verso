@@ -562,7 +562,9 @@ def build(plan: Mapping[str, Any], move_list: Mapping[str, str], *,
         seen = evidence.get(p.profile_id, set())
         hidden = hidden_places(view, p.profile_id)
         if keep is None:
-            phase, note = UNRESOLVED, _unresolved_note(canonical, seen, view, hidden)
+            phase, note = UNRESOLVED, _unresolved_note(
+                canonical, seen, view, _listed(hidden) if hidden else
+                "a union its children may join" if p.profile_id in unplaced else "")
         elif keep == p.profile_id:
             phase, note = DONE, "state already follows the survivor (merged on Geni before this plan)"
         elif seen and keep not in seen and via != "--into":
@@ -584,14 +586,14 @@ def build(plan: Mapping[str, Any], move_list: Mapping[str, str], *,
     return out
 
 
-def _unresolved_note(canonical: str | None, seen: set[str], view: PlanView, hidden: Sequence[UnionChange]) -> str:
+def _unresolved_note(canonical: str | None, seen: set[str], view: PlanView, hidden: str) -> str:
     if len(seen) > 1:
         return f"the unions put {', '.join(sorted(seen))} in its place — name one with --into"
     if canonical is None and seen:
         return (f"the unions put {', '.join(sorted(seen))} in its place, but a child of its union may stand in one "
                 "whose children are known only after the apply — name the canonical with --into")
     if canonical is None and hidden:
-        return (f"the plan creates a member of {_listed(hidden)}, and terraform shows who takes its place there only "
+        return (f"the plan creates a member of {hidden}, and terraform shows who takes its place there only "
                 "after the apply — name the canonical with --into")
     if canonical is None:
         return "no canonical — a record dropped from the DSL? Name it with --into DUP=CANONICAL"
@@ -678,6 +680,7 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
         if partners and all(partners) and "delete" not in u.actions:
             by_partners[frozenset(q for q in partners if q)] = u
     touched = set(merged)
+    early = {mg.dup_id for mg in out.phase(BEFORE)}
     blocked = {mg.dup_id for mg in out.merges if mg.phase in (UNRESOLVED, CONFLICT)}
     detaches: dict[tuple[str, str], Detach] = {}
 
@@ -696,7 +699,10 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
         if u.union_id in kept_as:
             continue  # one union under two addresses already: the other keeps it, its members with it
         partners = frozenset(m(q) for q in u.before_partners)
-        joined = by_partners.get(partners) or until_apply.get(partners)
+        joined = by_partners.get(partners)
+        if joined is None and (twin := until_apply.get(partners)) is not None and early & {
+                *u.before_partners, *twin.before_partners}:
+            joined = twin                   # the merge is what fuses them: two that stand alike already have not
         if joined is not None and joined.union_id is None:
             out.notes.append(
                 f"{u.label()}: the plan creates {joined.address} with the same partners — the "

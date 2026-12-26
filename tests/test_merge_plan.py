@@ -422,6 +422,13 @@ def test_a_union_that_fuses_before_its_new_partner_comes_is_not_detached_from() 
     ]}, {stub: "father"})
     assert out.detaches == []
     assert {(w.union_id, w.expect) for w in out.watches} == {("union-9", "fuses"), ("union-1", "absorbs")}
+    # No merge, nothing to fuse them: the child both unions hold is detached from the one forgotten.
+    out = mp.build({"resource_changes": [
+        _profile("father", "profile-1"), _profile("elder", "profile-3"),
+        _union("father", "union-1", ("update",), ["profile-1"], [], after_children=["profile-3"], unknown=("partners",)),
+        _union("twin", "union-9", ("forget",), ["profile-1"], ["profile-3"]),
+    ]}, {})
+    assert [(d.profile_id, d.union_id) for d in out.detaches] == [("profile-3", "union-9")]
 
 
 def test_a_couple_hidden_from_the_child_s_side_cannot_confirm_a_merge() -> None:
