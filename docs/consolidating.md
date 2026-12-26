@@ -182,7 +182,9 @@ These read the saved plan, `_plan.json` ([the plan](geni.md#the-plan)).
 - `verso triage-unions --village Степанчиково` — each union the plan deletes or replaces: `husk` (no
   partners, no children — safe), `live-couple` (partners — prefer a `moved`), `live-children` (children — a
   `moved` or `removed { destroy = false }` is needed); and an update that changes both the partners and the
-  children, a union bound to the wrong couple. In a village keyed by its records' ids no delete is safe: each
+  children, a union bound to the wrong couple. Terraform does not show a set before the apply when the plan
+  creates a new member of it: if both change and one is not shown, the union is listed apart, to be checked by
+  hand. In a village keyed by its records' ids no delete is safe: each
   line says to let the key go (`verso r1-forget`) or to pin it (`union_keys.tsv`). A report, not a gate: [the gate](geni.md#the-gate) is
   `verso verify-plan`.
 - `verso audit-unions` and `verso audit-matches` (in the village's directory) ask Geni, before an apply:
@@ -207,7 +209,11 @@ unions to read after them, the merges after the apply (profiles in no union: god
 unions to detach a child from, and the conflicts to read. It finds the
 person of each forgotten profile in the config, in the unions the plan rebuilds, or in the config's git
 history; `--into DUP=CANONICAL` names one by hand. One it cannot place is UNRESOLVED, one the config and the
-unions place differently is a CONFLICT: neither is ever run, and either exits 1. It reads `.plan` or
+unions place differently is a CONFLICT: neither is ever run, and either exits 1. Nor is a member
+detached from a union while a merge is open so: the member's own, or that of a partner of the union or of the other
+union that holds the member. The detach is a note, with its command, until that merge is settled. So is a detach
+from a kept union that the merges make one couple with another kept union holding the member: Geni fuses the two.
+It reads `.plan` or
 `.plan-fast` through `--plan` too, and warns when the plan is newer than the `_plan.json` it read.
 
 It runs the merges itself only when told: `--run-before` the merges before the apply, `--run-after` those

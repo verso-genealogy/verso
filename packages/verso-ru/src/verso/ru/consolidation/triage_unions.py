@@ -24,7 +24,9 @@ A second section flags **mis-bindings**: a geni_union *update* where the partner
 set AND the children set both change means this resource is bound to a different
 couple's Geni union. That diff looks like a duplicate-profile pair to a naive
 merge-worklist extractor, but the two partners are two different people — see
-`collect_union_rebinds`.
+`collect_union_rebinds`. A set that gets a member the plan creates is known only
+after the apply (`after_unknown`): the plan shows nobody of it, so such a union is
+no mis-binding but one to check by hand.
 
 Run it on a refreshed post-fold plan (`terraform -chdir=terraform/geni show -json .plan > _plan.json` from the village's directory, then this), or via
 `verso triage-unions --village <v>`. Always exits 0 — it is a report, not a gate
@@ -36,7 +38,7 @@ import argparse
 import json
 import shlex
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -53,6 +55,8 @@ class UnionRebind:
     partners_added: list[str]
     children_removed: list[str]
     children_added: list[str]
+    # Each set the plan does not show (known only after the apply) → who stands in it now; its deltas are empty.
+    unread: dict[str, list[str]] = field(default_factory=dict[str, list[str]])
 
 
 @dataclass(frozen=True)
@@ -150,7 +154,12 @@ def collect_union_rebinds(plan: dict[str, Any]) -> list[UnionRebind]:
     them — see the incident where the census half of a second wife
     was merged into the first wife. The fix is to re-bind the
     union (state rm + import the correct union id, or a `moved` block), never
-    `geni profile merge`."""
+    `geni profile merge`.
+
+    A set that gets a member the plan creates changes too, but the plan leaves the
+    whole of it out: who leaves it, if anybody, is not known. Read as empty, a
+    family that gets a wife and a child would look like another couple's. Such a
+    union is reported with the set in `unread`, and nobody as removed from it."""
     id_to_name = _profile_id_to_name(plan)
     rebinds: list[UnionRebind] = []
     for rc in plan.get("resource_changes") or []:
@@ -161,9 +170,14 @@ def collect_union_rebinds(plan: dict[str, Any]) -> list[UnionRebind]:
             continue
         before = change.get("before") or {}
         after = change.get("after") or {}
-        p_removed, p_added = _delta(before.get("partners"), after.get("partners"), id_to_name)
-        c_removed, c_added = _delta(before.get("children"), after.get("children"), id_to_name)
-        if not (p_removed or p_added) or not (c_removed or c_added):
+        unknown = change.get("after_unknown") or {}
+        unread = {k: sorted(_resolve(before.get(k), id_to_name)) for k in ("partners", "children")
+                  if unknown.get(k) is True}
+        p_removed, p_added = (([], []) if "partners" in unread else
+                              _delta(before.get("partners"), after.get("partners"), id_to_name))
+        c_removed, c_added = (([], []) if "children" in unread else
+                              _delta(before.get("children"), after.get("children"), id_to_name))
+        if not (p_removed or p_added or "partners" in unread) or not (c_removed or c_added or "children" in unread):
             continue
         rebinds.append(UnionRebind(
             address=rc.get("address", ""),
@@ -172,12 +186,39 @@ def collect_union_rebinds(plan: dict[str, Any]) -> list[UnionRebind]:
             partners_added=p_added,
             children_removed=c_removed,
             children_added=c_added,
+            unread=unread,
         ))
     rebinds.sort(key=lambda r: r.address)
     return rebinds
 
 
 def format_rebinds(rebinds: list[UnionRebind]) -> str:
+    suspects = [r for r in rebinds if not r.unread]
+    unread = [r for r in rebinds if r.unread]
+    return "\n\n".join([_format_suspects(suspects), *([_format_unread(unread)] if unread else [])])
+
+
+def _format_unread(rebinds: list[UnionRebind]) -> str:
+    lines = [f"{len(rebinds)} union(s) whose partners and children both change, a set of them known only after the "
+             "apply (the plan creates a member of it):", ""]
+    for r in rebinds:
+        uid = f" [{r.union_id}]" if r.union_id else ""
+        lines.append(f"  {_resource_name(r.address)}{uid}")
+        for name, removed, added in (("partners", r.partners_removed, r.partners_added),
+                                     ("children", r.children_removed, r.children_added)):
+            lines.append(f"    {name}  now {r.unread[name]}, then not shown" if name in r.unread else
+                         f"    {name}  -{removed} +{added}")
+        # A family that only grows loses nobody; a full couple's new partner takes another's place.
+        if r.partners_removed or r.children_removed or len(r.unread.get("partners", [])) > 1:
+            lines.append("    → a member leaves it: this may be ANOTHER couple's Geni union; do NOT merge the partners "
+                         "and do not apply before you have checked that it is the same couple")
+        else:
+            lines.append("    → a family that grows looks so, and a union bound to another couple too: check before "
+                         "the apply that it is the same couple")
+    return "\n".join(lines)
+
+
+def _format_suspects(rebinds: list[UnionRebind]) -> str:
     if not rebinds:
         return "no union re-binding suspects (no partner+children co-change)."
     lines = [

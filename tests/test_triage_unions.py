@@ -178,6 +178,48 @@ class CollectUnionRebinds(unittest.TestCase):
         self.assertIn("MIS-BINDING", out)
         self.assertIn("do NOT merge", out)
 
+    def _growing(self, after, unknown):
+        """A living family, its union's sets in `unknown` left out of `after` as terraform leaves them."""
+        change = {"actions": ["update"], "after_unknown": dict.fromkeys(unknown, True),
+                  "before": {"id": "u1", "partners": ["profile-nil"], "children": ["profile-foma"]}, "after": after}
+        return _plan(_profile("foma_nilovich", "profile-foma"),
+                     {"address": "geni_union.nil_and_anna", "type": "geni_union", "change": change})
+
+    def test_a_family_that_gets_a_wife_and_a_child_is_no_mis_binding(self):
+        found = tu.collect_union_rebinds(self._growing({}, ("partners", "children")))
+        self.assertEqual([(r.partners_removed, r.children_removed) for r in found], [([], [])])
+        out = tu.format_rebinds(found)
+        self.assertNotIn("MIS-BINDING", out)
+        self.assertNotIn("do NOT merge", out)
+        self.assertIn("children  now ['foma_nilovich'], then not shown", out)
+        self.assertIn("check before the apply", out)
+
+    def test_a_new_child_alone_is_not_flagged(self):
+        self.assertEqual(self._names(self._growing({"partners": ["profile-nil"]}, ("children",))), [])
+
+    def test_a_replaced_partner_beside_a_hidden_set_is_still_said(self):
+        found = tu.collect_union_rebinds(self._growing({"partners": ["profile-savva"]}, ("children",)))
+        self.assertEqual((found[0].partners_removed, found[0].partners_added), (["profile-nil"], ["profile-savva"]))
+        out = tu.format_rebinds(found)
+        self.assertIn("partners  -['profile-nil'] +['profile-savva']", out)
+        self.assertIn("do NOT merge the partners", out)
+        self.assertNotIn("a family that grows", out)
+
+    def test_a_full_couple_s_new_partner_takes_another_s_place(self):
+        plan = self._growing({}, ("partners", "children"))
+        plan["resource_changes"][1]["change"]["before"]["partners"] = ["profile-nil", "profile-anna"]
+        self.assertIn("do NOT merge the partners", tu.format_rebinds(tu.collect_union_rebinds(plan)))
+
+    def test_a_suspect_and_a_hidden_one_are_told_apart(self):
+        plan = _plan(*self._growing({}, ("partners", "children"))["resource_changes"], _union_update(
+            "bound_wrong", {"partners": ["profile-a"], "children": ["profile-b"]},
+            {"partners": ["profile-c"], "children": ["profile-d"]}))
+        suspects, _, unread = tu.format_rebinds(tu.collect_union_rebinds(plan)).partition("known only after")
+        self.assertIn("1 suspected union MIS-BINDING", suspects)
+        self.assertIn("bound_wrong", suspects)
+        self.assertNotIn("bound_wrong", unread)
+        self.assertIn("nil_and_anna", unread)
+
     def test_no_rebinds_reports_nothing(self):
         self.assertIn("no union re-binding",
                       tu.format_rebinds(tu.collect_union_rebinds(_plan())))
