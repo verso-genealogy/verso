@@ -14,12 +14,15 @@ import pytest
 
 pytest.importorskip("PIL")
 
-from PIL import Image
+from PIL import Image, ImageChops, ImageStat
 
 from tests.ru.proofsheet.fixture import SOB_ALBUM, SOB_BIRTHS, World, sob_world
 from verso.core.proofsheet.spec import Crop, Spec, parse_spec
 from verso.core.scans import stanza
 from verso.core.scans.cli import main
+from verso.core.scans.image import show_half
+from verso.core.scans.level import carry
+from verso.core.scans.look import legible
 from verso.core.scans.window import Box
 from verso.ru.proofsheet import cut as cutmod
 from verso.ru.proofsheet.cut import MARKER, OutRefused, build, cut, file_name
@@ -333,13 +336,11 @@ box = [0.1, 0.3, 0.9, 0.45]
 def test_an_angled_window_s_mark_is_carried_onto_the_leaf(tmp_path: Path):
     """A window remembered at a turn is fractions of the turned leaf: its mark is drawn where `carry` takes it on
     the leaf as it lies, not at the same fractions."""
-    from verso.core.scans.level import carry
-
     world = sob_world(tmp_path, ANGLED, records=RECORDS)
     spec = spec_of(f'[[question.crop]]\nkind = "page"\nalbum = "{SOB_ALBUM}"\nfolio = "2об"\ncaption = "c"\n'
                    f'marks = [{{ record = "{SOB_BIRTHS}/m3", role = "current" }}]\n')
     plan_ = one_plan(spec, ctx_of(world))
-    assert plan_.marks == ((Box(0.1, 0.3, 0.9, 0.45), "current", 6.0),)
+    assert plan_.marks == ((Box(0.1, 0.3, 0.9, 0.45), "current", 6.0, ""),)
     leaf = plan_.pages[0]
     from verso.ru.scans.album import open_page
     w0, h0 = open_page(world.frames / SOB_ALBUM, leaf).size
@@ -410,7 +411,6 @@ def test_an_out_under_a_file_exits_2_and_a_colour_crop_of_an_rgba_frame_is_cut(t
 def test_a_page_of_a_spread_is_drawn_whole_with_its_marks_where_they_lie_on_the_leaf():
     """A proofsheet's page is the page as shown — the right page of a spread with the strip of its facing leaf by the
     gutter — and a mark in the leaf's fractions is drawn on the leaf, not on the strip."""
-    from verso.core.scans.image import show_half
     frame = Image.new("RGB", (1000, 400), "white")
     shown = show_half(frame, "R")
     page = cutmod._page(shown, [(Box(0.0, 0.25, 0.5, 0.75), "current", 0.0)],  # pyright: ignore[reportPrivateUsage]
@@ -421,3 +421,99 @@ def test_a_page_of_a_spread_is_drawn_whole_with_its_marks_where_they_lie_on_the_
     assert red, "the mark is drawn"
     assert abs(red[0] - shown.left * scale) <= 1                    # its left side on the leaf's edge, past the strip
     assert abs(red[-1] - (shown.left + shown.width * 0.5) * scale) <= 1
+
+
+# ---------------------------------------------------------------------- a window of the whole frame (`on = "frame"`)
+
+SPREAD_FRAME = "0005_(2об-3).jpg"
+RECORD_M3 = f'[[question.crop]]\nkind = "record"\nrecord = "{SOB_BIRTHS}/m3"\nzoom = 1\ncolour = true\ncaption = "c"\n'
+
+
+def on_frame(folio: str, box: Box, angle: float = 0.0) -> str:
+    return (f'[[album."{SOB_ALBUM}".box]]\nfolio = "{folio}"\npart = 1\nrecord = 3\ngender = "м"\nangle = {angle}\n'
+            f'box = [{box.x0}, {box.y0}, {box.x1}, {box.y1}]\non = "frame"\n')
+
+
+def lay_on_its_side(world: World) -> Any:
+    """The world's spread shot on its side, a quarter clockwise, and its album saying so (`rotate = 90`); the spread as
+    it is read, upright."""
+    path = world.frames / SOB_ALBUM / SPREAD_FRAME
+    with Image.open(path) as im:
+        upright = im.convert("RGB")
+    path.unlink()
+    upright.rotate(-90, expand=True).save(path.with_suffix(".png"))
+    toml = world.village / "scans.toml"
+    toml.write_text(toml.read_text(encoding="utf-8").replace("top = 0.12", "top = 0.12\nrotate = 90"), encoding="utf-8")
+    return upright
+
+
+@pytest.mark.parametrize("box", [Box(0.05, 0.3, 0.45, 0.4),       # on the left page
+                                 Box(0.3, 0.3, 0.8, 0.4)])         # over both pages
+def test_a_window_of_the_whole_frame_is_cut_from_the_frame(tmp_path: Path, box: Box):
+    world = sob_world(tmp_path, on_frame("2об", box), records=RECORDS)
+    ours = cut(one_plan(spec_of(RECORD_M3), ctx_of(world)), ctx_of(world))
+    with Image.open(world.frames / SOB_ALBUM / SPREAD_FRAME) as frame:
+        theirs = legible(frame.crop(box.pixels(*frame.size)), grey=False, enhance=1.0)
+    assert ours.size == theirs.size
+    assert ours.tobytes() == theirs.tobytes()
+
+
+def test_a_window_of_the_whole_frame_is_turned_as_the_album_turns_the_frame(tmp_path: Path):
+    read = Box(0.3, 0.25, 0.8, 0.375)                               # where it lies on the spread as it is read
+    world = sob_world(tmp_path, on_frame("2об", read.turned(-90)), records=RECORDS)
+    upright = lay_on_its_side(world)
+    ours = cut(one_plan(spec_of(RECORD_M3), ctx_of(world)), ctx_of(world))
+    theirs = legible(upright.crop(read.pixels(*upright.size)), grey=False, enhance=1.0)
+    assert all(abs(a - b) <= 1 for a, b in zip(ours.size, theirs.size, strict=True))
+    assert abs(ours.width / ours.height - theirs.width / theirs.height) < 0.05
+    fit = ours.resize(theirs.size)
+    assert ImageStat.Stat(ImageChops.difference(fit, theirs).convert("L")).mean[0] < 8
+
+
+@pytest.mark.parametrize("turned", [False, True])
+def test_a_spread_s_band_follows_a_window_of_the_whole_frame(tmp_path: Path, turned: bool):
+    read = Box(0.05, 0.25, 0.45, 0.375)
+    world = sob_world(tmp_path, on_frame("2об", read.turned(-90) if turned else read), records=RECORDS)
+    if turned:
+        lay_on_its_side(world)
+    spec = spec_of(f'[[question.crop]]\nkind = "spread"\nrecord = "{SOB_BIRTHS}/m3"\ncaption = "c"\n')
+    plan_ = one_plan(spec, ctx_of(world))
+    assert plan_.box is not None
+    assert (plan_.box.y0, plan_.box.y1) == pytest.approx((0.25, 0.375))
+
+
+def test_a_slanted_window_of_the_whole_frame_gives_the_band_of_its_leaf(tmp_path: Path):
+    """Turned about the frame's middle, a window of the left page lies lower or higher on the turned frame than on the
+    page: the band is where it lies on the page."""
+    frame = (4000, 3000)
+    lies = (0.05, 0.4, 0.45, 0.5)
+    slanted = Box(*carry(lies, *frame, 0.0, 5.0))
+    assert abs(slanted.y0 - 0.4) > 0.02
+    world = sob_world(tmp_path, on_frame("2об", slanted, 5.0), records=RECORDS)
+    spec = spec_of(f'[[question.crop]]\nkind = "spread"\nrecord = "{SOB_BIRTHS}/m3"\ncaption = "c"\n')
+    plan_ = one_plan(spec, ctx_of(world))
+    assert plan_.box is not None
+    assert (plan_.box.y0, plan_.box.y1) == pytest.approx((0.4, 0.5), abs=0.002)
+
+
+@pytest.mark.parametrize(("folio", "half", "angle"), [("2об", "L", 0.0), ("3", "R", 0.0), ("3", "R", 4.0)])
+def test_the_mark_of_a_window_of_the_whole_frame_lies_on_its_page(tmp_path: Path, folio: str, half: str, angle: float):
+    lies = Box(0.1, 0.3, 0.4, 0.45) if half == "L" else Box(0.6, 0.3, 0.9, 0.45)      # on the frame as it lies
+    with_album = sob_world(tmp_path, records=RECORDS)
+    path = with_album.frames / SOB_ALBUM / SPREAD_FRAME
+    with Image.open(path) as im:
+        size = im.size
+    drawn = Box(*carry((lies.x0, lies.y0, lies.x1, lies.y1), *size, 0.0, angle)) if angle else lies
+    toml = with_album.village / "scans.toml"
+    toml.write_text(toml.read_text(encoding="utf-8") + on_frame(folio, drawn, angle), encoding="utf-8")
+    Image.new("RGB", size, "white").save(path)
+    spec = spec_of(f'[[question.crop]]\nkind = "page"\nalbum = "{SOB_ALBUM}"\nfolio = "{folio}"\ncaption = "c"\n'
+                   f'colour = true\nmarks = [{{ record = "{SOB_BIRTHS}/m3", role = "current" }}]\n')
+    page = cut(one_plan(spec, ctx_of(with_album)), ctx_of(with_album))
+    red = [x for x in range(page.width) if page.getpixel((x, int(page.height * 0.37))) != (255, 255, 255)]
+    shown = show_half(Image.new("L", size), half)
+    first = 0 if half == "L" else size[0] - shown.image.width        # the frame's column the page begins at
+    scale = page.width / shown.image.width
+    assert red, "the mark is drawn"
+    assert red[0] == pytest.approx((lies.x0 * size[0] - first) * scale, abs=3)
+    assert red[-1] == pytest.approx((lies.x1 * size[0] - first) * scale, abs=3)

@@ -36,5 +36,12 @@ class Box:
         return (int(width * self.x0), int(height * self.y0),
                 int(width * self.x1), int(height * self.y1))
 
+    def turned(self, turn: int) -> Box:
+        """This window on its sheet turned `turn` degrees counter-clockwise, a multiple of 90."""
+        box = self
+        for _ in range((turn % 360) // 90):
+            box = Box(box.y0, 1 - box.x1, box.y1, 1 - box.x0)
+        return box
+
     def __str__(self) -> str:
         return f"x {self.x0:g}–{self.x1:g}, y {self.y0:g}–{self.y1:g}"
