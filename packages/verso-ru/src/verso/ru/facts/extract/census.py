@@ -180,11 +180,11 @@ def _previous_revision(records: Any) -> int | None:
     NOT `prev_revision_year=`, though the name invites it. That kwarg is a gate
     — «this roll has a known prior revision», which the translator reads only
     for whether it is set — and its value is whatever the author typed. Four
-    books contradict their own ages with it: a book of 1795 declares 1762
-    while its 242 comparable members are 13 years older than their previous
-    age, which is 1782; three books of 1816 declare 1815 while
-    theirs are 4 years older, which is 1811. Read as a date, it put 433 ages
-    twenty years early and 90 four years late.
+    books of a corpus contradicted their own ages with it until CAI006 was
+    written: a book of 1795 declared 1762 while its 242 comparable members
+    were 13 years older than their previous age, which is 1782; three books
+    of 1816 declared 1815 while theirs were 4 years older, which is 1811.
+    Read as a date, it put 433 ages twenty years early and 90 four years late.
 
     CAI002 measures the same two columns by the roll's own year, and by this table
     where it writes none; CAI006 says where that year contradicts the roll's ages. Where the table has no

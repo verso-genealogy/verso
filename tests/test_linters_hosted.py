@@ -68,7 +68,7 @@ def test_every_code_has_a_class():
 
 def test_every_code_has_a_scope():
     """`scope` says where a code is answered (`record`, `set`, `file`, `source`, `layer`): the class `source` is the
-    scope `source`, ZGS003 is a finding about a book, ULC001 reads one fact of the whole file, the LEX codes a names
+    scope `source`, ZGS003 and CAI006 are findings about a book, ULC001 reads one fact of the whole file, the LEX codes a names
     layer's files, and every other code is a record's."""
     table = hosted.readiness()
     assert len(table) == 121
@@ -76,8 +76,8 @@ def test_every_code_has_a_scope():
     assert {c for c, r in table.items() if r.scope == "layer"} == set(LINTER_CODES["lexicon"])
     assert {table[c].cls for c in LINTER_CODES["lexicon"]} == {"context"}
     assert {c for c, r in table.items() if r.scope == "source"} == {c for c, r in table.items() if r.cls == "source"}
-    assert {c for c, r in table.items() if r.scope in ("set", "file")} == {"ZGS003", "ULC001"}
-    assert table["ZGS003"].scope == "set" and table["ULC001"].scope == "file"
+    assert {c for c, r in table.items() if r.scope in ("set", "file")} == {"ZGS003", "CAI006", "ULC001"}
+    assert table["ZGS003"].scope == table["CAI006"].scope == "set" and table["ULC001"].scope == "file"
     # RVR001's `page_*` variants are the source's alone (the export has no trace of them): the code is a record's
     assert table["RVR001"].scope == "record"
 
