@@ -119,8 +119,9 @@ writes nothing.
 
 A window's `box` is in fractions of its page's leaf: the frame turned as the album says, a spread cut to the page's
 half. One with `on = "frame"` is in fractions of the whole frame as shot — its orientation tag applied, the album's turn
-not —: so Verso keeps a window drawn on a whole spread, and any over both of its pages, filed under the page it begins
-on. A proofsheet cuts it from the whole frame, and marks it on its page where it lies there.
+not —: so Verso keeps a window drawn on a whole frame of a spread or of a turned album, and any over both pages of a
+spread, filed under the page it begins on. A proofsheet cuts it from the whole frame, and marks it on its page where it
+lies there.
 
 A leaf photographed at a slant takes `--angle DEG|auto` (degrees counter-clockwise, within ±45; `auto` measures
 the lines). `rows` turns the page level before it reads the rows: the leaf, `--x0`/`--x1`, `--top`/`--bottom` and
@@ -307,7 +308,7 @@ The modules' `__all__` is public ([compatibility](compatibility.md)):
 | `verso.core.scans.window` | `Box`, a window in fractions; `FULL_WIDTH`, `SPILL`, `within` |
 | `verso.core.scans.level` | `turn`, `turned_size`, `level_crop`, `line_angle`, `slant`, `carry`; `STRAIGHT`, `MAX_ANGLE` |
 | `verso.core.scans.look` | `Look`, `legible`, `coloured_ink`; `PLAIN`, `INKS`, `MAX_ENHANCE` |
-| `verso.core.scans.stanza` | `Stanza`, `Stanzas`, `StanzaError`, `for_album`, `rotation`, `enhance_for`, `form_for`, `RecordWindow`, `normalize_record`, `same_album`, `MAX_ANGLE` |
+| `verso.core.scans.stanza` | `Stanza`, `Stanzas`, `StanzaError`, `for_album`, `rotation`, `enhance_for`, `form_for`, `RecordWindow`, `normalize_record`, `same_album`, `MAX_ANGLE`, `ON_FRAME` |
 | `verso.core.scans.marking` | `Marking`, `MarkedFrame`, `Problem`, `read`, `problems`, `render`, `render_frame`, `label`, `same_file`; `KINDS`, `KEYS`, `TURNS` |
 | `verso.core.scans.sheets` | `contact_sheet`, `strips_sheet`, `fit_width`, `grid_sheets` |
 | `verso.ru.scans.folio` | `Page`, `parse_album`, `parse_frame`, `frame_pages`, `check_album`, `check_pages`, `format_report`, `expand_spreads`, `renumber_scans`; `FRAME_PREFIX`, `VERSO_SUFFIX` |

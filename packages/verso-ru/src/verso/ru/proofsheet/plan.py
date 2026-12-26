@@ -513,8 +513,8 @@ class _Planner:
 
     def band_of(self, window: RecordWindow, album: _Album) -> tuple[float, float]:
         """The heights of a remembered window on its leaf: its own, and one of the whole frame's (`ON_FRAME`) as they lie
-        once the album has turned the frame. A slanted one is laid level by a spread's usual shape, 4 : 3: the frame is
-        not opened to plan, and another shape moves the band by thousandths."""
+        once the album has turned the frame. A slanted one of a spread is laid level by its usual shape, 4 : 3: the
+        frame is not opened to plan, and at a leaf's usual slant another shape moves the band by thousandths."""
         if window.on != ON_FRAME:
             return window.box.y0, window.box.y1
         page = album.page(window.folio)

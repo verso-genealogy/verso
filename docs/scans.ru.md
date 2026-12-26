@@ -121,9 +121,9 @@ marking = [
 
 `box` окна — в долях листа его страницы: кадр повёрнут, как говорит альбом, от разворота взята половина страницы.
 Окно с `on = "frame"` — в долях целого кадра, как он снят: метка ориентации применена, поворот альбома — нет. Так Verso
-хранит окно, нарисованное на целом развороте, и всякое окно через обе его страницы; записано оно за страницей, на
-которой начинается. Лист вычитки вырезает такое окно из целого кадра и отмечает его на странице там, где оно на ней
-лежит.
+хранит окно, нарисованное на целом кадре разворота или повёрнутого альбома, и всякое окно через обе страницы разворота;
+записано оно за страницей, на которой начинается. Лист вычитки вырезает такое окно из целого кадра и
+отмечает его на странице там, где оно на ней лежит.
 
 Лист, снятый наискось, берёт `--angle DEG|auto` (градусы против часовой стрелки, в пределах ±45; `auto` меряет
 строки). `rows` поворачивает страницу ровно, прежде чем искать строки: лист, `--x0`/`--x1`, `--top`/`--bottom` и
@@ -309,7 +309,7 @@ q2.a: no own="только если в 1911 г."
 | `verso.core.scans.window` | `Box`, окно в долях; `FULL_WIDTH`, `SPILL`, `within` |
 | `verso.core.scans.level` | `turn`, `turned_size`, `level_crop`, `line_angle`, `slant`, `carry`; `STRAIGHT`, `MAX_ANGLE` |
 | `verso.core.scans.look` | `Look`, `legible`, `coloured_ink`; `PLAIN`, `INKS`, `MAX_ENHANCE` |
-| `verso.core.scans.stanza` | `Stanza`, `Stanzas`, `StanzaError`, `for_album`, `rotation`, `enhance_for`, `form_for`, `RecordWindow`, `normalize_record`, `same_album`, `MAX_ANGLE` |
+| `verso.core.scans.stanza` | `Stanza`, `Stanzas`, `StanzaError`, `for_album`, `rotation`, `enhance_for`, `form_for`, `RecordWindow`, `normalize_record`, `same_album`, `MAX_ANGLE`, `ON_FRAME` |
 | `verso.core.scans.marking` | `Marking`, `MarkedFrame`, `Problem`, `read`, `problems`, `render`, `render_frame`, `label`, `same_file`; `KINDS`, `KEYS`, `TURNS` |
 | `verso.core.scans.sheets` | `contact_sheet`, `strips_sheet`, `fit_width`, `grid_sheets` |
 | `verso.ru.scans.folio` | `Page`, `parse_album`, `parse_frame`, `frame_pages`, `check_album`, `check_pages`, `format_report`, `expand_spreads`, `renumber_scans`; `FRAME_PREFIX`, `VERSO_SUFFIX` |
