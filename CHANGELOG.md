@@ -5,6 +5,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.94 — 2026-12-26
+
+Nothing a corpus generates moves. Addresses by res_name are deprecated and go in 0.2; in a village keyed by its records' ids the
+reports on a plan advise what such a village does, and the proofsheet's page has a dark theme.
+
+### Changed
+
+- `verso scans proofsheet`: the page has a dark theme. It follows the system's, or a viewer's that sets `data-theme`; the
+  crops keep the scan's colours, the light theme is as it was, and print is light.
+- In a village keyed by its records' ids the reports on a plan say what such a village does. `verso triage-unions`: let a
+  union's key go (`verso r1-forget`) or pin it, never a `moved` or «safe». `verso drift` and `verso verify-plan`: a mention
+  in `persons/`, `keeper=` and `moved=True`, not `profiles_to_consolidate`. `verso tree-conflicts`: its next steps name
+  `verso triage-unions`, not the detector, which refuses such a village. What the commands find, their exit codes and the
+  `kind` of `verify-plan --json` are as they were; its `detail` is the new text.
+- `verso candidates` drafts a fold, in a village keyed by its records' ids, as `verso tree-conflicts --write` would write it:
+  the calls `person(…)` and `geni(…)` of a new person or of the one there is, or why there is none.
+- The toy example is keyed by its records' ids.
+
+### Deprecated
+
+- Addresses by res_name go in 0.2: a village whose `village.toml` does not say `[geni] addresses = "r1"` makes `verso
+  generate-tf` warn (`DeprecationWarning`). An applied village moves with `verso r1-migrate` and `verso r1-finish`; one with
+  no state yet writes the key and generates.
+- `verso moved-blocks`, `verso detector` and `verso canonicalize-legacy-tf`, which work on those addresses alone, warn and go
+  in 0.2 with them. In a village keyed by its records' ids they refuse, as before.
+
 ## 0.1.93 — 2026-12-25
 
 Nothing a corpus generates moves. A member of a confession list may keep the number the scribe wrote, apart from their place in
