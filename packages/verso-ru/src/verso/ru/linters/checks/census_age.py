@@ -325,6 +325,29 @@ def roll_ages(diffs: Sequence[int], year: int, written: object = None) -> RollAg
     return said
 
 
+def _ages_of_call(census: ast.Call) -> RollAges | None:
+    """`roll_ages` of a `census_records(…)` call; None for one whose year, or whose previous revision's, is no literal."""
+    year = _census_year(census)
+    kw = _kwargs(census).get("prev_revision_year")
+    written = _int_literal(kw.value) if kw is not None else None
+    # A year written as a name or an expression is not read here, and is not «none written»: the roll is left alone.
+    if year is None or (kw is not None and written is None and not isinstance(kw.value, ast.Constant)):
+        return None
+    return roll_ages([p.age - p.previous for m in _member_calls(census) if (p := _member_pair(m)) is not None], year, written)
+
+
+def rolls_ages(text: str) -> dict[int, RollAges]:
+    """What the ages of each roll of a DSL file say of its previous revision, by the line its call starts on; a roll whose
+    years are no literals is left out, and a text that does not parse gives none."""
+    try:
+        tree = shared_ast.parse(text)
+    except SyntaxError:
+        return {}
+    return {node.lineno: ages for node in shared_ast.walk(tree)
+            if isinstance(node, ast.Call) and _call_func_name(node) == "census_records"
+            and (ages := _ages_of_call(node)) is not None}
+
+
 def _collect(tree: ast.AST, lines: list[str] | None = None) -> list[dict[str, object]]:
     return [as_dict(i) for i in _issues(tree, lines)]
 
@@ -336,20 +359,14 @@ def _issues(tree: ast.AST, lines: list[str] | None = None) -> list[Issue]:
                 and _call_func_name(census) == "census_records"):
             continue
         census_year = _census_year(census)
-        members = _member_calls(census)
         previous_year = None
-        kw = _kwargs(census).get("prev_revision_year")
-        written = _int_literal(kw.value) if kw is not None else None
-        # A year written as a name or an expression is not read here, and is not «none written»: the roll is left alone.
-        unread = kw is not None and written is None and not isinstance(kw.value, ast.Constant)
-        if census_year is not None and not unread:
-            previous_year = previous_year_of(census_year, written)
-            ages = roll_ages([p.age - p.previous for m in members if (p := _member_pair(m)) is not None],
-                             census_year, written)
+        ages = _ages_of_call(census)
+        if census_year is not None and ages is not None:
+            previous_year = ages.previous_year
             if ages.misdated:
                 issues.append(_misdated(census, census_year, ages, lines))
                 previous_year = None       # the year is wrong: no member is measured by it
-        for m in members:
+        for m in _member_calls(census):
             issues.extend(_check_member(m, census_year, previous_year, lines))
     issues.sort(key=lambda i: i.line or 0)  # a member's finding always has its line
     return issues

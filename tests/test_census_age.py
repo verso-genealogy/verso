@@ -151,6 +151,15 @@ class TestPreviousRevisionOfTheRoll(unittest.TestCase):
         self.assertEqual(_said(_roll((48, 32), written="1840 + 2")), [])
         self.assertEqual(_said(_roll((48, 32), written="None")), [("CAI002", "gap")])
 
+    def test_each_roll_of_a_file_by_its_line(self):
+        def roll(name: str, year: str, written: str) -> str:
+            return (f'{name} = census_records("a", "f", "i", "d", "{HOME}", {year},\nhousehold("1", member(1, person("Лука"), '
+                    f'CensusRole.HEAD, age=40, previous_age=32)), prev_revision_year={written})\n')
+        found = check.rolls_ages(roll("one", "1858", "1850") + roll("two", "1858", "PREV") + roll("three", "1834", "None"))
+        self.assertEqual({line: (ages.previous_year, ages.stated, ages.pairs, ages.agree) for line, ages in found.items()},
+                         {1: (1850, 1850, 1, 1), 5: (1816, None, 1, 0)})
+        self.assertEqual(check.rolls_ages("one = census_records("), {})
+
     def test_a_member_added_leaves_the_finding_the_one_it_was(self):
         before = _roll((48, 40), (27, 20), (33, 25), written=1834)[0]["message"]
         after = _roll((48, 40), (27, 20), (33, 25), (12, 4), written=1834)[0]["message"]
