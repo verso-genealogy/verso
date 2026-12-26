@@ -182,8 +182,9 @@ These read the saved plan, `_plan.json` ([the plan](geni.md#the-plan)).
 - `verso triage-unions --village Степанчиково` — each union the plan deletes or replaces: `husk` (no
   partners, no children — safe), `live-couple` (partners — prefer a `moved`), `live-children` (children — a
   `moved` or `removed { destroy = false }` is needed); and an update that changes both the partners and the
-  children, a union bound to the wrong couple. Where the plan creates a new partner or child, Terraform does not
-  show that set before the apply: such a union is listed apart, to be checked by hand. In a village keyed by its records' ids no delete is safe: each
+  children, a union bound to the wrong couple. Terraform does not show a set before the apply when the plan
+  creates a new member of it: if both change and one is not shown, the union is listed apart, to be checked by
+  hand. In a village keyed by its records' ids no delete is safe: each
   line says to let the key go (`verso r1-forget`) or to pin it (`union_keys.tsv`). A report, not a gate: [the gate](geni.md#the-gate) is
   `verso verify-plan`.
 - `verso audit-unions` and `verso audit-matches` (in the village's directory) ask Geni, before an apply:

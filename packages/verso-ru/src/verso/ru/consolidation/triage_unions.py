@@ -208,8 +208,13 @@ def _format_unread(rebinds: list[UnionRebind]) -> str:
                                      ("children", r.children_removed, r.children_added)):
             lines.append(f"    {name}  now {r.unread[name]}, then not shown" if name in r.unread else
                          f"    {name}  -{removed} +{added}")
-        lines.append("    → a family that grows looks so, and a union bound to another couple too: check before the "
-                     "apply that it is the same couple")
+        # A family that only grows loses nobody; a full couple's new partner takes another's place.
+        if r.partners_removed or r.children_removed or len(r.unread.get("partners", [])) > 1:
+            lines.append("    → a member leaves it: this may be ANOTHER couple's Geni union; do NOT merge the partners "
+                         "and do not apply before you have checked that it is the same couple")
+        else:
+            lines.append("    → a family that grows looks so, and a union bound to another couple too: check before "
+                         "the apply that it is the same couple")
     return "\n".join(lines)
 
 

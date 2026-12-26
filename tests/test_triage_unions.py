@@ -180,9 +180,10 @@ class CollectUnionRebinds(unittest.TestCase):
 
     def _growing(self, after, unknown):
         """A living family, its union's sets in `unknown` left out of `after` as terraform leaves them."""
-        update = _union_update("nil_and_anna", {"partners": ["profile-nil"], "children": ["profile-foma"]}, after)
-        update = {**update, "change": {**update["change"], "after_unknown": dict.fromkeys(unknown, True)}}
-        return _plan(_profile("foma_nilovich", "profile-foma"), update)
+        change = {"actions": ["update"], "after_unknown": dict.fromkeys(unknown, True),
+                  "before": {"id": "u1", "partners": ["profile-nil"], "children": ["profile-foma"]}, "after": after}
+        return _plan(_profile("foma_nilovich", "profile-foma"),
+                     {"address": "geni_union.nil_and_anna", "type": "geni_union", "change": change})
 
     def test_a_family_that_gets_a_wife_and_a_child_is_no_mis_binding(self):
         found = tu.collect_union_rebinds(self._growing({}, ("partners", "children")))
@@ -199,7 +200,15 @@ class CollectUnionRebinds(unittest.TestCase):
     def test_a_replaced_partner_beside_a_hidden_set_is_still_said(self):
         found = tu.collect_union_rebinds(self._growing({"partners": ["profile-savva"]}, ("children",)))
         self.assertEqual((found[0].partners_removed, found[0].partners_added), (["profile-nil"], ["profile-savva"]))
-        self.assertIn("partners  -['profile-nil'] +['profile-savva']", tu.format_rebinds(found))
+        out = tu.format_rebinds(found)
+        self.assertIn("partners  -['profile-nil'] +['profile-savva']", out)
+        self.assertIn("do NOT merge the partners", out)
+        self.assertNotIn("a family that grows", out)
+
+    def test_a_full_couple_s_new_partner_takes_another_s_place(self):
+        plan = self._growing({}, ("partners", "children"))
+        plan["resource_changes"][1]["change"]["before"]["partners"] = ["profile-nil", "profile-anna"]
+        self.assertIn("do NOT merge the partners", tu.format_rebinds(tu.collect_union_rebinds(plan)))
 
     def test_a_suspect_and_a_hidden_one_are_told_apart(self):
         plan = _plan(*self._growing({}, ("partners", "children"))["resource_changes"], _union_update(
