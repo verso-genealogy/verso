@@ -221,7 +221,8 @@ A union that gets a member the same plan creates shows Terraform none of that se
 member's id is not known yet, and the set is unknown whole. `verso merge-plan` detaches nobody from such a set and
 names the union in a note: run it again on the second, refreshed plan, which lists a member really dropped.
 A child of a forgotten union that may stand in such a set is named in a note of its own, with the command: no later
-plan lists it.
+plan lists it. A merge whose place in the unions cannot be checked for the same reason still runs as the config says, with a
+note to check it by hand.
 
 `--check-unions` reads the unions. A merge on Geni cannot be undone.
 

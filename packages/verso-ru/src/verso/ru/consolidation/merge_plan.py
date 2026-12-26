@@ -358,15 +358,22 @@ def union_evidence(view: PlanView, dup_ids: set[str]) -> dict[str, set[str]]:
 
 
 def unplaced_partners(view: PlanView, dup_ids: set[str]) -> set[str]:
-    """The dups whose union leaves with a child the plan shows in no union, while some union's children are unknown:
-    the child may stand there, so the union `union_evidence` found to hold most of the children may not be the one
+    """The dups whose union leaves with a child that may stand in a union whose children are unknown — one the plan
+    shows in no union, or one that stood there already —, so the union `union_evidence` found to hold most of the children may not be the one
     they join. Its evidence contradicts a merge still, and names none."""
     staying = [u for u in view.unions if u.after_children is not None]
     if not any(u.children_unknown for u in staying):
         return set()
-    placed = {c for u in staying for c in u.after_children or () if c}
+    placed = ({c for u in staying for c in u.after_children or () if c}
+              - {c for u in staying if u.children_unknown for c in u.before_children})
     return {p for u in view.unions if u.after_partners is None and set(u.before_children) - placed - dup_ids
             for p in u.before_partners if p in dup_ids}
+
+
+def _unread_beside(view: PlanView, dup_id: str) -> list[UnionChange]:
+    """The staying unions a dup is a member of whose set it stands in is unknown: who takes its place is not shown."""
+    return [u for u in view.unions if (u.partners_unknown and dup_id in u.before_partners)
+            or (u.children_unknown and dup_id in u.before_children)]
 
 
 def profile_names_in(source: str, key: str) -> list[str] | None:
@@ -561,6 +568,11 @@ def build(plan: Mapping[str, Any], move_list: Mapping[str, str], *,
             phase = BEFORE if unions else AFTER
             note = (f"the unions put {', '.join(sorted(seen))} in its place; --into overrides"
                     if seen and keep not in seen else "")
+            unread = _unread_beside(view, p.profile_id)
+            if not seen and (unread or p.profile_id in unplaced):
+                note = (f"check by hand that this is the same person: the unions cannot confirm it, for the plan creates "
+                        f"a member of {_listed(unread) if unread else 'a union its children may join'}, and "
+                        "terraform shows who stands there only after the apply")
         out.merges.append(Merge(p.name, p.profile_id, canonical, keep, via, phase, unions, note, p.previous))
 
     _plan_unions(view, out)
@@ -660,13 +672,18 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
         if w not in out.watches:
             out.watches.append(w)
 
+    kept_as: dict[str, list[UnionChange]] = defaultdict(list)   # a union's id → the addresses that keep it
+    for u in view.unions:
+        if u.union_id and u.after_partners is not None and "delete" not in u.actions:
+            kept_as[u.union_id].append(u)
+
     for u in view.unions:
         if u.fate != "collapsed" or not u.union_id:
             continue
+        if u.union_id in kept_as:
+            continue  # one union under two addresses already: the other keeps it, its members with it
         partners = frozenset(m(q) for q in u.before_partners)
         joined = by_partners.get(partners)
-        if joined is not None and joined.union_id == u.union_id:
-            continue  # one union under two addresses already
         if joined is not None and joined.union_id is None:
             out.notes.append(
                 f"{u.label()}: the plan creates {joined.address} with the same partners — the "
@@ -690,9 +707,9 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
                 detaches.setdefault((m(c), u.union_id), Detach(
                     m(c), u.union_id, u.address, why, others[0].label()))
             elif maybe := _may_hold(view, partners, m):
-                out.notes.append(f"{u.label()}: {m(c)} may also stand in {_listed(maybe)}, whose children are known "
-                                 "only after the apply. If it does, detach it from this one then (no later plan "
-                                 f"lists it): geni profile detach-union -yes {m(c)} {u.union_id}")
+                out.notes.append(f"{u.label()}: {m(c)} may also stand in {maybe}, whose children are known only after "
+                                 "the apply. If it does, detach it from this one then (no later plan lists it): "
+                                 f"geni profile detach-union -yes {m(c)} {u.union_id}")
             else:
                 out.notes.append(f"{u.label()}: {m(c)} keeps it as its only parent union, "
                                  "which terraform no longer manages")
@@ -701,10 +718,11 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
         if (u.after_partners is None or not u.union_id or not u.before_members
                 or "delete" in u.actions):
             continue
-        kept = u.after_known()
+        same = kept_as[u.union_id]              # what one address lists, another need not
+        kept = {x for o in same for x in o.after_known()}
         for x in u.before_members:
             role = "partner" if x in u.before_partners else "child"
-            if u.partners_unknown if role == "partner" else u.children_unknown:
+            if any(o.partners_unknown if role == "partner" else o.children_unknown for o in same):
                 continue                        # not read as dropped: `after` holds none of the set
             if m(x) not in kept and x not in blocked:
                 detaches.setdefault((m(x), u.union_id), Detach(
@@ -715,24 +733,27 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
             if not any(w.union_id == u.union_id for w in out.watches):
                 watch(UnionWatch(u.union_id, u.address, u.fate, "kept"))
     out.detaches = list(detaches.values())
-    unread = [u for u in view.unions if u.union_id and (u.partners_unknown and u.before_partners
-                                                        or u.children_unknown and u.before_children)]
+    unread = [u for u in view.unions if u.union_id and ((u.partners_unknown and u.before_partners)
+                                                        or (u.children_unknown and u.before_children))]
     if unread:
         out.notes.append(f"{len(unread)} union(s) get a member this plan creates, and terraform shows none of that "
                          f"set before the apply: {_listed(unread)}. Whether they also drop a member cannot be read "
                          "here — run merge-plan on the second, refreshed tf-plan")
 
 
-def _may_hold(view: PlanView, partners: Collection[str], merged: Callable[[str], str]) -> list[UnionChange]:
-    """The unions that may hold a child of a union of `partners` (as they stand after the merges): their children are
-    unknown, and a partner is one of these or unknown."""
-    return [u for u in view.unions if u.children_unknown
-            and (u.partners_unknown or {merged(q) for q in u.after_partners or () if q} & set(partners))]
+def _may_hold(view: PlanView, partners: Collection[str], merged: Callable[[str], str]) -> str:
+    """The unions that may hold a child of a union of `partners` (as they stand after the merges), for a note: every
+    one whose children are unknown, those that share a partner by name; empty where there is none."""
+    unknown = [u for u in view.unions if u.children_unknown]
+    near = [u for u in unknown if {merged(q) for q in u.after_partners or () if q} & set(partners)]
+    far = len(unknown) - len(near)
+    if not near or not far:
+        return _listed(unknown)
+    return f"{_listed(near)}, or in {far} more"
 
 
-def _listed(unions: Sequence[UnionChange], most: int = 5) -> str:
-    more = f" and {len(unions) - most} more" if len(unions) > most else ""
-    return ", ".join(u.label() for u in unions[:most]) + more
+def _listed(unions: Sequence[UnionChange]) -> str:
+    return ", ".join(u.label() for u in unions)
 
 
 # ── Report ──────────────────────────────────────────────────────────────────
