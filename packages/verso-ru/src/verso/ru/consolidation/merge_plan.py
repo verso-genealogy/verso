@@ -194,7 +194,7 @@ class PlanView:
     def name_of(self, profile_id: str) -> str | None:
         """The res_name that holds `profile_id` after the apply."""
         for p in self.profiles.values():
-            if p.profile_id == profile_id and p.actions != ("forget",):
+            if p.profile_id == profile_id and p.actions not in (("forget",), ("delete",)):
                 return p.name
         return None
 
@@ -576,9 +576,9 @@ def build(plan: Mapping[str, Any], move_list: Mapping[str, str], *,
                 "a union its children may join" if p.profile_id in unplaced else "")
         elif keep == p.profile_id:
             phase, note = DONE, "state already follows the survivor (merged on Geni before this plan)"
-        elif held is not None and via != "--into":
+        elif held is not None:                  # --into too: it would merge a living man, whom the plan keeps, away
             phase, note = CONFLICT, (f"{p.profile_id} is {held}'s too, which the plan keeps, and not {canonical}'s — "
-                                     "merged on Geni into another person?")
+                                     f"merged on Geni into another person? If rightly, --into {p.name}={held}")
         elif seen and keep not in seen and via != "--into":
             phase, note = CONFLICT, (
                 f"the unions put {', '.join(sorted(seen))} in its place, not {keep} — "
@@ -709,6 +709,7 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
     blocked = {mg.dup_id for mg in out.merges if mg.phase in (UNRESOLVED, CONFLICT)}
     detaches: dict[tuple[str, str], Detach] = {}
     undecided: set[tuple[str, str | None]] = set()
+    fused_away: dict[tuple[str, str | None], str] = {}  # (a child, the union its own fuses with) → the note
 
     def members(of: Iterable[str | None]) -> frozenset[str]:
         return frozenset(m(q) for q in of if q)
@@ -776,10 +777,10 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
             for c in u.before_children:
                 third = [o for o in post_children.get(m(c), []) if o.address != joined.address]
                 if third and m(c) not in members(joined.after_children or ()):
-                    out.notes.append(
-                        f"{u.label()}: {m(c)} goes to {third[0].label()}, but Geni fuses this union with "
+                    fused_away.setdefault((m(c), joined.union_id), (
+                        f"{u.label()}: {m(c)} goes to {third[0].label()}, but this union becomes one with "
                         f"{joined.label()}, which then holds {m(c)} too. Run merge-plan on the second, refreshed "
-                        "tf-plan: it lists the detach")
+                        "tf-plan: it lists the detach"))
         if joined is not None and joined.union_id is None:
             out.notes.append(
                 f"{u.label()}: the plan creates {joined.address} with the same partners — the "
@@ -828,7 +829,11 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
             role = "partner" if x in u.before_partners else "child"
             if any(o.partners_unknown if role == "partner" else o.children_unknown for o in same):
                 continue                        # not read as dropped: `after` holds none of the set
-            if m(x) in kept or x in blocked:
+            if m(x) in kept:
+                continue
+            if x in blocked:                    # its own line above says it, but of a living man whose id the dup has
+                if view.name_of(x) is not None:
+                    left_open(u, x, f"the plan drops the {role} {x}")
                 continue
 
             def holds(o: UnionChange, who: Collection[str], child: bool = role == "child") -> bool:
@@ -853,6 +858,7 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
             if not any(w.union_id == u.union_id for w in out.watches):
                 watch(UnionWatch(u.union_id, u.address, u.fate, "kept"))
     out.detaches = list(detaches.values())
+    out.notes += [note for at, note in fused_away.items() if at not in detaches]
     unread = [u for u in view.unions if u.union_id and ((u.partners_unknown and u.before_partners)
                                                         or (u.children_unknown and u.before_children))]
     if unread:
