@@ -18,15 +18,16 @@ from __future__ import annotations
 import re
 import shutil
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any
 
 from verso.core.proofsheet.page import Image, Quote, QuoteKey, quote_key, render_page
 from verso.core.proofsheet.spec import Finding, Spec
-from verso.core.scans.image import Shown
+from verso.core.scans.image import Shown, turned_frame_size
 from verso.core.scans.level import carry, turned_size
 from verso.core.scans.sheets import fit_width, grid_sheets
+from verso.core.scans.stanza import ON_FRAME
 from verso.core.scans.window import SPILL, Box
 from verso.ru.messages import t
 from verso.ru.proofsheet.album import durable_album
@@ -159,6 +160,17 @@ def _page(page: Shown, marks: Sequence[tuple[Box, str, float]], *, grey: bool, e
     return image
 
 
+def _on_leaf(box: Box, angle: float, *, leaf: int, half: str, turn: int, frame: tuple[int, int]) -> Box:
+    """The window `box` of a whole frame as shot, drawn at `angle`, as it lies on the page `half` of it: level, in
+    fractions of the leaf, `leaf` px wide on the frame turned by the album's `turn`, `frame` px. It may run past the
+    leaf, onto the facing page."""
+    width, height = frame
+    box = box.turned(turn)
+    x0, y0, x1, y1 = carry((box.x0, box.y0, box.x1, box.y1), width, height, angle, 0.0)
+    left = width - leaf if half == "R" else 0
+    return Box((x0 * width - left) / leaf, y0, (x1 * width - left) / leaf, y1)
+
+
 _WINDOWS = frozenset({"remembered", "row-guess", "box", "column"})
 
 
@@ -173,24 +185,32 @@ def _cut(plan: CropPlan, ctx: Context) -> tuple[Any, int | None]:
     # The durable stanza's push, as `zoom` takes it when no --enhance is given (`stanza.enhance_for`).
     enhance = geometry.enhance if geometry is not None and geometry.enhance > 1 else 1.0
     grey = not plan.crop.colour
+    pages, turns = plan.pages, [geometry.turn_of(page.label, page.name) if geometry else 0 for page in plan.pages]
+    box, marks = plan.box, [(drawn, role, angle) for drawn, role, angle, _ in plan.marks]
+    if plan.source == "remembered" and box is not None and plan.window is not None and plan.window.on == ON_FRAME:
+        # Cut from the whole frame, turned as the album says: a window over a spread's two pages is whole on it alone.
+        pages, box = tuple(replace(page, half="") for page in pages), box.turned(turns[0])
     try:
-        leaves = [show_page(plan.frames_dir, page, geometry.turn_of(page.label, page.name) if geometry else 0)
-                  for page in plan.pages]
+        leaves = [show_page(plan.frames_dir, page, turn) for page, turn in zip(pages, turns, strict=True)]
+        if any(on == ON_FRAME for *_, on in plan.marks):
+            frame = turned_frame_size(plan.frames_dir / pages[0].name, turns[0])
+            marks = [(_on_leaf(drawn, angle, leaf=leaves[0].width, half=pages[0].half, turn=turns[0], frame=frame), role,
+                      0.0) if on == ON_FRAME else (drawn, role, angle) for drawn, role, angle, on in plan.marks]
     except OSError as error:
         raise CutError(str(t("proofsheet.cut.unreadable", where=plan.where, album=plan.album or "",
                              folio="|".join(plan.folios), error=str(error)))) from None
     if plan.source == "page":
-        return _page(leaves[0], plan.marks, grey=grey, enhance=enhance), None
-    if plan.box is None:
+        return _page(leaves[0], marks, grey=grey, enhance=enhance), None
+    if box is None:
         raise ValueError(f"{plan.where}: no window to cut")
     if plan.source == "spread":
         side = plan.crop.params.get("layout") == "side"
         scale, would = _band_scale(leaves, plan.scale, side)
-        image = cutting.band_image(leaves, plan.box.y0, plan.box.y1, scale=scale, enhance=enhance, side=side,
+        image = cutting.band_image(leaves, box.y0, box.y1, scale=scale, enhance=enhance, side=side,
                                    grey=grey)
     else:
-        scale, would = _window_scale(leaves[0], plan.box, plan.angle, plan.scale)
-        image = cutting.window_image(leaves[0], plan.box, angle=plan.angle, scale=scale, grey=grey, enhance=enhance)
+        scale, would = _window_scale(leaves[0], box, plan.angle, plan.scale)
+        image = cutting.window_image(leaves[0], box, angle=plan.angle, scale=scale, grey=grey, enhance=enhance)
     if image.mode not in ("L", "RGB"):   # an RGBA or 16-bit frame: JPEG takes neither
         image = image.convert("RGB")
     image, was = _capped(image)

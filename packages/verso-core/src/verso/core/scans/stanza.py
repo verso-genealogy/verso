@@ -33,14 +33,17 @@ from verso.core.scans.look import INKS, MAX_ENHANCE
 from verso.core.scans.marking import Marking
 from verso.core.scans.window import Box
 
-__all__ = ["MAX_ANGLE", "RecordWindow", "Stanza", "StanzaError", "Stanzas", "enhance_for", "for_album", "form_for",
-           "normalize_record", "rotation", "same_album"]
+__all__ = ["MAX_ANGLE", "ON_FRAME", "RecordWindow", "Stanza", "StanzaError", "Stanzas", "enhance_for", "for_album",
+           "form_for", "normalize_record", "rotation", "same_album"]
 
 # The file an album directory and a village directory each keep.
 FILE = "scans.toml"
 
 # Beyond this a slant is a frame lying crooked: `rotate_frames` turns it whole.
 MAX_ANGLE = 45.0
+
+# `RecordWindow.on` of a window in fractions of its whole frame as shot: a page of a spread is only a half of it.
+ON_FRAME = "frame"
 
 
 @dataclass(frozen=True)
@@ -107,6 +110,10 @@ class RecordWindow:
     # The fine turn of the frame the window was drawn on, in degrees counter-clockwise; `box` is in fractions of the
     # frame turned this way.
     angle: float = 0.0
+    # What `box` is a fraction of: "" — the page's leaf (the frame turned as the album says, a spread cut to the page's
+    # half); `ON_FRAME` — the whole frame as shot, its own orientation tag applied and the album's turn not. A window
+    # over both pages of a spread is one of the frame, filed under the page it begins on.
+    on: str = ""
 
 
 def normalize_record(value: int | str) -> int | str:
@@ -267,6 +274,7 @@ def _window(title: str, raw: dict[str, Any], window: list[Any], angle: float) ->
         year=raw["year"] if isinstance(raw.get("year"), int) else None,
         piece=raw["piece"] if isinstance(raw.get("piece"), int) else 1,
         angle=float(angle),
+        on=ON_FRAME if raw.get("on") == ON_FRAME else "",
     )
 
 

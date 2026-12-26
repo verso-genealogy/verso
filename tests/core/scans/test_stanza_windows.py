@@ -1,7 +1,7 @@
 """verso.core.scans.stanza — the remembered record windows of `scans.toml`, read and never written."""
 from __future__ import annotations
 
-from verso.core.scans.stanza import MAX_ANGLE, RecordWindow, normalize_record, parse, same_album
+from verso.core.scans.stanza import MAX_ANGLE, ON_FRAME, RecordWindow, normalize_record, parse, same_album
 from verso.core.scans.window import Box
 
 ALBUM = "Собакевичи 1901"
@@ -21,6 +21,12 @@ def test_windows_are_read_with_every_field():
     assert stanzas.windows == (RecordWindow(
         album=ALBUM, folio="1об", part=1, record=5, box=Box(0.1, 0.2, 0.9, 0.3),
         gender="м", note="x", year=1901, piece=2, angle=-1.5),)
+
+
+def test_a_window_says_what_it_is_a_fraction_of():
+    """`on = "frame"` — the whole frame as shot; no key, or a word this reader does not know — the page's leaf."""
+    text = _file(_box(extra='on = "frame"\n'), _box(), _box(extra='on = "sheet"\n'), _box(extra="on = 1\n"))
+    assert [w.on for w in parse(text).windows] == [ON_FRAME, "", "", ""]
 
 
 def test_malformed_windows_are_skipped():

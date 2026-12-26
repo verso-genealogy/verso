@@ -25,7 +25,8 @@ from pathlib import Path
 from verso.core.i18n import Message
 from verso.core.proofsheet.spec import Crop, Finding, Spec
 from verso.core.scans import stanza
-from verso.core.scans.stanza import RecordWindow, Stanza, Stanzas, normalize_record
+from verso.core.scans.level import carry
+from verso.core.scans.stanza import ON_FRAME, RecordWindow, Stanza, Stanzas, normalize_record
 from verso.core.scans.window import Box, within
 from verso.ru.messages import t
 from verso.ru.proofsheet.album import album_candidates, album_dirs, durable_album, facing_label, windows_for
@@ -69,10 +70,12 @@ class Context:
 class CropPlan:
     """One image: of crop `crop`, the `index`-th image of `owner` (`q1`, `n1`, `q1.more1`).
 
-    `folios` — the leaves it is cut from (two for a spread); `box` — the window, in fractions of the leaf (a spread's
+    `folios` — the leaves it is cut from (two for a spread); `box` — the window, in fractions of the leaf — of the whole
+    frame as shot, where the remembered `window` says so (`on`) — (a spread's
     band across both; None for a whole page), drawn at `angle`; `source` — `remembered`, `row-guess`, `box`,
-    `column`, `spread` or `page`; `scale` — the zoom; `marks` — a page's outlines, their roles and the turn each box
-    was drawn at (a remembered window's angle; 0 for a box given outright). `window` and `ref`
+    `column`, `spread` or `page`; `scale` — the zoom; `marks` — a page's outlines, their roles, the turn each box
+    was drawn at (a remembered window's angle; 0 for a box given outright) and what it is a fraction of (the window's
+    `on`; "" for a box given outright). `window` and `ref`
     are the remembered window and the record, `frames_dir` the album's frames and `pages` the leaves among them,
     `geometry` the village's stanza of the album. `hint` is the filled remember hint of a record-bound crop that is no
     remembered window; `where` is the crop's place in the spec (`q1.crop[2]`)."""
@@ -85,7 +88,7 @@ class CropPlan:
     angle: float
     source: str
     scale: float
-    marks: tuple[tuple[Box, str, float], ...] = ()
+    marks: tuple[tuple[Box, str, float, str], ...] = ()
     window: RecordWindow | None = None
     ref: RecordRef | None = None
     frames_dir: Path | None = None
@@ -247,7 +250,7 @@ class _Planner:
 
     def made(self, crop: Crop, where: str, album: _Album, folios: tuple[str, ...], *, source: str,
              box: Box | None = None, angle: float = 0.0, scale: float | None = None,
-             marks: tuple[tuple[Box, str, float], ...] = (), window: RecordWindow | None = None, ref: RecordRef | None = None,
+             marks: tuple[tuple[Box, str, float, str], ...] = (), window: RecordWindow | None = None, ref: RecordRef | None = None,
              hint: str | None = None) -> CropPlan:
         pages = tuple(p for label in folios if (p := album.page(label)) is not None)
         return CropPlan(owner="", index=0, crop=crop, album=album.title, folios=folios, box=box, angle=angle,
@@ -501,12 +504,29 @@ class _Planner:
                     (w for w in shown if w.folio == recto), None)
             if window is None:
                 raise self.refuse("C5", where, t("proofsheet.plan.no_window"))
-            band = (window.box.y0, window.box.y1)
+            band = self.band_of(window, album)
         box = Box(0.0, band[0], 1.0, band[1])
         on_recto = ref is not None and ref.page is not None and _own_leaf(ref.page, album.labels) == recto
         hint = self.hint(album, recto if on_recto else verso, ref, box) if ref is not None and window is None else None
         return [self.made(crop, where, album, (verso, recto), box=box, source="spread", window=window, ref=ref,
                           hint=hint)]
+
+    def band_of(self, window: RecordWindow, album: _Album) -> tuple[float, float]:
+        """The heights of a remembered window on its leaf: its own, and one of the whole frame's (`ON_FRAME`) as they lie
+        once the album has turned the frame. A slanted one is laid level by a spread's usual shape, 4 : 3: the frame is
+        not opened to plan, and another shape moves the band by thousandths."""
+        if window.on != ON_FRAME:
+            return window.box.y0, window.box.y1
+        page = album.page(window.folio)
+        turn = 0
+        if album.geometry is not None:
+            turn = album.geometry.turn_of(page.label, page.name) if page is not None else album.geometry.rotation_for(
+                window.folio)
+        box = window.box.turned(turn)
+        if not window.angle or page is None or not page.half:
+            return box.y0, box.y1
+        _, y0, _, y1 = carry((box.x0, box.y0, box.x1, box.y1), 4000, 3000, window.angle, 0.0)
+        return y0, y1
 
     def sides(self, crop: Crop, ref: RecordRef | None, album: _Album, where: str) -> tuple[str, str]:
         """(the об leaf, the recto facing it) of a spread: an outright `folio` names the об leaf (as `--folio`
@@ -576,7 +596,7 @@ class _Planner:
         raw = p.get("marks", [])
         if not isinstance(raw, list):
             raise self.bad_value(where, "marks", raw)
-        marks: list[tuple[Box, str, float]] = []
+        marks: list[tuple[Box, str, float, str]] = []
         for k, mark in enumerate(raw, 1):  # pyright: ignore[reportUnknownVariableType, reportUnknownArgumentType]
             at = f"{where}.marks[{k}]"
             if not isinstance(mark, dict) or set(mark) - {"record", "box", "role"} or ("record" in mark) == (  # pyright: ignore[reportUnknownArgumentType]
@@ -587,7 +607,7 @@ class _Planner:
                 box = _fractions(mark["box"], 4)
                 if box is None:
                     raise self.bad_value(at, "box", mark["box"])
-                marks.append((Box(*box), role, 0.0))
+                marks.append((Box(*box), role, 0.0, ""))
                 continue
             rid = mark["record"]  # pyright: ignore[reportUnknownVariableType]
             ref = self.ctx.records.get(str(rid)) if self.ctx.records is not None else None  # pyright: ignore[reportUnknownArgumentType]
@@ -597,7 +617,7 @@ class _Planner:
                                               ref=ref) if w.folio == folio]
             if not on_page:
                 raise self.refuse("C5", at, t("proofsheet.plan.mark_no_window", id=str(rid), folio=folio))  # pyright: ignore[reportUnknownArgumentType]
-            marks.extend((w.box, role, w.angle) for w in on_page)
+            marks.extend((w.box, role, w.angle, w.on) for w in on_page)
         return [self.made(crop, where, album, (folio,), source="page", scale=1.0, marks=tuple(marks))]
 
 

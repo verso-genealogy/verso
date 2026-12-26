@@ -117,6 +117,11 @@ The windows are the review page's: Verso writes them, and `verso-scans` (the App
 `zoom --record --remember` or a leaf's at once with `windows`. `verso scans rows` finds the marks and draws them; it
 writes nothing.
 
+A window's `box` is in fractions of its page's leaf: the frame turned as the album says, a spread cut to the page's
+half. One with `on = "frame"` is in fractions of the whole frame as shot — its orientation tag applied, the album's turn
+not —: so Verso keeps a window drawn on a whole spread, and any over both of its pages, filed under the page it begins
+on. A proofsheet cuts it from the whole frame, and marks it on its page where it lies there.
+
 A leaf photographed at a slant takes `--angle DEG|auto` (degrees counter-clockwise, within ±45; `auto` measures
 the lines). `rows` turns the page level before it reads the rows: the leaf, `--x0`/`--x1`, `--top`/`--bottom` and
 `--count` are measured on the page as it lies and carried to the turned page around their middle, and the ruler is
