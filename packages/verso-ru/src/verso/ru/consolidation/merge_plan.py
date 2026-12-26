@@ -370,9 +370,13 @@ def unplaced_partners(view: PlanView, dup_ids: set[str]) -> set[str]:
             for p in u.before_partners if p in dup_ids}
 
 
-def _unread_beside(view: PlanView, dup_id: str) -> list[UnionChange]:
-    """The staying unions a dup is a member of whose set it stands in is unknown: who takes its place is not shown."""
-    return [u for u in view.unions if (u.partners_unknown and dup_id in u.before_partners)
+def hidden_places(view: PlanView, dup_id: str) -> list[UnionChange]:
+    """The staying unions that may say who takes a dup's place and do not, that set of theirs being unknown: those it
+    is a member of itself, and — for a partner of a union that leaves — those a child of that union stands in."""
+    children = {c for u in view.unions if u.after_partners is None and dup_id in u.before_partners
+                for c in u.before_children}
+    return [u for u in view.unions if (u.partners_unknown and (dup_id in u.before_partners or children & (
+                set(u.before_children) | {c for c in u.after_children or () if c})))
             or (u.children_unknown and dup_id in u.before_children)]
 
 
@@ -556,8 +560,9 @@ def build(plan: Mapping[str, Any], move_list: Mapping[str, str], *,
             for u in holding.get(p.profile_id, []))
         unions += tuple(f"{uid} (not in this state)" for uid in p.unions if uid not in managed)
         seen = evidence.get(p.profile_id, set())
+        hidden = hidden_places(view, p.profile_id)
         if keep is None:
-            phase, note = UNRESOLVED, _unresolved_note(canonical, seen, view)
+            phase, note = UNRESOLVED, _unresolved_note(canonical, seen, view, hidden)
         elif keep == p.profile_id:
             phase, note = DONE, "state already follows the survivor (merged on Geni before this plan)"
         elif seen and keep not in seen and via != "--into":
@@ -568,10 +573,10 @@ def build(plan: Mapping[str, Any], move_list: Mapping[str, str], *,
             phase = BEFORE if unions else AFTER
             note = (f"the unions put {', '.join(sorted(seen))} in its place; --into overrides"
                     if seen and keep not in seen else "")
-            unread = _unread_beside(view, p.profile_id)
-            if not seen and (unread or p.profile_id in unplaced):
+            confirmed = keep in seen and via != "unions"
+            if not note and not confirmed and via != "--into" and (hidden or p.profile_id in unplaced):
                 note = (f"check by hand that this is the same person: the unions cannot confirm it, for the plan creates "
-                        f"a member of {_listed(unread) if unread else 'a union its children may join'}, and "
+                        f"a member of {_listed(hidden) if hidden else 'a union its children may join'}, and "
                         "terraform shows who stands there only after the apply")
         out.merges.append(Merge(p.name, p.profile_id, canonical, keep, via, phase, unions, note, p.previous))
 
@@ -579,12 +584,15 @@ def build(plan: Mapping[str, Any], move_list: Mapping[str, str], *,
     return out
 
 
-def _unresolved_note(canonical: str | None, seen: set[str], view: PlanView) -> str:
+def _unresolved_note(canonical: str | None, seen: set[str], view: PlanView, hidden: Sequence[UnionChange]) -> str:
     if len(seen) > 1:
         return f"the unions put {', '.join(sorted(seen))} in its place — name one with --into"
     if canonical is None and seen:
         return (f"the unions put {', '.join(sorted(seen))} in its place, but a child of its union may stand in one "
                 "whose children are known only after the apply — name the canonical with --into")
+    if canonical is None and hidden:
+        return (f"the plan creates a member of {_listed(hidden)}, and terraform shows who takes its place there only "
+                "after the apply — name the canonical with --into")
     if canonical is None:
         return "no canonical — a record dropped from the DSL? Name it with --into DUP=CANONICAL"
     if canonical not in view.profiles and _name(address.pinned(canonical)) not in view.profiles:
@@ -655,12 +663,17 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
 
     post_children: dict[str, list[UnionChange]] = defaultdict(list)
     by_partners: dict[frozenset[str], UnionChange] = {}
+    # A union whose partners are unknown gets one the plan creates: until the apply it stands with those it has, and
+    # the merges run before it — a union they give the same partners fuses with it.
+    until_apply: dict[frozenset[str], UnionChange] = {}
     for u in view.unions:
         if u.after_children is None or u.after_partners is None:
             continue
         for c in u.after_children:
             if c:
                 post_children[c].append(u)
+        if u.partners_unknown and u.union_id and u.before_partners and "delete" not in u.actions:
+            until_apply[frozenset(m(q) for q in u.before_partners)] = u
         partners = u.after_partners
         if partners and all(partners) and "delete" not in u.actions:
             by_partners[frozenset(q for q in partners if q)] = u
@@ -683,7 +696,7 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
         if u.union_id in kept_as:
             continue  # one union under two addresses already: the other keeps it, its members with it
         partners = frozenset(m(q) for q in u.before_partners)
-        joined = by_partners.get(partners)
+        joined = by_partners.get(partners) or until_apply.get(partners)
         if joined is not None and joined.union_id is None:
             out.notes.append(
                 f"{u.label()}: the plan creates {joined.address} with the same partners — the "
@@ -745,7 +758,8 @@ def _may_hold(view: PlanView, partners: Collection[str], merged: Callable[[str],
     """The unions that may hold a child of a union of `partners` (as they stand after the merges), for a note: every
     one whose children are unknown, those that share a partner by name; empty where there is none."""
     unknown = [u for u in view.unions if u.children_unknown]
-    near = [u for u in unknown if {merged(q) for q in u.after_partners or () if q} & set(partners)]
+    near = [u for u in unknown if set(partners) & {
+        merged(q) for q in (u.before_partners if u.partners_unknown else u.after_partners or ()) if q}]
     far = len(unknown) - len(near)
     if not near or not far:
         return _listed(unknown)
