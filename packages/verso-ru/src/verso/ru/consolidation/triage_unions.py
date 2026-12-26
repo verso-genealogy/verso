@@ -195,7 +195,9 @@ def collect_union_rebinds(plan: dict[str, Any]) -> list[UnionRebind]:
 def format_rebinds(rebinds: list[UnionRebind]) -> str:
     suspects = [r for r in rebinds if not r.unread]
     unread = [r for r in rebinds if r.unread]
-    return "\n\n".join([_format_suspects(suspects), *([_format_unread(unread)] if unread else [])])
+    if not unread:
+        return _format_suspects(suspects)
+    return "\n\n".join([*([_format_suspects(suspects)] if suspects else []), _format_unread(unread)])
 
 
 def _format_unread(rebinds: list[UnionRebind]) -> str:

@@ -191,6 +191,7 @@ class CollectUnionRebinds(unittest.TestCase):
         out = tu.format_rebinds(found)
         self.assertNotIn("MIS-BINDING", out)
         self.assertNotIn("do NOT merge", out)
+        self.assertNotIn("no union re-binding", out)
         self.assertIn("children  now ['foma_nilovich'], then not shown", out)
         self.assertIn("check before the apply", out)
 
