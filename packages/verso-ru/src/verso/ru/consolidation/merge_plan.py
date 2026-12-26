@@ -101,7 +101,7 @@ import sys
 import time
 from collections import defaultdict
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from itertools import permutations
 from pathlib import Path
@@ -567,12 +567,18 @@ def build(plan: Mapping[str, Any], move_list: Mapping[str, str], *,
         unions += tuple(f"{uid} (not in this state)" for uid in p.unions if uid not in managed)
         seen = evidence.get(p.profile_id, set())
         hidden = hidden_places(view, p.profile_id)
+        held = view.name_of(p.profile_id)       # an address the plan keeps has its id: merged on Geni already
+        if held is not None and (canonical is None or via == "unions"):
+            canonical, keep = held, p.profile_id
         if keep is None:
             phase, note = UNRESOLVED, _unresolved_note(
                 canonical, seen, view, _listed(hidden) if hidden else
                 "a union its children may join" if p.profile_id in unplaced else "")
         elif keep == p.profile_id:
             phase, note = DONE, "state already follows the survivor (merged on Geni before this plan)"
+        elif held is not None and via != "--into":
+            phase, note = CONFLICT, (f"{p.profile_id} is {held}'s too, which the plan keeps, and not {canonical}'s — "
+                                     "merged on Geni into another person?")
         elif seen and keep not in seen and via != "--into":
             phase, note = CONFLICT, (
                 f"the unions put {', '.join(sorted(seen))} in its place, not {keep} — "
@@ -588,8 +594,25 @@ def build(plan: Mapping[str, Any], move_list: Mapping[str, str], *,
                         "terraform shows who stands there only after the apply")
         out.merges.append(Merge(p.name, p.profile_id, canonical, keep, via, phase, unions, note, p.previous))
 
+    out.merges = _without_circles(out.merges)
     _plan_unions(view, out)
     return out
+
+
+def _without_circles(merges: Sequence[Merge]) -> list[Merge]:
+    """The merges, those that lead back to their own dup (two profiles named into each other) UNRESOLVED: each would
+    take the other's place, and none stays."""
+    into = {mg.dup_id: mg.keep_id for mg in merges
+            if mg.keep_id and mg.phase in (BEFORE, AFTER) and mg.keep_id != mg.dup_id}
+
+    def circle(dup: str) -> list[str]:
+        path = [dup]
+        while (after := into.get(path[-1])) is not None and after not in path:
+            path.append(after)
+        return path if after == dup else []
+    return [replace(mg, keep_id=None, phase=UNRESOLVED, note=(
+                f"the merges go round: {' → '.join([*path, path[0]])} — name with --into the one profile that stays"))
+            if mg.phase in (BEFORE, AFTER) and (path := circle(mg.dup_id)) else mg for mg in merges]
 
 
 def _unresolved_note(canonical: str | None, seen: set[str], view: PlanView, hidden: str) -> str:
@@ -667,10 +690,8 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
     merged = out.merged()
 
     def m(x: str) -> str:
-        seen: set[str] = set()                  # a dup may merge into another dup: follow to the last
-        while x in merged and x not in seen:
-            seen.add(x)
-            x = merged[x]
+        while (into := merged.get(x, x)) != x:  # a dup may merge into another dup: follow to the last
+            x = into
         return x
 
     post_children: dict[str, list[UnionChange]] = defaultdict(list)
@@ -699,13 +720,14 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
                 and members(o.before_partners) == members(u.before_partners)
                 and any(m(q) != q for q in (*o.before_partners, *u.before_partners))]
 
-    def open_twins(u: UnionChange) -> list[UnionChange]:
-        """The kept unions that may be of `u`'s couple once the merges not decided are: a partner of such a merge may
-        be anybody of the same sex, the others are who they are."""
-        def one(a: str, b: str) -> bool:
-            sexes = {view.gender(a), view.gender(b)} - {None}
-            return a == b or (not blocked.isdisjoint((a, b)) and len(sexes) < 2)
+    def one(a: str, b: str) -> bool:
+        """Whether two may be one person once the merges not decided are: a dup of such a merge may be anybody of the
+        same sex, the others are who they are."""
+        sexes = {view.gender(a), view.gender(b)} - {None}
+        return a == b or (not blocked.isdisjoint((a, b)) and len(sexes) < 2)
 
+    def open_twins(u: UnionChange) -> list[UnionChange]:
+        """The kept unions that may be of `u`'s couple once the merges not decided are."""
         def may_be(theirs: frozenset[str]) -> bool:
             ours = members(u.before_partners)
             return bool(ours) and len(ours) == len(theirs) and ours != theirs and any(
@@ -715,10 +737,13 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
 
     def left_open(u: UnionChange, member: str, why: str, others: Sequence[UnionChange] = ()) -> bool:
         """Whether a merge no run makes leaves open whose union `u` is — of a partner of it, or of the unions `others`
-        that hold `member` too or may be `u`'s twins, or of `member` itself: then its detach is a note, for the merge
-        once named may fuse the two, or show `u` to be another couple's."""
-        doubted = sorted(blocked & {m(member), *(m(q) for o in (u, *others) for q in o.before_partners),
-                                    *(m(q) for o in others for q in o.after_partners or () if q)})
+        that hold `member` too or may be `u`'s twins, or of `member` itself — or of one a hand-written union names in
+        its place: then its detach is a note, for the merge once named may fuse the two, or show `u` to be another
+        couple's."""
+        same = kept_as.get(u.union_id or "", [])
+        doubted = sorted(blocked & {m(member), *(q for o in (u, *same, *others) for q in members(
+                                        (*o.before_partners, *(o.after_partners or ())))),
+                                    *(q for o in same for q in members(o.after_children or ()) if one(q, m(member)))})
         if doubted and (m(member), u.union_id) not in undecided:
             undecided.add((m(member), u.union_id))
             out.notes.append(
@@ -747,6 +772,14 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
         joined = by_partners.get(partners)
         if joined is None and (fusing := twins(u)):
             joined = fusing[-1]
+        if joined is not None and not joined.children_unknown:
+            for c in u.before_children:
+                third = [o for o in post_children.get(m(c), []) if o.address != joined.address]
+                if third and m(c) not in members(joined.after_children or ()):
+                    out.notes.append(
+                        f"{u.label()}: {m(c)} goes to {third[0].label()}, but Geni fuses this union with "
+                        f"{joined.label()}, which then holds {m(c)} too. Run merge-plan on the second, refreshed "
+                        "tf-plan: it lists the detach")
         if joined is not None and joined.union_id is None:
             out.notes.append(
                 f"{u.label()}: the plan creates {joined.address} with the same partners — the "

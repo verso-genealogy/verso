@@ -1,0 +1,1 @@
+- `verso triage-unions` no longer says «no union re-binding suspects» above a list of unions to check by hand.
