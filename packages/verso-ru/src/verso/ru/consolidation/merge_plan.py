@@ -578,7 +578,7 @@ def build(plan: Mapping[str, Any], move_list: Mapping[str, str], *,
             phase, note = DONE, "state already follows the survivor (merged on Geni before this plan)"
         elif held is not None:                  # --into too: it would merge a living man, whom the plan keeps, away
             phase, note = CONFLICT, (f"{p.profile_id} is {held}'s too, which the plan keeps, and not {canonical}'s — "
-                                     f"merged on Geni into another person? If rightly, --into {p.name}={held}")
+                                     f"merged on Geni into another person? If rightly, --into {shlex.quote(f'{p.name}={held}')}")
         elif seen and keep not in seen and via != "--into":
             phase, note = CONFLICT, (
                 f"the unions put {', '.join(sorted(seen))} in its place, not {keep} — "
