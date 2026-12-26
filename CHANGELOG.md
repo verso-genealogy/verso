@@ -7,9 +7,9 @@ The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a fi
 
 ## 0.1.95 — 2026-12-27
 
-Nothing a corpus generates moves. `verso merge-plan` detaches nobody it cannot see to be dropped, nor while a merge that decides it
-is open; `verso r1-move` and `verso r1-forget` take ids with a space; a proofsheet cuts the windows drawn on a whole frame where they
-lie; `verso triage-unions` no longer suspects a union the plan adds a member to.
+Nothing a corpus generates moves. `verso merge-plan` lists far fewer needless detaches: none it cannot see to be dropped, and a note
+in place of one an open merge may decide. `verso r1-move` and `verso r1-forget` take ids with a space; a proofsheet cuts the windows
+drawn on a whole frame where they lie; `verso triage-unions` no longer suspects a union for a member the plan creates in it.
 
 ### Added
 
@@ -42,6 +42,14 @@ lie; `verso triage-unions` no longer suspects a union the plan adds a member to.
 - `verso triage-unions` no longer calls a union a suspected mis-binding when the plan creates its new partner or child.
   Terraform shows none of such a set before the apply, and the report read everybody in it as removed. A union whose
   partners and children both change, one of the sets not shown, is listed apart, to be checked by hand.
+
+### Notes
+
+- Read the list of `verso merge-plan` before `--run-after` where a hand-written union names a forgotten profile by its Geni id: a
+  detach that an open merge decides may still be listed there. Two `--into` that send two profiles into each other are not
+  refused, and make a wrong one.
+- After the refreshed plan a merge resolved by the unions alone may read as UNRESOLVED, and its detaches are then notes that
+  `--run-after` does not run: give the same `--into` again.
 
 ## 0.1.94 — 2026-12-26
 
