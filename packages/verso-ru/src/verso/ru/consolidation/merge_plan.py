@@ -53,6 +53,14 @@ What it reads, and the rules it applies:
    An update that drops a member from a union needs the same: the provider adds
    partners and children and never takes one out.
 
+   ⚠ A union that gets a member this plan CREATES shows none of that set: the
+   member's id is known only after the apply, a set with an unknown element is
+   unknown whole, and the plan JSON leaves `children` (or `partners`) out of
+   `after` and says so in `after_unknown`. Nobody is read as dropped from such a
+   set — its members are living people, and a detach is not undone —, and the
+   report names the union: run this again on the second, refreshed plan, which
+   lists a member really dropped.
+
 4. **`--run-before` / `--run-after`** execute the two halves: each merge with a
    pause (default 1 s), every `X merged into Y` logged to a TSV, and a survivor
    that is not the intended keep reported as a FLIP (Geni picks its own; the
@@ -135,6 +143,9 @@ class UnionChange:
     before_children: tuple[str, ...]
     after_partners: tuple[str | None, ...] | None
     after_children: tuple[str | None, ...] | None
+    # The whole set is known only after the apply (a member the plan creates): `after_*` holds none of it.
+    partners_unknown: bool = False
+    children_unknown: bool = False
 
     @property
     def fate(self) -> str:
@@ -216,6 +227,7 @@ def read_plan(plan: Mapping[str, Any]) -> PlanView:
         elif rc.get("type") == "geni_union":
             leaves = actions in (("forget",), ("delete",))
             after = after or {}
+            unknown = ch.get("after_unknown") or {}
             unions.append(UnionChange(
                 address=rc.get("address", ""),
                 previous=prev,
@@ -226,6 +238,8 @@ def read_plan(plan: Mapping[str, Any]) -> PlanView:
                 after_partners=None if leaves else _after_ids(after.get("partners")),
                 after_children=None if leaves else tuple(
                     c for k in _CHILD_KEYS for c in _after_ids(after.get(k))),
+                partners_unknown=not leaves and unknown.get("partners") is True,
+                children_unknown=not leaves and any(unknown.get(k) is True for k in _CHILD_KEYS),
             ))
     genders = {p.profile_id: p.gender for p in profiles.values() if p.profile_id and p.gender}
     return PlanView(profiles, unions, genders, documents_replaced)
@@ -341,6 +355,29 @@ def union_evidence(view: PlanView, dup_ids: set[str]) -> dict[str, set[str]]:
             if len(cands) == 1:
                 found[p].add(cands[0])
     return found
+
+
+def unplaced_partners(view: PlanView, dup_ids: set[str]) -> set[str]:
+    """The dups whose union leaves with a child that may stand in a union whose children are unknown — one the plan
+    shows in no union, or one that stood there already —, so the union `union_evidence` found to hold most of the children may not be the one
+    they join. Its evidence contradicts a merge still, and names none."""
+    staying = [u for u in view.unions if u.after_children is not None]
+    if not any(u.children_unknown for u in staying):
+        return set()
+    placed = ({c for u in staying for c in u.after_children or () if c}
+              - {c for u in staying if u.children_unknown for c in u.before_children})
+    return {p for u in view.unions if u.after_partners is None and set(u.before_children) - placed - dup_ids
+            for p in u.before_partners if p in dup_ids}
+
+
+def hidden_places(view: PlanView, dup_id: str) -> list[UnionChange]:
+    """The staying unions that may say who takes a dup's place and do not, that set of theirs being unknown: those it
+    is a member of itself, and — for a partner of a union that leaves — those a child of that union stands in."""
+    children = {c for u in view.unions if u.after_partners is None and dup_id in u.before_partners
+                for c in u.before_children}
+    return [u for u in view.unions if (u.partners_unknown and (dup_id in u.before_partners or children & (
+                set(u.before_children) | {c for c in u.after_children or () if c})))
+            or (u.children_unknown and dup_id in u.before_children)]
 
 
 def profile_names_in(source: str, key: str) -> list[str] | None:
@@ -507,6 +544,7 @@ def build(plan: Mapping[str, Any], move_list: Mapping[str, str], *,
                  if p.actions == ("forget",) and p.profile_id]
     dup_ids = {p.profile_id for p in forgotten if p.profile_id}
     evidence = union_evidence(view, dup_ids)
+    unplaced = unplaced_partners(view, dup_ids)
     holding: dict[str, list[UnionChange]] = defaultdict(list)
     for u in view.unions:
         for m in u.before_members:
@@ -516,14 +554,17 @@ def build(plan: Mapping[str, Any], move_list: Mapping[str, str], *,
 
     for p in sorted(forgotten, key=lambda p: p.name):
         assert p.profile_id is not None
-        canonical, keep, via = _resolve(p, view, move_list, into, history, evidence)
+        canonical, keep, via = _resolve(p, view, move_list, into, history, evidence, unplaced)
         unions = tuple(
             f"{u.label()} ({u.fate}: {'partner' if p.profile_id in u.before_partners else 'child'})"
             for u in holding.get(p.profile_id, []))
         unions += tuple(f"{uid} (not in this state)" for uid in p.unions if uid not in managed)
         seen = evidence.get(p.profile_id, set())
+        hidden = hidden_places(view, p.profile_id)
         if keep is None:
-            phase, note = UNRESOLVED, _unresolved_note(canonical, seen, view)
+            phase, note = UNRESOLVED, _unresolved_note(
+                canonical, seen, view, _listed(hidden) if hidden else
+                "a union its children may join" if p.profile_id in unplaced else "")
         elif keep == p.profile_id:
             phase, note = DONE, "state already follows the survivor (merged on Geni before this plan)"
         elif seen and keep not in seen and via != "--into":
@@ -534,15 +575,26 @@ def build(plan: Mapping[str, Any], move_list: Mapping[str, str], *,
             phase = BEFORE if unions else AFTER
             note = (f"the unions put {', '.join(sorted(seen))} in its place; --into overrides"
                     if seen and keep not in seen else "")
+            confirmed = keep in seen and via != "unions"
+            if not note and not confirmed and via != "--into" and (hidden or p.profile_id in unplaced):
+                note = (f"check by hand that this is the same person: the unions cannot confirm it, for the plan creates "
+                        f"a member of {_listed(hidden) if hidden else 'a union its children may join'}, and "
+                        "terraform shows who stands there only after the apply")
         out.merges.append(Merge(p.name, p.profile_id, canonical, keep, via, phase, unions, note, p.previous))
 
     _plan_unions(view, out)
     return out
 
 
-def _unresolved_note(canonical: str | None, seen: set[str], view: PlanView) -> str:
+def _unresolved_note(canonical: str | None, seen: set[str], view: PlanView, hidden: str) -> str:
     if len(seen) > 1:
         return f"the unions put {', '.join(sorted(seen))} in its place — name one with --into"
+    if canonical is None and seen:
+        return (f"the unions put {', '.join(sorted(seen))} in its place, but a child of its union may stand in one "
+                "whose children are known only after the apply — name the canonical with --into")
+    if canonical is None and hidden:
+        return (f"the plan creates a member of {hidden}, and terraform shows who takes its place there only "
+                "after the apply — name the canonical with --into")
     if canonical is None:
         return "no canonical — a record dropped from the DSL? Name it with --into DUP=CANONICAL"
     if canonical not in view.profiles and _name(address.pinned(canonical)) not in view.profiles:
@@ -565,7 +617,8 @@ def unmatched_into(plan: dict[str, Any], into: Collection[str]) -> list[str]:
 
 def _resolve(p: ProfileChange, view: PlanView, move_list: Mapping[str, str],
              into: Mapping[str, str], history: History | None,
-             evidence: Mapping[str, set[str]]) -> tuple[str | None, str | None, str]:
+             evidence: Mapping[str, set[str]],
+             unplaced: Collection[str]) -> tuple[str | None, str | None, str]:
     assert p.profile_id is not None
     named = next((n for n in _names(p) if n in into), None)
     if named is not None:
@@ -580,7 +633,7 @@ def _resolve(p: ProfileChange, view: PlanView, move_list: Mapping[str, str],
     if renamed is not None:
         return renamed[0], _holder_id(view, renamed[0]), f"renamed record → {renamed[1]}"
     seen = evidence.get(p.profile_id, set())
-    if len(seen) == 1:
+    if len(seen) == 1 and p.profile_id not in unplaced:
         keep = next(iter(seen))
         return view.name_of(keep), keep, "unions"
     if history is not None and not seen and record_slot(p.name) is None:
@@ -612,16 +665,22 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
 
     post_children: dict[str, list[UnionChange]] = defaultdict(list)
     by_partners: dict[frozenset[str], UnionChange] = {}
+    # A union whose partners are unknown gets one the plan creates: until the apply it stands with those it has, and
+    # the merges run before it — a union they give the same partners fuses with it.
+    until_apply: dict[frozenset[str], UnionChange] = {}
     for u in view.unions:
         if u.after_children is None or u.after_partners is None:
             continue
         for c in u.after_children:
             if c:
                 post_children[c].append(u)
+        if u.partners_unknown and u.union_id and u.before_partners and "delete" not in u.actions:
+            until_apply[frozenset(m(q) for q in u.before_partners)] = u
         partners = u.after_partners
         if partners and all(partners) and "delete" not in u.actions:
             by_partners[frozenset(q for q in partners if q)] = u
     touched = set(merged)
+    early = {mg.dup_id for mg in out.phase(BEFORE)}
     blocked = {mg.dup_id for mg in out.merges if mg.phase in (UNRESOLVED, CONFLICT)}
     detaches: dict[tuple[str, str], Detach] = {}
 
@@ -629,13 +688,21 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
         if w not in out.watches:
             out.watches.append(w)
 
+    kept_as: dict[str, list[UnionChange]] = defaultdict(list)   # a union's id → the addresses that keep it
+    for u in view.unions:
+        if u.union_id and u.after_partners is not None and "delete" not in u.actions:
+            kept_as[u.union_id].append(u)
+
     for u in view.unions:
         if u.fate != "collapsed" or not u.union_id:
             continue
+        if u.union_id in kept_as:
+            continue  # one union under two addresses already: the other keeps it, its members with it
         partners = frozenset(m(q) for q in u.before_partners)
         joined = by_partners.get(partners)
-        if joined is not None and joined.union_id == u.union_id:
-            continue  # one union under two addresses already
+        if joined is None and (twin := until_apply.get(partners)) is not None and early & {
+                *u.before_partners, *twin.before_partners}:
+            joined = twin                   # the merge is what fuses them: two that stand alike already have not
         if joined is not None and joined.union_id is None:
             out.notes.append(
                 f"{u.label()}: the plan creates {joined.address} with the same partners — the "
@@ -658,6 +725,10 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
             if others:
                 detaches.setdefault((m(c), u.union_id), Detach(
                     m(c), u.union_id, u.address, why, others[0].label()))
+            elif maybe := _may_hold(view, partners, m):
+                out.notes.append(f"{u.label()}: {m(c)} may also stand in {maybe}, whose children are known only after "
+                                 "the apply. If it does, detach it from this one then (no later plan lists it): "
+                                 f"geni profile detach-union -yes {m(c)} {u.union_id}")
             else:
                 out.notes.append(f"{u.label()}: {m(c)} keeps it as its only parent union, "
                                  "which terraform no longer manages")
@@ -666,10 +737,13 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
         if (u.after_partners is None or not u.union_id or not u.before_members
                 or "delete" in u.actions):
             continue
-        kept = u.after_known()
+        same = kept_as[u.union_id]              # what one address lists, another need not
+        kept = {x for o in same for x in o.after_known()}
         for x in u.before_members:
+            role = "partner" if x in u.before_partners else "child"
+            if any(o.partners_unknown if role == "partner" else o.children_unknown for o in same):
+                continue                        # not read as dropped: `after` holds none of the set
             if m(x) not in kept and x not in blocked:
-                role = "partner" if x in u.before_partners else "child"
                 detaches.setdefault((m(x), u.union_id), Detach(
                     m(x), u.union_id, u.address,
                     f"the plan drops a {role}, and the provider never takes a member "
@@ -678,6 +752,28 @@ def _plan_unions(view: PlanView, out: MergePlan) -> None:
             if not any(w.union_id == u.union_id for w in out.watches):
                 watch(UnionWatch(u.union_id, u.address, u.fate, "kept"))
     out.detaches = list(detaches.values())
+    unread = [u for u in view.unions if u.union_id and ((u.partners_unknown and u.before_partners)
+                                                        or (u.children_unknown and u.before_children))]
+    if unread:
+        out.notes.append(f"{len(unread)} union(s) get a member this plan creates, and terraform shows none of that "
+                         f"set before the apply: {_listed(unread)}. Whether they also drop a member cannot be read "
+                         "here — run merge-plan on the second, refreshed tf-plan")
+
+
+def _may_hold(view: PlanView, partners: Collection[str], merged: Callable[[str], str]) -> str:
+    """The unions that may hold a child of a union of `partners` (as they stand after the merges), for a note: every
+    one whose children are unknown, those that share a partner by name; empty where there is none."""
+    unknown = [u for u in view.unions if u.children_unknown]
+    near = [u for u in unknown if set(partners) & {
+        merged(q) for q in (u.before_partners if u.partners_unknown else u.after_partners or ()) if q}]
+    far = len(unknown) - len(near)
+    if not near or not far:
+        return _listed(unknown)
+    return f"{_listed(near)}, or in {far} more"
+
+
+def _listed(unions: Sequence[UnionChange]) -> str:
+    return ", ".join(u.label() for u in unions)
 
 
 # ── Report ──────────────────────────────────────────────────────────────────
@@ -698,6 +794,7 @@ def format_report(plan: MergePlan, *, village: str, source: str,
         f"{counts[CONFLICT]} conflicting; {len(plan.detaches)} detach(es) after the apply.")
     if not plan.merges and not plan.detaches:
         lines.append("Nothing to do on Geni.")
+        lines += [f"# note: {note}" for note in plan.notes]
         return "\n".join(lines)
 
     def merge_block(ms: Sequence[Merge]) -> None:

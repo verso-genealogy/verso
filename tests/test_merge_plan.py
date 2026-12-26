@@ -64,7 +64,9 @@ def _profile(name: str, pid: str, actions: tuple[str, ...] = ("no-op",), *,
 def _union(name: str, uid: str | None, actions: tuple[str, ...], partners: list[str],
            children: list[str], after_partners: list[str | None] | None = None,
            after_children: list[str | None] | None = None, *,
-           previous: str | None = None) -> dict[str, Any]:
+           previous: str | None = None, unknown: tuple[str, ...] = ()) -> dict[str, Any]:
+    """`unknown` names the sets that get a member the plan creates: Terraform leaves the whole of such a set out of
+    `after` and says `true` in `after_unknown` (terraform 1.11.4 over the provider's schema)."""
     before = None if uid is None else {"id": uid, "partners": partners, "children": children}
     leaves = actions in (("forget",), ("delete",))
     after = None if leaves else {
@@ -74,6 +76,9 @@ def _union(name: str, uid: str | None, actions: tuple[str, ...], partners: list[
     }
     rc: dict[str, Any] = {"address": f"geni_union.{name}", "type": "geni_union", "name": name,
                           "change": {"actions": list(actions), "before": before, "after": after}}
+    if after is not None and unknown:
+        rc["change"]["after"] = {k: v for k, v in after.items() if k not in unknown}
+        rc["change"]["after_unknown"] = dict.fromkeys(unknown, True)
     if previous:
         rc["previous_address"] = f"geni_union.{previous}"
     return rc
@@ -292,6 +297,170 @@ def test_a_partner_the_plan_drops_is_detached_after_the_apply() -> None:
     dropped = [d for d in plan.detaches if d.union_id == "union-200003"]
     assert [d.profile_id for d in dropped] == [GURIJ]
     assert "drops a partner" in dropped[0].reason
+
+
+def test_a_live_union_that_gets_a_new_member_loses_nobody() -> None:
+    # A child, then a wife, that the plan creates: the set is unknown whole, and the living in it stay.
+    plan = {"resource_changes": [
+        _profile("father", "profile-1"), _profile("mother", "profile-2", gender="female"),
+        _profile("elder", "profile-3"), _profile("widower", "profile-4"),
+        _union("father_and_mother", "union-1", ("update",), ["profile-1", "profile-2"], ["profile-3"],
+               unknown=("children",)),
+        _union("widower", "union-2", ("update",), ["profile-4"], ["profile-3"], unknown=("partners",)),
+        _union("both", "union-3", ("update",), ["profile-4"], ["profile-3"], unknown=("partners", "children")),
+    ]}
+    out = mp.build(plan, {})
+    assert out.detaches == []
+    (note,) = out.notes
+    assert "3 union(s)" in note and "union-1 father_and_mother" in note and "second, refreshed tf-plan" in note
+    text = mp.format_report(out, village="Глуповы Горы", source="_plan.json")
+    assert "detach-union" not in text and note in text
+
+
+def test_a_member_dropped_from_the_known_set_is_detached_beside_an_unknown_one() -> None:
+    plan = {"resource_changes": [
+        _profile("father", "profile-1"), _profile("stranger", "profile-2", gender="female"),
+        _profile("elder", "profile-3"),
+        _union("father", "union-1", ("update",), ["profile-1", "profile-2"], ["profile-3"],
+               after_partners=["profile-1"], unknown=("children",)),
+    ]}
+    assert [(d.profile_id, d.union_id) for d in mp.build(plan, {}).detaches] == [("profile-2", "union-1")]
+
+
+def test_a_living_member_is_never_detached_on_geni_by_run_after() -> None:
+    plan = {"resource_changes": [
+        _profile("father", "profile-1"), _profile("elder", "profile-3"),
+        _profile("_1842_01_04_father_mk_births_1_god_parent_1", "profile-9", ("forget",)),
+        _union("father", "union-1", ("update",), ["profile-1"], ["profile-3"], unknown=("children",)),
+    ]}
+    out = mp.build(plan, {"_1842_01_04_father_mk_births_1_god_parent_1": "father"})
+    geni = FakeGeni(unions={"union-1": {"partners": ["profile-1"], "children": ["profile-3"]}})
+    assert mp.run_detaches(out.detaches, geni, mp.Log(None), pause=0, say=_quiet) == 0
+    assert not [c for c in geni.calls if c[0] == "detach"]
+    assert [m.dup_id for m in out.phase(mp.AFTER)] == ["profile-9"]      # the merges are as before
+
+
+def test_a_forgotten_union_s_child_that_a_new_member_hides_is_named_not_orphaned() -> None:
+    stub = "_1858_01_18_father_rs_21_1_family_member"
+
+    def notes(**known: Any) -> tuple[list[mp.Detach], str]:
+        out = mp.build({"resource_changes": [
+            _profile("father", "profile-1"), _profile("mother", "profile-2", gender="female"),
+            _profile(stub, "profile-9", ("forget",)), _profile("elder", "profile-3"),
+            _union("father_and_mother", "union-1", ("update",), ["profile-1", "profile-2"], [], **known),
+            _union(stub, "union-5", ("forget",), ["profile-9"], ["profile-3"]),
+        ]}, {stub: "father"})
+        return out.detaches, "\n".join(out.notes)
+
+    detaches, said = notes(unknown=("children",))
+    assert detaches == [] and "only parent union" not in said
+    assert "union-1 father_and_mother" in said and "geni profile detach-union -yes profile-3 union-5" in said
+    detaches, _ = notes(after_children=["profile-3"])
+    assert [(d.profile_id, d.union_id) for d in detaches] == [("profile-3", "union-5")]
+
+
+def test_a_union_whose_child_is_hidden_names_no_canonical() -> None:
+    # Two children leave with their union: one joins union-1, the other may join union-2, whose children are unknown.
+    def plan(*unknown: str) -> dict[str, Any]:
+        return {"resource_changes": [
+            _profile("other", "profile-1"), _profile("tit", "profile-2"),
+            _profile("tit_1877", "profile-9", ("forget",)),
+            _profile("c1", "profile-3"), _profile("c2", "profile-4"),
+            _union("other", "union-1", ("update",), ["profile-1"], [], after_children=["profile-3"]),
+            _union("tit", "union-2", ("update",), ["profile-2"], [], unknown=unknown),
+            _union("tit_1877", "union-9", ("forget",), ["profile-9"], ["profile-3", "profile-4"]),
+        ]}
+    (merge,) = mp.build(plan("children"), {}).merges
+    assert (merge.phase, merge.keep_id) == (mp.UNRESOLVED, None)
+    assert "profile-1" in merge.note and "--into" in merge.note
+    # So does a child shown in union-1 that stood in union-2 already.
+    stood = plan("children")
+    stood["resource_changes"][5]["change"]["after"]["children"] = ["profile-3", "profile-4"]
+    stood["resource_changes"][6]["change"]["before"]["children"] = ["profile-4"]
+    assert mp.build(stood, {}).merges[0].phase == mp.UNRESOLVED
+    # Against the config's answer the same evidence still stops the merge.
+    assert mp.build(plan("children"), {"tit_1877": "tit"}).merges[0].phase == mp.CONFLICT
+    assert mp.build(plan(), {}).merges[0].keep_id == "profile-1"
+
+
+def test_a_union_kept_under_another_address_loses_nobody() -> None:
+    # One Geni union under two addresses: the forgotten one lets go of nothing the other keeps.
+    people = [_profile("father", "profile-1"), _profile("elder", "profile-3"), _profile("younger", "profile-4"),
+              _profile("mother", "profile-2", gender="female")]
+    gone = _union("twin", "union-1", ("forget",), ["profile-1"], ["profile-3"])
+    hidden = _union("father", "union-1", ("update",), ["profile-1"], ["profile-3"], unknown=("partners",))
+    shown = _union("father", "union-1", ("update",), ["profile-1"], ["profile-3"],
+                   after_partners=["profile-1", "profile-2"])
+    for kept in (hidden, shown):
+        assert mp.build({"resource_changes": [*people, gone, kept]}, {}).detaches == []
+    both = ["profile-3", "profile-4"]           # two addresses kept, each listing one of the children
+    out = mp.build({"resource_changes": [
+        *people, _union("a", "union-1", ("update",), ["profile-1"], both, after_children=["profile-3"]),
+        _union("b", "union-1", ("update",), ["profile-1"], both, after_children=["profile-4"])]}, {})
+    assert out.detaches == []
+
+
+def test_a_child_that_may_join_a_stranger_s_union_is_said_so() -> None:
+    # The union the child may stand in shares no partner with the one forgotten; more of them are counted.
+    out = mp.build({"resource_changes": [
+        _profile("x", "profile-1"), _profile("a", "profile-2"), _profile("c", "profile-3"),
+        _union("x", "union-1", ("forget",), ["profile-1"], ["profile-3"]),
+        _union("a", "union-2", ("update",), ["profile-2"], [], unknown=("children",)),
+    ]}, {})
+    (note,) = out.notes
+    assert "union-2 a" in note and "only parent union" not in note
+    assert "geni profile detach-union -yes profile-3 union-1" in note
+
+
+def test_a_union_that_fuses_before_its_new_partner_comes_is_not_detached_from() -> None:
+    # The merge leaves two unions of the father alone, which Geni fuses before the apply adds the wife it creates.
+    stub = "_1858_01_18_father_rs_21_1_family_member"
+    out = mp.build({"resource_changes": [
+        _profile("father", "profile-1"), _profile(stub, "profile-9", ("forget",)), _profile("elder", "profile-3"),
+        _union("father", "union-1", ("update",), ["profile-1"], ["profile-3"], unknown=("partners",)),
+        _union(stub, "union-9", ("forget",), ["profile-9"], ["profile-3"]),
+    ]}, {stub: "father"})
+    assert out.detaches == []
+    assert {(w.union_id, w.expect) for w in out.watches} == {("union-9", "fuses"), ("union-1", "absorbs")}
+    # No merge, nothing to fuse them: the child both unions hold is detached from the one forgotten.
+    out = mp.build({"resource_changes": [
+        _profile("father", "profile-1"), _profile("elder", "profile-3"),
+        _union("father", "union-1", ("update",), ["profile-1"], [], after_children=["profile-3"], unknown=("partners",)),
+        _union("twin", "union-9", ("forget",), ["profile-1"], ["profile-3"]),
+    ]}, {})
+    assert [(d.profile_id, d.union_id) for d in out.detaches] == [("profile-3", "union-9")]
+
+
+def test_a_couple_hidden_from_the_child_s_side_cannot_confirm_a_merge() -> None:
+    # The dup's union leaves, its child shown in a union whose partners are unknown.
+    stub = "_1858_01_18_tit_rs_21_1_family_member"
+
+    def merge(move_list: dict[str, str], **known: Any) -> mp.Merge:
+        return mp.build({"resource_changes": [
+            _profile("tit", "profile-1"), _profile("ermolaj", "profile-2"), _profile(stub, "profile-9", ("forget",)),
+            _profile("elder", "profile-3"),
+            _union("ermolaj", "union-1", ("update",), ["profile-2"], [], after_children=["profile-3"], **known),
+            _union(stub, "union-9", ("forget",), ["profile-9"], ["profile-3"]),
+        ]}, move_list).merges[0]
+    assert merge({stub: "tit"}).phase == mp.CONFLICT
+    unread = merge({stub: "tit"}, unknown=("partners",))
+    assert unread.phase == mp.BEFORE and "check by hand" in unread.note and "union-1 ermolaj" in unread.note
+    nobody = merge({}, unknown=("partners",))
+    assert nobody.phase == mp.UNRESOLVED and "union-1 ermolaj" in nobody.note and "dropped from the DSL" not in nobody.note
+
+
+def test_a_merge_the_unions_cannot_confirm_says_so() -> None:
+    stub = "_1850_01_01_tit_mk_births_3_father"
+
+    def merge(**known: Any) -> mp.Merge:
+        return mp.build({"resource_changes": [
+            _profile("tit", "profile-1"), _profile("ermolaj", "profile-2"), _profile(stub, "profile-9", ("forget",)),
+            _union("u", "union-1", ("update",), ["profile-9"], [], **known),
+        ]}, {stub: "tit"}).merges[0]
+    assert merge(after_partners=["profile-2"]).phase == mp.CONFLICT
+    unread = merge(unknown=("partners",))
+    assert unread.phase == mp.BEFORE and "check by hand" in unread.note and "union-1 u" in unread.note
+    assert merge(after_partners=["profile-1"]).note == ""
 
 
 def test_a_child_with_no_other_parent_union_is_not_detached() -> None:

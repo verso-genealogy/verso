@@ -216,6 +216,14 @@ checked first so a merge already done is skipped. A profile that stands in sever
 web id of the one to leave (`geni profile unions`): the union whose partners and children are those of the
 plan's union, read on Geni. Where none or several match, or the tree view lists fewer unions than the API, the
 detach fails and names the unions: it never guesses.
+
+A union that gets a member the same plan creates shows Terraform none of that set before the apply: the new
+member's id is not known yet, and the set is unknown whole. `verso merge-plan` detaches nobody from such a set and
+names the union in a note: run it again on the second, refreshed plan, which lists a member really dropped.
+A child of a forgotten union that may stand in such a set is named in a note of its own, with the command: no later
+plan lists it. Two unions the merges give the same partners fuse before the new one comes, and need no detach. A merge whose place in the unions cannot be checked for the same reason still runs as the config says, with a
+note to check it by hand.
+
 `--check-unions` reads the unions. A merge on Geni cannot be undone.
 
 ```
