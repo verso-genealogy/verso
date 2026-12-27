@@ -866,8 +866,14 @@ class TerraformGenerator:
         """
         from datetime import timedelta
 
-        # Equal dates → keep existing.
+        # Equal dates → keep existing. `==` compares the days alone, so the
+        # weakest date of a year, a bare «after circa Y» (a member who left the
+        # household alive), first gives way to the year's own point or to a
+        # bound that is not circa.
         if existing == incoming:
+            if (existing.date_range == "after" and existing.circa and existing.month is None
+                    and (incoming.date_range is None or (incoming.date_range == "after" and not incoming.circa))):
+                return incoming
             return existing
 
         ex_range = existing.date_range

@@ -47,9 +47,13 @@ def _resolve_departure_reason(m):
 
 
 
-#: The departures that say nothing of a living person: a death, however the source words it, and
+#: The departures that say nothing of a living person: a death, by the words the books use for one, and
 #: «двор пуст», which is the household's state — its people died or fled, and the reason does not say which.
-_NOT_ALIVE = re.compile(r"умер|умре|помер|помре|сконча|погиб|убит|утону|двор\w* пуст", re.IGNORECASE)  # i18n: content — the departure reasons the DSL writes
+#: A word it misses costs little: the year a member is written off as dead is about the year they were last alive.
+#: «Умершаго помещика» is whose the member was, not how they left.
+_NOT_ALIVE = re.compile(
+    r"\b(?:умер(?!ш[ае])|умре|помер|помре|смерт|сконча|престав|усоп|погиб|убит|уб[иі]ен|утону|утоп|казн[её]н|м[её]ртв"  # i18n: content — the departure reasons the DSL writes
+    r"|двор\w*\s+(?:пустъ?\b|запуст))", re.IGNORECASE)  # i18n: content — the departure reasons the DSL writes
 
 
 def last_alive_year(m: Any, *, year: int, stated_prior: int | None = None,

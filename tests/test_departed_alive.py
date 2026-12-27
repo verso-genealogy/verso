@@ -77,12 +77,20 @@ class NothingIsSaidOfTheRest(unittest.TestCase):
     def test_a_death_is_no_living_departure(self):
         self.assertEqual(GeniDate(year=1853, circa=True),
                          _death(previous_age=37, departure_year=1853, departure_reason="умер"))
-        for reason in ("умерла", "померъ", "скончался", "убитъ", "утонулъ", "погибъ"):
+        for reason in ("умерла", "померъ", "скончался", "убитъ", "утонулъ", "погибъ", "исключён за смертью",
+                       "преставился", "убіенъ", "казнёнъ"):
             with self.subTest(reason=reason):
                 self.assertIsNone(_death(previous_age=37, departure_year=1853, departure_reason=reason))
 
     def test_an_empty_household_does_not_say_its_people_lived(self):
-        self.assertIsNone(_death(previous_age=37, departure_year=1853, departure_reason="Двор пуст"))
+        for reason in ("Двор пуст", "дворъ пустъ", "дворъ запустѣлъ"):
+            with self.subTest(reason=reason):
+                self.assertIsNone(_death(previous_age=37, departure_year=1853, departure_reason=reason))
+
+    def test_another_mans_death_is_not_the_members(self):
+        for reason in ("проданъ наследниками умершаго помещика", "взят в рекруты под нумером 12"):
+            with self.subTest(reason=reason):
+                self.assertEqual(_after(1853), _death(previous_age=37, departure_year=1853, departure_reason=reason))
 
     def test_a_member_who_did_not_leave_has_no_bound_without_an_age(self):
         self.assertIsNone(_death(previous_age=37))
@@ -106,6 +114,12 @@ class TheBoundInAFold(unittest.TestCase):
             with self.subTest(year=year):
                 self.assertEqual(burial, self.pick(burial, _after(1853)))
                 self.assertEqual(burial, self.pick(_after(1853), burial))
+
+    def test_in_one_year_a_date_that_says_more_wins_in_either_order(self):
+        for better in (GeniDate(year=1853, circa=True), GeniDate(year=1853), GeniDate(year=1853, date_range="after")):
+            with self.subTest(better=better.to_terraform()):
+                self.assertIs(better, self.pick(_after(1853), better))
+                self.assertIs(better, self.pick(better, _after(1853)))
 
 
 if __name__ == "__main__":
