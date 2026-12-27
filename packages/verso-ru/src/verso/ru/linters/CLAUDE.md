@@ -84,7 +84,7 @@ own points to «Other checks» below, and a check the guide names nowhere has a 
 | `parent_status` | PSA001–PSA004 | [`guide/parish-books.md`](guide/parish-books.md) | `parent_status` |
 | `census_redundancy` | CRD001–CRD006 | [`guide/censuses.md`](guide/censuses.md) | `census_redundancy` |
 | `census_status_redundancy` | CSR001 | [`guide/statuses-and-names.md`](guide/statuses-and-names.md) | `status_redundancy` |
-| `census_age` | CAI001–CAI005 | [`guide/censuses.md`](guide/censuses.md) | `census_age` |
+| `census_age` | CAI001–CAI006 | [`guide/censuses.md`](guide/censuses.md) | `census_age` |
 | `census_member_lines` | CML001 | [`guide/censuses.md`](guide/censuses.md) | `census_member_lines` |
 | `census_parent_link` | CPL001–CPL012 | [`guide/censuses.md`](guide/censuses.md) | `census_parent_link` |
 | `residence_title` | RTV001, RTV002 | [`guide/statuses-and-names.md`](guide/statuses-and-names.md) | `residence_title` |

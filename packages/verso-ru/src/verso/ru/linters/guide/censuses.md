@@ -17,14 +17,18 @@ fourth positional), so no finding moved. CSR001 and RTV share `_Member` and neve
 its reference. `parent_member` (PM001/PM002) reads `ref_member`, `role` and `parent_member` as a
 kwarg or in their places (`REF_MEMBER_AT` …, held to `member()`'s signature, 0.1.18).
 
-## `census_age` — CAI001–CAI003
+## `census_age` — CAI001–CAI006
 
 - **CAI001**: lone `birth_day`/`birth_month` contradicting `age`.
-- **CAI002**: `age` vs `previous_age` off the inter-revision gap.
+- **CAI002**: `age` vs `previous_age` off the inter-revision gap. The previous revision is the year
+  the roll writes (`prev_revision_year=`), and the chain's (`census_revisions`) where it writes none.
 - **CAI003**: `age=0` used as an "age not stated" sentinel. Read literally it dates the
   birth to the census year, so a head whose age the source omitted turns into a newborn and
   his children come out OLDER than him. Omit `age=` instead: a missing age means unknown
   and emits no birth event.
+- **CAI006**: the roll's year of the previous revision contradicts its ages as a whole — over half of
+  three pairs or more are off it, and over half agree on another year. It is said once, at the year,
+  and CAI002 is silent on that roll: a wrong year would otherwise be a finding at every member.
 
 ## `census_member_lines` — CML001
 
