@@ -20,7 +20,8 @@ from typing import Any, cast
 
 ENV_TOKEN, ENV_SERVER = "VERSO_AGENT_TOKEN", "VERSO_AGENT_SERVER"
 SERVICE = "verso-agent"
-_KEY = re.compile(r"[A-Za-z0-9_-]{1,512}")
+#: The letters of a key.
+KEY = re.compile(r"[A-Za-z0-9_-]{1,512}")
 
 Run = Callable[..., subprocess.CompletedProcess[bytes]]
 Connection = dict[str, Any]
@@ -109,11 +110,11 @@ class Kept:
 
     def _store(self, account: str, token: str) -> bool:
         """Whether the keychain took the key — asked back: `security -i` ends well whatever its lines did."""
-        if not self._keychain or _KEY.fullmatch(token) is None:
+        if not self._keychain or KEY.fullmatch(token) is None:
             return False
         self._security("-i", said=f'add-generic-password -U -s "{SERVICE}" -a "{account}" -w "{token}"\n'.encode())
         found = self._security("find-generic-password", "-s", SERVICE, "-a", account, "-w")
         return found is not None and found.stdout.decode("utf-8", "replace").strip() == token
 
 
-__all__ = ["ENV_SERVER", "ENV_TOKEN", "Kept", "default_path"]
+__all__ = ["ENV_SERVER", "ENV_TOKEN", "KEY", "Kept", "default_path"]

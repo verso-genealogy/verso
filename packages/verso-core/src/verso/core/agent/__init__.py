@@ -67,7 +67,8 @@ class Transport(Protocol):
 
 
 def urllib_transport(method: str, url: str, headers: Mapping[str, str], body: bytes | None, timeout: float) -> Reply:
-    """The standard library's; `ConnectionError` when no answer came whole."""
+    """The standard library's; `ConnectionError` when no answer came whole. Plain HTTP goes to this machine past any proxy: one would
+    see the key."""
     import http.client               # here: the command line and its help need none of them
     import urllib.error
     import urllib.request
@@ -78,12 +79,15 @@ def urllib_transport(method: str, url: str, headers: Mapping[str, str], body: by
 
     request = urllib.request.Request(url, data=body, method=method, headers=dict(headers))
     lost = (urllib.error.URLError, OSError, http.client.HTTPException)
+    direct = [urllib.request.ProxyHandler({})] if url.startswith("http://") else []
     try:
         try:
-            with urllib.request.build_opener(NoRedirect).open(request, timeout=timeout) as answer:
+            with urllib.request.build_opener(NoRedirect, *direct).open(request, timeout=timeout) as answer:
                 return Reply(answer.status, {k.lower(): v for k, v in answer.headers.items()}, answer.read())
         except urllib.error.HTTPError as error:
             return Reply(error.code, {k.lower(): v for k, v in error.headers.items()}, error.read())
+    except ValueError as error:                          # a header that is none: its text would say the key
+        raise ConnectionError(type(error).__name__) from None
     except lost as error:
         raise ConnectionError(str(getattr(error, "reason", "") or type(error).__name__)) from None
 

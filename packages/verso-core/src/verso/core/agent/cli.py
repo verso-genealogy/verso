@@ -11,8 +11,8 @@
     verso agent send leaf-12.json
 
 Every answer is JSON on stdout; a refusal is a line for each problem on stderr, its code first. Exit 0 — done; 1 — refused, or a
-record of the upload was not written; 2 — the command line; 3 — not over yet: the connection waits for its person, the upload is still
-being written.
+record of the upload failed (one that is there already, or of a kind the project has no book for, is told in the answer alone); 2 — the
+command line; 3 — not over yet: the connection waits for its person, the upload is still being written.
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from verso.core.agent import AgentClient, AgentError, Transport, server_of, urllib_transport
-from verso.core.agent.keys import ENV_SERVER, ENV_TOKEN, Kept
+from verso.core.agent.keys import ENV_SERVER, ENV_TOKEN, KEY, Kept
 from verso.core.i18n import Message
 from verso.core.messages import t
 
@@ -63,14 +63,16 @@ class Command:
 
     def client(self) -> AgentClient:
         """The client of the environment's key, else of the kept one."""
-        token, server = os.environ.get(ENV_TOKEN), os.environ.get(ENV_SERVER)
+        token, server = os.environ.get(ENV_TOKEN, "").strip(), os.environ.get(ENV_SERVER, "").strip()
         if token:
+            if KEY.fullmatch(token) is None:
+                raise _Usage(str(t("agent.bad_key", env=ENV_TOKEN)))
             if not server:
                 raise _Usage(str(t("agent.no_server", env=ENV_SERVER)))
             return self._to(server, token)
         name = self._name()
         connection, token = self.kept.all().get(name), self.kept.token(name)
-        if connection is None or token is None:
+        if connection is None or token is None or KEY.fullmatch(token) is None:
             raise _Usage(str(t("agent.not_connected")))
         return self._to(connection["server"], token)
 
@@ -269,6 +271,9 @@ def main(argv: list[str] | None = None, *, kept: Kept | None = None, transport: 
             print(f"{problem.get('code')} {problem.get('text') or ''}".rstrip(), file=sys.stderr)
         if refused.retry_after is not None:
             print(str(t("agent.retry_after", seconds=round(refused.retry_after))), file=sys.stderr)
+        return REFUSED
+    except OSError as error:                             # a picture or a connection that cannot be kept
+        print(f"verso agent: {t('agent.no_file', file=error.filename or '', why=error.strerror or type(error).__name__)}", file=sys.stderr)
         return REFUSED
 
 

@@ -173,6 +173,20 @@ class Keychain:
         return subprocess.CompletedProcess(argv, 0 if found is not None else 44, f"{found or ''}\n".encode(), b"")
 
 
+def test_a_key_of_the_environment_with_a_line_break_is_the_key(server: Server, run: Ran, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv(ENV_TOKEN, TOKEN + "\n")
+    monkeypatch.setenv(ENV_SERVER, SERVER)
+    assert run("books")[0] == 0
+    assert server.asked[-1][2]["Authorization"] == f"Bearer {TOKEN}"
+
+
+def test_what_is_no_key_goes_nowhere_and_is_not_said(server: Server, run: Ran, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv(ENV_TOKEN, f"{TOKEN}\nCookie: s")
+    monkeypatch.setenv(ENV_SERVER, SERVER)
+    code, out, err = run("books")
+    assert (code, server.asked) == (2, []) and out is None and ENV_TOKEN in err and TOKEN not in err
+
+
 def test_on_a_mac_the_key_is_in_the_keychain_alone(tmp_path: Path):
     chain = Keychain()
     kept = Kept(tmp_path / "agent.json", run=chain, keychain=True)
@@ -348,3 +362,32 @@ def test_an_answer_cut_in_the_middle_is_no_answer():
         to.wfile.write(b"{")
     with _serving(answer) as url, pytest.raises(ConnectionError):
         urllib_transport("GET", url, {}, None, 5.0)
+
+
+def test_the_key_goes_to_this_machine_past_a_proxy(monkeypatch: pytest.MonkeyPatch):
+    for name in ("no_proxy", "NO_PROXY"):
+        monkeypatch.delenv(name, raising=False)
+    for name in ("http_proxy", "HTTP_PROXY"):
+        monkeypatch.setenv(name, "http://127.0.0.1:9")       # nobody answers there
+
+    def answer(to: http.server.BaseHTTPRequestHandler) -> None:
+        to.send_response(200)
+        to.send_header("Content-Length", "2")
+        to.end_headers()
+        to.wfile.write(b"{}")
+    with _serving(answer) as url:
+        assert urllib_transport("GET", f"{url}/hello", {"Authorization": f"Bearer {TOKEN}"}, None, 5.0).status == 200
+
+
+def test_a_header_that_is_none_is_told_without_its_text():
+    with pytest.raises(ConnectionError) as told:
+        urllib_transport("GET", "http://127.0.0.1:9/", {"Authorization": f"Bearer {TOKEN}\n"}, None, 5)
+    assert TOKEN not in str(told.value)
+
+
+def test_a_picture_that_cannot_be_kept_is_told(server: Server, run: Ran, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv(ENV_TOKEN, TOKEN)
+    monkeypatch.setenv(ENV_SERVER, SERVER)
+    server.replies.append(Reply(200, {"content-type": "image/jpeg"}, b"\xff\xd8"))
+    code, _, err = run("leaf", "--album", "A", "--label", "1", "-o", str(tmp_path / "none" / "leaf.jpg"))
+    assert code == 1 and "leaf.jpg" in err
