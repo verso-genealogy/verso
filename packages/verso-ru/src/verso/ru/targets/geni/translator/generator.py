@@ -31,7 +31,7 @@ from verso.ru.relationship import Relationship
 from verso.core.targets.geni.about import strip_section_date_markers
 from verso.ru.targets.geni.translator.about_sections import _sort_about_sections, inject_section_date_marker
 from verso.ru.targets.geni.translator.birth_estimates import PARENT_RELATIONSHIP_GENDER, adult_birth_window, is_parent_relationship, parent_birth_estimate
-from verso.ru.targets.geni.translator.census_resolvers import _age_to_years, _birth_date_from_age, _resolve_arrival_reason, _resolve_arrival_year, _resolve_departure_reason, _resolve_departure_year, _resolve_destination, _resolve_parent_ref, resolve_display_role, resolve_previous_age_raw
+from verso.ru.targets.geni.translator.census_resolvers import _age_to_years, _birth_date_from_age, _resolve_arrival_reason, _resolve_arrival_year, _resolve_departure_reason, _resolve_departure_year, _resolve_destination, _resolve_parent_ref, last_alive_year, resolve_display_role, resolve_previous_age_raw
 from verso.ru.targets.geni.translator.member_birth import member_birth as derive_member_birth, withheld_member_birth
 from verso.ru.targets.geni.translator.comments import _comment_for_unions, _mk_doc_name_line, _name_in_document, _names_in_mk, _shallow_person_without_patr
 from verso.ru.targets.geni.translator.consolidation import Consolidation
@@ -4394,7 +4394,7 @@ class TerraformGenerator:
                 # `profile_move_list`, the emitted profile is routed
                 # to the consolidated target as usual.
                 manual_only = False
-                # Census member death event. Three shapes:
+                # Census member death event. Four shapes:
                 #   1. Departure with reason=="умер" and a known year →
                 #      circa death at that year, with the village as
                 #      location (matches legacy on 'умер' deaths).
@@ -4406,9 +4406,17 @@ class TerraformGenerator:
                 #      (those just tighten the lower bound). Legacy
                 #      emitted this for every record with `Лет (текущая
                 #      РС)` populated, regardless of departure reason.
-                #   3. Hidden / prev-age-only / age-unknown members → no
-                #      death event (no alive-at-census signal to anchor
-                #      a lower bound).
+                #   3. A member without a current age who left the
+                #      household alive (transferred, married out, sent
+                #      for a soldier) → "after circa {departure year}",
+                #      or the previous revision's year when the roll
+                #      dates no departure (`last_alive_year`). Circa, as
+                #      the year of a death is: it was told to the
+                #      counter years later, and an exact burial wins
+                #      over it.
+                #   4. Hidden / other prev-age-only / age-unknown
+                #      members → no death event (no alive-at-census
+                #      signal to anchor a lower bound).
                 dep_reason = _resolve_departure_reason(m)
                 died_year = (
                     _resolve_departure_year(m)
@@ -4457,8 +4465,15 @@ class TerraformGenerator:
                         ),
                         location=_location(records.village),
                     )
-                elif is_hidden or prev_age_compresses_current or age_unknown:
+                elif is_hidden:
                     census_death = None
+                elif prev_age_compresses_current or age_unknown:
+                    alive_in = last_alive_year(
+                        m, year=year, stated_prior=records.prev_revision_year,
+                        overrides=self.prev_revision)
+                    census_death = GeniEvent(
+                        date=GeniDate(year=alive_in, circa=True, date_range="after"),
+                    ) if alive_in is not None else None
                 else:
                     # "after {census_date}" — include page-level day/
                     # month when the household carries 'Дата записи'.

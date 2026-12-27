@@ -1,7 +1,10 @@
 """Census migration field resolvers (departure/arrival/age)."""
-from typing import TYPE_CHECKING
+import re
+from collections.abc import Mapping
+from typing import TYPE_CHECKING, Any
 
-from verso.ru.ages import DAYS_PER_MONTH, age_number, has_fraction, split_age
+from verso.ru.ages import DAYS_PER_MONTH, age_number, age_recorded, has_fraction, split_age
+from verso.ru.census_revisions import prev_revision_year
 
 if TYPE_CHECKING:
     from verso.ru.dsl.records.census import CensusMember
@@ -42,6 +45,35 @@ def _resolve_departure_reason(m):
                 return "умер"
     return None
 
+
+
+#: The departures that say nothing of a living person: a death, however the source words it, and
+#: «двор пуст», which is the household's state — its people died or fled, and the reason does not say which.
+_NOT_ALIVE = re.compile(r"умер|умре|помер|помре|сконча|погиб|убит|утону|двор\w* пуст", re.IGNORECASE)  # i18n: content — the departure reasons the DSL writes
+
+
+def last_alive_year(m: Any, *, year: int, stated_prior: int | None = None,
+                    overrides: Mapping[int, int | None] | None = None) -> int | None:
+    """The last year a member who LEFT the household before the roll of `year` is known to have lived in.
+
+    Transferred, married out, sent for a soldier, fled: they were alive in the year they went. A departure
+    without a year leaves the previous revision, whose age the line repeats: they were counted there. The
+    year of that revision is the one the member's birth is dated by (`prev_revision_year`), and the book's
+    own word (`stated_prior`, its `prev_revision_year=`) where the chain has none.
+
+    None for a member who did not leave, for a death, and where the line dates nothing.
+    """
+    reason = getattr(m, "departure_reason", None) or ""
+    left = getattr(m, "departure_year", None)
+    if not (reason or left is not None or getattr(m, "destination", None)) or _NOT_ALIVE.search(reason):
+        return None
+    if left is not None:
+        return left
+    if not age_recorded(resolve_previous_age_raw(m)):
+        return None
+    overrides = overrides or {}
+    prior = prev_revision_year(year, overrides)
+    return stated_prior if prior is None and year not in overrides else prior
 
 
 def _resolve_destination(m):
