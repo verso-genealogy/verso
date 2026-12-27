@@ -1,0 +1,271 @@
+"""Read a Verso server's scans with a model of your own and send back what it read, as unread records (`verso agent <subcommand>`).
+
+    verso agent login --server https://verso.example.org --name "Claude Code"   # the code its person types on the server's page
+    verso agent login                                                           # again, once they allowed it
+    verso agent books
+    verso agent leaves --book REF
+    verso agent leaf --album ALBUM --label 12 -o leaf.jpg
+    verso agent task --book REF --label 12                                      # the prompt, the card and the schema of an answer
+    verso agent crop --album ALBUM --label 12 --box 112,80,245,930 -o crop.jpg
+    verso agent send leaf-12.json --dry-run
+    verso agent send leaf-12.json
+
+Every answer is JSON on stdout; a refusal is a line for each problem on stderr, its code first. Exit 0 — done; 1 — refused, or a
+record of the upload was not written; 2 — the command line; 3 — not over yet: the connection waits for its person, the upload is still
+being written.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+from collections.abc import Callable, Mapping
+from pathlib import Path
+from typing import Any
+
+from verso.core.agent import AgentClient, AgentError, Transport, server_of, urllib_transport
+from verso.core.agent.keys import ENV_SERVER, ENV_TOKEN, Kept
+from verso.core.messages import t
+
+DONE, REFUSED, USAGE, WAITING = 0, 1, 2, 3
+#: How long a second `login` waits for the person, and `send` for the records, in seconds.
+ALLOWED, WRITTEN = 60.0, 120.0
+
+
+class _Usage(Exception):
+    """A command line that asks for what is not there."""
+
+
+def _print(said: Mapping[str, Any]) -> None:
+    print(json.dumps(said, ensure_ascii=False, indent=1))
+
+
+class Command:
+    """One run of `verso agent`: where the keys are kept and how the server is reached."""
+
+    def __init__(self, args: argparse.Namespace, *, kept: Kept, transport: Transport, sleep: Callable[[float], None]) -> None:
+        self.args, self.kept, self.transport, self.sleep = args, kept, transport, sleep
+
+    def _name(self) -> str:
+        """The agent this run is of: the one named, else the only one there is."""
+        if self.args.name:
+            return self.args.name
+        names = sorted(self.kept.all())
+        if len(names) != 1:
+            raise _Usage(str(t("agent.which", names=", ".join(names)) if names else t("agent.not_connected")))
+        return names[0]
+
+    def _to(self, server: str, token: str | None = None) -> AgentClient:
+        return AgentClient(server, token, transport=self.transport, sleep=self.sleep)
+
+    def client(self) -> AgentClient:
+        """The client of the environment's key, else of the kept one."""
+        token, server = os.environ.get(ENV_TOKEN), os.environ.get(ENV_SERVER)
+        if token:
+            if not server:
+                raise _Usage(str(t("agent.no_server", env=ENV_SERVER)))
+            return self._to(server, token)
+        name = self._name()
+        connection, token = self.kept.all().get(name), self.kept.token(name)
+        if connection is None or token is None:
+            raise _Usage(str(t("agent.not_connected")))
+        return self._to(connection["server"], token)
+
+    # ------------------------------------------------------------------ the connection
+
+    def login(self) -> int:
+        args = self.args
+        kept = self.kept.all()
+        name = args.name or (next(iter(kept)) if len(kept) == 1 else None)
+        if name is None:
+            raise _Usage(str(t("agent.login_name")))
+        before = kept.get(name)
+        server = server_of(args.server) if args.server else before["server"] if before else None
+        if server is None:
+            raise _Usage(str(t("agent.login_server")))
+        client = self._to(server)
+        if before is not None and "device" in before and before["server"] == server and not args.new:
+            return self._answered(client, name, before["device"], ALLOWED if args.wait is None else args.wait, before)
+        begun = client.post("device", {"agent": name})
+        self.kept.waiting(name, server, begun)
+        shown = {k: begun.get(k) for k in ("code", "page", "expires_at")}
+        if not args.wait:
+            _print({"waiting": True, **shown, "next": str(t("agent.next"))})
+            return WAITING
+        print(str(t("agent.type_code", code=begun.get("code"), page=begun.get("page"))), file=sys.stderr, flush=True)
+        return self._answered(client, name, str(begun["device"]), args.wait, shown)
+
+    def _answered(self, client: AgentClient, name: str, device: str, wait: float, shown: Mapping[str, Any]) -> int:
+        """The key once the person allowed it, asked for up to `wait` seconds."""
+        until = time.monotonic() + wait
+        while True:
+            try:
+                said = client.post("token", {"device": device})
+            except AgentError as refused:
+                if 400 <= refused.status < 500 and refused.status != 429:
+                    self.kept.forget(name)               # refused, or over: the next login begins anew
+                raise
+            if "token" in said:
+                where = self.kept.connected(name, client.server, said)
+                _print({**{k: v for k, v in said.items() if k != "token"}, "server": client.server, "key": where})
+                return DONE
+            if time.monotonic() >= until:
+                _print({"waiting": True, **{k: shown.get(k) for k in ("code", "page", "expires_at")}, "next": str(t("agent.next"))})
+                return WAITING
+            self.sleep(min(float(said.get("interval") or 5), max(until - time.monotonic(), 0.5)))
+
+    def logout(self) -> int:
+        client = self.client()
+        try:
+            client.post("logout", {})
+        except AgentError as refused:
+            if refused.status != 401:                    # over already: nothing to revoke
+                raise
+        if not os.environ.get(ENV_TOKEN):
+            self.kept.forget(self._name())
+        _print({"connected": False})
+        return DONE
+
+    # ------------------------------------------------------------------ what it reads
+
+    def hello(self) -> int:
+        return self._shown("hello")
+
+    def _shown(self, path: str, /, **asked: str | float | None) -> int:
+        _print(self.client().get(path, **asked))
+        return DONE
+
+    def books(self) -> int:
+        return self._shown("books")
+
+    def leaves(self) -> int:
+        return self._shown("leaves", book=self.args.book, album=self.args.album)
+
+    def records(self) -> int:
+        args = self.args
+        if args.ref is None and (args.book is None or args.label is None):
+            raise _Usage(str(t("agent.records_what")))
+        return self._shown("records", ref=args.ref, book=args.book, album=args.album, label=args.label, values=0 if args.blind else None)
+
+    def task(self) -> int:
+        if self.args.kind is None and self.args.book is None:
+            raise _Usage(str(t("agent.task_what")))
+        return self._shown("task", kind=self.args.kind, book=self.args.book, label=self.args.label)
+
+    def people(self) -> int:
+        return self._shown("people", book=self.args.book)
+
+    def leaf(self) -> int:
+        return self._picture("leaf.jpg")
+
+    def crop(self) -> int:
+        return self._picture("crop.jpg", box=self.args.box, angle=self.args.angle)
+
+    def _picture(self, path: str, **asked: object) -> int:
+        args = self.args
+        data = self.client().image(path, album=args.album, label=args.label, book=args.book, **asked)
+        args.out.write_bytes(data)
+        _print({"file": str(args.out), "bytes": len(data)})
+        return DONE
+
+    # ------------------------------------------------------------------ what it sends
+
+    def send(self) -> int:
+        named = str(self.args.file)
+        try:
+            leaf = json.loads(sys.stdin.read() if named == "-" else Path(named).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            raise _Usage(str(t("agent.no_leaf", file=named, why=str(error)))) from None
+        if not isinstance(leaf, dict):
+            raise _Usage(str(t("agent.no_leaf", file=named, why="{…}")))
+        client = self.client()
+        said = client.send(leaf, dry_run=self.args.dry_run)
+        if said.get("state") == "running" and self.args.wait > 0:
+            said = client.status(str(said["submission"]), wait=self.args.wait)
+        return self._stands(said)
+
+    def status(self) -> int:
+        return self._stands(self.client().status(self.args.submission, wait=self.args.wait))
+
+    @staticmethod
+    def _stands(said: Mapping[str, Any]) -> int:
+        _print(said)
+        if said.get("state") == "running":
+            return WAITING
+        return REFUSED if any(r.get("state") == "failed" for r in said.get("records", ())) else DONE
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="verso agent", description=str(t("agent.description")), epilog=str(t("agent.epilog")))
+    sub = parser.add_subparsers(dest="subcommand", required=True, metavar=str(t("agent.sub_metavar")))
+
+    def command(name: str) -> argparse.ArgumentParser:
+        said = str(t(f"agent.help_{name}"))
+        p = sub.add_parser(name, help=said, description=said)
+        p.add_argument("--name", metavar="NAME", help=str(t("agent.arg_name")))
+        return p
+
+    def option(p: argparse.ArgumentParser, *flags: str, **kwargs: Any) -> None:
+        said = flags[-1].lstrip("-").replace("-", "_")
+        p.add_argument(*flags, help=str(t(f"agent.arg_{said}")), **kwargs)
+
+    login = command("login")
+    option(login, "--server", metavar="URL")
+    option(login, "--new", action="store_true")
+    login.add_argument("--wait", type=float, metavar="SECONDS", help=str(t("agent.arg_login_wait")))
+    for name in ("hello", "logout", "books"):
+        command(name)
+    leaves = command("leaves")
+    option(leaves, "--book", metavar="REF", required=True)
+    option(leaves, "--album", metavar="ALBUM")
+    for name in ("leaf", "crop"):
+        picture = command(name)
+        option(picture, "--album", metavar="ALBUM", required=True)
+        option(picture, "--label", metavar="LABEL", required=True)
+        option(picture, "--book", metavar="REF")
+        if name == "crop":
+            option(picture, "--box", metavar="T,L,B,R", required=True)
+            option(picture, "--angle", type=float, metavar="DEGREES")
+        option(picture, "-o", "--out", type=Path, metavar="FILE", required=True)
+    records = command("records")
+    option(records, "--book", metavar="REF")
+    option(records, "--album", metavar="ALBUM")
+    option(records, "--label", metavar="LABEL")
+    option(records, "--ref", metavar="REF")
+    option(records, "--blind", action="store_true")
+    task = command("task")
+    option(task, "--kind", metavar="KIND")
+    option(task, "--book", metavar="REF")
+    option(task, "--label", metavar="LABEL")
+    option(command("people"), "--book", metavar="REF", required=True)
+    send = command("send")
+    send.add_argument("file", metavar="FILE", help=str(t("agent.arg_file")))
+    option(send, "--dry-run", action="store_true")
+    option(send, "--wait", type=float, default=WRITTEN, metavar="SECONDS")
+    status = command("status")
+    status.add_argument("submission", metavar="NAME", help=str(t("agent.arg_submission")))
+    option(status, "--wait", type=float, default=0.0, metavar="SECONDS")
+    return parser
+
+
+def main(argv: list[str] | None = None, *, kept: Kept | None = None, transport: Transport = urllib_transport,
+         sleep: Callable[[float], None] = time.sleep) -> int:
+    args = build_parser().parse_args(argv)
+    run = Command(args, kept=kept or Kept(), transport=transport, sleep=sleep)
+    try:
+        return getattr(run, args.subcommand)()
+    except _Usage as error:
+        print(f"verso agent: {error}", file=sys.stderr)
+        return USAGE
+    except AgentError as refused:
+        for problem in refused.problems:
+            print(f"{problem.get('code')} {problem.get('text') or ''}".rstrip(), file=sys.stderr)
+        if refused.retry_after is not None:
+            print(str(t("agent.retry_after", seconds=round(refused.retry_after))), file=sys.stderr)
+        return REFUSED
+
+
+if __name__ == "__main__":
+    sys.exit(main())
