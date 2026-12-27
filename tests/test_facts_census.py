@@ -171,7 +171,7 @@ class BeingCountedIsNotBeingBorn(unittest.TestCase):
         self.assertEqual(["в бегах"], [m.reason for m in facts.of(MovedTo)])
 
     def test_a_woman_s_death_is_one_too(self):
-        """«умерла» — the one spelling the translator's exact «умер» misses."""
+        """«умерла» is a death as «умер» is, here and in the translator."""
         facts = _facts(_household(
             HEAD,
             member(2, person("Марья"), CensusRole.DAUGHTER,
