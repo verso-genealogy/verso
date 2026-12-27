@@ -111,16 +111,15 @@ def _slot(p: Proposal, held: Held) -> tuple[int | None, bool]:
 
     numbered = [n for n, theirs in slots.items() if who.number is not None and theirs.number == who.number]
     if not parts:
-        found = [n for n in numbered if fits(n, p.sets)]
-        if len(found) == 1:
-            return found[0], True
-        stands = at.slot in slots and fits(at.slot, p.sets)
-        if stands and (who.number is None or same(at.slot)):
-            return at.slot, True
-        alike = [n for n, theirs in slots.items() if _score(theirs, who, PARTS) == len(PARTS)] if who.number else []
-        if len(alike) == 1:
-            return alike[0], True
-        return (at.slot, True) if stands or numbered == [at.slot] else (None, False)
+        fit = [n for n in slots if fits(n, p.sets)]
+        alike = [n for n, theirs in slots.items() if _score(theirs, who, PARTS) == len(PARTS)]
+        if who.number is None:
+            return (at.slot, True) if at.slot in fit else (None, False)
+        for found in ([n for n in numbered if n in fit and same(n)], [n for n in fit if n == at.slot and same(n)],
+                      alike, [n for n in numbered if n in fit], [n for n in fit if n == at.slot]):
+            if len(found) == 1:
+                return found[0], True
+        return (at.slot, True) if numbered == [at.slot] else (None, False)
     scores = {n: _score(theirs, who, parts) for n, theirs in slots.items()}
     best = max(scores.values(), default=0)
     if not best:
