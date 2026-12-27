@@ -128,6 +128,11 @@ class RecordIndex:
         found = self._lookup(id)
         return found[0] if found else None
 
+    def node(self, id: str) -> Mapping[str, Any] | None:
+        """The record `id` as the export wrote it; None for no record's id (a persona's is none)."""
+        entry = self._entries.get(id)
+        return entry.node if entry is not None else None
+
     def _lookup(self, id: str) -> tuple[RecordRef, Mapping[str, Any], str | None] | None:
         entry = self._entries.get(id)
         if entry is not None:

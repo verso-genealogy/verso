@@ -26,6 +26,11 @@ packages = ["verso.core.scans"]
 name = "core.proofsheet"
 packages = ["verso.core.proofsheet"]
 [[tier]]
+# Proposals beside a record's field and their refusals: the two files, a proposal's state against the record as it
+# stands. A format that knows no book, as the proofsheet's, and reads no workspace.
+name = "core.proposals"
+packages = ["verso.core.proposals"]
+[[tier]]
 name = "core.leaves"
 packages = ["verso.core", "verso.core.workspace", "verso.core.written"]
 [[tier]]
@@ -93,6 +98,11 @@ packages = ["verso.ru.exporters", "verso.ru.linters", "verso.ru.targets", "verso
 name = "ru.proofsheet"
 packages = ["verso.ru.proofsheet"]
 [[tier]]
+# Proposals over the books' own fields: which paths one may name, a record of the export as it stands — over the
+# proofsheet's index of the records, under the entry.
+name = "ru.proposals"
+packages = ["verso.ru.proposals"]
+[[tier]]
 name = "ru.analysis"
 packages = ["verso.ru.facts", "verso.ru.importers", "verso.ru.timeline"]
 [[tier]]
@@ -130,6 +140,8 @@ packages = ["verso.ru.cli", "verso.ru.plugin", "verso.ru.scans.cli"]
 "verso.ru.folds.migrate" = "ru.entry"
 # `verso scans proofsheet` lives with the proofsheet's modules: the entry's tier, as every command's.
 "verso.ru.proofsheet.cli" = "ru.entry"
+# `verso proposals` lives with its modules: the entry's tier, as every command's.
+"verso.ru.proposals.cli" = "ru.entry"
 
 # The corpus's package. The library and the App do not import it (LAY005) — they
 # read the corpus's data through the workspace. The DSL imports it (`corpus.statuses`).
