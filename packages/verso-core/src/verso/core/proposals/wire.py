@@ -1,11 +1,11 @@
 """Proposals and refusals as JSON: what a village's bundle carries to a server, and what a server stores of each.
-`load` reads its own `dump` alone (a tool writes it, never a person) and raises ValueError on anything else."""
+A row read back is held to the format of the files (`spec.read`, `spec.read_kept`): ValueError on anything else."""
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
-from verso.core.proposals.spec import PARTS, SCHEMA, Kept, Proposal, Set, Who
+from verso.core.proposals.spec import PARTS, SCHEMA, Finding, Kept, Proposal, Who, read, read_kept
 
 
 def who_json(who: Who | None) -> dict[str, object] | None:
@@ -15,8 +15,16 @@ def who_json(who: Who | None) -> dict[str, object] | None:
     return out if who.number is None else {"number": who.number, **out}
 
 
-def who_of(d: Mapping[str, Any] | None) -> Who | None:
-    return None if d is None else Who(d["given"], d["patronymic"], d["surname"], d.get("number"))
+def _table(d: Mapping[str, Any]) -> dict[str, Any]:
+    """A JSON row as the file's table: no `null`, an emptied field as `clear = true`."""
+    out = {key: value for key, value in d.items() if value is not None}
+    return {**out, "clear": True} if "value" in d and d["value"] is None else out
+
+
+def _only[T](rows: Sequence[T], findings: Sequence[Finding]) -> T:
+    if findings:
+        raise ValueError(f"{findings[0].where}: {findings[0].message}")
+    return rows[0]
 
 
 def proposal_json(p: Proposal) -> dict[str, object]:
@@ -26,11 +34,16 @@ def proposal_json(p: Proposal) -> dict[str, object]:
 
 
 def proposal_of(d: Mapping[str, Any]) -> Proposal:
-    sheet, _, id_ = d["id"].partition("/")
-    comment = d["comment"]
-    return Proposal(sheet, id_, d["record"], who_of(d["who"]), d["why"],
-                    tuple(Set(s["path"], s["was"], s["value"], tuple(s["or"])) for s in d["sets"]),
-                    None if comment is None else (comment["path"], comment["was"]))
+    """A proposal out of `proposal_json`'s: its `id` is `<sheet>/<id>`, the sheet up to the first «/»."""
+    try:
+        sheet, _, id_ = d["id"].partition("/")
+        row = {**_table(d), "id": id_, "set": [_table(s) for s in d["sets"]]}
+        del row["sets"]
+    except (KeyError, TypeError, AttributeError) as error:
+        raise ValueError(f"not a proposal: {error!r}") from error
+    if not sheet:
+        raise ValueError("a proposal of no sheet")
+    return _only(*read([row], sheet))
 
 
 def kept_json(k: Kept) -> dict[str, object]:
@@ -39,7 +52,11 @@ def kept_json(k: Kept) -> dict[str, object]:
 
 
 def kept_of(d: Mapping[str, Any]) -> Kept:
-    return Kept(d["record"], who_of(d["who"]), d["path"], d["value"], d["from"], d["at"])
+    try:
+        row = _table(d)
+    except AttributeError as error:
+        raise ValueError(f"not a refusal: {error!r}") from error
+    return _only(*read_kept([row]))
 
 
 def dump(village: str, proposals: Iterable[Proposal], kept: Iterable[Kept]) -> dict[str, object]:
@@ -53,9 +70,11 @@ def load(doc: Mapping[str, Any]) -> tuple[str, Sequence[Proposal], Sequence[Kept
     try:
         if doc["schema"] != SCHEMA:
             raise ValueError(f"schema {doc['schema']!r}, not {SCHEMA!r}")
+        if not isinstance(doc["village"], str) or not doc["village"]:
+            raise ValueError("a document of no village")
         return doc["village"], [proposal_of(p) for p in doc["proposals"]], [kept_of(k) for k in doc["kept"]]
     except (KeyError, TypeError, AttributeError) as error:
         raise ValueError(f"not a proposals document: {error!r}") from error
 
 
-__all__ = ["dump", "kept_json", "kept_of", "load", "proposal_json", "proposal_of", "who_json", "who_of"]
+__all__ = ["dump", "kept_json", "kept_of", "load", "proposal_json", "proposal_of", "who_json"]

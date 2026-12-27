@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from verso.core.proposals.spec import Kept, Place, Set, Who, at_slot, folders, load, load_kept, place, read
+from verso.core.proposals.spec import Kept, Place, Set, Who, at_slot, folders, load, load_kept, place, read, read_kept
 
 RECORD = "r1:Выдумкино/1-2-3/1901/birth/m21"
 GOOD = f'''schema = "proposals-v1"
@@ -152,3 +152,26 @@ def test_place_and_slot() -> None:
     assert place("members/3/person/given.original") == Place("members", 3, "person/given.original")
     assert at_slot("members/3/age", 4) == "members/4/age"
     assert at_slot("father/given.original", None) == "father/given.original"
+
+
+@pytest.mark.parametrize("number", ["0", "01", "١", "99999", "9" * 5000])
+def test_a_number_of_a_slot_has_one_spelling(number: str) -> None:
+    assert place(f"godparent/{number}/given.original").slot is None
+
+
+@pytest.mark.parametrize("change", [
+    {"path": "godparent/" + "9" * 5000 + "/given.original"}, {"path": 5}, {"was": None}, {"value": "\ud800"},
+    {"value": "а\x00"}, {"or": ["\udfff"]}, {"or": [["x"]]}, {"set": 5}, {"set": []}, {"record": "r" * 5000},
+    {"record": []}, {"who": {"given": "\ud800"}}, {"who": "Иванъ"}, {"id": None}, {"comment": 5}])
+def test_untrusted_tables_are_findings_and_nothing_else(change: dict[str, object]) -> None:
+    one: dict[str, object] = {"path": "father/given.original", "was": "Иванъ", "value": "Иовъ"}
+    row: dict[str, object] = {"id": "a", "record": RECORD, "why": "why", "set": [one]}
+    for key, value in change.items():
+        (one if key in ("path", "was", "value", "or") else row)[key] = value
+    proposals, findings = read([row], "agent:x")
+    assert proposals == [] and findings
+
+
+@pytest.mark.parametrize("rows", [None, 5, "text", {"id": "a"}])
+def test_no_list_of_tables(rows: object) -> None:
+    assert [len(findings) for _, findings in (read(rows, "s"), read_kept(rows))] == [1, 1]

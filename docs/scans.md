@@ -349,7 +349,26 @@ verso proposals export --village DIR [--out FILE]
 |---|---|---|
 | `check` | every file's format; with `ID`, that folder's proposals against the records too: a wrong `was` or `who`, nothing new, asked twice or refused before is an error, a name the names base does not know a warning | 0 clean, 1 errors, 2 unusable input |
 | `status` | counts how the open files' proposals stand, and names those changed otherwise or with no one to ask about | the same |
-| `export` | the open files' proposals and every refusal as JSON, for a server | the same |
+| `export` | the open files' proposals and the refusals as JSON, for a server | the same |
+
+A refusal is a row of `kept.toml`: the record, who stood there, the field, the value refused (or `clear = true`), which
+proposal asked and when. It holds to the record, the field and the value, whatever file offers them again.
+
+```toml
+schema = "kept-v1"
+
+[[kept]]
+record = "r1:Хлестаковка/755-473-169/1900/birth/m2"
+who = { given = "Никифоръ", patronymic = "Андреевъ", surname = "Образцовъ" }
+path = "godparent/1/surname.original"
+value = "Образовъ"
+from = "births-1900-reread/m2-godparent"
+at = "2027-01-05"
+```
+
+`gone = true` on a row of either file says that its record is no more: it stays as history, and is neither checked
+against the records nor exported. The export is `{"schema": "proposals-v1", "village", "proposals", "kept"}`: a proposal's
+`id` is `<folder>/<id>`, its `sets` are the fields (`path`, `was`, `value`, `or`), a `value` of `null` empties the field.
 
 `check` with an `ID` and `status` read the village's records export (`verso export-records`), and refuse one the DSL has
 since moved from. `verso r1-move` carries a record's proposals and refusals to its corrected id.

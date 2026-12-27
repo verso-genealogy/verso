@@ -19,7 +19,7 @@ from verso.core.proposals.state import Standing, standing
 from verso.ru.messages import t
 from verso.ru.proofsheet.records import RecordIndex
 from verso.ru.proposals.held import NodeHeld
-from verso.ru.proposals.rules import against, form, unknown_names
+from verso.ru.proposals.rules import against, form, refused_nowhere, unknown_names
 
 DIRECTORY = "proofsheets"
 
@@ -42,8 +42,8 @@ class Proposals:
     findings: tuple[Found, ...] = field(default=())
 
     def open(self) -> list[Proposal]:
-        """The proposals of the sheets not closed."""
-        return [p for sheet in self.sheets if sheet.closed is None for p in sheet.proposals]
+        """The proposals of the sheets not closed, but those whose record is no more."""
+        return [p for sheet in self.sheets if sheet.closed is None for p in sheet.proposals if not p.gone]
 
 
 def structure(village: Path) -> Proposals:
@@ -58,6 +58,8 @@ def structure(village: Path) -> Proposals:
             findings += [Found(p.name, message) for p in sheet.proposals for message in form(p)]
     kept, bad = load_kept(village / DIRECTORY / KEPT_FILE)
     findings += [Found("/".join(part for part in (KEPT_FILE, f.where) if part), f.message) for f in bad]
+    findings += [Found(f"{KEPT_FILE}/{k.record}", message) for k in kept if not k.gone
+                 and (message := refused_nowhere(k)) is not None]
     return Proposals(tuple(sheets), tuple(kept), tuple(findings))
 
 
@@ -83,14 +85,13 @@ def ready(found: Proposals, sheets: Sequence[str], records: RecordIndex) -> tupl
             if asked != p.name:
                 doubles.setdefault(p.name, []).append((s.path, asked))
                 doubles.setdefault(asked, []).append((s.path, p.name))
-    for sheet in found.sheets:
-        if sheet.id not in sheets:
+    for p in found.open():
+        if p.sheet not in sheets:
             continue
-        for p in sheet.proposals:
-            refusals += [Found(p.name, message) for message in against(p, held_of(records, p.record), found.kept)]
-            refusals += [Found(p.name, t("proposals.check.asked_twice", path=path, other=other))
-                         for path, other in doubles.get(p.name, ())]
-            warnings += [Found(p.name, message) for message in unknown_names(p)]
+        refusals += [Found(p.name, message) for message in against(p, held_of(records, p.record), found.kept)]
+        refusals += [Found(p.name, t("proposals.check.asked_twice", path=path, other=other))
+                     for path, other in doubles.get(p.name, ())]
+        warnings += [Found(p.name, message) for message in unknown_names(p)]
     return refusals, warnings
 
 

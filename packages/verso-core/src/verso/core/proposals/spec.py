@@ -27,7 +27,7 @@ from __future__ import annotations
 import datetime
 import re
 import tomllib
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -43,9 +43,12 @@ MAX_OTHERS = 3
 #: The most characters of a reason and of an offered value; what a proposal quotes (`was`) is as long as the record's.
 MAX_WHY = 1000
 MAX_VALUE = 2000
+MAX_RECORD = 300
+MAX_PATH = 100
 #: The parts of a name `Who` holds, each the record's field `<part>.original`.
 PARTS = ("given", "patronymic", "surname")
 
+_SLOT = re.compile(r"[1-9][0-9]{0,3}")
 _ID = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
 _TOP_KEYS = frozenset({"schema", "id", "source", "closed", "proposal"})
 _PROPOSAL_KEYS = frozenset({"id", "record", "who", "why", "set", "comment", "gone"})
@@ -130,18 +133,25 @@ class Place:
 
 def place(path: str) -> Place:
     """A path of the interface's schema by its shape: `birth.day`, `father/given.original`,
-    `godparent/2/given.original`, `members/3/age`, `members/3/person/given.original`."""
+    `godparent/2/given.original`, `members/3/age`, `members/3/person/given.original`. A number has one spelling, «2»
+    (never «02»): another is no slot, and its path no field of any record."""
     head, slash, rest = path.partition("/")
     if not slash:
         return Place(None, None, path)
     number, more, field = rest.partition("/")
-    return Place(head, int(number), field) if more and number.isdecimal() else Place(head, None, rest)
+    return Place(head, int(number), field) if more and _SLOT.fullmatch(number) else Place(head, None, rest)
 
 
 def at_slot(path: str, slot: int | None) -> str:
     """`path` in another slot of its role; as it is where it names none."""
     at = place(path)
     return path if at.slot is None or slot is None else f"{at.role}/{slot}/{at.field}"
+
+
+def _writable(text: str) -> bool:
+    """Whether a file can hold `text` and a page show it: no control character but a line's end and a tab, no half of a
+    surrogate pair (JSON can carry both)."""
+    return all(ch in "\n\r\t" or not (ch < " " or ch == "\x7f" or "\ud800" <= ch <= "\udfff") for ch in text)
 
 
 class _Reader:
@@ -174,6 +184,9 @@ class _Reader:
         if not isinstance(value, str) or not (empty or value.strip()):
             self.bad(where, t("proposals.not_text", key=key) if empty else t("proposals.text", key=key))
             return None
+        if not _writable(value):
+            self.bad(where, t("proposals.bad_text", key=key))
+            return None
         if most is not None and len(value) > most:
             self.bad(where, t("proposals.too_long", key=key, most=most))
             return None
@@ -197,7 +210,7 @@ class _Reader:
             return None
 
     def path(self, d: Mapping[str, Any], where: str) -> str | None:
-        value = self.text(d, "path", where)
+        value = self.text(d, "path", where, most=MAX_PATH)
         if value is None:
             return None
         if not all(value.split("/")) or value != value.strip():
@@ -223,8 +236,8 @@ class _Reader:
         if found is None:
             return None
         for key in PARTS:
-            if not isinstance(found.get(key, ""), str):
-                self.bad(f"{where}.who", t("proposals.not_text", key=key))
+            if key in found:
+                self.text(found, key, f"{where}.who", empty=True, most=MAX_VALUE)
         number = found.get("number")
         if number is not None and (isinstance(number, bool) or not isinstance(number, int)):
             self.bad(f"{where}.who", t("proposals.not_number", key="number"))
@@ -241,7 +254,7 @@ class _Reader:
         was = self.text(d, "was", where, empty=True)
         offered, _ = self.offered(d, where)
         others = d.get("or", [])
-        if not isinstance(others, list) or not all(isinstance(o, str) and o.strip() for o in others):  # pyright: ignore[reportUnknownVariableType]
+        if not isinstance(others, list) or not all(isinstance(o, str) and o.strip() and _writable(o) for o in others):  # pyright: ignore[reportUnknownVariableType]
             self.bad(where, t("proposals.or_texts"))
             others = []
         if any(len(o) > MAX_VALUE for o in others):  # pyright: ignore[reportUnknownArgumentType, reportUnknownVariableType]
@@ -270,7 +283,7 @@ class _Reader:
         else:
             seen.add(id_)
             where = id_
-        record = self.text(d, "record", where)
+        record = self.text(d, "record", where, most=MAX_RECORD)
         why = self.text(d, "why", where, most=MAX_WHY)
         who = self.who(d, where)
         gone = self.flag(d, "gone", where)
@@ -300,7 +313,7 @@ class _Reader:
         d = self.table(value, where, _KEPT_KEYS)
         if d is None:
             return None
-        record, source = self.text(d, "record", where), self.text(d, "from", where)
+        record, source = self.text(d, "record", where, most=MAX_RECORD), self.text(d, "from", where)
         path, at, who = self.path(d, where), self.date(d, "at", where), self.who(d, where)
         offered, _ = self.offered(d, where)
         gone = self.flag(d, "gone", where)
@@ -324,13 +337,20 @@ def _raw(path: Path, schema: str, r: _Reader) -> Mapping[str, Any] | None:
     return raw
 
 
-def read(rows: Sequence[object], sheet: str) -> tuple[list[Proposal], list[Finding]]:
+def read(rows: object, sheet: str) -> tuple[list[Proposal], list[Finding]]:
     """Proposals out of tables shaped as `[[proposal]]`'s, wherever they came from — a file's TOML, a request's JSON —,
     named under `sheet`. The ones a finding names are left out."""
     r = _Reader()
     seen: set[str] = set()
-    found = [r.proposal(row, i, sheet, seen) for i, row in enumerate(rows, 1)]
+    found = [r.proposal(row, i, sheet, seen) for i, row in enumerate(r.rows({"proposal": rows}, "proposal", ""), 1)]
     return [p for p in found if p is not None], r.findings
+
+
+def read_kept(rows: object) -> tuple[list[Kept], list[Finding]]:
+    """Refusals out of tables shaped as `[[kept]]`'s, as `read` reads proposals."""
+    r = _Reader()
+    found = [r.kept(row, i) for i, row in enumerate(r.rows({"kept": rows}, "kept", ""), 1)]
+    return [k for k in found if k is not None], r.findings
 
 
 def load(folder: Path) -> tuple[Sheet | None, list[Finding]]:
@@ -345,7 +365,7 @@ def load(folder: Path) -> tuple[Sheet | None, list[Finding]]:
         r.bad("", t("proposals.sheet_id", id=str(raw.get("id")), folder=folder.name))
     source = r.text(raw, "source", "") or ""
     closed = r.date(raw, "closed", "") if "closed" in raw else None
-    proposals, bad = read(r.rows(raw, "proposal", ""), folder.name)
+    proposals, bad = read(raw.get("proposal", []), folder.name)
     return Sheet(folder.name, source, closed, tuple(proposals)), [*r.findings, *bad]
 
 
@@ -356,8 +376,8 @@ def load_kept(path: Path) -> tuple[list[Kept], list[Finding]]:
     if raw is None:
         return [], r.findings
     r.table(raw, "", frozenset({"schema", "kept"}))
-    rows = [r.kept(row, i) for i, row in enumerate(r.rows(raw, "kept", ""), 1)]
-    return [k for k in rows if k is not None], r.findings
+    kept, bad = read_kept(raw.get("kept", []))
+    return kept, [*r.findings, *bad]
 
 
 def folders(proofsheets: Path) -> list[Path]:
@@ -365,5 +385,6 @@ def folders(proofsheets: Path) -> list[Path]:
     return sorted(path.parent for path in proofsheets.glob(f"*/{FILE}"))
 
 
-__all__ = ["FILE", "KEPT_FILE", "KEPT_SCHEMA", "MAX_OTHERS", "MAX_VALUE", "MAX_WHY", "PARTS", "SCHEMA", "Finding", "Kept",
-           "Place", "Proposal", "Set", "Sheet", "Who", "at_slot", "folders", "load", "load_kept", "place", "read"]
+__all__ = ["FILE", "KEPT_FILE", "KEPT_SCHEMA", "MAX_OTHERS", "MAX_PATH", "MAX_RECORD", "MAX_VALUE", "MAX_WHY", "PARTS",
+           "SCHEMA", "Finding", "Kept", "Place", "Proposal", "Set", "Sheet", "Who", "at_slot", "folders", "load",
+           "load_kept", "place", "read", "read_kept"]

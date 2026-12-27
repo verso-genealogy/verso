@@ -70,48 +70,56 @@ def _score(theirs: Who, who: Who, parts: Sequence[str]) -> int:
     return sum(_nfc(getattr(theirs, part)) == _nfc(getattr(who, part)) for part in parts)
 
 
+def _part(path: str) -> str:
+    """The name part a path is the reading of; "" for any other field."""
+    return place(path).field.rpartition("/")[2].removesuffix(".original") if path.endswith(".original") else ""
+
+
 def _slot(p: Proposal, held: Held) -> tuple[int | None, bool]:
     """The slot the proposal's person stands in now, and whether they stand at all.
 
-    They are known by the parts of the name written in `who` that the proposal does not change. A member of a
-    household is looked for first by the source's number together with one such part. Then the proposal stays in its
-    slot when a part agrees there and in no other slot more agree; where exactly one other slot agrees best, it goes
-    there. With no part to go by, every field must hold either its `was` or its offered value — or, of a member, both
-    the place and the number must be the ones named."""
+    They are known by the parts of the name written in `who` that the proposal does not change: the slots where the
+    most of them agree, one at least. Of several — brothers, in a proposal about a given name — those where the name's
+    own fields still hold `was` or the offered value are nearer; then the one with the source's number (a member's),
+    then the slot the proposal names; then the only one there is. A member taken off, everyone after them numbered
+    anew, can leave a brother where they stood: that is told from a given name corrected by hand by nothing here.
+
+    With no part to go by, every field must hold either its `was` or its offered value — or, of a member, both the
+    place and the number must be the ones named."""
     at = place(p.sets[0].path)
     if at.role is None or at.slot is None:
         return None, True
     slots = dict(held.slots(at.role))
     who = p.who or Who("", "", "")
-    touched = {place(s.path).field.rpartition("/")[2] for s in p.sets}
-    parts = [part for part in PARTS if _nfc(getattr(who, part)) and f"{part}.original" not in touched]
+    names = [s for s in p.sets if _part(s.path) in PARTS]
+    touched = {_part(s.path) for s in names}
+    parts = [part for part in PARTS if _nfc(getattr(who, part)) and part not in touched]
 
-    def fits(slot: int) -> bool:
-        for s in p.sets:
+    def fits(slot: int, sets: Sequence[Set]) -> bool:
+        for s in sets:
             path = at_slot(s.path, slot)
             now = _plain(held, path, held.value(path))
             if now not in (_plain(held, path, s.was), _plain(held, path, s.value)):
                 return False
         return True
 
-    def known(slot: int) -> bool:
-        return _score(slots[slot], who, parts) > 0 if parts else fits(slot)
-
-    if who.number is not None:
-        numbered = [n for n, theirs in slots.items() if theirs.number == who.number]
-        found = [n for n in numbered if known(n)]
+    numbered = [n for n, theirs in slots.items() if who.number is not None and theirs.number == who.number]
+    if not parts:
+        found = [n for n in numbered if fits(n, p.sets)]
         if len(found) == 1:
             return found[0], True
-        if not parts and numbered == [at.slot]:
-            return at.slot, True
-    if not parts:
-        return (at.slot, True) if at.slot in slots and fits(at.slot) else (None, False)
+        there = at.slot in slots and (numbered == [at.slot] or fits(at.slot, p.sets))
+        return (at.slot, True) if there else (None, False)
     scores = {n: _score(theirs, who, parts) for n, theirs in slots.items()}
     best = max(scores.values(), default=0)
-    if best and scores.get(at.slot) == best:
-        return at.slot, True
-    first = [n for n, score in scores.items() if score == best]
-    return (first[0], True) if best and len(first) == 1 else (None, False)
+    if not best:
+        return None, False
+    likely = [n for n, score in scores.items() if score == best]
+    near = [n for n in likely if fits(n, names)] or likely
+    for narrower in ([n for n in near if n in numbered], [n for n in near if n == at.slot], near):
+        if len(narrower) == 1:
+            return narrower[0], True
+    return None, False
 
 
 def _same_person(a: Who | None, b: Who | None) -> bool:

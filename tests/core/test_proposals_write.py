@@ -135,3 +135,45 @@ def test_the_wire_brings_back_what_it_took(tmp_path: Path) -> None:
     for broken in ({}, {**document, "schema": "x"}, {**document, "proposals": [{}]}, {**document, "kept": None}):
         with pytest.raises(ValueError):
             wire.load(broken)
+
+
+@pytest.mark.parametrize("wrong", [_kept(at="2027-01-05T10:00:00Z"), _kept(value=" "), _kept(value="я" * 2001),
+                                   _kept(value="\ud800")])
+def test_a_refusal_the_file_could_not_hold_is_not_written(tmp_path: Path, wrong: Kept) -> None:
+    path = tmp_path / "kept.toml"
+    with pytest.raises(ProposalsError):
+        add_kept(path, [wrong])
+    assert not list(tmp_path.iterdir())
+    add_kept(path, [_kept(f"{BOOK}/f1")])
+    before = path.read_bytes()
+    with pytest.raises(ProposalsError):
+        add_kept(path, [wrong])
+    assert path.read_bytes() == before and list(tmp_path.iterdir()) == [path]
+
+
+def test_an_array_that_takes_no_more_rows_is_refused(tmp_path: Path) -> None:
+    path = tmp_path / "kept.toml"
+    path.write_text('schema = "kept-v1"\nkept = []\n', encoding="utf-8")
+    with pytest.raises(ProposalsError):
+        add_kept(path, [_kept()])
+    assert path.read_text(encoding="utf-8") == 'schema = "kept-v1"\nkept = []\n'
+
+
+def test_a_file_that_names_no_moved_record_may_be_laid_out_as_it_likes(tmp_path: Path) -> None:
+    root = _proofsheets(tmp_path)
+    (root / "other").mkdir()
+    (root / "other" / "proposals.toml").write_text(
+        f'proposal = [{{ id = "a", record = "{BOOK}/f3", why = """\nrecord = "x"\n""" }}]\n', encoding="utf-8")
+    assert rename_records(root, {f"{BOOK}/m21": f"{BOOK}/m22"}) == 1
+
+
+@pytest.mark.parametrize("change", [{"why": 5}, {"sets": []}, {"id": "abc"}, {"id": "/abc"}, {"record": 5},
+                                    {"sets": [{"path": 5, "was": "", "value": "x", "or": []}]},
+                                    {"sets": [{"path": "comment", "was": "", "value": "x", "or": "abc"}]}])
+def test_the_wire_holds_a_row_to_the_format(tmp_path: Path, change: dict[str, object]) -> None:
+    sheet, _ = load(_proofsheets(tmp_path) / "sheet")
+    assert sheet is not None
+    with pytest.raises(ValueError):
+        wire.proposal_of({**wire.proposal_json(sheet.proposals[0]), **change})
+    with pytest.raises(ValueError):
+        wire.kept_of({**wire.kept_json(_kept()), "value": 5})

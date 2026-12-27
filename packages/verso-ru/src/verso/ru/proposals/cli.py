@@ -29,7 +29,7 @@ from pathlib import Path
 
 from verso.core.pipeline.records import StaleRecords, read_files
 from verso.core.proposals import wire
-from verso.core.proposals.spec import FILE, Who, place
+from verso.core.proposals.spec import FILE, Who, folders, place
 from verso.core.proposals.state import ABSENT, CHANGED, STATES
 from verso.core.proposals.write import ProposalsError, add_who
 from verso.ru.messages import t
@@ -62,8 +62,8 @@ def _say(found: Sequence[Found]) -> None:
 def _write_who(village: Path, sheet: str, proposals: Proposals, records: RecordIndex) -> int:
     """The `who` missing in the proposals of `sheet`, from the records as they stand; how many were written."""
     who: dict[str, Who] = {}
-    for p in proposals.open():
-        if p.sheet != sheet or p.who is not None or place(p.sets[0].path).role is None:
+    for p in (p for one in proposals.sheets if one.id == sheet for p in one.proposals):
+        if p.gone or p.who is not None or place(p.sets[0].path).role is None:
             continue
         held = held_of(records, p.record)
         found = held.who(p.sets[0].path) if held is not None else None
@@ -75,7 +75,7 @@ def _write_who(village: Path, sheet: str, proposals: Proposals, records: RecordI
 def check(args: argparse.Namespace) -> int:
     village: Path = args.village
     found = structure(village)
-    names = {sheet.id for sheet in found.sheets}
+    names = {folder.name for folder in folders(village / DIRECTORY)}
     unknown = [id_ for id_ in args.id if id_ not in names]
     if unknown:
         raise Unusable(str(t("proposals.cli.no_sheet", id=", ".join(unknown), village=str(village))))

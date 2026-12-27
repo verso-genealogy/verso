@@ -6,6 +6,7 @@ whose they are); what is no reading at all — a flag, a reference to another pe
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from typing import Any
 
@@ -27,6 +28,7 @@ _OF_ITEM = frozenset({"number", "role", "secondary_role", "ref_member", "seconda
                       "spouse_member", "father_ref", "relationship", "relationship_ref"})
 _NO_READING = frozenset({"boolean", "ref"})
 _PERSON = "person/"
+_INTEGER = re.compile(r"0|[1-9][0-9]{0,5}")
 
 
 def _named(fields: list[dict[str, Any]], path: str) -> Mapping[str, Any] | None:
@@ -76,7 +78,10 @@ def refusal(kind: str, path: str) -> Message | None:
 def bad_value(field: Mapping[str, Any], value: str) -> Message | None:
     """Why `value` cannot stand in `field`: no number, no age, no code of its enumeration."""
     kind = field.get("type")
-    if kind == "integer" and not (value.isascii() and value.isdecimal()):
+    own = field["path"].rpartition(".")[2]
+    if "\n" in value and own != "comment":
+        return t("proposals.check.one_line", value=value)
+    if kind == "integer" and (not _INTEGER.fullmatch(value) or (own == "day" and not 1 <= int(value) <= 31)):
         return t("proposals.check.integer", value=value)
     if kind == "enum":
         codes = [e["code"] for e in load_ui()["enums"].get(field.get("enum", ""), ())]
@@ -96,10 +101,11 @@ def unlisted(field: Mapping[str, Any], value: str) -> Message | None:
 
 
 def plain(path: str, text: str) -> str:
-    """`text` as it is compared at `path`: an age written as a whole number of years is the number («5 лет» is 5)."""
-    if not place(path).field.rpartition("/")[2].endswith("age"):
-        return text
-    return whole_years(text) or text
+    """`text` as it is compared at `path`: an age written as a whole number of years is the number («5 лет» is 5), and
+    a number has no zeros before it («07» is 7)."""
+    if place(path).field.rpartition("/")[2].endswith("age"):
+        text = whole_years(text) or text
+    return text.lstrip("0") or "0" if text.isascii() and text.isdecimal() else text
 
 
 __all__ = ["KINDS", "bad_value", "field_of", "plain", "refusal", "unlisted"]

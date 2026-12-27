@@ -76,7 +76,8 @@ def _row(k: Kept) -> str:
 
 def add_kept(path: Path, add: Sequence[Kept]) -> int:
     """Append to `kept.toml` the refusals it lacks — a refusal is its record, person, field and value —, how many it
-    took. Nothing lacking, the file is not touched; a file with a finding is refused, for its rows cannot be told."""
+    took. Nothing lacking, the file is not touched; a file with a finding is refused, for its rows cannot be told, and so
+    is a refusal the file could not be read back with."""
     held, findings = load_kept(path)
     if findings:
         raise ProposalsError(t("proposals.file_unreadable", path=str(path), error=str(findings[0].message)))
@@ -94,7 +95,18 @@ def add_kept(path: Path, add: Sequence[Kept]) -> int:
     else:
         path.parent.mkdir(parents=True, exist_ok=True)
         text = f"schema = {_quoted(KEPT_SCHEMA)}\n"
-    _replace(path, text + "".join("\n" + _row(k) for k in new))
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        tmp.write_bytes((text + "".join("\n" + _row(k) for k in new)).encode("utf-8"))
+        after, findings = load_kept(tmp)
+        if findings or after != [*held, *new]:
+            why = findings[0].message if findings else t("proposals.layout", path=str(path))
+            raise ProposalsError(t("proposals.file_unreadable", path=str(path), error=str(why)))
+        os.replace(tmp, path)
+    except UnicodeEncodeError as error:
+        raise ProposalsError(t("proposals.file_unreadable", path=str(path), error=str(error))) from error
+    finally:
+        tmp.unlink(missing_ok=True)
     return len(new)
 
 
@@ -109,30 +121,30 @@ def _edited(path: Path, table: str, row: Callable[[dict[str, Any]], tuple[dict[s
     rows = raw.get(table, [])
     if not isinstance(rows, list) or not all(isinstance(r, dict) for r in rows):  # pyright: ignore[reportUnknownVariableType]
         raise ProposalsError(t("proposals.layout", path=str(path)))
-    lines = text.splitlines(keepends=True)
+    edits = [row(dict(old)) for old in rows]  # pyright: ignore[reportUnknownArgumentType, reportUnknownVariableType]
+    if all(record is None and under is None for _, record, under in edits):
+        return text, 0                              # nothing to edit: its layout is nobody's business
+    lines = re.split(r"(?<=\n)", text)               # TOML's lines: no other character ends one
     at = [i for i, line in enumerate(lines) if _RECORD.fullmatch(line)]
     if len(at) != len(rows):  # pyright: ignore[reportUnknownArgumentType]
         raise ProposalsError(t("proposals.layout", path=str(path)))
     meant: list[dict[str, Any]] = []
     changed = 0
-    for i, old in zip(at, rows, strict=True):  # pyright: ignore[reportUnknownArgumentType, reportUnknownVariableType]
-        now, record, under = row(dict(old))  # pyright: ignore[reportUnknownArgumentType]
+    for i, (now, record, under) in zip(at, edits, strict=True):
         meant.append(now)
         if record is None and under is None:
             continue
         changed += 1
         line = lines[i]
         if record is not None:
-            old = _STRING.search(line)
-            assert old is not None                      # `_RECORD` matched the line by it
-            line = line[:old.start()] + _quoted(record) + line[old.end():]
+            said = _STRING.search(line)
+            assert said is not None                     # `_RECORD` matched the line by it
+            line = line[:said.start()] + _quoted(record) + line[said.end():]
         if under is not None:
             end = "\r\n" if line.endswith("\r\n") else "\n"
             indent = line[:len(line) - len(line.lstrip())]
             line = line.rstrip("\r\n") + end + indent + under + end
         lines[i] = line
-    if not changed:
-        return text, 0
     after = "".join(lines)
     try:
         held = tomllib.loads(after)
@@ -165,7 +177,9 @@ def plan_rename(proofsheets: Path, moved: Mapping[str, str | None]) -> dict[Path
 def rename_records(proofsheets: Path, moved: Mapping[str, str | None]) -> int:
     """Carry every `record` of a village's proposals and refusals over `moved` (the old id → the new one), all at once
     — a swap is no chain; None says the record is no more, and its rows take `gone = true` and are never sent again. A
-    row already gone names no living record and stays. How many rows changed; one file refused, none is written."""
+    row already gone names no living record and stays. How many rows changed; one file refused, none is written.
+
+    `moved` is said once: a swap said again is undone, and a record that took a removed one's id would be gone."""
     planned = plan_rename(proofsheets, moved)
     for path, (text, _) in planned.items():
         _replace(path, text)

@@ -2960,6 +2960,7 @@ keyed_head = "# Draft folds (review before pasting), {count} high-confidence: ea
 no_path = "{kind}: no field «{path}» of a record a page shows"
 forbidden = "«{path}» is not a field a proposal may name: ask on a proofsheet"
 record_kind = "«{record}» is no id of a record a proposal may be about"
+one_line = "«{value}»: a line break goes in a comment only"
 integer = "«{value}» is not a whole number"
 age = "«{value}» does not read as an age"
 enum = "«{value}» is not one of: {codes}"

@@ -194,3 +194,28 @@ def test_the_comment_is_asked_about_while_it_stands() -> None:
 def test_gone(value: str) -> None:
     p = Proposal("s", "p", "r1:x", None, "why", (Set(FATHER, "Ефимовъ", "Филатовъ"),), None, gone=True)
     assert standing(p, Record({FATHER: value})).state == ABSENT
+
+
+FAMILY = ((1, "Петръ", ""), (2, "Ѳома", "Петровъ"), (3, "Степанъ", "Петровъ"))
+GREW = ((1, "Петръ", ""), (2, "Ѳома", "Петровъ"), (3, "Иванъ", "Петровъ"), (4, "Степанъ", "Петровъ"))
+
+
+def test_brothers_numbered_anew() -> None:
+    """A brother put in before Степанъ takes his number and place and shares his patronymic: the proposal is
+    Степанъ's still, about his age and about his name."""
+    who = Who("Степанъ", "Петровъ", "", 3)
+    age = ask(Set("members/3/age", "40", "42"), who=who)
+    given = ask(Set("members/3/person/given.original", "Степанъ", "Стефанъ"), who=who)
+    for p in (age, given):
+        assert standing(p, _members(*FAMILY)).slot == 3
+        found = standing(p, _members(*GREW))
+        assert (found.state, found.slot) == (WAITING, 4)
+    # His name corrected by hand, nobody moved: still his.
+    assert standing(age, _members(*FAMILY[:2], (3, "Стефанъ", "Петровъ"))) == Standing(WAITING, age.sets, 3)
+    assert standing(given, _members(*FAMILY[:2], (3, "Стахій", "Петровъ"))).state == CHANGED
+    assert standing(given, _members(*FAMILY[:2], (3, "Стефанъ", "Петровъ"))).state == TAKEN
+
+
+def test_a_godparent_put_in_before_a_namesake_of_the_patronymic() -> None:
+    p = ask(Set("godparent/1/given.original", "Никифоръ", "Никита"), who=Who("Никифоръ", "Андреевъ", ""))
+    assert standing(p, _godparents(("Николай", "Андреевъ", ""), ("Никифоръ", "Андреевъ", ""))).slot == 2

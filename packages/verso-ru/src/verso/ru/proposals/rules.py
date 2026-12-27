@@ -9,7 +9,7 @@ import unicodedata
 from collections.abc import Callable, Iterable, Mapping, Sequence
 
 from verso.core.i18n import Message
-from verso.core.proposals.spec import Kept, Proposal, Set, Who, place
+from verso.core.proposals.spec import PARTS, Kept, Proposal, Set, Who, place
 from verso.core.proposals.state import KEPT, standing
 from verso.core.records.ids import parse
 from verso.ru.messages import t
@@ -17,6 +17,12 @@ from verso.ru.naming import modernize_orthography
 from verso.ru.naming.validation import validate_first_name, validate_old_patronymic
 from verso.ru.proposals.fields import KINDS, bad_value, field_of, refusal, unlisted
 from verso.ru.proposals.held import NodeHeld
+
+
+def refused_nowhere(k: Kept) -> Message | None:
+    """Why no proposal could have been refused at `k`: its record's id, or its path."""
+    kind = _kind(k.record)
+    return t("proposals.check.record_kind", record=k.record) if kind is None else refusal(kind, k.path)
 
 
 def _kind(record: str) -> str | None:
@@ -62,12 +68,13 @@ def against(p: Proposal, held: NodeHeld | None, kept: Sequence[Kept]) -> Iterabl
     """What keeps a proposal of good `form` from being sent: its record is not there, it misquotes the record, offers
     nothing new, or what the owner refused already. `held` — its record, None where there is none; `kept` — the
     refusals of any records."""
-    if held is None:
+    kind = _kind(p.record)
+    if held is None or kind is None:
         yield t("proposals.check.no_record", record=p.record)
         return
     if p.who is not None:
         now = held.who(p.sets[0].path)
-        if now != p.who:
+        if now is None or _spelled(now) != _spelled(p.who):
             yield t("proposals.check.who", path=p.sets[0].path, said=who_text(p.who), found=who_text(now))
     for s in p.sets:
         found = held.value(s.path) or ""
@@ -75,7 +82,7 @@ def against(p: Proposal, held: NodeHeld | None, kept: Sequence[Kept]) -> Iterabl
             yield t("proposals.check.was", path=s.path, said=s.was, found=found)
         if not _differ(held, s.path, s.value or "", s.was):
             yield t("proposals.check.same", path=s.path, value=s.value or "")
-        about = field_of(parse(p.record).kind, s.path)
+        about = field_of(kind, s.path)
         if about is not None:
             yield from (bad for value in (s.value, *s.others)
                         if value is not None and (bad := unlisted(about, value)) is not None)
@@ -88,6 +95,10 @@ def against(p: Proposal, held: NodeHeld | None, kept: Sequence[Kept]) -> Iterabl
         found = held.value(path) or ""
         if _differ(held, path, found, was):
             yield t("proposals.check.was", path=path, said=was, found=found)
+
+
+def _spelled(who: Who) -> tuple[object, ...]:
+    return who.number, *(unicodedata.normalize("NFC", getattr(who, part)).strip() for part in PARTS)
 
 
 def who_text(who: Who | None) -> str:
@@ -117,4 +128,4 @@ def _unknown(s: Set) -> Iterable[Message]:
             yield t("proposals.check.unknown_name", value=value)
 
 
-__all__ = ["against", "form", "unknown_names", "who_text"]
+__all__ = ["against", "form", "refused_nowhere", "unknown_names", "who_text"]

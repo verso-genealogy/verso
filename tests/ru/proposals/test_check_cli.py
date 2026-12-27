@@ -3,6 +3,7 @@ village's records change nothing of what is made of them."""
 from __future__ import annotations
 
 import json
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -13,9 +14,12 @@ from tests.ru.proposals.fixture import (
 from verso.core import cli as verso_cli
 from verso.core.pipeline.records import export_village
 from verso.core.proposals import wire
+from verso.core.proposals.spec import Proposal, Set
 from verso.ru.cli import export_csv, export_gedcom, generate_tf, site
-from verso.ru.proposals.check import structure
+from verso.ru.proofsheet.records import RecordIndex
+from verso.ru.proposals.check import held_of, structure
 from verso.ru.proposals.cli import main
+from verso.ru.proposals.rules import against, form
 
 SURNAME = change("father/surname.original", "Примеровъ", "Промеровъ")
 FATHER = proposal("m2-father", f"{BIRTHS}/m2", SURNAME)
@@ -100,6 +104,66 @@ def test_what_he_refused_is_not_asked_again(mini: World, capsys: pytest.CaptureF
     assert run(mini, "check", "sheet") == 1
     out = capsys.readouterr().out
     assert "Промеровъ" in out and "Іона" not in out
+
+
+def test_a_number_is_a_number(mini: World) -> None:
+    """Written another way it is no other offer: refused where it is offered, the same where it is quoted."""
+    for day in ("07", "0", "32", "012"):
+        mini.sheet(proposal("a", f"{BIRTHS}/m2", change("birth.day", "12", day)))
+        assert run(mini, "check") == 1, day
+    mini.sheet(proposal("a", f"{BIRTHS}/m2", change("birth.day", "012", "13")))
+    assert run(mini, "check", "sheet") == 0
+    mini.sheet(proposal("a", ROLL, change("members/2/age", "40", "040"),
+                        who='{ number = 2, given = "Анна", patronymic = "Петрова", surname = "" }'))
+    assert run(mini, "check", "sheet") == 1
+
+
+def test_a_field_named_by_two_spellings_of_its_place(mini: World) -> None:
+    who = '{ given = "Никифоръ", patronymic = "Андреевъ", surname = "Образцовъ" }'
+    mini.sheet(proposal("a", f"{BIRTHS}/m2", change("godparent/01/surname.original", "Образцовъ", "Образовъ"), who=who))
+    assert run(mini, "check") == 1
+
+
+def test_whom_is_about_in_another_spelling(mini: World) -> None:
+    who = unicodedata.normalize("NFD", '{ given = "Андрей", patronymic = "Никитинъ", surname = "Выпискинъ" }')
+    mini.sheet(proposal("a", f"{BIRTHS}/f9", change("father/surname.original", "Выпискинъ", "Выпискинскій"), who=who))
+    assert run(mini, "check", "sheet") == 0
+
+
+def test_a_row_whose_record_is_no_more_asks_nothing(mini: World, capsys: pytest.CaptureFixture[str]) -> None:
+    dead = proposal("old", f"{BIRTHS}/m2", change("father/surname.original", "Иной", "Промеровъ")).replace(
+        "[[proposal.set]]", "gone = true\n[[proposal.set]]")
+    path = mini.sheet(dead, FATHER)
+    assert run(mini, "check", "sheet", "--who") == 0
+    assert path.read_text(encoding="utf-8").count("who = ") == 1
+    capsys.readouterr()
+    assert run(mini, "status") == 0 and "sheet/old" not in capsys.readouterr().out
+
+
+def test_a_sheet_that_does_not_read_says_why(mini: World, capsys: pytest.CaptureFixture[str]) -> None:
+    mini.sheet("[[proposal]")
+    assert run(mini, "check", "sheet") == 1
+    assert "TOML" in capsys.readouterr().out
+
+
+def test_who_of_a_closed_sheet(mini: World) -> None:
+    mini.sheet(proposal("a", f"{BIRTHS}/m2", change("godparent/1/surname.original", "Образцовъ", "Образовъ")),
+               head='closed = "2027-01-10"')
+    assert run(mini, "check") == 1
+    assert run(mini, "check", "sheet", "--who") == 0
+
+
+@pytest.mark.parametrize(("record", "path"), [("x", "comment"), (f"{BIRTHS}/m2", "nope/9/zz")])
+def test_a_refusal_of_no_field(mini: World, record: str, path: str) -> None:
+    mini.kept(f'record = "{record}"\npath = "{path}"\nclear = true\nfrom = "s/x"\nat = "2027-01-05"')
+    assert run(mini, "check") == 1
+
+
+@pytest.mark.parametrize("record", ["", "x", "r1:", "r1:a/b/1900/birth", f"{BIRTHS}/m2/father", "r1:" + "/" * 50])
+def test_the_rules_raise_nothing(mini: World, record: str) -> None:
+    held = held_of(RecordIndex.load(mini.records, VILLAGE), f"{BIRTHS}/m2")
+    p = Proposal("agent:x", "a", record, None, "why", (Set("father/surname.original", "", "Иной"),))
+    assert list(form(p)) and list(against(p, held, []))
 
 
 def test_who_is_written_once(mini: World) -> None:
