@@ -5,7 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
-## 0.1.96 — 2026-12-28
+## 0.1.96 — 2026-12-27
 
 The age check of revision lists reads the previous revision's year from the roll. A corpus's lint findings move where a
 roll writes a year other than the chain's, and where a roll's ages as a whole contradict its year, written or the chain's: one CAI006
