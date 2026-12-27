@@ -31,7 +31,7 @@ from verso.ru.relationship import Relationship
 from verso.core.targets.geni.about import strip_section_date_markers
 from verso.ru.targets.geni.translator.about_sections import _sort_about_sections, inject_section_date_marker
 from verso.ru.targets.geni.translator.birth_estimates import PARENT_RELATIONSHIP_GENDER, adult_birth_window, is_parent_relationship, parent_birth_estimate
-from verso.ru.targets.geni.translator.census_resolvers import _age_to_years, _birth_date_from_age, _resolve_arrival_reason, _resolve_arrival_year, _resolve_departure_reason, _resolve_departure_year, _resolve_destination, _resolve_parent_ref, last_alive_year, resolve_display_role, resolve_previous_age_raw
+from verso.ru.targets.geni.translator.census_resolvers import _age_to_years, _birth_date_from_age, _resolve_arrival_reason, _resolve_arrival_year, _resolve_departure_reason, _resolve_departure_year, _resolve_destination, _resolve_parent_ref, is_recorded_death, last_alive_year, resolve_display_role, resolve_previous_age_raw
 from verso.ru.targets.geni.translator.member_birth import member_birth as derive_member_birth, withheld_member_birth
 from verso.ru.targets.geni.translator.comments import _comment_for_unions, _mk_doc_name_line, _name_in_document, _names_in_mk, _shallow_person_without_patr
 from verso.ru.targets.geni.translator.consolidation import Consolidation
@@ -4401,7 +4401,7 @@ class TerraformGenerator:
                 # to the consolidated target as usual.
                 manual_only = False
                 # Census member death event. Four shapes:
-                #   1. Departure with reason=="умер" and a known year →
+                #   1. Departure by death («умер», «умерла») and a known year →
                 #      circa death at that year, with the village as
                 #      location (matches legacy on 'умер' deaths).
                 #   2. Any non-deceased member with a known current age →
@@ -4426,7 +4426,7 @@ class TerraformGenerator:
                 dep_reason = _resolve_departure_reason(m)
                 died_year = (
                     _resolve_departure_year(m)
-                    if dep_reason == "умер"
+                    if is_recorded_death(dep_reason)
                     else None
                 )
                 # Hidden members (string `record_number=`, e.g. "1-14")
@@ -4459,7 +4459,7 @@ class TerraformGenerator:
                         date=GeniDate(year=died_year, circa=True),
                         location=_location(records.village),
                     )
-                elif dep_reason == "умер":
+                elif is_recorded_death(dep_reason):
                     # `departure_reason="умер"` with no year → "died
                     # sometime before this revision". Legacy emits
                     # `death = { range = "before"; circa = true; year
@@ -6400,7 +6400,7 @@ class TerraformGenerator:
                     if dep_year is not None
                     else f"Причина, основание убытия: {dep_reason}"
                 )
-                if dep_reason == "умер" and dep_year is not None:
+                if is_recorded_death(dep_reason) and dep_year is not None:
                     try:
                         if int(dep_year) < int(year):
                             age = None
