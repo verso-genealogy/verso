@@ -13,8 +13,9 @@ unread records. It cannot change, mark read or delete a record: the door has no 
 
 A refusal is `AgentError`: the server's problems, each a constant `code` with its `params` and a `text` in the language asked
 (`Accept-Language`: the interface's), the HTTP status, and how long to wait where the server says it. A question cut on the way is
-asked again, and so is an upload: its name makes the second the first. A 429 is waited for only while the wait is short. The standard
-library alone; the key goes in the header and nowhere else, over HTTPS (plain HTTP to this machine alone), and no redirect is followed.
+asked again, and so is an upload: its name makes the second the first. A wait the server asks for (429, 503) is waited while it is
+short. The standard library alone; the key goes in the header and nowhere else, over HTTPS (plain HTTP to this machine alone), and
+no redirect is followed.
 """
 from __future__ import annotations
 
@@ -183,7 +184,7 @@ class AgentClient:
             if reply.status < 300:
                 return reply
             refused = _refused(reply, self.server)
-            if reply.status != 429 or waited >= TRIES or refused.retry_after is None or refused.retry_after > PATIENCE:
+            if reply.status not in (429, 503) or waited >= TRIES or refused.retry_after is None or refused.retry_after > PATIENCE:
                 raise refused
             waited += 1
             self.sleep(refused.retry_after)

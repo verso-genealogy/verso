@@ -291,12 +291,13 @@ def test_a_connection_begun_is_not_begun_twice(server: Server):
     assert len(server.asked) == 1
 
 
-def test_a_short_wait_is_waited_and_a_long_one_is_said(server: Server):
+@pytest.mark.parametrize("status", [429, 503])
+def test_a_short_wait_is_waited_and_a_long_one_is_said(server: Server, status: int):
     slept: list[float] = []
     busy = {"ok": False, "problems": [{"code": "verso.app_server:agent.images", "text": "later"}]}
-    server.replies = [_json(429, busy, **{"retry-after": "7"})]
+    server.replies = [_json(status, busy, **{"retry-after": "7"})]
     assert _client(server, slept).get("hello")["project"] == "manilovka" and slept == [7.0]
-    server.replies = [_json(429, busy, **{"retry-after": "3000"})]
+    server.replies = [_json(status, busy, **{"retry-after": "3000"})]
     with pytest.raises(AgentError) as caught:
         _client(server, slept).get("hello")
     assert caught.value.retry_after == 3000.0 and slept == [7.0]
