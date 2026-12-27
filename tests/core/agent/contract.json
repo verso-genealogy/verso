@@ -1,0 +1,1007 @@
+{
+ "about": "The outside agents' protocol by example: each request `verso agent` makes and what the App's server answered it, over the invented corpus. The App's tests hold the server to these shapes, the library's — the client.",
+ "asked": [
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/device",
+   "body": {
+    "agent": "Проба"
+   },
+   "status": 201,
+   "answer": {
+    "ok": true,
+    "device": "invented-secret",
+    "code": "ABC-234",
+    "page": "https://verso.test/agents",
+    "interval": 5,
+    "agent": "Проба",
+    "scopes": [
+     "read",
+     "records"
+    ],
+    "expires_at": "2026-12-27T12:00:00+00:00"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/token",
+   "body": {
+    "device": "invented-secret"
+   },
+   "status": 202,
+   "answer": {
+    "ok": true,
+    "waiting": true,
+    "interval": 5
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/token",
+   "body": {
+    "device": "invented-secret"
+   },
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "token": "verso_agent_0000000000000000_invented",
+    "agent": "Проба",
+    "project": "manilovka",
+    "scopes": [
+     "read",
+     "records"
+    ],
+    "expires_at": "2026-12-27T12:00:00+00:00"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/hello",
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "protocol": "agent/v1",
+    "app": "0",
+    "library": "0",
+    "agent": "Проба",
+    "project": "manilovka",
+    "scopes": [
+     "read",
+     "records"
+    ],
+    "expires_at": "2026-12-27T12:00:00+00:00",
+    "limits": {
+     "records_a_day": 300,
+     "uploads_an_hour": 120,
+     "images_an_hour": 1200
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/books",
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "books": [
+     {
+      "ref": "YgDQnNCw0L3QuNC70L7QstC60LAvMTg1OC9tYW5pbG92a2FfY2Vuc3VzXzE4NTguanNvbgAw",
+      "kind": "census",
+      "year": 1858,
+      "place": "Маниловка",
+      "parish": null,
+      "case": "ГА Выдуманной области 1 2 3",
+      "album": null,
+      "records": 2,
+      "unread": 2
+     },
+     {
+      "ref": "YgDQnNCw0L3QuNC70L7QstC60LAvMTg5OS9tYW5pbG92a2FfbWFycmlhZ2VzXzE4OTkuanNvbgAw",
+      "kind": "marriages",
+      "year": 1899,
+      "place": "Хлестаковка",
+      "parish": "Вознесенская",
+      "case": "ГА Выдуманной области 1 2 3",
+      "album": null,
+      "records": 2,
+      "unread": 1
+     }
+    ]
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/leaves?book=YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgAw",
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgAw",
+    "album": "Хлестаковка 1900",
+    "marked": true,
+    "leaves": [
+     {
+      "label": "кадр1",
+      "pages": [
+       "кадр1"
+      ],
+      "state": null,
+      "closed": false,
+      "waiting": false,
+      "uploading": false,
+      "records": []
+     },
+     {
+      "label": "кадр2",
+      "pages": [
+       "кадр2"
+      ],
+      "state": null,
+      "closed": false,
+      "waiting": false,
+      "uploading": false,
+      "records": []
+     },
+     {
+      "label": "кадр3",
+      "pages": [
+       "кадр3"
+      ],
+      "state": null,
+      "closed": false,
+      "waiting": false,
+      "uploading": false,
+      "records": []
+     }
+    ]
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/leaf.jpg?album=%D0%A5%D0%BB%D0%B5%D1%81%D1%82%D0%B0%D0%BA%D0%BE%D0%B2%D0%BA%D0%B0+1900&label=%D0%BA%D0%B0%D0%B4%D1%803",
+   "status": 200,
+   "type": "image/jpeg"
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/crop.jpg?album=%D0%A5%D0%BB%D0%B5%D1%81%D1%82%D0%B0%D0%BA%D0%BE%D0%B2%D0%BA%D0%B0+1900&label=%D0%BA%D0%B0%D0%B4%D1%803&box=100%2C50%2C300%2C900&angle=-1.5",
+   "status": 200,
+   "type": "image/jpeg"
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/task?book=YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgAw&label=%D0%BA%D0%B0%D0%B4%D1%803",
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "kind": "births",
+    "prompt": "…",
+    "line": "Прочитай запись на снимке и верни её поля в JSON по схеме.",
+    "schema": {},
+    "card": "Село: Маниловка\nПриход: Вознесенская\nГод: 1900\nВид записи: рождения\nЛист: кадр3\nЧасть книги: 1"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/task?kind=marking",
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "kind": "marking",
+    "prompt": "…",
+    "line": "Найди на листе все записи и верни их рамки в JSON по схеме.",
+    "schema": {}
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/people?book=YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgAw",
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "people": "…"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/leaves",
+   "body": {
+    "schema": "agent-leaf-v1",
+    "submission": "leaf-a8e8a44e33a00bd5a91d10ba3be00ca1",
+    "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgAw",
+    "album": "Хлестаковка 1900",
+    "label": "кадр3",
+    "people": true,
+    "reader": "invented",
+    "records": [
+     {
+      "mark": {
+       "number": "20",
+       "kind": "birth",
+       "gender": "male",
+       "box_2d": [
+        50,
+        50,
+        300,
+        950
+       ],
+       "continues": false,
+       "continued": false
+      },
+      "answer": {
+       "doubtful": [
+        "record.b_month"
+       ],
+       "alternatives": [
+        {
+         "path": "persons[0].name",
+         "readings": [
+          "Захарія"
+         ]
+        }
+       ],
+       "record": {
+        "record_num": "20",
+        "gender": "male",
+        "b_day": "3",
+        "b_month": "2",
+        "k_day": "4",
+        "k_month": "2",
+        "age": null
+       },
+       "persons": [
+        {
+         "slot": "child",
+         "number": null,
+         "name": "Захаръ?",
+         "patronymic": null,
+         "surname": null,
+         "status": null,
+         "residence": null,
+         "age": null,
+         "relationship": null,
+         "relationship_of": null
+        },
+        {
+         "slot": "father",
+         "number": null,
+         "name": "Павел",
+         "patronymic": "Ильин",
+         "surname": "Справкин",
+         "status": null,
+         "residence": null,
+         "age": null,
+         "relationship": null,
+         "relationship_of": null
+        },
+        {
+         "slot": "mother",
+         "number": null,
+         "name": "Пелагія",
+         "patronymic": "Ѳедорова",
+         "surname": null,
+         "status": null,
+         "residence": null,
+         "age": null,
+         "relationship": null,
+         "relationship_of": null
+        }
+       ]
+      }
+     },
+     {
+      "mark": {
+       "number": "7",
+       "kind": "marriage",
+       "gender": null,
+       "box_2d": [
+        800,
+        50,
+        970,
+        950
+       ],
+       "continues": false,
+       "continued": false
+      },
+      "answer": {
+       "doubtful": [],
+       "alternatives": [],
+       "record": {
+        "record_num": null,
+        "w_day": "7",
+        "w_month": "11",
+        "groom_age": null,
+        "bride_age": null,
+        "groom_marriage_num": null,
+        "bride_marriage_num": null
+       },
+       "persons": [
+        {
+         "slot": "groom",
+         "number": null,
+         "name": "Тихонъ",
+         "patronymic": "Власовъ",
+         "surname": "Новоселовъ",
+         "status": null,
+         "residence": null,
+         "age": null,
+         "relationship": null,
+         "relationship_of": null
+        },
+        {
+         "slot": "bride",
+         "number": null,
+         "name": "Агафія",
+         "patronymic": null,
+         "surname": null,
+         "status": null,
+         "residence": null,
+         "age": null,
+         "relationship": null,
+         "relationship_of": null
+        }
+       ]
+      }
+     }
+    ],
+    "dry_run": true
+   },
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "dry_run": true,
+    "submission": "leaf-a8e8a44e33a00bd5a91d10ba3be00ca1",
+    "state": "trial",
+    "records": [
+     {
+      "n": 0,
+      "state": "would_write",
+      "group": "births",
+      "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgAw",
+      "unplaced": []
+     },
+     {
+      "n": 1,
+      "state": "would_write",
+      "group": "marriages",
+      "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfbWFycmlhZ2VzXzE5MDAuanNvbgAw",
+      "unplaced": []
+     }
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/leaves",
+   "body": {
+    "schema": "agent-leaf-v1",
+    "submission": "leaf-a8e8a44e33a00bd5a91d10ba3be00ca1",
+    "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgAw",
+    "album": "Хлестаковка 1900",
+    "label": "кадр3",
+    "people": true,
+    "reader": "invented",
+    "records": [
+     {
+      "mark": {
+       "number": "20",
+       "kind": "birth",
+       "gender": "male",
+       "box_2d": [
+        50,
+        50,
+        300,
+        950
+       ],
+       "continues": false,
+       "continued": false
+      },
+      "answer": {
+       "doubtful": [
+        "record.b_month"
+       ],
+       "alternatives": [
+        {
+         "path": "persons[0].name",
+         "readings": [
+          "Захарія"
+         ]
+        }
+       ],
+       "record": {
+        "record_num": "20",
+        "gender": "male",
+        "b_day": "3",
+        "b_month": "2",
+        "k_day": "4",
+        "k_month": "2",
+        "age": null
+       },
+       "persons": [
+        {
+         "slot": "child",
+         "number": null,
+         "name": "Захаръ?",
+         "patronymic": null,
+         "surname": null,
+         "status": null,
+         "residence": null,
+         "age": null,
+         "relationship": null,
+         "relationship_of": null
+        },
+        {
+         "slot": "father",
+         "number": null,
+         "name": "Павел",
+         "patronymic": "Ильин",
+         "surname": "Справкин",
+         "status": null,
+         "residence": null,
+         "age": null,
+         "relationship": null,
+         "relationship_of": null
+        },
+        {
+         "slot": "mother",
+         "number": null,
+         "name": "Пелагія",
+         "patronymic": "Ѳедорова",
+         "surname": null,
+         "status": null,
+         "residence": null,
+         "age": null,
+         "relationship": null,
+         "relationship_of": null
+        }
+       ]
+      }
+     },
+     {
+      "mark": {
+       "number": "7",
+       "kind": "marriage",
+       "gender": null,
+       "box_2d": [
+        800,
+        50,
+        970,
+        950
+       ],
+       "continues": false,
+       "continued": false
+      },
+      "answer": {
+       "doubtful": [],
+       "alternatives": [],
+       "record": {
+        "record_num": null,
+        "w_day": "7",
+        "w_month": "11",
+        "groom_age": null,
+        "bride_age": null,
+        "groom_marriage_num": null,
+        "bride_marriage_num": null
+       },
+       "persons": [
+        {
+         "slot": "groom",
+         "number": null,
+         "name": "Тихонъ",
+         "patronymic": "Власовъ",
+         "surname": "Новоселовъ",
+         "status": null,
+         "residence": null,
+         "age": null,
+         "relationship": null,
+         "relationship_of": null
+        },
+        {
+         "slot": "bride",
+         "number": null,
+         "name": "Агафія",
+         "patronymic": null,
+         "surname": null,
+         "status": null,
+         "residence": null,
+         "age": null,
+         "relationship": null,
+         "relationship_of": null
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "status": 202,
+   "answer": {
+    "ok": true,
+    "submission": "leaf-a8e8a44e33a00bd5a91d10ba3be00ca1",
+    "state": "running",
+    "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgAw",
+    "album": "Хлестаковка 1900",
+    "label": "кадр3",
+    "received_at": "2026-12-27T12:00:00Z",
+    "finished_at": null,
+    "counts": {
+     "waiting": 2
+    },
+    "records": [
+     {
+      "n": 0,
+      "state": "waiting"
+     },
+     {
+      "n": 1,
+      "state": "waiting"
+     }
+    ]
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/submissions/leaf-a8e8a44e33a00bd5a91d10ba3be00ca1?wait=25",
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "submission": "leaf-a8e8a44e33a00bd5a91d10ba3be00ca1",
+    "state": "done",
+    "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgAw",
+    "album": "Хлестаковка 1900",
+    "label": "кадр3",
+    "received_at": "2026-12-27T12:00:00Z",
+    "finished_at": "2026-12-27T12:00:00Z",
+    "counts": {
+     "written": 2
+    },
+    "records": [
+     {
+      "n": 0,
+      "state": "written",
+      "ref": "cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgA2N2YyM2I4MTJkNzY0Yjg3YjkxZmIxZTA2MjcwNWNhNw",
+      "now": "unread",
+      "number": 20,
+      "guessed": false,
+      "number_taken": false,
+      "gender_guessed": false,
+      "unplaced": [],
+      "warnings": [],
+      "boxes_lost": 0
+     },
+     {
+      "n": 1,
+      "state": "written",
+      "ref": "cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfbWFycmlhZ2VzXzE5MDAuanNvbgAzZWYxZGE5MWM5ZGM0Y2MwOTY5MTVjYjNjMWY3NzA0Mg",
+      "now": "unread",
+      "number": 7,
+      "guessed": false,
+      "number_taken": false,
+      "gender_guessed": false,
+      "unplaced": [
+       {
+        "path": "groom/given.original",
+        "read": "Тихонъ"
+       },
+       {
+        "path": "groom/patronymic.original",
+        "read": "Власовъ"
+       }
+      ],
+      "warnings": [],
+      "boxes_lost": 0
+     }
+    ]
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/submissions/leaf-a8e8a44e33a00bd5a91d10ba3be00ca1?wait=0.0",
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "submission": "leaf-a8e8a44e33a00bd5a91d10ba3be00ca1",
+    "state": "done",
+    "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgAw",
+    "album": "Хлестаковка 1900",
+    "label": "кадр3",
+    "received_at": "2026-12-27T12:00:00Z",
+    "finished_at": "2026-12-27T12:00:00Z",
+    "counts": {
+     "written": 2
+    },
+    "records": [
+     {
+      "n": 0,
+      "state": "written",
+      "ref": "cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgA2N2YyM2I4MTJkNzY0Yjg3YjkxZmIxZTA2MjcwNWNhNw",
+      "now": "unread",
+      "number": 20,
+      "guessed": false,
+      "number_taken": false,
+      "gender_guessed": false,
+      "unplaced": [],
+      "warnings": [],
+      "boxes_lost": 0
+     },
+     {
+      "n": 1,
+      "state": "written",
+      "ref": "cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfbWFycmlhZ2VzXzE5MDAuanNvbgAzZWYxZGE5MWM5ZGM0Y2MwOTY5MTVjYjNjMWY3NzA0Mg",
+      "now": "unread",
+      "number": 7,
+      "guessed": false,
+      "number_taken": false,
+      "gender_guessed": false,
+      "unplaced": [
+       {
+        "path": "groom/given.original",
+        "read": "Тихонъ"
+       },
+       {
+        "path": "groom/patronymic.original",
+        "read": "Власовъ"
+       }
+      ],
+      "warnings": [],
+      "boxes_lost": 0
+     }
+    ]
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/records?book=YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgAw&label=%D0%BA%D0%B0%D0%B4%D1%803",
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "album": "Хлестаковка 1900",
+    "label": "кадр3",
+    "records": [
+     {
+      "ref": "cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgA2N2YyM2I4MTJkNzY0Yjg3YjkxZmIxZTA2MjcwNWNhNw",
+      "version": "9708cf102102",
+      "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgAw",
+      "kind": "births",
+      "number": 20,
+      "gender": "male",
+      "page": "кадр3",
+      "read": false,
+      "boxes": [
+       {
+        "album": "Хлестаковка 1900",
+        "label": "кадр3",
+        "page": "кадр3",
+        "box": [
+         50.0,
+         50.0,
+         300.0,
+         950.0
+        ],
+        "angle": 0.0
+       }
+      ],
+      "doubtful": [
+       "birth.month",
+       "child/given.original"
+      ],
+      "fields": {
+       "baptism.day": 4,
+       "baptism.month": "february",
+       "birth.day": 3,
+       "birth.month": "february",
+       "gender": "male",
+       "number": 20,
+       "page": "кадр3",
+       "child/given.original": "Захаръ?",
+       "father/given.original": "Павел",
+       "father/patronymic.original": "Ильин",
+       "father/surname.original": "Справкин",
+       "mother/given.original": "Пелагія",
+       "mother/patronymic.original": "Ѳедорова"
+      },
+      "shown": {
+       "child/patronymic.original": "Павлович",
+       "child/residence": "Маниловка",
+       "child/status": "крестьянский сын",
+       "child/surname.original": "Справкин",
+       "father/residence": "Маниловка",
+       "father/status": "крестьянин",
+       "mother/residence": "Маниловка",
+       "mother/status": "законная жена крестьянина",
+       "mother/surname.original": "Справкина"
+      },
+      "alternatives": {
+       "child/given.original": [
+        "Захарія"
+       ]
+      }
+     },
+     {
+      "ref": "cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfbWFycmlhZ2VzXzE5MDAuanNvbgAzZWYxZGE5MWM5ZGM0Y2MwOTY5MTVjYjNjMWY3NzA0Mg",
+      "version": "0c7d945e12cb",
+      "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfbWFycmlhZ2VzXzE5MDAuanNvbgAw",
+      "kind": "marriages",
+      "number": 7,
+      "gender": null,
+      "page": "кадр3",
+      "read": false,
+      "boxes": [
+       {
+        "album": "Хлестаковка 1900",
+        "label": "кадр3",
+        "page": "кадр3",
+        "box": [
+         800.0,
+         50.0,
+         970.0,
+         950.0
+        ],
+        "angle": 0.0
+       }
+      ],
+      "doubtful": [
+       "groom/given.original",
+       "groom/patronymic.original"
+      ],
+      "fields": {
+       "marriage.day": 7,
+       "marriage.month": "november",
+       "number": 7,
+       "page": "кадр3",
+       "groom/surname.original": "Новоселовъ",
+       "bride/given.original": "Агафія"
+      },
+      "shown": {
+       "bride/residence": "Маниловка",
+       "bride/status": "крестьянская дочь девица",
+       "groom/residence": "Маниловка",
+       "groom/status": "крестьянин"
+      },
+      "alternatives": {
+       "groom/given.original": [
+        "Тихонъ"
+       ],
+       "groom/patronymic.original": [
+        "Власовъ"
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/records?book=YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgAw&label=%D0%BA%D0%B0%D0%B4%D1%803&values=0",
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "album": "Хлестаковка 1900",
+    "label": "кадр3",
+    "records": [
+     {
+      "ref": "cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgA2N2YyM2I4MTJkNzY0Yjg3YjkxZmIxZTA2MjcwNWNhNw",
+      "version": "9708cf102102",
+      "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgAw",
+      "kind": "births",
+      "number": 20,
+      "gender": "male",
+      "page": "кадр3",
+      "read": false,
+      "boxes": [
+       {
+        "album": "Хлестаковка 1900",
+        "label": "кадр3",
+        "page": "кадр3",
+        "box": [
+         50.0,
+         50.0,
+         300.0,
+         950.0
+        ],
+        "angle": 0.0
+       }
+      ],
+      "doubtful": [
+       "birth.month",
+       "child/given.original"
+      ]
+     },
+     {
+      "ref": "cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfbWFycmlhZ2VzXzE5MDAuanNvbgAzZWYxZGE5MWM5ZGM0Y2MwOTY5MTVjYjNjMWY3NzA0Mg",
+      "version": "0c7d945e12cb",
+      "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfbWFycmlhZ2VzXzE5MDAuanNvbgAw",
+      "kind": "marriages",
+      "number": 7,
+      "gender": null,
+      "page": "кадр3",
+      "read": false,
+      "boxes": [
+       {
+        "album": "Хлестаковка 1900",
+        "label": "кадр3",
+        "page": "кадр3",
+        "box": [
+         800.0,
+         50.0,
+         970.0,
+         950.0
+        ],
+        "angle": 0.0
+       }
+      ],
+      "doubtful": [
+       "groom/given.original",
+       "groom/patronymic.original"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/leaves",
+   "body": {
+    "schema": "agent-leaf-v1",
+    "submission": "leaf-634e0674d9ecbf4d21b51bbda0c51456",
+    "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgAw",
+    "album": "Хлестаковка 1900",
+    "label": "кадр3",
+    "people": true,
+    "reader": "invented",
+    "records": [
+     {
+      "mark": {
+       "number": "20",
+       "kind": "birth",
+       "gender": "male",
+       "box_2d": [
+        1,
+        2,
+        3
+       ],
+       "continues": false,
+       "continued": false
+      },
+      "answer": {
+       "doubtful": [
+        "record.b_month"
+       ],
+       "alternatives": [
+        {
+         "path": "persons[0].name",
+         "readings": [
+          "Захарія"
+         ]
+        }
+       ],
+       "record": {
+        "record_num": "20",
+        "gender": "male",
+        "b_day": "3",
+        "b_month": "2",
+        "k_day": "4",
+        "k_month": "2",
+        "age": null
+       },
+       "persons": [
+        {
+         "slot": "child",
+         "number": null,
+         "name": "Захаръ?",
+         "patronymic": null,
+         "surname": null,
+         "status": null,
+         "residence": null,
+         "age": null,
+         "relationship": null,
+         "relationship_of": null
+        },
+        {
+         "slot": "father",
+         "number": null,
+         "name": "Павел",
+         "patronymic": "Ильин",
+         "surname": "Справкин",
+         "status": null,
+         "residence": null,
+         "age": null,
+         "relationship": null,
+         "relationship_of": null
+        },
+        {
+         "slot": "mother",
+         "number": null,
+         "name": "Пелагія",
+         "patronymic": "Ѳедорова",
+         "surname": null,
+         "status": null,
+         "residence": null,
+         "age": null,
+         "relationship": null,
+         "relationship_of": null
+        }
+       ]
+      }
+     },
+     {
+      "mark": {
+       "number": "7",
+       "kind": "marriage",
+       "gender": null,
+       "box_2d": [
+        800,
+        50,
+        970,
+        950
+       ],
+       "continues": false,
+       "continued": false
+      },
+      "answer": {
+       "doubtful": [],
+       "alternatives": [],
+       "record": {
+        "record_num": null,
+        "w_day": "7",
+        "w_month": "11",
+        "groom_age": null,
+        "bride_age": null,
+        "groom_marriage_num": null,
+        "bride_marriage_num": null
+       },
+       "persons": [
+        {
+         "slot": "groom",
+         "number": null,
+         "name": "Тихонъ",
+         "patronymic": "Власовъ",
+         "surname": "Новоселовъ",
+         "status": null,
+         "residence": null,
+         "age": null,
+         "relationship": null,
+         "relationship_of": null
+        },
+        {
+         "slot": "bride",
+         "number": null,
+         "name": "Агафія",
+         "patronymic": null,
+         "surname": null,
+         "status": null,
+         "residence": null,
+         "age": null,
+         "relationship": null,
+         "relationship_of": null
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "status": 400,
+   "answer": {
+    "ok": false,
+    "refused": "leaf",
+    "problems": [
+     {
+      "code": "verso.app_server:agent.bad_leaf",
+      "params": {
+       "where": "records/0/mark/box_2d",
+       "problem": "[1, 2, 3] is too short"
+      },
+      "text": "records/0/mark/box_2d: [1, 2, 3] is too short"
+     }
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/logout",
+   "body": {},
+   "status": 200,
+   "answer": {
+    "ok": true
+   }
+  }
+ ]
+}

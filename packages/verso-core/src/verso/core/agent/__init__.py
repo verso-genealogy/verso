@@ -1,0 +1,220 @@
+"""The client of a Verso server's door for outside agents (`/api/agent/v1/*`): what `verso agent` speaks through.
+
+An agent is a program its person runs, reading scans with a model of its own. It asks the server for the books, the leaves,
+the records on them, the pictures and the task the server's own reading gives its model, and sends back a leaf it read: new
+unread records. It cannot change, mark read or delete a record: the door has no such path.
+
+    client = AgentClient("https://verso.example.org", token)
+    client.get("leaves", book=ref)
+    client.image("crop.jpg", album=album, label="12", box="112,80,245,930")
+    client.send(leaf)                                       # the same leaf sent again is the same upload
+
+**A box** is `[top, left, bottom, right]` in thousandths of the leaf as `leaf.jpg` gives it, everywhere.
+
+A refusal is `AgentError`: the server's problems, each a constant `code` with its `params` and a `text` in the language asked
+(`Accept-Language`: the interface's), the HTTP status, and how long to wait where the server says it. A question cut on the way is
+asked again, and so is an upload: its name makes the second the first. A wait the server asks for (429, 503) is waited while it is
+short. The standard library alone; the key goes in the header and nowhere else, over HTTPS (plain HTTP to this machine alone), and
+no redirect is followed.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import time
+import urllib.parse
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any, Protocol, cast
+
+from verso.core import i18n
+from verso.core.i18n import Message
+from verso.core.messages import t
+
+PREFIX = "/api/agent/v1/"
+#: The schema of a leaf an agent sends.
+LEAF = "agent-leaf-v1"
+#: The longest the server holds a question of how an upload stands, in seconds.
+POLL = 25
+#: How often a question cut on the way is asked, and the longest `Retry-After` waited for, in seconds.
+TRIES, PATIENCE = 3, 60.0
+#: The hosts plain HTTP may go to.
+LOCAL = ("127.0.0.1", "localhost", "::1")
+
+
+class AgentError(Exception):
+    """A refusal of the server, or no answer of it (`status` 0): `problems` — each `{code, params?, text}` —, the first's `code`,
+    `retry_after` in seconds where the server says it."""
+
+    def __init__(self, problems: Sequence[Mapping[str, Any]], *, status: int = 0, retry_after: float | None = None) -> None:
+        super().__init__("; ".join(str(p.get("text") or p.get("code")) for p in problems))
+        self.problems = [dict(p) for p in problems]
+        self.status, self.retry_after = status, retry_after
+
+    @property
+    def code(self) -> str:
+        return str(self.problems[0].get("code", "")) if self.problems else ""
+
+
+@dataclass(frozen=True)
+class Reply:
+    status: int
+    headers: Mapping[str, str]
+    body: bytes
+
+
+class Transport(Protocol):
+    def __call__(self, method: str, url: str, headers: Mapping[str, str], body: bytes | None, timeout: float) -> Reply: ...
+
+
+def urllib_transport(method: str, url: str, headers: Mapping[str, str], body: bytes | None, timeout: float) -> Reply:
+    """The standard library's; `ConnectionError` when no answer came whole. Plain HTTP goes to this machine past any proxy: one would
+    see the key."""
+    import http.client               # here: the command line and its help need none of them
+    import urllib.error
+    import urllib.request
+
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args: Any, **kwargs: Any) -> None:
+            del args, kwargs
+
+    request = urllib.request.Request(url, data=body, method=method, headers=dict(headers))
+    lost = (urllib.error.URLError, OSError, http.client.HTTPException)
+    direct = [urllib.request.ProxyHandler({})] if url.startswith("http://") else []
+    try:
+        try:
+            with urllib.request.build_opener(NoRedirect, *direct).open(request, timeout=timeout) as answer:
+                return Reply(answer.status, {k.lower(): v for k, v in answer.headers.items()}, answer.read())
+        except urllib.error.HTTPError as error:
+            return Reply(error.code, {k.lower(): v for k, v in error.headers.items()}, error.read())
+    except ValueError as error:                          # a header that is none: its text would say the key
+        raise ConnectionError(type(error).__name__) from None
+    except lost as error:
+        raise ConnectionError(str(getattr(error, "reason", "") or type(error).__name__)) from None
+
+
+def server_of(url: str) -> str:
+    """The server's address as it is kept: its scheme and host alone. HTTPS, but to this machine."""
+    parts = urllib.parse.urlsplit(url.strip() if "://" in url else f"https://{url.strip()}")
+    if parts.scheme not in ("https", "http") or not parts.hostname or parts.username is not None:
+        raise AgentError([_said(t("agent.bad_server", server=url))])
+    if parts.scheme == "http" and parts.hostname not in LOCAL:
+        raise AgentError([_said(t("agent.https_only", server=url))])
+    return f"{parts.scheme}://{parts.netloc}"
+
+
+def _said(message: Message) -> dict[str, object]:
+    return {"code": f"{message.package}:{message.key}", "params": dict(message.params), "text": str(message)}
+
+
+def submission_of(leaf: Mapping[str, Any]) -> str:
+    """The name of an upload nobody named, made of what is in it: the same leaf sent again is the same upload."""
+    kept = {k: v for k, v in leaf.items() if k not in ("schema", "submission", "dry_run")}
+    return "leaf-" + hashlib.sha256(json.dumps(kept, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:32]
+
+
+@dataclass
+class AgentClient:
+    """A client of the server at `server`, by the key `token` (none — to begin a connection)."""
+    server: str
+    token: str | None = field(default=None, repr=False)
+    transport: Transport = field(default=urllib_transport, repr=False)
+    sleep: Callable[[float], None] = field(default=time.sleep, repr=False)
+
+    def __post_init__(self) -> None:
+        self.server = server_of(self.server)
+
+    # ------------------------------------------------------------------ the questions
+
+    def get(self, path: str, /, **asked: str | float | None) -> dict[str, Any]:
+        """The answer of `GET path`, the parameters that are None left out."""
+        return _json(self._ask("GET", path, asked, None, 60.0))
+
+    def image(self, path: str, /, **asked: object) -> bytes:
+        """The picture of `GET path`."""
+        reply = self._ask("GET", path, asked, None, 180.0)
+        if not reply.headers.get("content-type", "").startswith("image/"):
+            raise AgentError([_said(t("agent.not_verso", server=self.server))], status=reply.status)
+        return reply.body
+
+    def post(self, path: str, body: Mapping[str, object], *, again: bool = False) -> dict[str, Any]:
+        """The answer of `POST path`; `again` — cut on the way, it may be sent once more."""
+        return _json(self._ask("POST", path, {}, json.dumps(body, ensure_ascii=False).encode("utf-8"), 120.0, again=again))
+
+    # ------------------------------------------------------------------ an upload
+
+    def send(self, leaf: Mapping[str, Any], *, dry_run: bool = False) -> dict[str, Any]:
+        """A leaf read, uploaded: how the upload stands. Its schema and its name are given where it has none; `dry_run` — checked by the
+        server, nothing kept."""
+        body = {"schema": LEAF, "submission": submission_of(leaf), **leaf}
+        body.pop("dry_run", None)
+        return self.post("leaves", {**body, "dry_run": True} if dry_run else body, again=True)
+
+    def status(self, submission: str, *, wait: float = 0) -> dict[str, Any]:
+        """How the upload `submission` stands, asked for up to `wait` seconds while it is being written."""
+        until = time.monotonic() + wait
+        path = f"submissions/{urllib.parse.quote(submission, safe='')}"
+        while True:
+            hold = min(max(until - time.monotonic(), 0.0), POLL)
+            said = _json(self._ask("GET", path, {"wait": round(hold, 1)}, None, hold + 60.0))
+            if said.get("state") != "running" or time.monotonic() >= until:
+                return said
+            self.sleep(1.0)
+
+    # ------------------------------------------------------------------ the way
+
+    def _ask(self, method: str, path: str, asked: Mapping[str, object], body: bytes | None, timeout: float, *, again: bool = True) -> Reply:
+        query = urllib.parse.urlencode({k: v for k, v in asked.items() if v is not None})
+        url = f"{self.server}{PREFIX}{path}{'?' + query if query else ''}"
+        headers = {"Accept": "application/json, image/*", "Accept-Language": i18n.language(), "User-Agent": "verso-agent"}
+        if self.token is not None:
+            headers["Authorization"] = f"Bearer {self.token}"
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+        cut = waited = 0
+        while True:
+            try:
+                reply = self.transport(method, url, headers, body, timeout)
+            except ConnectionError as error:
+                cut += 1
+                if not again or cut >= TRIES:
+                    raise AgentError([_said(t("agent.unreachable", server=self.server, why=str(error)))]) from None
+                self.sleep(2.0 * cut)
+                continue
+            if reply.status < 300:
+                return reply
+            refused = _refused(reply, self.server)
+            if reply.status not in (429, 503) or waited >= TRIES or refused.retry_after is None or refused.retry_after > PATIENCE:
+                raise refused
+            waited += 1
+            self.sleep(refused.retry_after)
+
+
+def _parsed(body: bytes) -> dict[str, Any] | None:
+    try:
+        said = json.loads(body)
+    except ValueError:                                   # UnicodeDecodeError with it
+        return None
+    return cast(dict[str, Any], said) if isinstance(said, dict) else None
+
+
+def _json(reply: Reply) -> dict[str, Any]:
+    said = _parsed(reply.body)
+    if said is None:
+        raise AgentError([_said(t("agent.no_answer", status=reply.status))], status=reply.status)
+    said.pop("ok", None)
+    return said
+
+
+def _refused(reply: Reply, server: str) -> AgentError:
+    said = _parsed(reply.body) or {}
+    given = said.get("problems")
+    problems = [cast(Mapping[str, Any], p) for p in cast(list[Any], given) if isinstance(p, Mapping)] if isinstance(given, list) else []
+    if not problems:                                     # a proxy's own answer, or no server of Verso
+        problems = [_said(t("agent.not_verso", server=server)) if reply.status in (301, 302, 303, 307, 308, 404)
+                    else _said(t("agent.no_answer", status=reply.status))]
+    after = reply.headers.get("retry-after", "")
+    return AgentError(problems, status=reply.status, retry_after=float(after) if after.isdigit() else None)
+
+
+__all__ = ["LEAF", "AgentClient", "AgentError", "Reply", "Transport", "server_of", "submission_of", "urllib_transport"]

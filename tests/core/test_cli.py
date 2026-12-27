@@ -16,6 +16,7 @@ from verso.core.plugins import Plugin, PluginError
 def test_a_toy_plugins_command_runs_through_verso(capsys: pytest.CaptureFixture[str]):
     assert commands() == {"persons-schema": "verso.core.folds.codec", "records-schema": "verso.core.records.schema",
                           "scans": "verso.core.scans.cli",
+                          "agent": "verso.core.agent.cli",
                           "tools": "verso.core.tools",
                           "ui-schema": "verso.core.records.ui", "workspace": "verso.core.workspace",
                           "toy-hello": "tests.core.hello"}
