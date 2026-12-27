@@ -75,12 +75,29 @@ class WithoutAYearThePreviousRevisionCounts(unittest.TestCase):
 
 class NothingIsSaidOfTheRest(unittest.TestCase):
     def test_a_death_is_no_living_departure(self):
-        self.assertEqual(GeniDate(year=1853, circa=True),
-                         _death(previous_age=37, departure_year=1853, departure_reason="умер"))
-        for reason in ("умерла", "померъ", "скончался", "убитъ", "утонулъ", "погибъ", "исключён за смертью",
+        for reason in ("умер", "умеръ", "умерла"):
+            with self.subTest(reason=reason):
+                self.assertEqual(GeniDate(year=1853, circa=True),
+                                 _death(previous_age=37, departure_year=1853, departure_reason=reason))
+                self.assertEqual(GeniDate(year=1858, circa=True, date_range="before"),
+                                 _death(previous_age=37, departure_reason=reason))
+        for reason in ("померъ", "скончался", "убитъ", "утонулъ", "погибъ", "исключён за смертью",
                        "преставился", "убіенъ", "казнёнъ"):
             with self.subTest(reason=reason):
                 self.assertIsNone(_death(previous_age=37, departure_year=1853, departure_reason=reason))
+
+    def test_an_age_told_before_the_death_is_no_age_at_the_roll(self):
+        for reason in ("умер", "умерла"):
+            with self.subTest(reason=reason):
+                gen = TerraformGenerator()
+                gen.add_census_records(census_records(
+                    "ГА Глуповской области", "10", "4", "4044", "Тестовка", 1858,
+                    household("1", member(1, person("Фока", "Герасимовъ"), CensusRole.HEAD, age=37, previous_age=37,
+                                          departure_year=1853, departure_reason=reason))))
+                gen.finalize()
+                text = "\n".join(text for _, text in gen.iter_outputs())
+                self.assertIn(f"Причина, основание убытия: {reason} (1853)", text)
+                self.assertNotIn("Возраст: 37", text)
 
     def test_an_empty_household_does_not_say_its_people_lived(self):
         for reason in ("Двор пуст", "дворъ пустъ", "дворъ запустѣлъ"):

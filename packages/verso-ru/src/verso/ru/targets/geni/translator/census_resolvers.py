@@ -47,6 +47,15 @@ def _resolve_departure_reason(m):
 
 
 
+#: «Умер» of a man and «умерла» of a woman: the whole reason, as the DSL writes a death the roll records.
+_DIED = re.compile(r"\s*умер(?:ла|ъ)?\s*", re.IGNORECASE)  # i18n: content — the departure reasons the DSL writes
+
+
+def is_recorded_death(reason: str | None) -> bool:
+    """Whether a departure's reason is the roll's word that the member died."""
+    return bool(reason and _DIED.fullmatch(reason))
+
+
 #: The departures that say nothing of a living person: a death, by the words the books use for one, and
 #: «двор пуст», which is the household's state — its people died or fled, and the reason does not say which.
 #: A word it misses costs little: the year a member is written off as dead is about the year they were last alive.

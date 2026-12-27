@@ -420,9 +420,8 @@ def _phrase(m: Any, key: str) -> str | None:
     return value or None
 
 
-#: «умер», «умерла». Searched, not compared: the translator's exact `== "умер"`
-#: misses the one «умерла» in the corpus, and CAI004 — the other reader of this
-#: column — searches the same way.
+#: «умер», «умерла». Searched, not compared, as CAI004 — the other reader of this
+#: column — searches it; the translator matches the whole reason (`is_recorded_death`).
 _DIED = re.compile(r"умер", re.IGNORECASE)  # i18n: content — the comment words and age unit the DSL writes
 
 
