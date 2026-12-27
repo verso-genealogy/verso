@@ -30,7 +30,7 @@ LINTER_CODES: dict[str, tuple[str, ...]] = {
     "parent_status": ("PSA001", "PSA002", "PSA003", "PSA004"),
     "census_redundancy": ("CRD001", "CRD002", "CRD003", "CRD004", "CRD005", "CRD006"),
     "census_status_redundancy": ("CSR001",),
-    "census_age": ("CAI001", "CAI002", "CAI003", "CAI004", "CAI005"),
+    "census_age": ("CAI001", "CAI002", "CAI003", "CAI004", "CAI005", "CAI006"),
     "census_member_lines": ("CML001",),
     "census_parent_link": tuple(f"CPL{n:03}" for n in range(1, 13)),
     "residence_title": ("RTV001", "RTV002"),

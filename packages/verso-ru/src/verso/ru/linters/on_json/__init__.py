@@ -35,7 +35,9 @@ from verso.core.records import SCHEMA_ID
 from verso.core.records.replay import Position
 from verso.ru.domain import statuses
 from verso.ru.linters import hosted
+from verso.ru.linters.checks.census_age import RollAges
 from verso.ru.linters.on_json import census, common, estates, events, names, places, redundancy
+from verso.ru.linters.on_json.estates import roll_ages
 from verso.ru.linters.on_json.places import file_in_scope
 from verso.ru.linters.on_json.redundancy import review_level
 from verso.ru.linters.on_json.walk import (
@@ -43,8 +45,8 @@ from verso.ru.linters.on_json.walk import (
     keeping_written, names_table_present)
 from verso.ru.messages import t
 
-__all__ = ["RULES", "SUPPORTED", "FileView", "Finding", "Position", "Rule", "Unsupported", "estates_present",
-           "file_in_scope", "lint_header", "lint_record", "lint_records", "names_table_present", "review_level"]
+__all__ = ["RULES", "SUPPORTED", "FileView", "Finding", "Position", "RollAges", "Rule", "Unsupported", "estates_present",
+           "file_in_scope", "lint_header", "lint_record", "lint_records", "names_table_present", "review_level", "roll_ages"]
 
 RULES: dict[str, Rule] = {
     **census.RULES, **common.RULES, **estates.RULES, **events.RULES, **names.RULES, **places.RULES, **redundancy.RULES}
@@ -156,7 +158,7 @@ def lint_records(data: Mapping[str, Any], *, codes: Collection[str],
 
 def lint_record(node: Mapping[str, Any], *, header: Mapping[str, Any], page: str | None, position: Position,
                 codes: Collection[str], workspace: Path | None = None, file_in_scope: bool | None = None,
-                run_levels: Collection[bool] | None = None) -> list[Finding]:
+                run_levels: Collection[bool] | None = None, ages: RollAges | None = None) -> list[Finding]:
     """The findings of `codes` on one record of a records-v1 file, as `lint_records` gives them in the file.
 
     `node` is the record's node, `header` its record set's node (with or without its `pages`), `page` the leaf it
@@ -172,6 +174,9 @@ def lint_record(node: Mapping[str, Any], *, header: Mapping[str, Any], page: str
     run's other unflagged records show — `review_level(node, built)` of each (an empty collection: the run holds no
     other). RVR001 asked without
     it is refused (`Unsupported`, `on_json.needs_run_levels`), never answered from a run it cannot see.
+    `ages` is what the whole roll's ages say of its previous revision (`roll_ages(document)`): where they contradict its
+    year as a whole, CAI002 is silent on its records and `lint_header` says CAI006 of the roll. Without it CAI002
+    measures each member by the roll's year.
 
     A record the factories cannot build, or a names table that lacks a name it writes, leaves unanswered the codes that
     read the replay, as in `lint_records` (`Unsupported.findings`, `Unsupported.unanswered`). `workspace` is the one
@@ -179,21 +184,23 @@ def lint_record(node: Mapping[str, Any], *, header: Mapping[str, Any], page: str
     table, wanted = _validated(codes, not_a_set_code=True, file_scope=file_in_scope, flag_needed=True,
                                run_needed=run_levels is None)
     view = RecordView(node, header=header, page=page, position=position, file_scope=file_in_scope,
-                      run_levels=run_levels)
+                      run_levels=run_levels, ages=ages)
     with workspaces.use(workspace) if workspace is not None else contextlib.nullcontext():
         return _answer(view, table, wanted, lambda item: item.record == node["id"])
 
 
 def lint_header(header: Mapping[str, Any], *, codes: Collection[str], workspace: Path | None = None,
-                file_in_scope: bool | None = None) -> list[Finding]:
+                file_in_scope: bool | None = None, ages: RollAges | None = None) -> list[Finding]:
     """The findings of `codes` addressed to a record set itself — what its header writes: the codes of scope `set`,
     and the part of any other code that a book's defaults or its parish make (SOR001 on a default status, ZGS004, ULC001
     on a parish). `header` is the set's node with or without its `pages`, which are not read. A code of scope `file` is
-    refused without `file_in_scope`, as in `lint_record`. The findings of `lint_header` over a file's sets and those of
+    refused without `file_in_scope`, as in `lint_record`; CAI006 reads the roll's records, so it is answered of `ages`
+    (`roll_ages(document)`) and says nothing without. The findings of `lint_header` over a file's sets and those of
     `lint_record` over its records are those of `lint_records`."""
     table, wanted = _validated(codes, file_scope=file_in_scope, flag_needed=True)
     view = FileView({"schema": SCHEMA_ID, "documents": [{**{k: v for k, v in header.items() if k != "pages"}, "pages": []}]})
     view.file_scope = file_in_scope
+    view.partial, view.told_ages = True, ages
     with workspaces.use(workspace) if workspace is not None else contextlib.nullcontext():
         return _answer(view, table, wanted, lambda item: True)
 

@@ -2504,6 +2504,11 @@ without_year = "{who}: birth_day/birth_month без birth_year — рожден�
 [CAI002]
 gap = "{who}: возраст {age} и previous_age {previous} расходятся на {diff} г., а перепись {year} г. идёт через {gap} г. после прошлой ревизии ({previous_year}) — сверьте прочитанные возрасты."
 
+[CAI006]
+written = "прошлая ревизия записана {previous_year} года, а возрасты этой сказки ({year}) считаны от {counted} (сходятся {agree} из {pairs}). Проверьте prev_revision_year=."
+by_chain = "прошлая ревизия не записана, по году сказки ({year}) это {previous_year}, а возрасты считаны от {counted} (сходятся {agree} из {pairs}). Запишите prev_revision_year={counted}."
+not_before = "прошлая ревизия записана {previous_year} года, не раньше самой сказки ({year}), а возрасты считаны от {counted} (сходятся {agree} из {pairs}). Проверьте prev_revision_year=."
+
 [CPL008]
 same_ref = "{who}: secondary_ref_member={sec} называет того же члена, что и ref_member={ref}. Вторая ось — для связи, которую роль в источнике НЕ описывает; направленная на того, кого уже называет `ref_member`, она повторяет связь, причём дорого: переводчик делает из этой оси geni_union, дублируя тот, что уже даёт путь `ref_member`. Пишите {axis}={ref}: то же утверждение, его читает слой фактов, и ни один сгенерированный байт не сдвигается."
 

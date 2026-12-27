@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AST-based linters (CAI001–CAI005) that WARN on internally inconsistent
+"""AST-based linters (CAI001–CAI006) that WARN on internally inconsistent
 census `member(...)` age data.
 
 CAI001 flags a lone `birth_day`/`birth_month` (no `birth_year`) that
@@ -26,16 +26,14 @@ from the record content (NOT the file path), so it behaves identically when an
 IDE plugin lints an unsaved buffer via a temp file.
 
 CAI002 cross-checks `age` against `previous_age` (the age at the previous
-revision): with `gap = census_year - prev_revision_year`, it flags a member
+revision): with `gap = census_year - previous revision's year`, it flags a member
 when `|(age - previous_age) - gap|` exceeds ±1 whole year. The ±1 tolerance is
 required — revisions were surveyed mid-year, and roughly half the real 1850
-records drift +1. The previous-revision year comes from
-`verso.ru.census_revisions.PREVIOUS_AGE_REVISION_YEAR` — the revision chain, shared
-with the facts layer and the translator (whose villages may keep a frozen exception
-in village.toml, which CAI002 does not read); the `census_records(prev_revision_year=)` kwarg is
-deliberately ignored — real files contradict each other on it (the 1795 file
-declares 1762 while its data matches 1782), and its engine role is only
-birth-location gating. Members are skipped when: the scribe wrote the prior
+records drift +1. The previous revision's year is the one the roll writes
+(`census_records(prev_revision_year=)`), and where it writes none (or one not before its own
+year), the revision chain's
+(`verso.ru.census_revisions.PREVIOUS_AGE_REVISION_YEAR`): `previous_year_of`. The facts
+layer and the translator date by the chain, not by the kwarg. Members are skipped when: the scribe wrote the prior
 age into both columns (source-literal `str(previous_age) == str(age)`, the
 generator's `prev_age_compresses_current` convention); the member departed or
 died (`departure_year`/`departure_reason` — such members are aged at the
@@ -46,6 +44,11 @@ the same reference year. When the typed `previous_age` kwarg is absent, a
 `прошлая РС: N лет` comment marker is used instead (mirroring the translator's
 `_resolve_previous_age` precedence), parsed fractional-aware.
 
+CAI006 is about the roll and not a member: most of its pairs contradict the year
+CAI002 counts by, and most of them agree on another one (`roll_ages`) — the year is
+wrong, not a few hundred ages. It is said once, at the year, and CAI002 says nothing
+of that roll. A roll of fewer than `ROLL_PAIRS` pairs is not judged: its members are.
+
 Run:
     python3 -m verso.ru.linters.checks.census_age FILE [FILE...]
 """
@@ -53,7 +56,8 @@ Run:
 import ast
 import re
 import sys
-from collections.abc import Mapping
+from collections import Counter
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -111,7 +115,10 @@ MIN_ADULT_YEARS = 2
 # (roughly half the real 1850 records sit at +1).
 CAI002_TOLERANCE = 1
 
-# CAI002's previous-revision-year table. It lives in `verso.ru.census_revisions`
+# CAI006: a roll with fewer comparable pairs than this is not judged as a whole.
+ROLL_PAIRS = 3
+
+# The previous-revision-year table of a roll that writes no year of its own. It lives in `verso.ru.census_revisions`
 # as `PREVIOUS_AGE_REVISION_YEAR`, where the facts layer dates the same
 # column with it: two readers of one column must not hold two tables.
 _PREV_REVISION_YEAR: dict[int, int] = PREVIOUS_AGE_REVISION_YEAR
@@ -243,6 +250,104 @@ def _kwarg_range(m: ast.Call, name: str,
             "end_col": _char_col(lines, kw.lineno, end.end_col_offset)}
 
 
+class Ages(NamedTuple):
+    """The two ages of a member CAI002 compares, in whole years, and the previous one as the finding shows it."""
+    age: int
+    previous: int
+    shown: str
+
+
+def previous_year_of(year: int, written: object = None) -> int | None:
+    """The revision a roll of `year` counts its previous ages from: the year the roll writes, else the chain's. A year
+    not before the roll's own is no previous revision and counts as none written."""
+    if isinstance(written, int) and not isinstance(written, bool) and written < year:
+        return written
+    return _PREV_REVISION_YEAR.get(year)
+
+
+class RollAges(NamedTuple):
+    """What a whole roll's pairs of ages say of the year they are counted from (`roll_ages`)."""
+    previous_year: int | None      # the year CAI002 counts by: the roll's own, else the chain's
+    stated: int | None             # the year the roll writes: `previous_year`, but where it is not before the roll's own
+    pairs: int                     # the members whose two ages can be compared
+    agree: int                     # those of them within the tolerance of `previous_year`
+    counted: int | None = None     # another year most of them agree on, where most contradict `previous_year`
+    counted_agree: int = 0         # those of them within the tolerance of `counted`
+
+    @property
+    def misdated(self) -> bool:
+        return self.counted is not None
+
+    @property
+    def variant(self) -> str:
+        """CAI006's variant: the year is the roll's own, the chain's for a roll that writes none, or the chain's for a
+        roll that writes one not before its own."""
+        if self.stated is None:
+            return "by_chain"
+        return "written" if self.stated == self.previous_year else "not_before"
+
+    def params(self, year: int) -> dict[str, Any]:
+        """CAI006's params, for a roll of `year` that is `misdated`."""
+        return {**self.identity(year), "counted": self.counted, "agree": self.counted_agree, "pairs": self.pairs}
+
+    def identity(self, year: int) -> dict[str, Any]:
+        """What the finding is known by: the year it is about. A member added or an age corrected moves the counts, and
+        the finding stays the one it was."""
+        return {"year": year, "previous_year": self.previous_year if self.stated is None else self.stated}
+
+
+def roll_ages(diffs: Sequence[int], year: int, written: object = None) -> RollAges:
+    """What the ages of a roll of `year` say of its previous revision: `diffs` is the age less the previous age of each
+    comparable member (`link_ages`), `written` the year the roll writes (`prev_revision_year`).
+
+    `counted` is given only where the roll as a whole contradicts its year: `ROLL_PAIRS` pairs or more, over half of
+    them off it, and over half of them agreeing on another. The chain's year is asked first — scribes round, and a roll
+    of 1858 may be 7 years off 1850 —, then the year the most pairs agree on, the commonest difference before another."""
+    previous = previous_year_of(year, written)
+    stated = written if isinstance(written, int) and not isinstance(written, bool) else None
+    if previous is None:
+        return RollAges(None, stated, len(diffs), 0)
+
+    def agreeing(at: int) -> int:
+        return sum(abs(diff - (year - at)) <= CAI002_TOLERANCE for diff in diffs)
+
+    said = RollAges(previous, stated, len(diffs), agreeing(previous))
+    if len(diffs) < ROLL_PAIRS or said.agree * 2 >= len(diffs):
+        return said
+    times = Counter(diffs)
+    near = {diff + off for diff in times for off in range(-CAI002_TOLERANCE, CAI002_TOLERANCE + 1) if diff + off > 0}
+    by_ages = [year - diff for diff in sorted(near, key=lambda diff: (agreeing(year - diff), times[diff], diff),
+                                              reverse=True)[:1]]
+    chain = _PREV_REVISION_YEAR.get(year)
+    for counted in ([chain] if chain is not None else []) + by_ages:
+        if (agree := agreeing(counted)) * 2 > len(diffs):
+            return said._replace(counted=counted, counted_agree=agree)
+    return said
+
+
+def _ages_of_call(census: ast.Call) -> RollAges | None:
+    """`roll_ages` of a `census_records(…)` call; None for one whose year, or whose previous revision's, is no literal."""
+    year = _census_year(census)
+    kw = _kwargs(census).get("prev_revision_year")
+    written = _int_literal(kw.value) if kw is not None else None
+    # A year written as a name or an expression is not read here, and is not «none written»: the roll is left alone.
+    if year is None or (kw is not None and written is None and not isinstance(kw.value, ast.Constant)):
+        return None
+    return roll_ages([p.age - p.previous for m in _member_calls(census) if (p := _member_pair(m)) is not None], year, written)
+
+
+def rolls_ages(text: str) -> dict[int, RollAges]:
+    """What the ages of each roll of a DSL file say of its previous revision, by the line its call starts on; a roll whose
+    years are no literals is left out, and a text that does not parse gives none."""
+    try:
+        tree = shared_ast.parse(text)
+    except SyntaxError:
+        return {}
+    return {node.lineno: ages for node in shared_ast.walk(tree)
+            if isinstance(node, ast.Call) and _call_func_name(node) == "census_records"
+            and (ages := _ages_of_call(node)) is not None}
+
+
 def _collect(tree: ast.AST, lines: list[str] | None = None) -> list[dict[str, object]]:
     return [as_dict(i) for i in _issues(tree, lines)]
 
@@ -254,8 +359,15 @@ def _issues(tree: ast.AST, lines: list[str] | None = None) -> list[Issue]:
                 and _call_func_name(census) == "census_records"):
             continue
         census_year = _census_year(census)
+        previous_year = None
+        ages = _ages_of_call(census)
+        if census_year is not None and ages is not None:
+            previous_year = ages.previous_year
+            if ages.misdated:
+                issues.append(_misdated(census, census_year, ages, lines))
+                previous_year = None       # the year is wrong: no member is measured by it
         for m in _member_calls(census):
-            issues.extend(_check_member(m, census_year, lines))
+            issues.extend(_check_member(m, census_year, previous_year, lines))
     issues.sort(key=lambda i: i.line or 0)  # a member's finding always has its line
     return issues
 
@@ -278,10 +390,17 @@ def _found(code: str, variant: str, line: int, pin: Mapping[str, Any], **params:
                   **params)]  # pyright: ignore[reportArgumentType]
 
 
-def _check_member(m: ast.Call, census_year: int | None,
+def _misdated(census: ast.Call, year: int, ages: RollAges, lines: list[str] | None) -> Issue:
+    """CAI006, at the year the roll writes, or at the call that writes none."""
+    pin: dict[str, Any] = dict(_kwarg_range(census, "prev_revision_year", lines))
+    return issue("CAI006", ages.variant, pin.get("line", census.lineno), level="warn", col=pin.get("col"),
+                 end_col=pin.get("end_col"), identity=ages.identity(year), **ages.params(year))
+
+
+def _check_member(m: ast.Call, census_year: int | None, previous_year: int | None,
                   lines: list[str] | None = None) -> list[Issue]:
     return (_check_member_cai001(m, census_year, lines)
-            + _check_member_cai002(m, census_year, lines)
+            + _check_member_cai002(m, census_year, previous_year, lines)
             + _check_member_cai003(m, lines)
             + _check_member_cai004(m, lines)
             + _check_member_cai005(m, lines))
@@ -427,27 +546,21 @@ def _comment_prev_age_payload(m: ast.Call) -> str | None:
     return mm.group(1).strip() if mm else None
 
 
-def _check_member_cai002(m: ast.Call, census_year: int | None,
-                         lines: list[str] | None = None) -> list[Issue]:
-    if census_year is None:
-        return []
-    prev_year = _PREV_REVISION_YEAR.get(census_year)
-    if prev_year is None:
-        return []
-
+def _member_pair(m: ast.Call) -> Ages | None:
+    """The two ages CAI002 compares on a `member()` call, or None where it skips the member."""
     mkw = _kwargs(m)
     # Departed/deceased members are aged at the revision they last appeared
     # in, so their two columns don't straddle the full inter-revision gap.
     if "departure_year" in mkw or "departure_reason" in mkw:
-        return []
+        return None
     hidden = mkw.get("hidden")
     if hidden is not None and isinstance(hidden.value, ast.Constant) \
             and hidden.value.value is True:
-        return []
+        return None
 
     age_node = _member_arg(m, 4, "age")
     if age_node is None:
-        return []
+        return None
 
     pa_node = _member_arg(m, 5, "previous_age")
     if pa_node is not None:
@@ -455,37 +568,38 @@ def _check_member_cai002(m: ast.Call, census_year: int | None,
         # (usually a deceased/absent member) — nothing to cross-check.
         age_src = _literal_source_str(age_node)
         if age_src is not None and age_src == _literal_source_str(pa_node):
-            return []
+            return None
         pa_years = _age_years(pa_node)
         pa_repr = _source_repr(pa_node)
     else:
         payload = _comment_prev_age_payload(m)
         if payload is None:
-            return []
+            return None
         pa_years = age_years_str(payload)
         pa_repr = f"{payload!r} (from comment)"
 
     age_years = _age_years(age_node)
     if age_years is None or pa_years is None:
-        return []  # ages.py owns malformed ages; "?" etc. stay silent here
+        return None  # ages.py owns malformed ages; "?" etc. stay silent here
+    return Ages(age_years, pa_years, pa_repr)
 
-    gap = census_year - prev_year
-    diff = age_years - pa_years
+
+def _check_member_cai002(m: ast.Call, census_year: int | None, previous_year: int | None,
+                         lines: list[str] | None = None) -> list[Issue]:
+    if census_year is None or previous_year is None:
+        return []
+    pair = _member_pair(m)
+    age_node = _member_arg(m, 4, "age")
+    if pair is None or age_node is None:
+        return []
+    gap = census_year - previous_year
+    diff = pair.age - pair.previous
     if abs(diff - gap) <= CAI002_TOLERANCE:
         return []
 
     return _found("CAI002", "gap", m.lineno, _kwarg_range(m, "age", lines), who=_member_who(m),
-                  age=_source_repr(age_node), previous=pa_repr, diff=diff, year=census_year, gap=gap,
-                  previous_year=prev_year)
-
-
-class AgePair(NamedTuple):
-    """What CAI002 compares on a member written as JSON: the two ages in whole years, the revision the previous one
-    counts from, and the previous age as the finding shows it."""
-    age: int
-    previous: int
-    previous_year: int
-    shown: str
+                  age=_source_repr(age_node), previous=pair.shown, diff=diff, year=census_year, gap=gap,
+                  previous_year=previous_year)
 
 
 def json_age_years(value: object) -> int | None:
@@ -494,14 +608,11 @@ def json_age_years(value: object) -> int | None:
     return age_years_str(value) if isinstance(value, str) else None
 
 
-def link_age_pair(link: Mapping[str, Any], year: int) -> AgePair | None:
-    """The pair CAI002 checks for a member whose `written` link is `link` (keys by the factory's parameters) in a roll
-    of `year` — or None where it skips the member: no revision before `year`, a departed or hidden member, no age,
-    a copied-forward pair (both columns written the same), no previous age (nor the «прошлая РС» marker in the
-    comment), or an age that does not parse. The linter on the JSON and the page's `age_gap` both read it here."""
-    previous_year = _PREV_REVISION_YEAR.get(year)
-    if previous_year is None:
-        return None
+def link_ages(link: Mapping[str, Any]) -> Ages | None:
+    """The two ages CAI002 compares on a member whose `written` link is `link` (keys by the factory's parameters) — or
+    None where it skips the member: a departed or hidden member, no age, a copied-forward pair (both columns written the
+    same), no previous age (nor the «прошлая РС» marker in the comment), or an age that does not parse. The linter on
+    the JSON and the page's `age_gap` both read it here."""
     if "departure_year" in link or "departure_reason" in link or link.get("hidden") is True:
         return None
     age = link.get("age")
@@ -523,7 +634,7 @@ def link_age_pair(link: Mapping[str, Any], year: int) -> AgePair | None:
     years = json_age_years(age)
     if years is None or previous_years is None:
         return None
-    return AgePair(years, previous_years, previous_year, shown)
+    return Ages(years, previous_years, shown)
 
 
 def _literal_source_str_of(value: object) -> str | None:

@@ -225,6 +225,14 @@ def test_age_gap_needs_a_year_the_table_holds():
     assert age_gap(m(2, "Ѳедоръ", None, "son", age=20, prev=12), 1900, **AGE_GAP) is None
 
 
+def test_age_gap_counts_by_the_year_the_book_writes():
+    """The book's own year goes before the chain's, also where the chain knows none; one not before the book is none."""
+    son = m(2, "Ѳедоръ", None, "son", age=20, prev=12)
+    assert age_gap(son, 1850, **AGE_GAP, previous_year=1842) is None
+    assert age_gap(son, 1782, **AGE_GAP, previous_year=1763) == AgeGap(19, 8)
+    assert age_gap(son, 1850, **AGE_GAP, previous_year=1850) == AgeGap(16, 8)
+
+
 def test_age_gap_reads_the_comment_marker_where_no_previous_age_is_written():
     assert age_gap(m(2, "Ѳедоръ", None, "son", age=20, comment="прошлая РС: 12 лет"), 1850, **AGE_GAP) == AgeGap(16, 8)
 
@@ -241,13 +249,17 @@ def test_age_gap_skips_what_cai002_skips(skip: str):
     assert age_gap(skipped, 1850, **AGE_GAP) is None
 
 
-def _households(data: dict[str, Any]) -> Iterator[tuple[str, int, list[dict[str, Any]]]]:
+def _households(data: dict[str, Any]) -> Iterator[tuple[str, int, int | None, list[dict[str, Any]]]]:
+    """The households a page marks: a roll whose ages contradict its year as a whole (CAI006) marks nobody."""
     for doc in data["documents"]:
         year = doc["written"].get("year")
+        ages = on_json.roll_ages(doc)
+        if ages is not None and ages.misdated:
+            continue
         for page in doc.get("pages", ()):
             for record in page["records"]:
                 if record["kind"] == "household" and isinstance(year, int) and doc["kind"] == "census":
-                    yield record["id"], year, record["persons"]
+                    yield record["id"], year, doc["written"].get("prev_revision_year"), record["persons"]
 
 
 def test_age_gap_equals_cai002_on_the_fixture_rolls():
@@ -259,10 +271,10 @@ def test_age_gap_equals_cai002_on_the_fixture_rolls():
         for f in on_json.lint_records(copy.deepcopy(data), codes=["CAI002"]):
             said[(f.record, f.params["year"], f.params["gap"], f.params["diff"])] += 1
         found: Counter[tuple[Any, ...]] = Counter()
-        for record, year, persons in _households(data):
+        for record, year, previous_year, persons in _households(data):
             for member in persons:
                 seen += 1
-                gap = age_gap(member, year, **AGE_GAP)
+                gap = age_gap(member, year, **AGE_GAP, previous_year=previous_year)
                 if gap is not None:
                     found[(record, year, gap.expected, gap.found)] += 1
         assert found == said, sample.name

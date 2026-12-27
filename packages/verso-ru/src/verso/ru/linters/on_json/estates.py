@@ -1,6 +1,6 @@
 """The rules that read the book and the corpus's estates (class `context`, needs `book`, `estates`): the estate a
 parent and a child, or the spouses, state (PSA001-PSA004), a status against the village a person lives in (RTV001,
-RTV002), a full patronymic of a low status (PAF001), a roll's two ages against the revision gap (CAI002), the
+RTV002), a full patronymic of a low status (PAF001), a roll's two ages against the revision gap (CAI002, CAI006), the
 books of the civil registry (ZGS001-ZGS006) and a name in two orthographies in a book before the reform (NOR001).
 
 The book is a node of the document (`written` of a record set: its village, church, year, `civil`, `defaults`); the
@@ -34,7 +34,8 @@ What the checks read off the SYNTAX alone has no JSON counterpart, and the walk 
   which read literals: the book's year (PAF001, ZGS003, CAI002's census year: dsllint is silent on a roll of `YEAR`, the
   walk fires), its village and default residence (RTV001, RTV002), and the token of ZGS004 for a status held in a
   name (the identifier there, the words here). A year passed by keyword is the same: PAF001 reads a positional one
-  only, ZGS003 both; the walk reads the book's `year`.
+  only, ZGS003 both; the walk reads the book's `year`. A roll's `prev_revision_year` held in a name is the same: the
+  check says nothing of that roll's ages (CAI002, CAI006), the walk measures them by it.
 * ZGS005 takes the first of the three name spellings in the order of `person()`'s parameters; the check takes
   the positional ones first, then the keywords in the order the source wrote them.
 * NOR001 reads the book's year as the walk reads ZGS003's — a year held in a name is the value here, nothing to the
@@ -74,7 +75,7 @@ from verso.ru.messages import t
 from verso.ru.naming import modernize_orthography
 from verso.ru.parent_age_text import FIELDS, ROLES, read_comment
 
-__all__ = ["RULES"]
+__all__ = ["RULES", "roll_ages"]
 
 type Node = Mapping[str, Any]
 
@@ -722,21 +723,57 @@ def _source_repr(value: object) -> str:
 
 
 def cai002(view: FileView) -> Iterator[Finding]:
-    """A member whose age less the previous age is not the revision gap, within a year (`census_age`)."""
+    """A member whose age less the previous age is not the revision gap, within a year (`census_age`). Silent on a roll
+    whose ages contradict its previous revision as a whole: CAI006 says that once."""
     for doc, record in view.records({"census"}):
-        year = doc["written"].get("year")
-        if not isinstance(year, int) or isinstance(year, bool):
+        year = as_int(doc["written"].get("year"))
+        if year is None:
+            continue
+        previous_year = census_age.previous_year_of(year, doc["written"].get("prev_revision_year"))
+        if previous_year is None or ((ages := _ages_of(view, doc)) is not None and ages.misdated):
             continue
         for m in Household(view, record).every:
-            pair = census_age.link_age_pair(m.link, year)
+            pair = census_age.link_ages(m.link)
             if pair is None:
                 continue
             age = m.link["age"]
-            gap, diff = year - pair.previous_year, pair.age - pair.previous
+            gap, diff = year - previous_year, pair.age - pair.previous
             if abs(diff - gap) <= census_age.CAI002_TOLERANCE:
                 continue
             yield finding("CAI002", "gap", record["id"], who=m.who, age=_source_repr(age), previous=pair.shown,
-                          diff=diff, year=year, gap=gap, previous_year=pair.previous_year)
+                          diff=diff, year=year, gap=gap, previous_year=previous_year)
+
+
+def roll_ages(document: Node) -> census_age.RollAges | None:
+    """What the ages of a roll's members say of its previous revision (`census_age.roll_ages`), `document` the roll's
+    node with its `pages`; None for another kind of set, or a roll that writes no year."""
+    year = as_int(document.get("written", {}).get("year"))
+    if document.get("kind") != "census" or year is None:
+        return None
+    view = FileView({"documents": [document]})
+    diffs = [pair.age - pair.previous for _, record in view.records() for m in Household(view, record).every
+             if (pair := census_age.link_ages(m.link)) is not None]
+    return census_age.roll_ages(diffs, year, document["written"].get("prev_revision_year"))
+
+
+def _ages_of(view: FileView, doc: Node) -> census_age.RollAges | None:
+    """`roll_ages` of a document of the view: counted once a call, or what a view of less than the roll was told."""
+    if view.partial:
+        return view.told_ages
+    if id(doc) not in view.counted_ages:
+        view.counted_ages[id(doc)] = roll_ages(doc)
+    return view.counted_ages[id(doc)]
+
+
+def cai006(view: FileView) -> Iterator[Finding]:
+    """A roll whose ages, most of them, count from another revision than its own year of it says (`census_age`)."""
+    for doc in view.documents():
+        year = as_int(doc.get("written", {}).get("year"))
+        if doc.get("kind") != "census" or year is None:
+            continue
+        ages = _ages_of(view, doc)
+        if ages is not None and ages.misdated:
+            yield finding("CAI006", ages.variant, doc["id"], identity=ages.identity(year), **ages.params(year))
 
 
 # --- ZGS001-ZGS006: the books of the civil registry ---------------------------------------------------------
@@ -962,6 +999,6 @@ def nor001(view: FileView) -> Iterator[Finding]:
 
 RULES: dict[str, Rule] = {
     "PSA001": psa001, "PSA002": psa002, "PSA003": psa003, "PSA004": psa004, "RTV001": rtv001, "RTV002": rtv002,
-    "PAF001": paf001, "CAI002": cai002, "ZGS001": zgs001, "ZGS002": zgs002, "ZGS003": zgs003, "ZGS004": zgs004,
+    "PAF001": paf001, "CAI002": cai002, "CAI006": cai006, "ZGS001": zgs001, "ZGS002": zgs002, "ZGS003": zgs003, "ZGS004": zgs004,
     "ZGS005": zgs005, "ZGS006": zgs006, "ZGS007": zgs007, "ZGS008": zgs008, "ZGS009": zgs009, "NOR001": nor001,
 }

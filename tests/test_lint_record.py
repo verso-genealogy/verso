@@ -29,7 +29,7 @@ Key = tuple[str, str, str, str | None, str, str]
 # The codes whose findings the invented samples are held to fire in the union (a floor, not the whole list).
 KNOWN_FINDINGS = {
     "CPL002_grandson": "CPL002", "CSR_census_default_status": "CSR001",
-    "ULC001_unknown_places": "ULC001", "ZGS_civil_books": "ZGS003", "RVR001_reviewed_flags": "RVR001"}
+    "ULC001_unknown_places": "ULC001", "ZGS_civil_books": "ZGS003", "CAI006_previous_revision": "CAI006", "RVR001_reviewed_flags": "RVR001"}
 
 
 def _key(f: on_json.Finding) -> Key:
@@ -45,16 +45,19 @@ def whole_file(data: dict[str, Any], codes: list[str], workspace: Path | None = 
 
 
 def alone(data: dict[str, Any], codes: list[str], workspace: Path | None = None) -> Counter[Key]:
-    """What a store gets: `lint_record` of each record, `lint_header` of each set, the one file fact computed once."""
+    """What a store gets: `lint_record` of each record, `lint_header` of each set, the one file fact and each roll's ages
+    computed once."""
     table = hosted.readiness()
+    ages = {doc["id"]: on_json.roll_ages(doc) for doc in _documents(data)}
     scope = places.file_in_scope(_documents(data), workspace=workspace)
     found: list[on_json.Finding] = []
     for item in located(data):
         found += on_json.lint_record(
             item.node, header=item.header, page=item.page, position=item.position, file_in_scope=scope,
-            run_levels=item.run_levels, codes=[c for c in codes if table[c].scope != "set"], workspace=workspace)
+            run_levels=item.run_levels, codes=[c for c in codes if table[c].scope != "set"], workspace=workspace,
+            ages=ages[item.header["id"]])
     for doc in _documents(data):
-        found += on_json.lint_header(doc, codes=codes, file_in_scope=scope, workspace=workspace)
+        found += on_json.lint_header(doc, codes=codes, file_in_scope=scope, workspace=workspace, ages=ages[doc["id"]])
     return Counter(_key(f) for f in found)
 
 
@@ -102,6 +105,21 @@ def test_a_known_finding_is_made_by_its_record_alone(sample: str, code: str) -> 
     got = alone(data, [code])
     assert got, f"{sample}: {code} does not fire"
     assert got == whole_file(data, [code])
+
+
+def test_a_store_that_knows_no_ages_measures_each_member_by_the_rolls_year() -> None:
+    """Without `ages` a record answers CAI002 as it did before CAI006, whatever its household says as a whole, and the
+    header says nothing: it holds no record to count."""
+    data = _loaded()["CAI006_previous_revision"].data
+    doc = next(d for d in _documents(data) if d["variable"] == "by_chain")
+    item = next(i for i in located(data) if i.header["id"] == doc["id"])
+    where: dict[str, Any] = {"header": item.header, "page": item.page, "position": item.position, "codes": ["CAI002"]}
+    assert len(on_json.lint_record(item.node, **where)) == 3
+    ages = on_json.roll_ages(doc)
+    assert ages is not None and ages.misdated
+    assert on_json.lint_record(item.node, **where, ages=ages) == []
+    assert on_json.lint_header(doc, codes=["CAI006"]) == []
+    assert [f.record for f in on_json.lint_header(doc, codes=["CAI006"], ages=ages)] == [doc["id"]]
 
 
 def test_set_scope_is_refused_on_a_record() -> None:

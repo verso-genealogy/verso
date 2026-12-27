@@ -387,7 +387,8 @@ typed, which never write into a record:
 - `patronymic_hint` — a member of `of_role` (a brother) written with no patronymic (`path`, a person's field) takes the
   patronymic of the member his reference names, of the `from_role` member (the head) where none is written.
 - `age_gap` — a member's two ages off the revision gap by more than a year, as CAI002 reads them: `gaps` is the
-  revision chain (a roll's year → its previous revision's), `prior_comment` the comment's marker of the previous age.
+  revision chain (a roll's year → its previous revision's), read where the roll writes no `prev_revision_year` of its own,
+  `prior_comment` the comment's marker of the previous age.
 - `number_series` — the number the source itself gives a member (`path`: `source_number`), counted apart by sex, in a
   book whose reading `without` says no (`previous_age`: an исповедная роспись). An empty one is suggested the next of
   its sex after the last written above it; a written one that does not follow that count is marked. No number, and no
@@ -419,8 +420,8 @@ any, the input is checked first, as `replay_file` checks it: anything but a mapp
 with a list of documents (each a mapping), or with a header vocabulary newer than the plugin's, is a
 `FormatError`, for a code that reads no replay too. A v0 export, `{}` or a list never reaches a rule.
 
-It answers every code of `hosted.toml` (93) except the four that are the form of the source text.
-`on_json.SUPPORTED` lists the 85 codes that have a rule: the 89 that are not `source`, less the four
+It answers every code of `hosted.toml` (121) except the 12 that are the form of the source text and the 10 of a names layer.
+`on_json.SUPPORTED` lists the 95 codes that have a rule: the 99 left, less the four
 positional ones that fold into a keyword code (below). `hosted.toml` gives each code a class, a level
 and what it needs, and marks the 19 whose finding is a redundant argument — a written value equal to the one
 the record inherits — with `redundant = true` (`hosted.readiness()[code].redundant`; every one is `derived`,
@@ -428,18 +429,22 @@ the positional codes folding into one included).
 
 ### One record, one set
 
-`lint_record(node, header=…, page=…, position=…, codes=…, workspace=…, file_in_scope=…, run_levels=…)` runs the same
-rules over one record and its set's header (the record built alone, see «A record on its own»), and
-`lint_header(header, codes=…, workspace=…, file_in_scope=…)` over a set's header. Every finding of a file is addressed to
+`lint_record(node, header=…, page=…, position=…, codes=…, workspace=…, file_in_scope=…, run_levels=…, ages=…)` runs
+the same rules over one record and its set's header (the record built alone, see «A record on its own»), and
+`lint_header(header, codes=…, workspace=…, file_in_scope=…, ages=…)` over a set's header. Every finding of a file is addressed to
 a record or to a set, so the findings of `lint_record` over a file's records and of `lint_header` over its sets are
 those of `lint_records` — by code, variant, params, token, level and id; not for a wrapper's field the call wrote as
 `None` ([the known limit](#compatibility-and-reading-an-old-export)), which `lint_record` answers from the record
 unfilled, with no `Unsupported` to say so. `hosted.toml` gives each code a `scope`
-(`hosted.readiness()[code].scope`): `record` (87 codes — one record, or one двор, with its set's header; the findings the
+(`hosted.readiness()[code].scope`): `record` (96 codes — one record, or one двор, with its set's header; the findings the
 same rule addresses to the book, like a default status written in the old orthography, are `lint_header`'s), `set` (ZGS003,
-a finding about the header alone: `lint_record` refuses it by name), `file` (ULC001, which fires only in a file where some
+a finding about the header alone, and CAI006, about a roll's ages as a whole: `lint_record` refuses both by name), `file` (ULC001, which fires only in a file where some
 set names a parish the corpus's places know: `lint_record` and `lint_header` take that one fact as `file_in_scope`, which
-`places.file_in_scope(headers)` computes from the file's set nodes) and `source` (the four codes about the text).
+`places.file_in_scope(headers)` computes from the file's set nodes) and `source` (the 12 codes about the text).
+A roll's ages are judged as a whole: `on_json.roll_ages(document)`, asked of the whole roll, says whether they contradict
+the year of its previous revision, and `ages=` hands its answer to `lint_header`, which then gives CAI006, and to
+`lint_record`, which then gives no CAI002 on such a roll. Without `ages=` a record answers CAI002 by itself, CAI006 is not
+answered, and on such a roll alone the findings are not those of `lint_records`.
 RVR001 is the one code whose finding on a record reads other records: a record's own `reviewed=` is redundant only
 if its page run holds an unflagged record built with the set's level, so it reads the review levels of the record's page
 run. A store passes them as `run_levels` (the `reviewed` the run's other unflagged records show,

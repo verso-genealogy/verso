@@ -30,7 +30,7 @@ from verso.ru.linters.checks import parent_status, patronymic_form, residence_ti
 from verso.ru.linters.checks.status_words import tables
 from verso.ru.linters.on_json import estates, walk
 
-CODES = ("PSA001", "PSA002", "PSA003", "PSA004", "RTV001", "RTV002", "PAF001", "CAI002",
+CODES = ("PSA001", "PSA002", "PSA003", "PSA004", "RTV001", "RTV002", "PAF001", "CAI002", "CAI006",
          "ZGS001", "ZGS002", "ZGS003", "ZGS004", "ZGS005", "ZGS006", "ZGS007", "ZGS008", "ZGS009", "NOR001")
 
 HEAD = """

@@ -83,6 +83,91 @@ class TestNoFalsePositives(unittest.TestCase):
         self.assertEqual(len(issues), 1, issues)
 
 
+def _roll(*ages: tuple[int, int], year: int = 1858, written: object = None) -> list[dict[str, Any]]:
+    members = ",\n".join(f'member({n}, person("Лука"), CensusRole.SON, age={age}, previous_age={was})'
+                         for n, (age, was) in enumerate(ages, 1))
+    own = "" if written is None else f", prev_revision_year={written}"
+    src = f'census_records("a", "f", "i", "d", "{HOME}", {year},\nhousehold("1",\n{members}){own})\n'
+    return check._collect(ast.parse(src), src.splitlines())
+
+
+def _said(issues: list[dict[str, Any]]) -> list[tuple[str, str]]:
+    return [(i["message"].code, i["message"].variant) for i in issues]
+
+
+class TestPreviousRevisionOfTheRoll(unittest.TestCase):
+    """CAI002 counts by the year the roll writes; CAI006 says where the whole roll contradicts it."""
+
+    def test_the_written_year_goes_before_the_chain(self):
+        self.assertEqual(_said(_roll((40, 24), written=1842)), [])
+        self.assertEqual(_said(_roll((40, 24))), [("CAI002", "gap")])
+
+    def test_the_written_year_answers_where_the_chain_has_none(self):
+        self.assertEqual(_said(_roll((40, 21), (30, 20), year=1782, written=1763)), [("CAI002", "gap")])
+        self.assertEqual(_said(_roll((40, 21), (30, 20), year=1782)), [])
+
+    def test_a_year_not_before_the_roll_is_none(self):
+        self.assertEqual(_said(_roll((40, 32), written=1858)), [])
+        self.assertEqual(_said(_roll((40, 32), written=1900)), [])
+
+    def test_a_roll_off_its_year_as_a_whole_is_one_finding_at_the_year(self):
+        issues = _roll((48, 40), (27, 20), (33, 25), (12, 9), written=1834)
+        self.assertEqual(_said(issues), [("CAI006", "written")])
+        self.assertEqual(issues[0]["message"].params,
+                         {"year": 1858, "previous_year": 1834, "counted": 1850, "agree": 3, "pairs": 4})
+        self.assertIn("col", issues[0])
+
+    def test_a_roll_that_writes_no_year_is_told_to(self):
+        self.assertEqual(_said(_roll((48, 24), (33, 9), (30, 6))), [("CAI006", "by_chain")])
+
+    def test_few_pairs_or_scattered_ages_are_the_members(self):
+        self.assertEqual(_said(_roll((48, 24), (33, 9))), [("CAI002", "gap")] * 2)
+        self.assertEqual(_said(_roll((48, 24), (33, 20), (30, 27), (50, 10))), [("CAI002", "gap")] * 4)
+
+    def test_half_the_roll_off_is_not_the_whole(self):
+        self.assertEqual(_said(_roll((48, 40), (27, 19), (48, 24), (33, 9))), [("CAI002", "gap")] * 2)
+
+    def test_the_chains_year_is_named_where_the_ages_are_a_year_off_it(self):
+        issues = _roll((47, 40), (27, 20), (32, 25), written=1834)
+        self.assertEqual(issues[0]["message"].params["counted"], 1850)
+
+    def test_the_chains_year_is_found_though_a_stray_difference_is_as_common(self):
+        issues = _roll((47, 40), (28, 20), (34, 25), (50, 20), (61, 30), written=1834)
+        self.assertEqual(_said(issues), [("CAI006", "written")])
+        self.assertEqual(issues[0]["message"].params["counted"], 1850)
+
+    def test_without_the_chain_the_year_most_pairs_agree_on_is_named(self):
+        issues = _roll((38, 20), (28, 10), (39, 20), (29, 10), (40, 20), (30, 10), year=1782, written=1745)
+        params = issues[0]["message"].params
+        self.assertEqual((params["counted"], params["agree"]), (1763, 6))
+
+    def test_a_year_not_before_the_roll_is_said_as_written(self):
+        issues = _roll((48, 32), (27, 11), (36, 20), written=1858)
+        self.assertEqual(_said(issues), [("CAI006", "not_before")])
+        self.assertEqual(issues[0]["message"].params["previous_year"], 1858)
+
+    def test_a_year_that_cannot_be_read_leaves_the_roll_alone(self):
+        self.assertEqual(_said(_roll((48, 32), (27, 11), (36, 20), written="PREV")), [])
+        self.assertEqual(_said(_roll((48, 32), written="1840 + 2")), [])
+        self.assertEqual(_said(_roll((48, 32), written="None")), [("CAI002", "gap")])
+
+    def test_each_roll_of_a_file_by_its_line(self):
+        def roll(name: str, year: str, written: str) -> str:
+            return (f'{name} = census_records("a", "f", "i", "d", "{HOME}", {year},\nhousehold("1", member(1, person("Лука"), '
+                    f'CensusRole.HEAD, age=40, previous_age=32)), prev_revision_year={written})\n')
+        found = check.rolls_ages(roll("one", "1858", "1850") + roll("two", "1858", "PREV") + roll("three", "1834", "None"))
+        self.assertEqual({line: (ages.previous_year, ages.stated, ages.pairs, ages.agree) for line, ages in found.items()},
+                         {1: (1850, 1850, 1, 1), 5: (1816, None, 1, 0)})
+        self.assertEqual(check.rolls_ages("one = census_records("), {})
+
+    def test_a_member_added_leaves_the_finding_the_one_it_was(self):
+        before = _roll((48, 40), (27, 20), (33, 25), written=1834)[0]["message"]
+        after = _roll((48, 40), (27, 20), (33, 25), (12, 4), written=1834)[0]["message"]
+        self.assertNotEqual(before.params, after.params)
+        self.assertEqual(before.identity, after.identity)
+        self.assertEqual(before.identity, {"year": 1858, "previous_year": 1834})
+
+
 class TestCai002Flags(unittest.TestCase):
     def test_int_ages_off_flagged(self):
         # 1850 census, prev revision 1834 (gap 16): 40 - 12 = 28 → deviation 12
