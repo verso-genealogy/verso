@@ -439,3 +439,37 @@ def test_r1_move_plans_no_destroy(tmp_path: Path):
     # Only the document changes: its text cites the number (`verso document-sync`'s), at the address it moved to.
     assert list(changed) == [_d(_M4)] and changed[_d(_M4)]["previous_address"] == _d(_M3)
     assert "text" in changed[_d(_M4)]["change"]["after"]
+
+
+def test_r1_move_carries_the_records_proposals(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    """The proposals about the record and the owner's refusals of them name the new id, and the dry run says so; a
+    mention's move, of whom a record's proposals say nothing, touches neither file."""
+    sheet, kept = Path("proofsheets") / "sheet" / "proposals.toml", Path("proofsheets") / "kept.toml"
+    row = ('schema = "proposals-v1"\nid = "sheet"\nsource = "read again"\n\n[[proposal]]\nid = "day"\n'
+           f'record = "{_M3}"   # № 3\nwhy = "clear"\n[[proposal.set]]\npath = "comment"\nwas = "x"\nclear = true\n')
+    refused = ('schema = "kept-v1"\n\n[[kept]]\n' f'record = "{_M3}"\n'
+               'path = "comment"\nclear = true\nfrom = "sheet/day"\nat = "2027-01-05"\n')
+    with _keyed(tmp_path) as v:
+        (v / sheet).parent.mkdir(parents=True)
+        (v / sheet).write_text(row, encoding="utf-8")
+        (v / kept).write_text(refused, encoding="utf-8")
+        _renumber(v)
+        assert _move(v, _M3, _M4) == 0
+        printed = capsys.readouterr().out
+        assert "proofsheets/sheet/proposals.toml" in printed and "proofsheets/kept.toml" in printed
+        assert (v / sheet).read_text(encoding="utf-8") == row
+        assert _write(v, _M3, _M4) == 0
+        assert (v / sheet).read_text(encoding="utf-8") == row.replace(_M3, _M4)
+        assert (v / kept).read_text(encoding="utf-8") == refused.replace(_M3, _M4)
+
+
+def test_r1_move_refuses_proposals_it_cannot_carry(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    with _keyed(tmp_path) as v:
+        (v / "proofsheets").mkdir()
+        (v / "proofsheets" / "kept.toml").write_text(f'schema = "kept-v1"\nkept = [{{ record = "{_M3}" }}]\n',
+                                                     encoding="utf-8")
+        _renumber(v)
+        before = _texts(v)
+        assert _write(v, _M3, _M4) == 1
+        assert "kept.toml" in capsys.readouterr().err
+        assert _texts(v) == before

@@ -21,6 +21,7 @@ The library promises, to a corpus that is not its author's, what a corpus is wri
 | a place's coordinates: `lat` and `lon` of `places.toml`, and `verso.core.places.Coordinates`, `Places.coordinates`, `Places.coordinates_of` | [the workspace](workspace.md#the-corpuss-data) |
 | the addresses of a village's site: a book's page and a record's anchor, made of its id; a person's page, made of the fold's | [a village's site](site.md#the-pages-and-their-addresses) |
 | the scan tools: `verso scans` and its subcommands, their flags, outputs and exit codes; the names in `__all__` of `verso.core.scans.*` and `verso.ru.scans.*` — the modules under `cli` too, a subcommand's module public in its `HELP`, `add_arguments` and `run` and in what [the table](scans.md#in-python) adds —; `Plugin.scans` | [the scan tools](scans.md) |
+| the files of proposals and refusals: `proposals-v1` and `kept-v1`, and the JSON of `verso proposals export` | [proposals in the card](scans.md#proposals-in-the-card) |
 
 Everything else — the modules under the facade, the domain, the translator — is the library's own
 and moves without notice.

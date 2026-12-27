@@ -298,6 +298,81 @@ whole state: it replaces the answers of the same hash. When the spec has changed
 `--out` defaults to `~/.cache/verso/proofsheets/<village>/<id>-r<rev>/`. It is cleared on a rebuild only when it is
 empty or holds an earlier build's marker.
 
+## Proposals in the card
+
+A proofsheet asks on a page of its own. A reading offered in place of one a record holds can also stand beside the field
+it is about, in the review page's card: the file `<village>/proofsheets/<id>/proposals.toml` lists such offers, the owner
+takes one (an ordinary edit of the record) or keeps what is written, and a refusal is remembered in
+`<village>/proofsheets/kept.toml`, so it is never asked again. A folder may hold a proofsheet's `spec.toml`, proposals, or both.
+
+```toml
+schema = "proposals-v1"
+id = "births-1900-reread"               # the folder's name
+source = "births of 1900, read again"   # where the readings come from
+# closed = "2027-01-10"                 # an ISO date, a string: nothing of the file is shown any more
+
+[[proposal]]
+id = "m2-godparent"
+record = "r1:Хлестаковка/755-473-169/1900/birth/m2"
+who = { given = "Никифоръ", patronymic = "Андреевъ", surname = "Образцовъ" }
+why = "The fourth letter has the loop of «в» as in № 5."
+  [[proposal.set]]
+  path = "godparent/1/surname.original"
+  was = "Образцовъ"                     # as the record has it now; "" where nothing is written
+  value = "Образовъ"                    # or clear = true: offers to empty the field
+  or = ["Образковъ"]                    # up to three other readings of a text field, shown as words
+  [proposal.comment]                    # a comment the new reading may make needless
+  path = "godparent/1/comment"
+  was = "the surname is unclear"
+```
+
+- A proposal is about one record and one person of it, or about the record's own fields; its fields are decided together.
+- A path is the review page's own ([the interface's schema](records-json.md#the-interfaces-schema)): `birth.day`,
+  `father/patronymic.original`, `godparent/2/given.original`, `members/3/age`, `members/3/person/given.original`. Every
+  value is a string, a number and an age too.
+- `who` is whom the proposal is about, as the record writes them. A numbered place (a godparent, a household's member)
+  needs it: when the numbers shift, the proposal follows its person. `check ID --who` writes it from the record.
+- What a record's id and place are made of — a number, a sex, a shelfmark, a year, a leaf —, who is whose in a household
+  and a flag are never proposed: ask those on a proofsheet. A reason is up to 1000 characters, a value up to 2000.
+
+A proposal's state is computed from the record each time, never stored: it waits while a field holds `was` and the value
+was not refused; it is taken once the fields hold what was offered; kept once refused; changed otherwise, or with no one
+to ask about when the record or the person is gone. So a reading corrected by hand closes its proposal by itself.
+
+```bash
+verso proposals check  --village DIR [ID …] [--who] [--records DIR]
+verso proposals status --village DIR [--records DIR]
+verso proposals export --village DIR [--out FILE]
+```
+
+| Command | Does | Exit |
+|---|---|---|
+| `check` | every file's format; with `ID`, that folder's proposals against the records too: a wrong `was` or `who`, nothing new, asked twice or refused before is an error, a name the names base does not know a warning; a closed file's are not held to the records | 0 clean, 1 errors, 2 unusable input |
+| `status` | counts how the open files' proposals stand, and names those changed otherwise or with no one to ask about | the same |
+| `export` | the open files' proposals and the refusals as JSON, for a server | the same |
+
+A refusal is a row of `kept.toml`: the record, who stood there, the field, the value refused (or `clear = true`), which
+proposal asked and when. It holds to the record, the field and the value, whatever file offers them again.
+
+```toml
+schema = "kept-v1"
+
+[[kept]]
+record = "r1:Хлестаковка/755-473-169/1900/birth/m2"
+who = { given = "Никифоръ", patronymic = "Андреевъ", surname = "Образцовъ" }
+path = "godparent/1/surname.original"
+value = "Образовъ"
+from = "births-1900-reread/m2-godparent"
+at = "2027-01-05"
+```
+
+`gone = true` on a row of either file says that its record is no more: it stays as history, and is neither checked
+against the records nor exported. The export is `{"schema": "proposals-v1", "village", "proposals", "kept"}`: a proposal's
+`id` is `<folder>/<id>`, its `sets` are the fields (`path`, `was`, `value`, `or`), a `value` of `null` empties the field.
+
+`check` with an `ID` and `status` read the village's records export (`verso export-records`), and refuse one the DSL has
+since moved from. `verso r1-move` carries a record's proposals and refusals to its corrected id.
+
 ## In Python
 
 The modules' `__all__` is public ([compatibility](compatibility.md)):

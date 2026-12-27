@@ -13,7 +13,8 @@ would destroy the live resource and create it again. OLD and NEW are ids of rule
 The village is translated and keyed as `verso generate-tf` keys it (`r1_migrate.keyed_tree`), its folds as they will be
 written: every string literal of `persons/*.py` and `geni.py` that names OLD (a mention's id, a record's of an
 `implied(…)`, a keeper; `#` notes kept, libcst) names NEW, and so does every pin of `terraform/geni/union_keys.tsv` —
-its key and its sources (a line's sources sorted, the rest of the file as it is). Every key of the translation that
+its key and its sources (a line's sources sorted, the rest of the file as it is). A record's proposals and the owner's
+refusals of them (`proofsheets/<id>/proposals.toml`, `proofsheets/kept.toml`) name NEW too. Every key of the translation that
 grew from NEW — of a record: its mentions' profiles, its document, its unions `<record>#<kind>`; of a mention: its
 profile and the union keyed by it, `<record>#<role>` — moves from the key OLD gave it: `moved { from =
 geni_profile.p["<…OLD…>"] to = geni_profile.p["<…NEW…>"] }`, and so does a persona the keyed tree's state blocks still
@@ -51,6 +52,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from verso.core.corpus_data import addresses_mode
+from verso.core.proposals.write import ProposalsError, plan_rename
 from verso.core.records.ids import ID_SCHEME
 from verso.core.targets.geni import address
 from verso.ru.messages import t
@@ -118,12 +120,14 @@ def renamed(old: str, new: str, key: str) -> str | None:
 @dataclass
 class Fix:
     """A recipe planned: the `moved` it adds (as written), every `moved` and `removed` of `_moved_r1_fix.tf` after it
-    (chained, sorted), the files to rewrite (path → text), and the literals rewritten (file, line)."""
+    (chained, sorted), the files to rewrite (path → text), the literals rewritten (file, line), and the rows of
+    proposals and refusals renamed (file, how many)."""
     added: list[tuple[str, str]] = field(default_factory=list)
     moves: list[tuple[str, str]] = field(default_factory=list)
     removed: list[str] = field(default_factory=list)
     files: dict[Path, str] = field(default_factory=dict)
     sites: list[tuple[str, int]] = field(default_factory=list)
+    proposals: list[tuple[str, int]] = field(default_factory=list)      # files of proofsheets/, their rows renamed
 
 
 # --- the file of the recipes -------------------------------------------------------------------------------------
@@ -343,6 +347,14 @@ def plan_move(village: Path, old: str, new: str, state: Collection[str] | None =
     _held_out(village, {to for _, to in fix.added}.__contains__)
     fix.moves = chained(village, built, fix.added) if fix.added else read_fix(village / "terraform" / "geni")[0]
     fix.removed = read_fix(village / "terraform" / "geni")[1]
+    if level(new) == "record":
+        try:
+            named = plan_rename(village / "proofsheets", {old: new})
+        except ProposalsError as error:
+            raise Refused(error.message) from None
+        for path, (text, rows) in named.items():
+            fix.files[path] = text
+            fix.proposals.append((path.relative_to(village).as_posix(), rows))
     return fix
 
 
@@ -350,6 +362,8 @@ def show(fix: Fix, rewrite: str) -> None:
     """A recipe's blocks and rewrites, on stdout."""
     for path, line in fix.sites:
         print(t("cli.r1_move.line", site=f"{path}:{line}", rewrite=rewrite))
+    for path, rows in fix.proposals:
+        print(t("cli.r1_move.proposals", path=path, rows=rows, rewrite=rewrite))
     for frm, to in fix.added:
         print(f"moved {{\n  from = {frm}\n  to   = {to}\n}}")
 
