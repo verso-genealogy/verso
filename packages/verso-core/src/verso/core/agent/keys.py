@@ -13,7 +13,6 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
 import urllib.parse
 from collections.abc import Callable, Mapping
 from pathlib import Path
@@ -52,13 +51,14 @@ class Kept:
         if connection is not None:
             kept[name] = connection
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        handle, made = tempfile.mkstemp(dir=self.path.parent, prefix=".agent-")       # 0600 from the start
+        made = self.path.with_name(f".agent-{os.getpid()}.json")
+        made.unlink(missing_ok=True)
         try:
-            with os.fdopen(handle, "w", encoding="utf-8") as out:
+            with os.fdopen(os.open(made, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w", encoding="utf-8") as out:
                 json.dump({"connections": kept}, out, ensure_ascii=False, indent=1)
             os.replace(made, self.path)
         except BaseException:
-            Path(made).unlink(missing_ok=True)
+            made.unlink(missing_ok=True)
             raise
 
     def waiting(self, name: str, server: str, begun: Mapping[str, Any]) -> None:

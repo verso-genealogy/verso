@@ -27,6 +27,7 @@ from typing import Any
 
 from verso.core.agent import AgentClient, AgentError, Transport, server_of, urllib_transport
 from verso.core.agent.keys import ENV_SERVER, ENV_TOKEN, Kept
+from verso.core.i18n import Message
 from verso.core.messages import t
 
 DONE, REFUSED, USAGE, WAITING = 0, 1, 2, 3
@@ -201,52 +202,56 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="verso agent", description=str(t("agent.description")), epilog=str(t("agent.epilog")))
     sub = parser.add_subparsers(dest="subcommand", required=True, metavar=str(t("agent.sub_metavar")))
 
-    def command(name: str) -> argparse.ArgumentParser:
-        said = str(t(f"agent.help_{name}"))
-        p = sub.add_parser(name, help=said, description=said)
+    def command(name: str, said: Message) -> argparse.ArgumentParser:
+        p = sub.add_parser(name, help=str(said), description=str(said))
         p.add_argument("--name", metavar="NAME", help=str(t("agent.arg_name")))
         return p
 
-    def option(p: argparse.ArgumentParser, *flags: str, **kwargs: Any) -> None:
-        said = flags[-1].lstrip("-").replace("-", "_")
-        p.add_argument(*flags, help=str(t(f"agent.arg_{said}")), **kwargs)
+    def book(p: argparse.ArgumentParser, *, required: bool = False) -> None:
+        p.add_argument("--book", metavar="REF", required=required, help=str(t("agent.arg_book")))
 
-    login = command("login")
-    option(login, "--server", metavar="URL")
-    option(login, "--new", action="store_true")
+    def album(p: argparse.ArgumentParser, *, required: bool = False) -> None:
+        p.add_argument("--album", metavar="ALBUM", required=required, help=str(t("agent.arg_album")))
+
+    def label(p: argparse.ArgumentParser, *, required: bool = False) -> None:
+        p.add_argument("--label", metavar="LABEL", required=required, help=str(t("agent.arg_label")))
+
+    login = command("login", t("agent.help_login"))
+    login.add_argument("--server", metavar="URL", help=str(t("agent.arg_server")))
+    login.add_argument("--new", action="store_true", help=str(t("agent.arg_new")))
     login.add_argument("--wait", type=float, metavar="SECONDS", help=str(t("agent.arg_login_wait")))
-    for name in ("hello", "logout", "books"):
-        command(name)
-    leaves = command("leaves")
-    option(leaves, "--book", metavar="REF", required=True)
-    option(leaves, "--album", metavar="ALBUM")
-    for name in ("leaf", "crop"):
-        picture = command(name)
-        option(picture, "--album", metavar="ALBUM", required=True)
-        option(picture, "--label", metavar="LABEL", required=True)
-        option(picture, "--book", metavar="REF")
-        if name == "crop":
-            option(picture, "--box", metavar="T,L,B,R", required=True)
-            option(picture, "--angle", type=float, metavar="DEGREES")
-        option(picture, "-o", "--out", type=Path, metavar="FILE", required=True)
-    records = command("records")
-    option(records, "--book", metavar="REF")
-    option(records, "--album", metavar="ALBUM")
-    option(records, "--label", metavar="LABEL")
-    option(records, "--ref", metavar="REF")
-    option(records, "--blind", action="store_true")
-    task = command("task")
-    option(task, "--kind", metavar="KIND")
-    option(task, "--book", metavar="REF")
-    option(task, "--label", metavar="LABEL")
-    option(command("people"), "--book", metavar="REF", required=True)
-    send = command("send")
+    command("hello", t("agent.help_hello"))
+    command("logout", t("agent.help_logout"))
+    command("books", t("agent.help_books"))
+    leaves = command("leaves", t("agent.help_leaves"))
+    book(leaves, required=True)
+    album(leaves)
+    leaf, crop = command("leaf", t("agent.help_leaf")), command("crop", t("agent.help_crop"))
+    crop.add_argument("--box", metavar="T,L,B,R", required=True, help=str(t("agent.arg_box")))
+    crop.add_argument("--angle", type=float, metavar="DEGREES", help=str(t("agent.arg_angle")))
+    for picture in (leaf, crop):
+        album(picture, required=True)
+        label(picture, required=True)
+        book(picture)
+        picture.add_argument("-o", "--out", type=Path, metavar="FILE", required=True, help=str(t("agent.arg_out")))
+    records = command("records", t("agent.help_records"))
+    book(records)
+    album(records)
+    label(records)
+    records.add_argument("--ref", metavar="REF", help=str(t("agent.arg_ref")))
+    records.add_argument("--blind", action="store_true", help=str(t("agent.arg_blind")))
+    task = command("task", t("agent.help_task"))
+    task.add_argument("--kind", metavar="KIND", help=str(t("agent.arg_kind")))
+    book(task)
+    label(task)
+    book(command("people", t("agent.help_people")), required=True)
+    send = command("send", t("agent.help_send"))
     send.add_argument("file", metavar="FILE", help=str(t("agent.arg_file")))
-    option(send, "--dry-run", action="store_true")
-    option(send, "--wait", type=float, default=WRITTEN, metavar="SECONDS")
-    status = command("status")
-    status.add_argument("submission", metavar="NAME", help=str(t("agent.arg_submission")))
-    option(status, "--wait", type=float, default=0.0, metavar="SECONDS")
+    send.add_argument("--dry-run", action="store_true", help=str(t("agent.arg_dry_run")))
+    send.add_argument("--wait", type=float, default=WRITTEN, metavar="SECONDS", help=str(t("agent.arg_wait")))
+    status = command("status", t("agent.help_status"))
+    status.add_argument("submission", metavar="SUBMISSION", help=str(t("agent.arg_submission")))
+    status.add_argument("--wait", type=float, default=0.0, metavar="SECONDS", help=str(t("agent.arg_wait")))
     return parser
 
 

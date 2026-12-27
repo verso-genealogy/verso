@@ -19,17 +19,15 @@ library alone; the key goes in the header and nowhere else, over HTTPS (plain HT
 from __future__ import annotations
 
 import hashlib
-import http.client
 import json
 import time
-import urllib.error
 import urllib.parse
-import urllib.request
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Protocol, cast
 
 from verso.core import i18n
+from verso.core.i18n import Message
 from verso.core.messages import t
 
 PREFIX = "/api/agent/v1/"
@@ -68,18 +66,21 @@ class Transport(Protocol):
     def __call__(self, method: str, url: str, headers: Mapping[str, str], body: bytes | None, timeout: float) -> Reply: ...
 
 
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args: Any, **kwargs: Any) -> None:
-        del args, kwargs
-
-
 def urllib_transport(method: str, url: str, headers: Mapping[str, str], body: bytes | None, timeout: float) -> Reply:
     """The standard library's; `ConnectionError` when no answer came whole."""
+    import http.client               # here: an import of this module opens nothing (urllib.request seeds a random)
+    import urllib.error
+    import urllib.request
+
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args: Any, **kwargs: Any) -> None:
+            del args, kwargs
+
     request = urllib.request.Request(url, data=body, method=method, headers=dict(headers))
     lost = (urllib.error.URLError, OSError, http.client.HTTPException)
     try:
         try:
-            with urllib.request.build_opener(_NoRedirect).open(request, timeout=timeout) as answer:
+            with urllib.request.build_opener(NoRedirect).open(request, timeout=timeout) as answer:
                 return Reply(answer.status, {k.lower(): v for k, v in answer.headers.items()}, answer.read())
         except urllib.error.HTTPError as error:
             return Reply(error.code, {k.lower(): v for k, v in error.headers.items()}, error.read())
@@ -91,15 +92,14 @@ def server_of(url: str) -> str:
     """The server's address as it is kept: its scheme and host alone. HTTPS, but to this machine."""
     parts = urllib.parse.urlsplit(url.strip() if "://" in url else f"https://{url.strip()}")
     if parts.scheme not in ("https", "http") or not parts.hostname or parts.username is not None:
-        raise AgentError([_said("agent.bad_server", server=url)])
+        raise AgentError([_said(t("agent.bad_server", server=url))])
     if parts.scheme == "http" and parts.hostname not in LOCAL:
-        raise AgentError([_said("agent.https_only", server=url)])
+        raise AgentError([_said(t("agent.https_only", server=url))])
     return f"{parts.scheme}://{parts.netloc}"
 
 
-def _said(key: str, **params: object) -> dict[str, object]:
-    message = t(key, **params)
-    return {"code": f"{message.package}:{key}", "params": params, "text": str(message)}
+def _said(message: Message) -> dict[str, object]:
+    return {"code": f"{message.package}:{message.key}", "params": dict(message.params), "text": str(message)}
 
 
 def submission_of(leaf: Mapping[str, Any]) -> str:
@@ -129,7 +129,7 @@ class AgentClient:
         """The picture of `GET path`."""
         reply = self._ask("GET", path, asked, None, 180.0)
         if not reply.headers.get("content-type", "").startswith("image/"):
-            raise AgentError([_said("agent.not_verso", server=self.server)], status=reply.status)
+            raise AgentError([_said(t("agent.not_verso", server=self.server))], status=reply.status)
         return reply.body
 
     def post(self, path: str, body: Mapping[str, object], *, again: bool = False) -> dict[str, Any]:
@@ -173,7 +173,7 @@ class AgentClient:
             except ConnectionError as error:
                 cut += 1
                 if not again or cut >= TRIES:
-                    raise AgentError([_said("agent.unreachable", server=self.server, why=str(error))]) from None
+                    raise AgentError([_said(t("agent.unreachable", server=self.server, why=str(error)))]) from None
                 self.sleep(2.0 * cut)
                 continue
             if reply.status < 300:
@@ -196,7 +196,7 @@ def _parsed(body: bytes) -> dict[str, Any] | None:
 def _json(reply: Reply) -> dict[str, Any]:
     said = _parsed(reply.body)
     if said is None:
-        raise AgentError([_said("agent.no_answer", status=reply.status)], status=reply.status)
+        raise AgentError([_said(t("agent.no_answer", status=reply.status))], status=reply.status)
     said.pop("ok", None)
     return said
 
@@ -206,8 +206,8 @@ def _refused(reply: Reply, server: str) -> AgentError:
     given = said.get("problems")
     problems = [cast(Mapping[str, Any], p) for p in cast(list[Any], given) if isinstance(p, Mapping)] if isinstance(given, list) else []
     if not problems:                                     # a proxy's own answer, or no server of Verso
-        problems = [_said("agent.not_verso", server=server) if reply.status in (301, 302, 303, 307, 308, 404)
-                    else _said("agent.no_answer", status=reply.status)]
+        problems = [_said(t("agent.not_verso", server=server)) if reply.status in (301, 302, 303, 307, 308, 404)
+                    else _said(t("agent.no_answer", status=reply.status))]
     after = reply.headers.get("retry-after", "")
     return AgentError(problems, status=reply.status, retry_after=float(after) if after.isdigit() else None)
 
