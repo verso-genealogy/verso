@@ -41,7 +41,7 @@ def proposal_of(d: Mapping[str, Any]) -> Proposal:
         del row["sets"]
     except (KeyError, TypeError, AttributeError) as error:
         raise ValueError(f"not a proposal: {error!r}") from error
-    if not sheet:
+    if not sheet or not sheet.isprintable():
         raise ValueError("a proposal of no sheet")
     return _only(*read([row], sheet))
 

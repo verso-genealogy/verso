@@ -131,9 +131,10 @@ def test_whom_is_about_in_another_spelling(mini: World) -> None:
 
 
 def test_a_row_whose_record_is_no_more_asks_nothing(mini: World, capsys: pytest.CaptureFixture[str]) -> None:
-    dead = proposal("old", f"{BIRTHS}/m2", change("father/surname.original", "Иной", "Промеровъ")).replace(
-        "[[proposal.set]]", "gone = true\n[[proposal.set]]")
-    path = mini.sheet(dead, FATHER)
+    dead = [proposal(id_, f"{BIRTHS}/m2", one).replace("[[proposal.set]]", "gone = true\n[[proposal.set]]")
+            for id_, one in (("old", change("father/surname.original", "Иной", "Промеровъ")),
+                             ("older", change("godparent/1/surname.original", "Иной", "Промеровъ")))]
+    path = mini.sheet(*dead, FATHER)
     assert run(mini, "check", "sheet", "--who") == 0
     assert path.read_text(encoding="utf-8").count("who = ") == 1
     capsys.readouterr()

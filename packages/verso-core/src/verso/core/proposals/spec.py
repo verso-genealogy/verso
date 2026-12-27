@@ -202,9 +202,9 @@ class _Reader:
     def date(self, d: Mapping[str, Any], key: str, where: str) -> str | None:
         value = d.get(key)
         try:
-            if not isinstance(value, str):
+            if not isinstance(value, str) or datetime.date.fromisoformat(value).isoformat() != value:
                 raise ValueError
-            return datetime.date.fromisoformat(value).isoformat()
+            return value
         except ValueError:
             self.bad(where, t("proposals.bad_date", key=key, value=str(value)))
             return None

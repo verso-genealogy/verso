@@ -347,7 +347,7 @@ verso proposals export --village DIR [--out FILE]
 
 | Command | Does | Exit |
 |---|---|---|
-| `check` | every file's format; with `ID`, that folder's proposals against the records too: a wrong `was` or `who`, nothing new, asked twice or refused before is an error, a name the names base does not know a warning | 0 clean, 1 errors, 2 unusable input |
+| `check` | every file's format; with `ID`, that folder's proposals against the records too: a wrong `was` or `who`, nothing new, asked twice or refused before is an error, a name the names base does not know a warning; a closed file's are not held to the records | 0 clean, 1 errors, 2 unusable input |
 | `status` | counts how the open files' proposals stand, and names those changed otherwise or with no one to ask about | the same |
 | `export` | the open files' proposals and the refusals as JSON, for a server | the same |
 

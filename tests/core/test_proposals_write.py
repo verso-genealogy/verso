@@ -137,7 +137,7 @@ def test_the_wire_brings_back_what_it_took(tmp_path: Path) -> None:
             wire.load(broken)
 
 
-@pytest.mark.parametrize("wrong", [_kept(at="2027-01-05T10:00:00Z"), _kept(value=" "), _kept(value="я" * 2001),
+@pytest.mark.parametrize("wrong", [_kept(at="2027-01-05T10:00:00Z"), _kept(at="20270105"), _kept(value=" "), _kept(value="я" * 2001),
                                    _kept(value="\ud800")])
 def test_a_refusal_the_file_could_not_hold_is_not_written(tmp_path: Path, wrong: Kept) -> None:
     path = tmp_path / "kept.toml"
@@ -167,7 +167,7 @@ def test_a_file_that_names_no_moved_record_may_be_laid_out_as_it_likes(tmp_path:
     assert rename_records(root, {f"{BOOK}/m21": f"{BOOK}/m22"}) == 1
 
 
-@pytest.mark.parametrize("change", [{"why": 5}, {"sets": []}, {"id": "abc"}, {"id": "/abc"}, {"record": 5},
+@pytest.mark.parametrize("change", [{"why": 5}, {"sets": []}, {"id": "abc"}, {"id": "/abc"}, {"id": "\ud800/a"}, {"record": 5},
                                     {"sets": [{"path": 5, "was": "", "value": "x", "or": []}]},
                                     {"sets": [{"path": "comment", "was": "", "value": "x", "or": "abc"}]}])
 def test_the_wire_holds_a_row_to_the_format(tmp_path: Path, change: dict[str, object]) -> None:

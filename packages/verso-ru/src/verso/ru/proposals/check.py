@@ -55,7 +55,8 @@ def structure(village: Path) -> Proposals:
         findings += [Found("/".join(part for part in (folder.name, f.where) if part), f.message) for f in bad]
         if sheet is not None:
             sheets.append(sheet)
-            findings += [Found(p.name, message) for p in sheet.proposals for message in form(p)]
+            findings += [Found(p.name, message) for p in sheet.proposals if not p.gone
+                         for message in form(p)]
     kept, bad = load_kept(village / DIRECTORY / KEPT_FILE)
     findings += [Found("/".join(part for part in (KEPT_FILE, f.where) if part), f.message) for f in bad]
     findings += [Found(f"{KEPT_FILE}/{k.record}", message) for k in kept if not k.gone

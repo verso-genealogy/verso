@@ -79,13 +79,14 @@ def _slot(p: Proposal, held: Held) -> tuple[int | None, bool]:
     """The slot the proposal's person stands in now, and whether they stand at all.
 
     They are known by the parts of the name written in `who` that the proposal does not change: the slots where the
-    most of them agree, one at least. Of several — brothers, in a proposal about a given name — those where the name's
-    own fields still hold `was` or the offered value are nearer; then the one with the source's number (a member's),
-    then the slot the proposal names; then the only one there is. A member taken off, everyone after them numbered
-    anew, can leave a brother where they stood: that is told from a given name corrected by hand by nothing here.
+    most of them agree, one at least. Of several, those written with no part more than `who` has are nearer (a grandson
+    «Иванъ» is not his grandfather «Иванъ Петровъ»); of these, brothers in a proposal about a given name, those where
+    the name's own fields still hold `was` or the offered value; then the one with the source's number (a member's),
+    then the slot the proposal names; then the only one there is. Members numbered anew and a name corrected by hand
+    can look the same — a brother where they stood, a namesake beside them —, and nothing here tells which it was.
 
-    With no part to go by, every field must hold either its `was` or its offered value — or, of a member, both the
-    place and the number must be the ones named."""
+    With no part to go by, every field must hold either its `was` or its offered value. A member who does not stand so
+    where they stood is the only one named exactly as `who` elsewhere, or else the one of the same place and number."""
     at = place(p.sets[0].path)
     if at.role is None or at.slot is None:
         return None, True
@@ -108,14 +109,20 @@ def _slot(p: Proposal, held: Held) -> tuple[int | None, bool]:
         found = [n for n in numbered if fits(n, p.sets)]
         if len(found) == 1:
             return found[0], True
-        there = at.slot in slots and (numbered == [at.slot] or fits(at.slot, p.sets))
-        return (at.slot, True) if there else (None, False)
+        if at.slot in slots and fits(at.slot, p.sets):
+            return at.slot, True
+        alike = [n for n, theirs in slots.items() if _score(theirs, who, PARTS) == len(PARTS)] if who.number else []
+        if len(alike) == 1:
+            return alike[0], True
+        return (at.slot, True) if numbered == [at.slot] else (None, False)
     scores = {n: _score(theirs, who, parts) for n, theirs in slots.items()}
     best = max(scores.values(), default=0)
     if not best:
         return None, False
     likely = [n for n, score in scores.items() if score == best]
-    near = [n for n in likely if fits(n, names)] or likely
+    whole = [part for part in PARTS if part not in touched]
+    near = [n for n in likely if _score(slots[n], who, whole) == len(whole)] or likely
+    near = [n for n in near if fits(n, names)] or near
     for narrower in ([n for n in near if n in numbered], [n for n in near if n == at.slot], near):
         if len(narrower) == 1:
             return narrower[0], True

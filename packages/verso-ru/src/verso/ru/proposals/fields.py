@@ -79,10 +79,12 @@ def bad_value(field: Mapping[str, Any], value: str) -> Message | None:
     """Why `value` cannot stand in `field`: no number, no age, no code of its enumeration."""
     kind = field.get("type")
     own = field["path"].rpartition(".")[2]
-    if "\n" in value and own != "comment":
+    if ("\n" in value or "\r" in value) and own != "comment":
         return t("proposals.check.one_line", value=value)
-    if kind == "integer" and (not _INTEGER.fullmatch(value) or (own == "day" and not 1 <= int(value) <= 31)):
+    if kind == "integer" and not _INTEGER.fullmatch(value):
         return t("proposals.check.integer", value=value)
+    if kind == "integer" and own == "day" and not 1 <= int(value) <= 31:
+        return t("proposals.check.day", value=value)
     if kind == "enum":
         codes = [e["code"] for e in load_ui()["enums"].get(field.get("enum", ""), ())]
         if value not in codes:

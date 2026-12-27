@@ -219,3 +219,29 @@ def test_brothers_numbered_anew() -> None:
 def test_a_godparent_put_in_before_a_namesake_of_the_patronymic() -> None:
     p = ask(Set("godparent/1/given.original", "Никифоръ", "Никита"), who=Who("Никифоръ", "Андреевъ", ""))
     assert standing(p, _godparents(("Николай", "Андреевъ", ""), ("Никифоръ", "Андреевъ", ""))).slot == 2
+
+
+def _named(*people: tuple[str, str]) -> Record:
+    return _members(*((n, *person) for n, person in enumerate(people, 1)))
+
+
+def test_a_son_of_a_given_name_alone_numbered_anew() -> None:
+    """Sons are written with no patronymic: a proposal about the name itself has no other part to go by."""
+    p = ask(Set("members/3/person/given.original", "Степанъ", "Стефанъ"), who=Who("Степанъ", "", "", 3))
+    petr, foma, ivan, stepan = ("Петръ", "Ивановъ"), ("Ѳома", ""), ("Иванъ", ""), ("Степанъ", "")
+    for people, slot in (((petr, foma, stepan), 3), ((petr, foma, ivan, stepan), 4), ((petr, stepan, ivan), 2),
+                         ((petr, stepan), 2)):
+        found = standing(p, _named(*people))
+        assert (found.state, found.slot) == (WAITING, slot), people
+    # Corrected by hand, a grandfather of the old name at the head: it is not about the grandfather.
+    assert standing(p, _named(("Степанъ", "Ивановъ"), foma, ("Стахій", ""))).state == CHANGED
+
+
+def test_a_namesake_with_a_longer_name_is_another() -> None:
+    age = ask(Set("members/2/age", "40", "42"), who=Who("Иванъ", "", "", 2))
+    assert standing(age, _named(("Иванъ", ""), ("Иванъ", "Петровъ"))).slot == 1
+    last = ask(Set("members/4/age", "40", "42"), who=Who("Иванъ", "", "", 4))
+    grown = _named(("Иванъ", "Петровъ"), ("Ѳома", ""), ("Марья", ""), ("Лука", ""), ("Иванъ", ""))
+    assert standing(last, grown) == Standing(WAITING, (Set("members/5/age", "40", "42"),), 5)
+    # A patronymic written in since, and no other so named: still him.
+    assert standing(age, _named(("Ѳома", ""), ("Иванъ", "Петровъ"))).slot == 2
