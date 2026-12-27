@@ -104,24 +104,29 @@ def _slot(p: Proposal, held: Held) -> tuple[int | None, bool]:
                 return False
         return True
 
+    def same(slot: int) -> bool:
+        """Whether the parts the proposal leaves alone are written there as in `who`, the unwritten ones too."""
+        whole = [part for part in PARTS if part not in touched]
+        return _score(slots[slot], who, whole) == len(whole)
+
     numbered = [n for n, theirs in slots.items() if who.number is not None and theirs.number == who.number]
     if not parts:
         found = [n for n in numbered if fits(n, p.sets)]
         if len(found) == 1:
             return found[0], True
-        if at.slot in slots and fits(at.slot, p.sets):
+        stands = at.slot in slots and fits(at.slot, p.sets)
+        if stands and (who.number is None or same(at.slot)):
             return at.slot, True
         alike = [n for n, theirs in slots.items() if _score(theirs, who, PARTS) == len(PARTS)] if who.number else []
         if len(alike) == 1:
             return alike[0], True
-        return (at.slot, True) if numbered == [at.slot] else (None, False)
+        return (at.slot, True) if stands or numbered == [at.slot] else (None, False)
     scores = {n: _score(theirs, who, parts) for n, theirs in slots.items()}
     best = max(scores.values(), default=0)
     if not best:
         return None, False
     likely = [n for n, score in scores.items() if score == best]
-    whole = [part for part in PARTS if part not in touched]
-    near = [n for n in likely if _score(slots[n], who, whole) == len(whole)] or likely
+    near = [n for n in likely if same(n)] or likely
     near = [n for n in near if fits(n, names)] or near
     for narrower in ([n for n in near if n in numbered], [n for n in near if n == at.slot], near):
         if len(narrower) == 1:

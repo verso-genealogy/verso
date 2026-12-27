@@ -233,6 +233,8 @@ def test_a_son_of_a_given_name_alone_numbered_anew() -> None:
                          ((petr, stepan), 2)):
         found = standing(p, _named(*people))
         assert (found.state, found.slot) == (WAITING, slot), people
+    # Taken off before him, and a namesake of a longer name where he stood.
+    assert standing(p, _named(petr, stepan, ("Степанъ", "Петровъ"))).slot == 2
     # Corrected by hand, a grandfather of the old name at the head: it is not about the grandfather.
     assert standing(p, _named(("Степанъ", "Ивановъ"), foma, ("Стахій", ""))).state == CHANGED
 
