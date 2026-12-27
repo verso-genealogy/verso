@@ -68,7 +68,7 @@ class Transport(Protocol):
 
 def urllib_transport(method: str, url: str, headers: Mapping[str, str], body: bytes | None, timeout: float) -> Reply:
     """The standard library's; `ConnectionError` when no answer came whole."""
-    import http.client               # here: an import of this module opens nothing (urllib.request seeds a random)
+    import http.client               # here: the command line and its help need none of them
     import urllib.error
     import urllib.request
 
