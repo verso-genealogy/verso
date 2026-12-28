@@ -205,9 +205,9 @@
     var text = formatBlock(data, state, isoLocal(new Date()));
     var answered = data.targets.filter(function (x) { return state[x].key || (state[x].own && state[x].own.trim()); }).length;
     var status = document.getElementById("status");
-    function ok() { status.textContent = data.ui.copied.replace("{n}", answered); }
+    function ok() { status.className = "ok"; status.textContent = data.ui.copied.replace("{n}", answered); }
     function fallback() {
-      status.textContent = data.ui.failed;
+      status.className = "err"; status.textContent = data.ui.failed;
       var box = document.getElementById("fallback");
       box.value = text; box.hidden = false; box.focus(); box.select();
     }

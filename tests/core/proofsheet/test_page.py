@@ -1,6 +1,7 @@
 """Tests of verso.core.proofsheet.page: one file, nothing outside it, every target answerable."""
 from __future__ import annotations
 
+import base64
 import json
 import re
 import shutil
@@ -14,6 +15,7 @@ import pytest
 from tests.core.proofsheet.test_spec import EXAMPLE, KINDS
 from verso.core import i18n, proofsheet
 from verso.core.messages import t
+from verso.core.proofsheet.look import TOKENS, fonts_css, theme_css
 from verso.core.proofsheet.page import Image, Letter, Quote, QuoteKey, _json_for_script, quote_key, render_page
 from verso.core.proofsheet.spec import Spec, parse_spec
 
@@ -62,7 +64,7 @@ def test_page_has_no_external_reference():
     html = render()
     assert "http://" not in html and "https://" not in html and "@import" not in html and "<link" not in html
     assert not re.search(r"""(?:src|href)\s*=\s*["']?//""", html)
-    assert ('<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src \'self\' file:; '
+    assert ('<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src \'self\' file:; font-src data:; '
             'style-src \'unsafe-inline\'; script-src \'unsafe-inline\'">') in html
     srcs = re.findall(r'src="([^"]+)"', html)
     assert srcs and all(s.startswith("crops/") for s in srcs)
@@ -74,18 +76,27 @@ def page_style() -> str:
     return re.sub(r"/\*.*?\*/", "", m.group(1), flags=re.S)
 
 
-def colours(style: str) -> dict[str, tuple[str, str]]:
-    """The page's named colours: name -> (light, dark)."""
-    return {n: (a, b) for n, a, b in re.findall(r"--ps-([\w-]+):light-dark\((#\w+),(#\w+)\)", style)}
+def rgba(colour: str) -> tuple[float, float, float, float]:
+    """`#rrggbb` or `rgb(r g b / a%)`."""
+    if colour.startswith("#"):
+        r, g, b = (int(colour[k:k + 2], 16) for k in (1, 3, 5))
+        return r, g, b, 1
+    m = re.fullmatch(r"rgb\((\d+) (\d+) (\d+) / (\d+)%\)", colour)
+    assert m, colour
+    r, g, b, a = map(int, m.groups())
+    return r, g, b, a / 100
+
+
+def over(top: str, ground: str) -> str:
+    """The opaque colour of `top` laid on the opaque `ground`."""
+    *ink, alpha = rgba(top)
+    return "#" + "".join(f"{round(a * alpha + b * (1 - alpha)):02x}" for a, b in zip(ink, rgba(ground)[:3], strict=True))
 
 
 def contrast(a: str, b: str) -> float:
-    """WCAG's contrast of two `#rgb` or `#rrggbb` colours."""
+    """WCAG's contrast of two `#rrggbb` colours."""
     def luminance(colour: str) -> float:
-        digits = colour[1:]
-        if len(digits) == 3:
-            digits = "".join(2 * d for d in digits)
-        parts = [int(digits[k:k + 2], 16) / 255 for k in (0, 2, 4)]
+        parts = [x / 255 for x in rgba(colour)[:3]]
         r, g, b = (p / 12.92 if p <= 0.04045 else ((p + 0.055) / 1.055) ** 2.4 for p in parts)
         return 0.2126 * r + 0.7152 * g + 0.0722 * b
     high, low = sorted((luminance(a), luminance(b)), reverse=True)
@@ -95,33 +106,55 @@ def contrast(a: str, b: str) -> float:
 def test_page_follows_the_theme_and_names_its_ground():
     """The system's theme, or a viewer's: the ground and the text turn together and outrank a viewer's own."""
     style = page_style()
-    root = re.search(r"^:root\{(.*?)\}", style, re.M | re.S)
-    assert root and "color-scheme:light dark;background:var(--ps-ground)!important" in root.group(1)
+    assert re.search(r"^:root\{[^}]*color-scheme:light dark;[^}]*background:var\(--bg\)!important\}", style, re.M)
     body = re.search(r"^:root body\{(.*?)\}", style, re.M)
-    assert body and {"background:var(--ps-ground)!important", "color:var(--ps-text)!important"} <= set(body.group(1).split(";"))
+    assert body and {"background:var(--bg)!important", "color:var(--text)!important"} <= set(body.group(1).split(";"))
     for theme in ("light", "dark"):
         assert f":root[data-theme={theme}]{{color-scheme:{theme}}}" in style
     assert "@media print{:root:root{color-scheme:light!important}}" in style
 
 
-def test_every_colour_has_both_themes():
-    """A colour written outside the pairs would stay as it is when the theme turns."""
-    style = page_style()
-    assert set(re.findall(r"var\(--([\w-]+)\)", style)) == {f"ps-{name}" for name in colours(style)}
-    rules = re.sub(r"--[\w-]+:light-dark\([^)]*\);?", "", style)
+def test_every_colour_is_a_token():
+    """A colour written outside the tokens would stay as it is when the theme turns."""
+    rules = re.sub(r"/\*.*?\*/", "", (Path(proofsheet.__file__ or "").parent / "assets" / "page.css").read_text("utf-8"), flags=re.S)
+    own = set(re.findall(r"(?:^|[{;\n])--([\w-]+):", rules))
+    assert own == {"font-body", "font-mono", "r-field", "r-pill", "r-mark"}
+    assert set(re.findall(r"var\(--([\w-]+)\)", rules)) == own | set(TOKENS)
+    assert not re.search(r"#[0-9a-f]{3,8}\b(?=[;}\s,)])|\b(?:rgba?|hsla?|light-dark)\(", rules)
     for prop, value in re.findall(r"([\w-]*(?:color|background|border[\w-]*))\s*:\s*([^;}]+)", rules):
-        if prop in ("color-scheme", "border-radius", "border-collapse"):
+        if prop in ("color-scheme", "border-radius", "border-collapse", "border-width"):
             continue
-        rest = re.sub(r"var\(--ps-[\w-]+\)|!important|\b\d+px\b|\bsolid\b|\bnone\b|\b0\b", "", value).strip()
+        rest = re.sub(r"var\(--[\w-]+\)|!important|\b\d+px\b|\b(?:solid|none|transparent|inherit|currentColor|0)\b", "", value).strip()
         assert not rest, (prop, value)
 
 
-def test_the_light_theme_is_as_the_sheets_were():
-    assert {name: light for name, (light, _) in colours(page_style()).items()} == {
-        "ground": "#fff", "text": "#222", "soft": "#555", "faint": "#777", "link": "#456", "clear": "#789",
-        "hint": "#757575", "rule": "#ddd", "line": "#ccc", "frame": "#bbb", "head": "#eee", "panel": "#f6f6f6",
-        "red": "#c0392b", "red-bg": "#fdeeee", "green": "#2a9d4b", "green-bg": "#eef8ee",
-        "gold": "#e0b000", "gold-bg": "#fff7d6"}
+def test_the_theme_is_said_flat_and_in_pairs():
+    """One table, three writings: flat light first; flat dark where `light-dark()` is unknown; the pairs where it is known."""
+    css = theme_css()
+    light, dark = (";".join(f"--{n}:{pair[k]}" for n, pair in TOKENS.items()) for k in (0, 1))
+    unknown = css.index("@supports not (color:light-dark(#000,#fff))")
+    known = css.index("@supports (color:light-dark(#000,#fff))")
+    assert css.startswith(f":root{{{light}}}\n") and 0 < unknown < known
+    assert css[unknown:known].count(dark) == 2 and "light-dark(" not in css[unknown:known].split("{", 1)[1]
+    assert "@media screen and (prefers-color-scheme:dark){:root:not([data-theme=light]){" in css[unknown:known]
+    assert "@media screen{:root[data-theme=dark]{" in css[unknown:known]   # paper stays light
+    for name, (a, b) in TOKENS.items():
+        assert f"--{name}:light-dark({a},{b})" in css[known:]
+    style = page_style()
+    assert css in style and style.index(css) < style.index("--font-body:")
+
+
+def test_the_fonts_are_within_the_page():
+    faces = re.findall(r"@font-face\{(.*?)\}", fonts_css())
+    assert [re.findall(r'font-family:"([^"]+)"', f) for f in faces] == [["Onest"], ["JetBrains Mono"], ["Verso Old Letters"]]
+    assert fonts_css() in page_style()
+    folder = Path(proofsheet.__file__ or "").parent / "assets" / "fonts"
+    files = {p.name for p in folder.iterdir()}
+    assert files == {"onest.woff2", "jetbrains-mono.woff2", "noto-sans-old.woff2",
+                     "OFL-Onest.txt", "OFL-JetBrainsMono.txt", "OFL-NotoSans.txt"}
+    for face, name in zip(faces, ("onest.woff2", "jetbrains-mono.woff2", "noto-sans-old.woff2"), strict=True):
+        m = re.search(r"src:url\(data:font/woff2;base64,([^)]+)\)", face)
+        assert m and base64.b64decode(m.group(1)) == (folder / name).read_bytes()
 
 
 def test_a_crop_keeps_the_colours_of_the_scan():
@@ -131,15 +164,19 @@ def test_a_crop_keeps_the_colours_of_the_scan():
     assert [selector.strip() for selector in faded] == ["textarea::placeholder"]
 
 
-def test_text_is_readable_in_the_dark():
-    pairs = {name: dark for name, (_, dark) in colours(page_style()).items()}
-    for ink, grounds in {"text": ("ground", "head", "panel", "red-bg", "green-bg", "gold-bg"), "soft": ("ground", "head"),
-                         "faint": ("ground",), "link": ("ground", "head"), "clear": ("panel",), "green": ("panel",),
-                         "hint": ("panel",)}.items():
-        for ground in grounds:
-            assert contrast(pairs[ink], pairs[ground]) >= 4.5, (ink, ground)
-    for mark, ground in (("red", "red-bg"), ("green", "green-bg"), ("gold", "gold-bg"), ("red", "ground"), ("green", "ground")):
-        assert contrast(pairs[mark], pairs[ground]) >= 3, (mark, ground)
+@pytest.mark.parametrize("theme", [0, 1], ids=["light", "dark"])
+def test_the_page_is_readable_in_both_themes(theme: int):
+    said = {name: pair[theme] for name, pair in TOKENS.items()}
+    ground = {name: said[name] for name in ("bg", "panel", "chip", "input")}
+    ground |= {"err-bg": over(said["err-bg"], said["panel"]), "ok-bg": over(said["ok-bg"], said["panel"]),
+               "warn-bg": over(said["warn-bg"], said["panel"]), "accent": said["accent"]}
+    for ink, grounds in {"text": ("bg", "panel", "chip", "input", "err-bg", "ok-bg"), "muted": ("bg", "panel", "chip"),
+                         "faint": ("input", "chip"), "ok": ("panel",), "err": ("panel",), "warn": ("warn-bg",),
+                         "accent-text": ("accent",)}.items():
+        for name in grounds:
+            assert contrast(said[ink], ground[name]) >= 4.5, (ink, name)
+    for mark, name in (("err", "panel"), ("ok", "panel"), ("accent", "bg"), ("accent", "panel"), ("field-line", "bg")):
+        assert contrast(said[mark], ground[name]) >= 3, (mark, name)
 
 
 def test_storage_key_carries_hash():
@@ -174,7 +211,7 @@ def test_images_grouped_collapsed_and_guessed():
     row = re.search(r'<div class="row">(.*?)</div>\s*(?=<(?:details|p|div class="(?:pro|con|ask))|<h2)', html, re.S)
     assert row and row.group(1).count("<figure") == 2 and "q02-01" in row.group(1) and "q02-02" in row.group(1)
     guessed = str(t("proofsheet.page.guessed"))
-    assert re.search(rf"№ м5 \(2\)[^<]*<i>{guessed}</i>", html)
+    assert re.search(rf'№ м5 \(2\) <span class="badge warn">{guessed}</span>', html)
     plain = re.search(r"<figure.*?q01-01.*?</figure>", html, re.S)
     assert plain and guessed not in plain.group(0)
     hidden = images(q1=[Image("crops/q01-01-x.jpg", "old crop", "remembered", None, True, None)])
@@ -204,6 +241,19 @@ def test_role_tints_and_quotes():
     assert "№ m5, 1900" in html and "child: Ivan" in html
     assert "№ m2, 1900; " not in html  # no stray join of different records' lines
     assert "figure class=\"proposed\"" in html
+    word = str(t("proofsheet.page.role_proposed"))
+    assert f'<figcaption><span class="badge">{word}</span> № м5</figcaption>' in html   # the frame's colour is not alone
+    assert html.count(word + "</span>") == 1
+
+
+def test_the_arguments_stand_together_and_the_question_over_its_answers():
+    html = render()
+    both = re.search(r'<div class="args">(.*?)<div class="decide" role="group" aria-label="([^"]+)">(.*?)</section>', html, re.S)
+    assert both and "box pro" in both.group(1) and "box con" in both.group(1)
+    assert both.group(2) == str(t("proofsheet.page.ask"))
+    assert both.group(3).index("Какое чтение записать?") < both.group(3).index('type="radio"')
+    assert '<div class="args">\n</div>' not in html and html.count("<section") == html.count("</section>")
+    assert html.count("<div") == html.count("</div>")
 
 
 def test_two_facts_quoting_one_record_for_other_roles_keep_their_own_lines():
@@ -227,7 +277,7 @@ label = "Записи"'''))
 def test_header_notes_outro_case():
     html = render()
     assert "755-473-169" in html and "Ответы можно и просто написать в чат." in html
-    assert "Где запись" in html and "<h2>1. " in html and "<h2>2. " in html
+    assert "Где запись" in html and '<h2><span class="num">1</span> ' in html and '<span class="num">2</span> ' in html
     assert str(t("proofsheet.page.none_found")) in html
 
 

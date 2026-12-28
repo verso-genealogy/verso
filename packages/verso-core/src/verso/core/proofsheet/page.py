@@ -1,4 +1,4 @@
-"""The proofsheet page: one HTML file, its style and script inlined, nothing fetched.
+"""The proofsheet page: one HTML file, its style, fonts and script inlined, nothing fetched.
 
 `render_page(spec, images, quotes)` — `images` is keyed `q1`, `n1` (a note) and `q1.more1` (the first `more` of
 q1); `quotes` by the fact (`quote_key`: its ids and its roles — two facts quoting one record for other roles
@@ -18,10 +18,11 @@ from importlib import resources
 
 from verso.core.i18n import language
 from verso.core.messages import t
+from verso.core.proofsheet.look import fonts_css, theme_css
 from verso.core.proofsheet.prose import inline, prose
 from verso.core.proofsheet.spec import Fact, Option, Question, Spec
 
-CSP = ("default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'")
+CSP = ("default-src 'none'; img-src 'self' file:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'")
 
 
 @dataclass(frozen=True)
@@ -76,8 +77,11 @@ def _json_for_script(data: object) -> str:
 
 def _figure(img: Image) -> str:
     caption = inline(img.caption)
+    if img.role:  # the frame's colour is never the only sign of which reading it holds
+        said = t("proofsheet.page.role_current") if img.role == "current" else t("proofsheet.page.role_proposed")
+        caption = f'<span class="badge">{_e(str(said))}</span> {caption}'
     if img.source == "row-guess":
-        caption += f" — <i>{_e(str(t('proofsheet.page.guessed')))}</i>"
+        caption += f' <span class="badge warn">{_e(str(t("proofsheet.page.guessed")))}</span>'
     cls = f' class="{_e(img.role)}"' if img.role else ""
     return (f'<figure{cls}><img src="{_e(img.file)}" alt="{_e(img.caption)}" loading="lazy">'
             f"<figcaption>{caption}</figcaption></figure>")
@@ -132,8 +136,8 @@ def _control(target: str, label: str | None, options: Sequence[Option], own: boo
     if label:
         out.append(f'<div class="plabel">{prose(label)}</div>')
     for o in options:
-        mark = f' <span class="rec">({_e(rec)})</span>' if o.recommended else ""
-        out.append(f'<label><input type="radio" name="{name}" value="{_e(o.key)}"> {inline(o.text)}{mark}</label>')
+        mark = f' <span class="badge">{_e(rec)}</span>' if o.recommended else ""
+        out.append(f'<label><input type="radio" name="{name}" value="{_e(o.key)}"> <span>{inline(o.text)}</span>{mark}</label>')
     if own:
         out.append(f'<textarea data-own="{name}" rows="2" placeholder="{_e(str(t("proofsheet.page.own_placeholder")))}"></textarea>')
     out.append(f'<button type="button" class="clear" data-clear="{name}">{_e(str(t("proofsheet.page.clear")))}</button>')
@@ -143,7 +147,7 @@ def _control(target: str, label: str | None, options: Sequence[Option], own: boo
 
 def _question(pos: int, q: Question, images: Mapping[str, Sequence[Image]],
               quotes: Mapping[QuoteKey, Sequence[Quote]]) -> str:
-    out = [f'<section class="question" id="{_e(q.id)}">', f"<h2>{pos}. {_e(q.title)}</h2>"]
+    out = [f'<section class="question" id="{_e(q.id)}">', f'<h2><span class="num">{pos}</span> {_e(q.title)}</h2>']
     if q.facts:
         out.append("<table class=\"facts\">" + "".join(_fact(f, quotes) for f in q.facts) + "</table>")
     if q.text:
@@ -153,20 +157,32 @@ def _question(pos: int, q: Question, images: Mapping[str, Sequence[Image]],
         out.append(f'<details class="more"><summary>{inline(m.summary)}</summary>'
                    + (prose(m.text) if m.text else "") + _images(images.get(f"{q.id}.more{k}", ()))
                    + "</details>")
+    if q.pro or q.con or q.none_found:
+        out.append('<div class="args">')
     if q.pro:
         out.append(f'<div class="box pro"><b>{_e(str(t("proofsheet.page.pro")))}.</b> {prose(q.pro)}</div>')
     if q.con:
         out.append(f'<div class="box con"><b>{_e(str(t("proofsheet.page.con")))}.</b> {prose(q.con)}</div>')
     elif q.none_found:
-        out.append(f'<div class="box con">{_e(str(t("proofsheet.page.none_found")))}</div>')
-    out.append(f'<div class="box ask"><b>{_e(str(t("proofsheet.page.ask")))}.</b> {prose(q.ask)}</div>')
+        out.append(f'<div class="box none">{_e(str(t("proofsheet.page.none_found")))}</div>')
+    if q.pro or q.con or q.none_found:
+        out.append("</div>")
+    out.append(f'<div class="decide" role="group" aria-label="{_e(str(t("proofsheet.page.ask")))}">'
+               f'<div class="ask">{prose(q.ask)}</div>')
     if q.parts:
         for p in q.parts:
             out.append(_control(f"{q.id}.{p.key}", p.text, p.options, q.own))
     else:
         out.append(_control(q.id, None, q.options, q.own))
-    out.append("</section>")
+    out.append("</div></section>")
     return "\n".join(out)
+
+
+def _meta(spec: Spec) -> str:
+    said = [spec.date, spec.id, f"{t('proofsheet.page.rev')} {spec.rev}", f"{t('proofsheet.page.hash')} {spec.hash}"]
+    if spec.case:
+        said.append(f"{t('proofsheet.page.case')} {spec.case}")
+    return '<p class="meta">' + "".join(f'<span class="badge">{_e(x)}</span>' for x in said) + "</p>"
 
 
 def render_page(spec: Spec, images: Mapping[str, Sequence[Image]],
@@ -179,9 +195,7 @@ def render_page(spec: Spec, images: Mapping[str, Sequence[Image]],
                "insert": str(t("proofsheet.page.letters_insert", ch="{ch}")),
                "insert_key": str(t("proofsheet.page.letters_insert_key", ch="{ch}", keys="{keys}"))}
     head = [f"<h1>{_e(spec.title)}</h1>",
-            f'<p class="meta">{_e(spec.date)} · {_e(spec.id)} · {_e(str(t("proofsheet.page.rev")))} {spec.rev} · '
-            f'{_e(str(t("proofsheet.page.hash")))} {_e(spec.hash)}'
-            + (f" · {_e(str(t('proofsheet.page.case')))} {_e(spec.case)}" if spec.case else "") + "</p>"]
+            _meta(spec)]
     if spec.intro:
         head.append(prose(spec.intro))
     body = list(head)
@@ -199,6 +213,8 @@ def render_page(spec: Spec, images: Mapping[str, Sequence[Image]],
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{_e(spec.title)}</title>
 <style>
+{fonts_css()}
+{theme_css()}
 {_asset("page.css")}
 </style>
 </head>
