@@ -93,10 +93,13 @@ the member's profile by the first row that fits what the line says:
 
 - The first two rows ask for the whole reason: «умер от холеры» is not read as a death. Without a current age, any reason
   that speaks of a death («скончался», «убит», «за смертью») or of an empty household («двор пуст») gives no bound at all.
-- An age that only repeats the previous one is no current age.
-  A member the roll does not name (`hidden=True`) gets a death by the first two rows only, never an «after».
+- An age that only repeats the previous one is no current age. A member the roll does not name (`hidden=True`) gets a death
+  by the first two rows only, never an «after».
 - In a [fold](persons.md) an exact later date of death wins over such a bound; of two bounds the later «after» stays, and of
   the same year the one without «about».
+
+The father a roll implies but does not write (its head has a brother or a sister and no parent) has a profile too. He gets
+a birth place only when every member the roll names states that place as their origin.
 
 ## The plan
 
