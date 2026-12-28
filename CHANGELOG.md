@@ -5,6 +5,42 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.99 — 2026-12-28
+
+No byte of a corpus's Terraform, CSVs, records JSON or review ratchet moves. A village's site looks otherwise once it is
+built again: its search, the tables of a surname and of a person, and a person's page.
+
+### Added
+
+- The catalogs hold a second text of a finding for the review page: `ui.finding.<key>`, one sentence, what is wrong, and
+  `ui.advice.<key>`, why and what can be done on the page, a line each. Both speak in the words of the page's fields — no
+  parameter, constant or English word in the Russian. `dsllint` prints the texts it printed (but CAI002, below), and a
+  finding's params, its key in a baseline and `--json` are what they were.
+
+### Changed
+
+- The guides say what the library does now: how a revision's line becomes a death on Geni, that a village may join its records by
+  person folds and that a name moves no address in a village keyed by its records' ids, how a person's page writes the birth surname.
+- The site (`verso site`): the search lists what it finds as a table — the year, who the person is in the record, the name as
+  written with the modern form under it, the record by its kind and number — and counts it as the pages do («17 упоминаний»).
+  The tables of a surname and of a person say a mention in the same words: the role in small letters, a woman's by a woman's
+  word, a relative by kinship and whose («отец невесты», «сын умершей»), a record as «Рождение № 7 (м)» with its book in the
+  hint and a parish other than the site's own under it; a godmother's or a woman surety's husband is no longer a man's
+  («муж восприемницы № 2»); a book's own page names whose relative one is the same way. `search/index.json` lists the records apart: `[book,
+  anchor, name, unread]`, and a mention is `[folded, written, modern, record, role]`.
+- A person's page: the children of a marriage stand on a line of their own, «дети», under the spouse, those of no known
+  other parent under «другие дети»; what a roll of a later year tells of a life names that year («Семья № 21, 1850»).
+- New catalog keys `site.record.*`, `site.search.mentions_of`, `site.persons.role.*`; `site.search.found`,
+  `site.search.found_of` and `site.col.book` are gone. Only the site moves.
+- verso-ru pins `libcst==1.10.0` (it was 1.9.0) in the extra `[dsl-tools]`, which rewrites the DSL.
+
+### Fixed
+
+- CAI002 names an age read off a comment in the interface's language: «'12 лет' (из комментария)», where the Russian text
+  of `dsllint` held «(from comment)». The param and the baseline's key do not change.
+- The site on a phone: the menu of a village of a long name stood in a column; the name with the theme button, the menu and the
+  search are now three rows of their own, and nothing is wider than a screen of 320 pixels. Only the site moves.
+
 ## 0.1.98 — 2026-12-28
 
 The Geni tree of a corpus moves where a household implies its head's father and only some of its members state an
