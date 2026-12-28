@@ -1,4 +1,5 @@
-"""Read a Verso server's scans with a model of your own and send back what it read, as unread records (`verso agent <subcommand>`).
+"""Read a Verso server's scans with a model of your own and send back what it read: unread records, and corrections of the records there
+are, for their person to decide (`verso agent <subcommand>`).
 
     verso agent login --server https://verso.example.org --name "Claude Code"   # the code its person types on the server's page
     verso agent login                                                           # again, once they allowed it
@@ -9,10 +10,12 @@
     verso agent crop --album ALBUM --label 12 --box 112,80,245,930 -o crop.jpg
     verso agent send leaf-12.json --dry-run
     verso agent send leaf-12.json
+    verso agent propose corrections.json                                        # {"proposals": [{"id", "ref", "why", "set": [{"path", "was", "value"}]}]}
+    verso agent withdraw SUBMISSION                                             # those nobody decided yet
 
 Every answer is JSON on stdout; a refusal is a line for each problem on stderr, its code first. Exit 0 — done; 1 — refused, or a
-record of the upload failed (one that is there already, or of a kind the project has no book for, is told in the answer alone); 2 — the
-command line; 3 — not over yet: the connection waits for its person, the upload is still being written.
+record of the upload failed or a proposal of it was refused (a record that is there already, or of a kind the project has no book for, is
+told in the answer alone); 2 — the command line; 3 — not over yet: the connection waits for its person, the upload is still being written.
 """
 from __future__ import annotations
 
@@ -23,7 +26,7 @@ import sys
 import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from verso.core.agent import AgentClient, AgentError, Transport, server_of, urllib_transport
 from verso.core.agent.keys import ENV_SERVER, ENV_TOKEN, KEY, Kept
@@ -33,6 +36,8 @@ from verso.core.messages import t
 DONE, REFUSED, USAGE, WAITING = 0, 1, 2, 3
 #: How long a second `login` waits for the person, and `send` for the records, in seconds.
 ALLOWED, WRITTEN = 60.0, 120.0
+#: What a file of proposals holds.
+OFFERED = '{"proposals": [{"id", "ref", "why", "set": [{"path", "was", "value"}]}]}'
 
 
 class _Usage(Exception):
@@ -175,19 +180,32 @@ class Command:
 
     # ------------------------------------------------------------------ what it sends
 
-    def send(self) -> int:
+    def _file(self, no: Callable[[str, str], Message], like: str) -> dict[str, Any]:
+        """The upload of the file named, a JSON object; `no` says it is none, `like` what one is."""
         named = str(self.args.file)
         try:
-            leaf = json.loads(sys.stdin.read() if named == "-" else Path(named).read_text(encoding="utf-8"))
+            said = json.loads(sys.stdin.read() if named == "-" else Path(named).read_text(encoding="utf-8"))
         except (OSError, ValueError) as error:
-            raise _Usage(str(t("agent.no_leaf", file=named, why=str(error)))) from None
-        if not isinstance(leaf, dict):
-            raise _Usage(str(t("agent.no_leaf", file=named, why="{…}")))
+            raise _Usage(str(no(named, str(error)))) from None
+        if not isinstance(said, dict):
+            raise _Usage(str(no(named, like)))
+        return cast(dict[str, Any], said)
+
+    def send(self) -> int:
+        leaf = self._file(lambda file, why: t("agent.no_leaf", file=file, why=why), "{…}")
         client = self.client()
         said = client.send(leaf, dry_run=self.args.dry_run)
         if said.get("state") == "running" and self.args.wait > 0:
             said = client.status(str(said["submission"]), wait=self.args.wait)
         return self._stands(said)
+
+    def propose(self) -> int:
+        proposals = self._file(lambda file, why: t("agent.no_proposals", file=file, why=why), '{"proposals": […]}')
+        return self._stands(self.client().propose(proposals, dry_run=self.args.dry_run))
+
+    def withdraw(self) -> int:
+        _print(self.client().withdraw(self.args.submission))
+        return DONE
 
     def status(self) -> int:
         return self._stands(self.client().status(self.args.submission, wait=self.args.wait))
@@ -197,7 +215,8 @@ class Command:
         _print(said)
         if said.get("state") == "running":
             return WAITING
-        return REFUSED if any(r.get("state") == "failed" for r in said.get("records", ())) else DONE
+        bad = any(r.get("state") == "failed" for r in said.get("records", ())) or any(p.get("state") == "refused" for p in said.get("proposals", ()))
+        return REFUSED if bad else DONE
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -251,6 +270,11 @@ def build_parser() -> argparse.ArgumentParser:
     send.add_argument("file", metavar="FILE", help=str(t("agent.arg_file")))
     send.add_argument("--dry-run", action="store_true", help=str(t("agent.arg_dry_run")))
     send.add_argument("--wait", type=float, default=WRITTEN, metavar="SECONDS", help=str(t("agent.arg_wait")))
+    propose = command("propose", t("agent.help_propose"))
+    propose.add_argument("file", metavar="FILE", help=str(t("agent.arg_proposals", shape=OFFERED)))
+    propose.add_argument("--dry-run", action="store_true", help=str(t("agent.arg_dry_run")))
+    withdraw = command("withdraw", t("agent.help_withdraw"))
+    withdraw.add_argument("submission", metavar="SUBMISSION", help=str(t("agent.arg_submission")))
     status = command("status", t("agent.help_status"))
     status.add_argument("submission", metavar="SUBMISSION", help=str(t("agent.arg_submission")))
     status.add_argument("--wait", type=float, default=0.0, metavar="SECONDS", help=str(t("agent.arg_wait")))

@@ -17,7 +17,8 @@
     "agent": "Проба",
     "scopes": [
      "read",
-     "records"
+     "records",
+     "propose"
     ],
     "expires_at": "2026-12-27T12:00:00+00:00"
    }
@@ -49,7 +50,8 @@
     "project": "manilovka",
     "scopes": [
      "read",
-     "records"
+     "records",
+     "propose"
     ],
     "expires_at": "2026-12-27T12:00:00+00:00"
    }
@@ -67,13 +69,15 @@
     "project": "manilovka",
     "scopes": [
      "read",
-     "records"
+     "records",
+     "propose"
     ],
     "expires_at": "2026-12-27T12:00:00+00:00",
     "limits": {
      "records_a_day": 300,
      "uploads_an_hour": 120,
-     "images_an_hour": 1200
+     "images_an_hour": 1200,
+     "proposals_waiting": 500
     }
    }
   },
@@ -709,6 +713,7 @@
        "mother/status": "законная жена крестьянина",
        "mother/surname.original": "Справкина"
       },
+      "proposals": [],
       "alternatives": {
        "child/given.original": [
         "Захарія"
@@ -756,6 +761,7 @@
        "groom/residence": "Маниловка",
        "groom/status": "крестьянин"
       },
+      "proposals": [],
       "alternatives": {
        "groom/given.original": [
         "Тихонъ"
@@ -990,6 +996,370 @@
        "problem": "[1, 2, 3] is too short"
       },
       "text": "records/0/mark/box_2d: [1, 2, 3] is too short"
+     }
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/proposals",
+   "body": {
+    "schema": "agent-proposals-v1",
+    "submission": "proposals-5b435b072598869727fbc4c54d3880ad",
+    "proposals": [
+     {
+      "id": "father",
+      "ref": "cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgA3YjFiM2M2ZTkxNzU1NDhiYjk5ODU1YmRjZmVjN2RmYQ",
+      "why": "Буква ъ и хвост буквы б видны на пятикратном.",
+      "set": [
+       {
+        "path": "father/surname.original",
+        "was": "Примеровъ",
+        "value": "Пробинъ",
+        "or": [
+         "Пробкинъ"
+        ]
+       },
+       {
+        "path": "father/patronymic.original",
+        "was": "Семеновъ",
+        "value": "Взлудновъ"
+       }
+      ]
+     },
+     {
+      "id": "day",
+      "ref": "cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgA3YjFiM2M2ZTkxNzU1NDhiYjk5ODU1YmRjZmVjN2RmYQ",
+      "why": "Тройка, не двойка.",
+      "set": [
+       {
+        "path": "birth.day",
+        "was": "11",
+        "value": "13"
+       }
+      ]
+     }
+    ],
+    "dry_run": true
+   },
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "dry_run": true,
+    "submission": "proposals-5b435b072598869727fbc4c54d3880ad",
+    "sort": "proposals",
+    "state": "trial",
+    "counts": {
+     "would_offer": 1,
+     "refused": 1
+    },
+    "proposals": [
+     {
+      "n": 0,
+      "id": "father",
+      "state": "would_offer",
+      "warnings": [
+       {
+        "code": "verso.ru:proposals.check.unknown_name",
+        "params": {
+         "value": "Взлудновъ"
+        },
+        "text": "«Взлудновъ» нет в базе имён"
+       }
+      ]
+     },
+     {
+      "n": 1,
+      "id": "day",
+      "state": "refused",
+      "problems": [
+       {
+        "code": "verso.ru:proposals.check.was",
+        "params": {
+         "path": "birth.day",
+         "said": "11",
+         "found": "12"
+        },
+        "text": "«birth.day»: «was» — «11», в записи «12»"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/proposals",
+   "body": {
+    "schema": "agent-proposals-v1",
+    "submission": "proposals-5b435b072598869727fbc4c54d3880ad",
+    "proposals": [
+     {
+      "id": "father",
+      "ref": "cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgA3YjFiM2M2ZTkxNzU1NDhiYjk5ODU1YmRjZmVjN2RmYQ",
+      "why": "Буква ъ и хвост буквы б видны на пятикратном.",
+      "set": [
+       {
+        "path": "father/surname.original",
+        "was": "Примеровъ",
+        "value": "Пробинъ",
+        "or": [
+         "Пробкинъ"
+        ]
+       },
+       {
+        "path": "father/patronymic.original",
+        "was": "Семеновъ",
+        "value": "Взлудновъ"
+       }
+      ]
+     },
+     {
+      "id": "day",
+      "ref": "cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgA3YjFiM2M2ZTkxNzU1NDhiYjk5ODU1YmRjZmVjN2RmYQ",
+      "why": "Тройка, не двойка.",
+      "set": [
+       {
+        "path": "birth.day",
+        "was": "11",
+        "value": "13"
+       }
+      ]
+     }
+    ]
+   },
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "submission": "proposals-5b435b072598869727fbc4c54d3880ad",
+    "sort": "proposals",
+    "state": "done",
+    "received_at": "2026-12-27T12:00:00+00:00",
+    "finished_at": "2026-12-27T12:00:00+00:00",
+    "counts": {
+     "waiting": 1,
+     "refused": 1
+    },
+    "proposals": [
+     {
+      "n": 0,
+      "id": "father",
+      "state": "waiting",
+      "warnings": [
+       {
+        "code": "verso.ru:proposals.check.unknown_name",
+        "params": {
+         "value": "Взлудновъ"
+        },
+        "text": "«Взлудновъ» нет в базе имён"
+       }
+      ]
+     },
+     {
+      "n": 1,
+      "id": "day",
+      "state": "refused",
+      "problems": [
+       {
+        "code": "verso.ru:proposals.check.was",
+        "params": {
+         "path": "birth.day",
+         "said": "11",
+         "found": "12"
+        },
+        "text": "«birth.day»: «was» — «11», в записи «12»"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/submissions/proposals-5b435b072598869727fbc4c54d3880ad?wait=0",
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "submission": "proposals-5b435b072598869727fbc4c54d3880ad",
+    "sort": "proposals",
+    "state": "done",
+    "received_at": "2026-12-27T12:00:00+00:00",
+    "finished_at": "2026-12-27T12:00:00+00:00",
+    "counts": {
+     "waiting": 1,
+     "refused": 1
+    },
+    "proposals": [
+     {
+      "n": 0,
+      "id": "father",
+      "state": "waiting",
+      "warnings": [
+       {
+        "code": "verso.ru:proposals.check.unknown_name",
+        "params": {
+         "value": "Взлудновъ"
+        },
+        "text": "«Взлудновъ» нет в базе имён"
+       }
+      ]
+     },
+     {
+      "n": 1,
+      "id": "day",
+      "state": "refused",
+      "problems": [
+       {
+        "code": "verso.ru:proposals.check.was",
+        "params": {
+         "path": "birth.day",
+         "said": "11",
+         "found": "12"
+        },
+        "text": "«birth.day»: «was» — «11», в записи «12»"
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/records?ref=cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgA3YjFiM2M2ZTkxNzU1NDhiYjk5ODU1YmRjZmVjN2RmYQ",
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "records": [
+     {
+      "ref": "cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgA3YjFiM2M2ZTkxNzU1NDhiYjk5ODU1YmRjZmVjN2RmYQ",
+      "version": "845449acf066",
+      "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgAw",
+      "kind": "births",
+      "number": 2,
+      "gender": "male",
+      "page": null,
+      "read": false,
+      "boxes": [
+       {
+        "album": "Хлестаковка 1900",
+        "label": "кадр6",
+        "page": "кадр6",
+        "box": [
+         800.0,
+         0.0,
+         950.0,
+         700.0
+        ],
+        "angle": 0.0
+       }
+      ],
+      "doubtful": [],
+      "fields": {
+       "baptism.day": 13,
+       "birth.day": 12,
+       "gender": "male",
+       "number": 2,
+       "child/given.original": "Тимоѳей",
+       "father/given.original": "Іоаннъ",
+       "father/patronymic.original": "Семеновъ",
+       "father/residence": "Хлестаково",
+       "father/surname.original": "Примеровъ",
+       "mother/given.original": "Пелагія",
+       "mother/patronymic.original": "Ѳедорова",
+       "godparent/1/given.original": "Никифоръ",
+       "godparent/1/patronymic.original": "Андреевъ",
+       "godparent/1/surname.original": "Образцовъ",
+       "godparent/2/given.original": "Ѳекла",
+       "godparent/2/patronymic.original": "Семенова",
+       "godparent/2/residence": "Спесивая",
+       "godparent/2/surname.original": "Опытова"
+      },
+      "shown": {
+       "baptism.month": "january",
+       "birth.month": "january",
+       "child/patronymic.original": "Иванович",
+       "child/residence": "Хлестаково",
+       "child/status": "крестьянский сын",
+       "child/surname.original": "Примеров",
+       "father/status": "крестьянин",
+       "godparent/1/residence": "Маниловка",
+       "godparent/1/status": "крестьянин",
+       "godparent/2/status": "крестьянка",
+       "mother/residence": "Хлестаково",
+       "mother/status": "законная жена крестьянина",
+       "mother/surname.original": "Примерова"
+      },
+      "proposals": [
+       {
+        "fields": [
+         {
+          "path": "father/surname.original",
+          "was": "Примеровъ",
+          "value": "Пробинъ",
+          "or": [
+           "Пробкинъ"
+          ]
+         },
+         {
+          "path": "father/patronymic.original",
+          "was": "Семеновъ",
+          "value": "Взлудновъ"
+         }
+        ]
+       }
+      ],
+      "alternatives": {}
+     }
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/submissions/proposals-5b435b072598869727fbc4c54d3880ad/withdraw",
+   "body": {},
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "withdrawn": 1,
+    "submission": "proposals-5b435b072598869727fbc4c54d3880ad",
+    "sort": "proposals",
+    "state": "done",
+    "received_at": "2026-12-27T12:00:00+00:00",
+    "finished_at": "2026-12-27T12:00:00+00:00",
+    "counts": {
+     "withdrawn": 1,
+     "refused": 1
+    },
+    "proposals": [
+     {
+      "n": 0,
+      "id": "father",
+      "state": "withdrawn",
+      "warnings": [
+       {
+        "code": "verso.ru:proposals.check.unknown_name",
+        "params": {
+         "value": "Взлудновъ"
+        },
+        "text": "«Взлудновъ» нет в базе имён"
+       }
+      ]
+     },
+     {
+      "n": 1,
+      "id": "day",
+      "state": "refused",
+      "problems": [
+       {
+        "code": "verso.ru:proposals.check.was",
+        "params": {
+         "path": "birth.day",
+         "said": "11",
+         "found": "12"
+        },
+        "text": "«birth.day»: «was» — «11», в записи «12»"
+       }
+      ]
      }
     ]
    }
