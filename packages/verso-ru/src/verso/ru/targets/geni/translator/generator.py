@@ -6708,10 +6708,9 @@ class TerraformGenerator:
         # When every visible member states the same `origin=` (a
         # transferred-in family, e.g. all "Фамусово"), the unrecorded
         # ancestor was born there too — legacy emitted that as
-        # `birth.location` on the stub. EVERY one: a member who states none
-        # was not brought from there, and the origin left standing alone is
-        # then a wife's own, the village she married in from, which says
-        # nothing of her husband's father.
+        # `birth.location` on the stub. EVERY one: an origin some members
+        # state and others do not may be a wife's own, the village she
+        # married in from, which says nothing of her husband's father.
         origins = {m.origin or None for m in members if not m.is_hidden()}
         stub_birth = None
         if len(origins) == 1:

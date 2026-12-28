@@ -10699,15 +10699,15 @@ class TestCensusHeadOfFamilyStub(unittest.TestCase):
         """One `origin=` standing alone is not shared: the brother's wife
         states the village she was born in, the brothers state none, and
         their father was given hers. In a census as in a revision."""
-        for year, kwargs in ((1795, {}), (1897, {"document_type": "1-я всеобщая перепись"})):
+        for year, document_type in ((1795, None), (1897, "1-я всеобщая перепись")):
             with self.subTest(year=year):
                 records = census_records(
                     "A", "1", "1", "1", "Горюхино", year,
-                    household(None, member(1, person("Афанасий", "Герасимов"), CensusRole.HEAD, age=41),
-                              member(2, person("Иван", "Герасимов"), CensusRole.BROTHER, age=27),
-                              member(3, person("Улита", "Карпова"), CensusRole.WIFE, ref_member=2, age=25,
+                    household(None, member(1, person("Эраст", "Лазарев"), CensusRole.HEAD, age=41),
+                              member(2, person("Сидор", "Лазарев"), CensusRole.BROTHER, age=27),
+                              member(3, person("Мавра", "Ипатова"), CensusRole.WIFE, ref_member=2, age=25,
                                      origin="Фамусово")),
-                    **kwargs,
+                    document_type=document_type,
                 )
                 stub_block = _extract_resource_block(
                     _run_generator(records),
@@ -10720,8 +10720,8 @@ class TestCensusHeadOfFamilyStub(unittest.TestCase):
         their father was born is not known."""
         records = census_records(
             "A", "1", "1", "1", "Горюхино", 1816,
-            household(None, member(1, person("Афанасий", "Герасимов"), CensusRole.HEAD, age=32, origin="Фамусово"),
-                      member(2, person("Иван", "Герасимов"), CensusRole.BROTHER, age=22)),
+            household(None, member(1, person("Эраст", "Лазарев"), CensusRole.HEAD, age=32, origin="Фамусово"),
+                      member(2, person("Сидор", "Лазарев"), CensusRole.BROTHER, age=22)),
         )
         stub_block = _extract_resource_block(
             _run_generator(records), "_1816_00_00_unknown_rs_1_not_recorded_head_of_family"
