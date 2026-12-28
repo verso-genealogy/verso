@@ -163,7 +163,7 @@ births = birth_records(
 
 - Руководства: [рабочее пространство](docs/workspace.ru.md) · [DSL](docs/dsl.ru.md) · [правила записи](docs/writing-records.ru.md) · [проверки](docs/checks.ru.md) · [плагины](docs/plugins.ru.md) · [язык интерфейса](docs/i18n.ru.md)
   · [JSON записей](docs/records-json.ru.md) · [сайт села](docs/site.ru.md) · [храповик вычитки](docs/review-ratchet.ru.md) · [от DSL до Geni](docs/geni.ru.md)
-  · [экспорт в GEDCOM](docs/gedcom.ru.md) · [святцы](docs/svyatcy.ru.md) · [Familio](docs/familio.ru.md) · [архивы и источники](docs/archives.ru.md) · [инструменты сканов](docs/scans.ru.md)
+  · [экспорт в GEDCOM](docs/gedcom.ru.md) · [святцы](docs/svyatcy.ru.md) · [Familio](docs/familio.ru.md) · [архивы и источники](docs/archives.ru.md) · [инструменты сканов](docs/scans.ru.md) · [свой агент](docs/agent-api.ru.md)
   · [сведение](docs/consolidating.ru.md) · [своды лиц](docs/persons.ru.md) · [village.db, поисковый индекс](docs/reference/village-db.ru.md)
   · [совместимость](docs/compatibility.ru.md)
 - Справочник, собранный из кода: [команды](docs/reference/commands.ru.md) ·

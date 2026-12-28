@@ -164,7 +164,7 @@ public name to be removed or renamed lives one minor version beside its successo
 
 - Guides: [the workspace](docs/workspace.md) · [the DSL](docs/dsl.md) · [the rules of a record](docs/writing-records.md) · [the checks](docs/checks.md) · [plugins](docs/plugins.md) · [the interface's language](docs/i18n.md)
   · [records JSON](docs/records-json.md) · [a village's site](docs/site.md) · [the review ratchet](docs/review-ratchet.md) · [from the DSL to Geni](docs/geni.md)
-  · [GEDCOM export](docs/gedcom.md) · [the святцы](docs/svyatcy.md) · [Familio](docs/familio.md) · [archives and sources](docs/archives.md) · [the scan tools](docs/scans.md)
+  · [GEDCOM export](docs/gedcom.md) · [the святцы](docs/svyatcy.md) · [Familio](docs/familio.md) · [archives and sources](docs/archives.md) · [the scan tools](docs/scans.md) · [an agent of your own](docs/agent-api.md)
   · [consolidation](docs/consolidating.md) · [person folds](docs/persons.md) · [village.db, the search index](docs/reference/village-db.md)
   · [compatibility](docs/compatibility.md)
 - Reference, written from the code: [commands](docs/reference/commands.md) ·
