@@ -4,6 +4,9 @@
 q1); `quotes` by the fact (`quote_key`: its ids and its roles — two facts quoting one record for other roles
 quote it otherwise), each a `Quote` per id in the fact's order. The page keeps the owner's answers in
 `localStorage` and copies the R6 block (`page.js`'s `formatBlock`).
+
+`letters` are letters the reader's keyboard has not (`Letter`): the page offers them under the free answer being typed
+into. The core names none — they are the books', and the caller's; with none given the page has no such tile.
 """
 from __future__ import annotations
 
@@ -35,6 +38,15 @@ class Image:
 class Quote:
     header: str
     lines: tuple[tuple[str, str], ...]  # (label, text), shown «label: text»
+
+
+@dataclass(frozen=True)
+class Letter:
+    """A letter offered under a free answer: a click types it, or Alt (Option on a Mac) with the key that has the
+    physical `code` (`KeyT`), which the page calls `key`. With neither it is a click's alone."""
+    letter: str
+    code: str | None = None
+    key: str | None = None
 
 
 # A fact's quotes are looked up by what the fact asks: the ids it quotes and the roles it keeps.
@@ -158,9 +170,14 @@ def _question(pos: int, q: Question, images: Mapping[str, Sequence[Image]],
 
 
 def render_page(spec: Spec, images: Mapping[str, Sequence[Image]],
-                quotes: Mapping[QuoteKey, Sequence[Quote]]) -> str:
+                quotes: Mapping[QuoteKey, Sequence[Quote]], letters: Sequence[Letter] = ()) -> str:
     ui = {"copied": str(t("proofsheet.page.copied", n="{n}")), "failed": str(t("proofsheet.page.failed"))}
-    data = {"id": spec.id, "rev": spec.rev, "hash": spec.hash, "targets": list(spec.targets()), "ui": ui}
+    data: dict[str, object] = {"id": spec.id, "rev": spec.rev, "hash": spec.hash, "targets": list(spec.targets()), "ui": ui}
+    if letters:
+        data["letters"] = [{"letter": x.letter, "code": x.code, "key": x.key} for x in letters]
+        ui |= {"letters": str(t("proofsheet.page.letters")), "capital": str(t("proofsheet.page.letters_capital")),
+               "insert": str(t("proofsheet.page.letters_insert", ch="{ch}")),
+               "insert_key": str(t("proofsheet.page.letters_insert_key", ch="{ch}", keys="{keys}"))}
     head = [f"<h1>{_e(spec.title)}</h1>",
             f'<p class="meta">{_e(spec.date)} · {_e(spec.id)} · {_e(str(t("proofsheet.page.rev")))} {spec.rev} · '
             f'{_e(str(t("proofsheet.page.hash")))} {_e(spec.hash)}'
@@ -198,4 +215,4 @@ def render_page(spec: Spec, images: Mapping[str, Sequence[Image]],
 """
 
 
-__all__ = ["CSP", "Image", "Quote", "QuoteKey", "quote_key", "render_page"]
+__all__ = ["CSP", "Image", "Letter", "Quote", "QuoteKey", "quote_key", "render_page"]

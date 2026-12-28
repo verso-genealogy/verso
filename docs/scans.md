@@ -287,6 +287,22 @@ another `id`, `rev` or hash, an unknown target or key, and keeps the owner's wor
 whole state: it replaces the answers of the same hash. When the spec has changed since, the old answers move to
 `[previous."r<rev>-<hash>"]` and are never shown as answers to the new questions.
 
+### The pre-reform letters
+
+While a free answer is being typed, a tile under it offers the letters a modern keyboard has not, as the review page's does:
+
+| Letter | Mac | Elsewhere |
+|---|---|---|
+| ѣ | ⌥е | Alt+е |
+| і | ⌥и | Alt+и |
+| ѳ | ⌥ф | Alt+ф |
+| ѯ | ⌥к | Alt+к |
+| ѵ | a click | a click |
+
+A click types a letter at the caret and leaves the focus in the field; the keys work by their place, in any layout. With Shift
+it is the capital; on a touch screen the tile's ⇧ makes the next letter one. The sheet's records decide whether it has the
+tile: a sheet whose every quote, crop and mark names a record of 1922 or later has none; any other has it.
+
 ### Files
 
 | File | Where | Holds |

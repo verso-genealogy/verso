@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import subprocess
 import tomllib
 from typing import Any
@@ -13,7 +14,7 @@ import pytest
 from tests.core.proofsheet.test_spec import EXAMPLE, KINDS
 from verso.core import i18n, proofsheet
 from verso.core.messages import t
-from verso.core.proofsheet.page import Image, Quote, QuoteKey, _json_for_script, quote_key, render_page
+from verso.core.proofsheet.page import Image, Letter, Quote, QuoteKey, _json_for_script, quote_key, render_page
 from verso.core.proofsheet.spec import Spec, parse_spec
 
 M5 = "r1:Хлестаковка/755-473-169/1900/birth/m5"
@@ -276,7 +277,6 @@ process.stdout.write(m.proofsheet.formatBlock(data, state, iso));
 
 
 def format_block(data: dict[str, Any], state: dict[str, Any], iso: str = "2026-12-08T14:03:00+03:00") -> str:
-    import shutil
     node = shutil.which("node")
     if node is None:
         pytest.skip("node is not on PATH")
@@ -327,3 +327,39 @@ def test_json_for_script_has_no_raw_markup():
     out = _json_for_script(value)
     assert not any(c in out for c in "<>&\u2028\u2029")
     assert json.loads(out) == value
+
+
+LETTERS = (Letter("ѣ", "KeyT", "е"), Letter("ѵ"))
+
+
+def test_letters_are_offered_only_where_they_are_given():
+    spec = spec_of()
+    _, bare = data_block(render(spec))
+    assert "letters" not in bare and set(bare["ui"]) == {"copied", "failed"}
+    html = render_page(spec, images(), quotes_of(spec), LETTERS)
+    _, data = data_block(html)
+    assert data["letters"] == [{"letter": "ѣ", "code": "KeyT", "key": "е"}, {"letter": "ѵ", "code": None, "key": None}]
+    assert "{ch}" in data["ui"]["insert"] and {"{ch}", "{keys}"} <= set(re.findall(r"{\w+}", data["ui"]["insert_key"]))
+    # what the owner's answers are kept and copied by is the same with the letters and without
+    assert {k: v for k, v in data.items() if k not in ("letters", "ui")} == {k: v for k, v in bare.items() if k != "ui"}
+
+
+@pytest.mark.parametrize(("event", "typed"), [
+    ({"code": "KeyT", "altKey": True}, "ѣ"),
+    ({"code": "KeyT", "altKey": True, "shiftKey": True}, "Ѣ"),
+    ({"code": "KeyT"}, None),
+    ({"code": "KeyT", "altKey": True, "metaKey": True}, None),
+    ({"code": "KeyT", "altKey": True, "ctrlKey": True}, None),   # AltGr
+    ({"code": "KeyY", "altKey": True}, None),
+    ({"code": "", "altKey": True}, None),                         # a soft keyboard's key has no place
+])
+def test_alt_types_a_letter_by_the_key_s_place(event: dict[str, Any], typed: str | None):
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not on PATH")
+    js = Path(proofsheet.__file__ or "").parent / "assets" / "page.js"
+    letters = [{"letter": x.letter, "code": x.code, "key": x.key} for x in LETTERS]
+    out = subprocess.run([node, "-e", "const m = require(process.argv[1]); const [l, e] = JSON.parse(process.argv[2]);"
+                          "process.stdout.write(JSON.stringify(m.proofsheet.altLetter(l, e)));", str(js),
+                          json.dumps([letters, event])], capture_output=True, text=True, check=True)
+    assert json.loads(out.stdout) == typed
