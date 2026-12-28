@@ -185,6 +185,7 @@ def test_storage_key_carries_hash():
     assert {k: data[k] for k in ("id", "rev", "hash", "targets")} == {
         "id": spec.id, "rev": spec.rev, "hash": spec.hash, "targets": list(spec.targets())}
     assert spec.id in render() and spec.hash in render()
+    assert 'return "proofsheet:v1:" + data.id + ":" + data.rev + ":" + data.hash + ":" + target;' in render()   # another key, and the answers given are lost
 
 
 def test_every_target_has_an_answer_control():

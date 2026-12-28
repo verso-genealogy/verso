@@ -291,8 +291,8 @@ whole state: it replaces the answers of the same hash. When the spec has changed
 
 The sheet looks as the review page does: its colours, its fonts (Onest, JetBrains Mono), a card a question, the arguments for
 and against side by side. It follows the system's light or dark theme; the scans keep their own colours in both, and paper is
-always light. What the record says now is red and what is proposed is green, in the facts and in a crop's frame, and a word
-says it beside the colour. The fonts are inside `index.html`, about 75 KB of it: the page still asks nobody for anything.
+always light. What the record says now is red and what is proposed is green, in the facts and in a crop's frame, and the
+crop's caption says it in a word as well. The fonts are inside `index.html`, about 75 KB of it: the page still asks nobody for anything.
 
 ### The pre-reform letters
 
