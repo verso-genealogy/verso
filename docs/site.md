@@ -102,10 +102,11 @@ A record's card links the surname it shows to the page of the index its mention 
 written one, else the modern one beside the name — so from a mention the reader reaches every other
 of that name. A woman indexed by a maiden name the card does not show has no such link.
 
-A mention is one line in the same words wherever it is listed — a surname's page, a person's, the search —: the year of
-the book (a card's own date is on a person's page alone), who the person is in the record («отец невесты», «умершая»), the name as written with the modern form under it, and
-the record by its kind and number («Рождение № 7 (м)», «Двор № 12»), its book in the hint
-and, where it is another than the site's own, the parish under it. On a phone a line is a block.
+A mention is one line in the same words wherever it is listed — a surname's page, a person's, the search —: the year
+of the book (a card's own date is on a person's page alone), who the person is in the record («отец невесты»,
+«умершая»), the name as written with the modern form under it, and the record by its kind and number («Рождение № 7
+(м)», «Двор № 12»), its book in the hint and, where it is another than the site's own, the parish under it. On a phone
+a line is a block.
 
 With it: the search reads `search/index.json` once and looks for every word of the query in the
 modern and the written forms, folded — lower case, the letters the 1918 reform dropped as their
