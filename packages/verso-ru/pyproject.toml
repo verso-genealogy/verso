@@ -46,7 +46,7 @@ Issues = "https://github.com/verso-genealogy/verso/issues"
 # The Familio справочник (verso familio-spravochnik).
 xlsx = ["openpyxl==3.1.5"]
 # What edits the DSL: verso upgrade-dsl, the DSL's source primitives Verso writes through.
-dsl-tools = ["libcst==1.9.0"]
+dsl-tools = ["libcst==1.10.0"]
 # The Google Sheets importer: it writes DSL, so it takes the DSL's tools too.
 sheets = ["verso-ru[dsl-tools]", "gspread>=6.0"]
 # `verso site` where a village has prose (docs/*.md): the Markdown reader.
