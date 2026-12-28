@@ -8,7 +8,10 @@ profile on Geni. A village says which records are whom in its consolidation conf
 `<village>/generate_config_names.py`, and `verso generate-tf` writes one profile for each
 ([from the DSL to Geni](geni.md)).
 
-A village can also say this as [person folds](persons.md): `persons/*.py` and `geni.py`, by the records' ids.
+A village can also say this as [person folds](persons.md): `persons/*.py` and `geni.py`, by the records' ids. This is
+the newer form, the one a village keyed by its records' ids (`[geni] addresses = "r1"`) uses; the config below and its
+res_names belong to a village [addressed by res_name](compatibility.md#the-workspaces-schema), a way that goes in 0.2. The
+rules, the finders and the Geni side on this page hold for both.
 
 Two rules hold throughout:
 

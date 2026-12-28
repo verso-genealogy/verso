@@ -31,10 +31,11 @@ The projects themselves are listed in the village's `village.toml`, `[geni]` (`p
 `project_rules` for a project chosen by the place; see [the workspace](workspace.md#the-corpuss-data)).
 A place the corpus's `places.toml` knows is written with its county, state and country.
 
-A village whose records join one person into one profile also has `<village>/generate_config_names.py`,
-the consolidation config: its `profiles_to_consolidate` names, for each person, the records that are
-that person, and the generator writes one profile for them all. A village without the file gets one
-profile per record.
+A village whose records join one person into one profile also says which records are whom, and the
+generator writes one profile for them all. It says so in [person folds](persons.md), `<village>/persons/*.py`
+with `<village>/geni.py`, or in the older form, `<village>/generate_config_names.py`, whose
+`profiles_to_consolidate` lists each person's records ([consolidation](consolidating.md)); never in both. A
+village with neither gets one profile per record.
 
 ## Writing the tree
 
@@ -70,9 +71,35 @@ The tree is written either way; without the flags these are warnings. The first 
 order.
 
 The tree is committed. A DSL edit not followed by `verso generate-tf` leaves it stale, and on a village
-already applied a stale tree is dangerous: a name changed in the DSL changes the res_name of its
-profile, and Terraform would destroy the live profile and create another. `verso stale` catches it
+already applied a stale tree is dangerous: where profiles are addressed by res_name, a name changed in the
+DSL changes the address of its profile, and Terraform would destroy the live profile and create another. In a
+village keyed by its records' ids (`[geni] addresses = "r1"`) a name moves no address, but a corrected number
+does ([a corrected record id](#a-corrected-record-id)). `verso stale` catches a stale tree
 (see [drift and stale](#drift-and-stale)).
+
+### When a revision's member died
+
+A revision dates a death seldom, and more often says until when a member was alive. The generator writes the death on
+the member's profile by the first row that fits what the line says:
+
+| The line | The death on Geni |
+|---|---|
+| left by «умер», «умерла» or «умеръ», with the year | about that year, in the roll's village |
+| the same, without the year | before the roll, about its year |
+| a current age | after the roll's date |
+| no current age, left alive in a known year: transferred, married out, sent for a soldier, fled | after about that year |
+| the same, without the year, but with the age at the previous revision | after about the previous revision's year, where it is known |
+| anything else | none |
+
+- The first two rows ask for the whole reason: «умер от холеры» is not read as a death. Without a current age, any reason
+  that speaks of a death («скончался», «убит», «за смертью») or of an empty household («двор пуст») gives no bound at all.
+- An age that only repeats the previous one is no current age. A member the roll does not name (`hidden=True`) gets a death
+  by the first two rows only, never an «after».
+- In a [fold](persons.md) an exact later date of death wins over such a bound; of two bounds the later «after» stays, and of
+  the same year the one without «about».
+
+The father a roll implies but does not write (its head has a brother or a sister and no parent) has a profile too. He gets
+a birth place only when every member the roll names states that place as their origin.
 
 ## The plan
 
@@ -399,7 +426,7 @@ and sorts each resource that changed on Geni:
 
 | Class | What changed | The fix |
 |---|---|---|
-| MERGE | a profile's or union's id changed — merged on Geni | fold the record into the person (`profiles_to_consolidate`, `removed { destroy = false }`) |
+| MERGE | a profile's or union's id changed — merged on Geni | fold the record into the person: `profiles_to_consolidate` and `removed { destroy = false }`; in a village keyed by its records' ids, the record's `mention` in `persons/`, and in `geni.py` `keeper=` and `moved=True` |
 | PROJECT-REPLACE | the projects force a replace | `additional_info` for a project the profile was added to; for a co-author's profile, which cannot be added, `lifecycle_ignore_changes` |
 | CONTENT | a real value: a name, an event's date or place, the unions, the about | keep the co-author's value with `additional_info`, or correct the DSL |
 | DERIVED-NAME | only an event's name, which Geni computes from the profile's | nothing |

@@ -69,6 +69,10 @@ its AGENTS.md; an agent that finds none there writes by these. The calls and the
   roll. That number is `member(source_number=)`; `number`, the first argument, stays the member's place in the
   household, 1 to N, since `ref_member` and the record's id go by it and a man and a woman of one household may
   hold the same number of the scribe's.
+- **Why a member of a revision left is `departure_reason=`**, when is `departure_year=`. A death the roll records is «умер»
+  or «умерла» alone, with nothing added (details go into `comment=`): only then does it become
+  [a death on Geni](geni.md#when-a-revisions-member-died). Any other departure of a living person tells the generator until
+  when they were alive.
 
 ## What the source contradicts, and what only looks wrong
 
