@@ -27,7 +27,7 @@ def test_a_birth_reads_as_its_entry(site: model.Site, ui: Ui) -> None:
     assert 'id="m1"' in drawn
     assert "рождение: 3 января 1900" in _text(drawn) and "крещение: 4 января 1900" in _text(drawn)
     roles = re.findall(r'<div class="role">([^<]*)</div>', drawn)
-    assert roles == ["Младенец", "Отец", "Мать", "Восприемник", "отец восприемника №1"]
+    assert roles == ["Младенец", "Отец", "Мать", "Восприемник", "отец восприемника №\u00a01"]
 
 
 def test_what_is_written_and_what_is_derived_are_told_apart(site: model.Site, ui: Ui) -> None:
