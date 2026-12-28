@@ -206,7 +206,7 @@ class TestCai002Flags(unittest.TestCase):
         self.assertEqual(len(issues), 1, issues)
         msg = str(issues[0]["message"])
         self.assertIn("CAI002", msg)
-        self.assertIn("comment", msg)
+        self.assertIn("из комментария", msg)
 
     def test_check_file_round_trip(self):
         src = _census(
