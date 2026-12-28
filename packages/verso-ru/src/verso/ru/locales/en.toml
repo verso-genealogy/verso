@@ -1121,7 +1121,7 @@ invented_parent = "{who}: «parent no.» is {pm}, and that is {rel}. She married
 [ui.finding.CPL005]
 hidden_leaf = "{who}: a hidden member linked to nobody. Check that other records know this person, and say whose relative they are. If none does, remove them."
 [ui.finding.CPL006]
-ref_hidden = "{who}: «to member no.» names a hidden person ({ref}), and it should name someone the record itself names. If that is the father or the mother, move the number {ref} to «parent no.». If the husband or the wife, remove the number, and in the hidden row put this person's number in «to member no.» and «spouse no.»."
+ref_hidden = "{who}: «to member no.» names a hidden person ({ref}), and it should name someone the record itself names. If that is the father or the mother, move the number {ref} to «parent no.». If the husband or the wife, remove the number, and in the hidden row put the number of the member this remark is about in «to member no.» and «spouse no.»."
 [ui.finding.CPL007]
 role_none = "{who}: linked to member {ref}, but nothing says how. If {ref} is the husband or the wife, write {ref} in «spouse no.» too; if the father or the mother, in «parent no.»."
 [ui.finding.CPL008]
