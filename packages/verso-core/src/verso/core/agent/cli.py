@@ -185,7 +185,8 @@ class Command:
         named = str(self.args.file)
         try:
             said = json.loads(sys.stdin.read() if named == "-" else Path(named).read_text(encoding="utf-8"))
-        except (OSError, ValueError) as error:
+            json.dumps(said, ensure_ascii=False).encode("utf-8")               # half of a surrogate pair is no text to send
+        except (OSError, ValueError, RecursionError) as error:
             raise _Usage(str(no(named, str(error)))) from None
         if not isinstance(said, dict):
             raise _Usage(str(no(named, like)))
@@ -215,7 +216,8 @@ class Command:
         _print(said)
         if said.get("state") == "running":
             return WAITING
-        bad = any(r.get("state") == "failed" for r in said.get("records", ())) or any(p.get("state") == "refused" for p in said.get("proposals", ()))
+        bad = [r for sort, state in (("records", "failed"), ("proposals", "refused")) for r in said.get(sort) or ()
+               if isinstance(r, dict) and r.get("state") == state]
         return REFUSED if bad else DONE
 
 

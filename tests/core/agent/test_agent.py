@@ -273,7 +273,14 @@ def test_how_an_upload_stands_is_the_exit_code(server: Server, run: Ran, state: 
 
 
 @pytest.mark.usefixtures("connected")
-@pytest.mark.parametrize("said", ["{", "[]"])
+@pytest.mark.parametrize("told", [None, [None], [{"id": "p1"}]])
+def test_an_answer_of_another_shape_is_shown_as_it_came(server: Server, run: Ran, told: object):
+    server.replies = [_json(200, {"ok": True, "submission": "offers-0001", "state": "done", "proposals": told})]
+    assert run("status", "offers-0001")[0] == 0
+
+
+@pytest.mark.usefixtures("connected")
+@pytest.mark.parametrize("said", ["{", "[]", '{"proposals": "\\ud800"}', '{"proposals": ' + "[" * 200_000 + "]" * 200_000 + "}"], ids=["cut", "list", "half", "deep"])
 def test_a_file_that_is_no_leaf_goes_nowhere(server: Server, run: Ran, tmp_path: Path, said: str):
     file = tmp_path / "leaf.json"
     file.write_text(said, encoding="utf-8")
