@@ -1075,6 +1075,50 @@ istochnik = "source"
 head_son = "a son's patronymic"
 head_daughter = "a daughter's patronymic"
 
+# A refusal of the DSL as the review page says it (`verso.ru.domain.refusal`): `ui.refusal.<code>`, the exception's
+# `verso_code`, with its `verso_params`. One sentence, what is wrong; the exception's own text stays English and is for the
+# one who writes the DSL.
+[ui.refusal.name]
+unknown = "The names table has no name «{name}»."
+
+[ui.refusal.patronymic]
+unknown = "The names table has no patronymic «{name}»."
+
+[ui.refusal.gender]
+name = "The name «{name}» is of the other sex than this person."
+patronymic = "The patronymic «{name}» is of the other sex than this person."
+status = "The status «{status}» is of the other sex than «{name}»."
+child = "The child «{name}» is of the other sex than the record says."
+deceased = "The deceased «{name}» is of the other sex than the record says."
+father = "The father is written as a woman: «{name}»."
+mother = "The mother is written as a man: «{name}»."
+groom = "The groom is written as a woman: «{name}»."
+bride = "The bride is written as a man: «{name}»."
+relative = "The relative «{name}» is of the other sex than the kinship says."
+member = "«{name}» is of the other sex than the role in the household says."
+second_role = "«{name}» is of the other sex than the second role says."
+
+[ui.refusal.date]
+birth_day = "No month has a day {day}: the day of birth is wrong."
+birth_month = "There is no month «{month}»: the month of birth is wrong."
+christening_day = "No month has a day {day}: the day of christening is wrong."
+christening_month = "There is no month «{month}»: the month of christening is wrong."
+christening_age = "The age at christening is below zero: {age}."
+
+[ui.refusal.member]
+birth_day = "No month has a day {day}: the day of birth of «{name}» is wrong."
+birth_year = "The year of birth of «{name}» is outside 1500–2000: {year}."
+second_role_alone = "The second role of «{name}» and the number it refers to are written only together."
+
+[ui.refusal.marriage]
+groom_status = "A groom in marriage no. {number} cannot be «{status}»."
+bride_status = "A bride in marriage no. {number} cannot be «{status}»."
+date_as_text = "A date of this marriage is written as text, not as a day, a month and a year."
+date_in_parish_book = "Marriage no. {record} has the date of an earlier wedding, which only a civil registry's book holds."
+
+[ui.refusal.page]
+reviewed = "Leaf {page} has a record that cannot be marked as read."
+
 # A finding as the review page says it: `ui.finding.<KEY>` in place of <KEY>, the text `dsllint` prints, where that text
 # names a parameter, a constant or a module. In the page's words — its fields by their labels — with what can be done there,
 # and with <KEY>'s params or fewer. `tests/test_page_findings.py` holds the two to each other. A key without a row here is

@@ -867,6 +867,50 @@ istochnik = "источник"
 head_son = "отчество сына"
 head_daughter = "отчество дочери"
 
+# A refusal of the DSL as the review page says it (`verso.ru.domain.refusal`): `ui.refusal.<code>`, the exception's
+# `verso_code`, with its `verso_params`. One sentence, what is wrong; the exception's own text stays English and is for the
+# one who writes the DSL.
+[ui.refusal.name]
+unknown = "Имени «{name}» нет в таблице имён."
+
+[ui.refusal.patronymic]
+unknown = "Отчества «{name}» нет в таблице имён."
+
+[ui.refusal.gender]
+name = "Имя «{name}» другого пола, чем этот человек."
+patronymic = "Отчество «{name}» другого пола, чем этот человек."
+status = "Звание «{status}» другого пола, чем «{name}»."
+child = "Ребёнок «{name}» другого пола, чем указано в записи."
+deceased = "Умерший «{name}» другого пола, чем указано в записи."
+father = "Отцом записана женщина: «{name}»."
+mother = "Матерью записан мужчина: «{name}»."
+groom = "Женихом записана женщина: «{name}»."
+bride = "Невестой записан мужчина: «{name}»."
+relative = "Родственник «{name}» другого пола, чем говорит его родство."
+member = "«{name}» другого пола, чем говорит роль в семье."
+second_role = "«{name}» другого пола, чем говорит вторая роль."
+
+[ui.refusal.date]
+birth_day = "Дня {day} нет ни в одном месяце: день рождения записан неверно."
+birth_month = "Месяца «{month}» нет: месяц рождения записан неверно."
+christening_day = "Дня {day} нет ни в одном месяце: день крещения записан неверно."
+christening_month = "Месяца «{month}» нет: месяц крещения записан неверно."
+christening_age = "Возраст при крещении меньше нуля: {age}."
+
+[ui.refusal.member]
+birth_day = "Дня {day} нет ни в одном месяце: у «{name}» неверный день рождения."
+birth_year = "Год рождения «{name}» вне 1500–2000: {year}."
+second_role_alone = "Вторая роль «{name}» и номер, к которому она относится, пишутся только вместе."
+
+[ui.refusal.marriage]
+groom_status = "Жених в браке № {number} не может быть «{status}»."
+bride_status = "Невеста в браке № {number} не может быть «{status}»."
+date_as_text = "Дата в этом браке записана текстом, а не днём, месяцем и годом."
+date_in_parish_book = "У брака № {record} записана дата прежнего венчания, а она бывает только в книге ЗАГС."
+
+[ui.refusal.page]
+reviewed = "На листе {page} есть запись, которую нельзя отметить прочитанной."
+
 # A finding as the review page says it: `ui.finding.<KEY>` in place of <KEY>, the text `dsllint` prints, where that text
 # names a parameter, a constant or a module. In the page's words — its fields by their labels — with what can be done there,
 # and with <KEY>'s params or fewer. `tests/test_page_findings.py` holds the two to each other. A key without a row here is

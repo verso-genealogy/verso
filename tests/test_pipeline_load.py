@@ -59,6 +59,9 @@ def test_import_problem_carries_the_code(tmp_path: Path):
     path = tmp_path / "bad.py"
     path.write_text("e = ValueError('нет такого имени')\ne.verso_code = 'gender.name'\nraise e\n", encoding="utf-8")
     assert load.import_problem(path, cwd=tmp_path) == load.ImportProblem("ValueError: нет такого имени", "gender.name")
+    path.write_text("e = ValueError('x')\ne.verso_code = 'gender.name'\ne.verso_params = {'name': 'Хщъ', 'number': 2}\nraise e\n",
+                    encoding="utf-8")
+    assert load.import_problem(path, cwd=tmp_path) == load.ImportProblem("ValueError: x", "gender.name", {"name": "Хщъ", "number": 2})
     path.write_text("raise ValueError('x')\n", encoding="utf-8")
     assert load.import_problem(path, cwd=tmp_path) == load.ImportProblem("ValueError: x", None)
     path.write_text("X = 1\n", encoding="utf-8")

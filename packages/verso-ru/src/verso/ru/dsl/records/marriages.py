@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from verso.ru.domain import EventDate, Person, Gender, RecordDefaults, Side, _set_clergy_status
 from verso.ru.domain.record_defaults import apply_parish_to_clergy
+from verso.ru.domain.refusal import coded
 from verso.ru.dsl.records.reviewed import resolve_reviewed
 from verso.ru.naming import derive_patronymic, feminize_surname, get_gender_from_name
 from verso.ru.relationship import Relationship, Relative, gender_from_relationship
@@ -21,7 +22,8 @@ def _event_date(value: object, field: str, record_num: object) -> EventDate | No
     were born structured, and a text would assert nothing (`divorce(marriage_date=)`'s lesson)."""
     if value is None or isinstance(value, EventDate):
         return value
-    raise TypeError(f"Marriage record #{record_num}: {field}= takes an EventDate, got {value!r}")
+    raise coded(TypeError(f"Marriage record #{record_num}: {field}= takes an EventDate, got {value!r}"),
+                "marriage.date_as_text", field=field)
 
 
 class Marriage:
@@ -179,24 +181,24 @@ class Marriage:
 
         # Validate role-based genders
         if self.groom and self.groom.gender and self.groom.gender != Gender.MALE:
-            raise ValueError(
+            raise coded(ValueError(
                 f"Marriage record #{record_num}: groom gender must be MALE, "
                 f"got '{self.groom.gender}' for '{self.groom.name_orig}'"
-            )
+            ), "gender.groom", name=self.groom.name_orig or self.groom.name_modern)
         if self.bride and self.bride.gender and self.bride.gender != Gender.FEMALE:
-            raise ValueError(
+            raise coded(ValueError(
                 f"Marriage record #{record_num}: bride gender must be FEMALE, "
                 f"got '{self.bride.gender}' for '{self.bride.name_orig}'"
-            )
-        for rel in self.relatives:
+            ), "gender.bride", name=self.bride.name_orig or self.bride.name_modern)
+        for number, rel in enumerate(self.relatives, 1):
             if rel.person and rel.person.gender:
                 expected = gender_from_relationship(rel.relationship)
                 if expected is not None and rel.person.gender != expected:
-                    raise ValueError(
+                    raise coded(ValueError(
                         f"Marriage record #{record_num}: relative gender must be {expected.name} "
                         f"for relationship '{rel.relationship}', "
                         f"got '{rel.person.gender}' for '{rel.person.name_orig}'"
-                    )
+                    ), "gender.relative", name=rel.person.name_orig or rel.person.name_modern, number=number)
 
         # Validate groom/bride status vs marriage number
         if (
@@ -206,10 +208,10 @@ class Marriage:
             and self.groom.status
             and "отрок" in self.groom.status
         ):
-            raise ValueError(
+            raise coded(ValueError(
                 f"Marriage record #{record_num}: groom with marriage_num={self.groom_marriage_num} "
                 f"cannot have status containing 'отрок' (got '{self.groom.status}')"  # i18n: content — the source's word
-            )
+            ), "marriage.groom_status", number=self.groom_marriage_num, status=str(self.groom.status))
         if (
             self.bride_marriage_num is not None
             and self.bride_marriage_num > 1
@@ -217,10 +219,10 @@ class Marriage:
             and self.bride.status
             and "отроковиц" in self.bride.status
         ):
-            raise ValueError(
+            raise coded(ValueError(
                 f"Marriage record #{record_num}: bride with marriage_num={self.bride_marriage_num} "
                 f"cannot have status containing 'отроковица' (got '{self.bride.status}')"  # i18n: content — the source's word
-            )
+            ), "marriage.bride_status", number=self.bride_marriage_num, status=str(self.bride.status))
 
 
     def witness_sides(self) -> list[tuple[int, Person, Side | None]]:
@@ -315,9 +317,10 @@ class MarriageRecords:
         for record in records:
             record.civil = civil
             if record.marriage_date is not None and not civil:
-                raise ValueError(
+                raise coded(ValueError(
                     f"Marriage record #{record.record_num}: marriage_date= names an earlier wedding a civil act "
-                    f"registers; a parish book's own date is the wedding (civil=True on the record set?)")
+                    f"registers; a parish book's own date is the wedding (civil=True on the record set?)"),
+                            "marriage.date_in_parish_book", record=str(record.record_num))
         # The set's own mark among the sets of its book (`r1`'s `<book>~<tag>`), None for the first.
         self.tag = check_tag(tag)
 

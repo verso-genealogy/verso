@@ -10,11 +10,12 @@ the Russian books' are `verso.ru.dsl.kinds`): the core knows none of its own.
 from __future__ import annotations
 
 import importlib.util
+import json
 import re
 import subprocess
 import sys
-from collections.abc import Iterator
-from dataclasses import dataclass
+from collections.abc import Iterator, Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -99,10 +100,12 @@ def build_text(path: Path, text: str) -> dict[str, Any]:
     return namespace
 
 
-# The child names what its error is — an exception's `verso_code` — on a line of its own before
-# the traceback, whose last line stays what the error says.
+# The child names what its error is — an exception's `verso_code`, and what it is about, its `verso_params` as JSON — on
+# lines of their own before the traceback, whose last line stays what the error says.
 _CODE_LINE = "verso-code: "
+_PARAMS_LINE = "verso-params: "
 _IMPORT_CHECK = "\n".join((
+    "import json",
     "import sys",
     "from pathlib import Path",
     "from verso.core.pipeline.load import load_module",
@@ -112,16 +115,18 @@ _IMPORT_CHECK = "\n".join((
     "    code = getattr(error, 'verso_code', None)",
     "    if code:",
     f"        print({_CODE_LINE!r} + str(code), file=sys.stderr)",
+    f"        print({_PARAMS_LINE!r} + json.dumps(getattr(error, 'verso_params', {{}}), default=str), file=sys.stderr)",
     "    raise",
 ))
 
 
 @dataclass(frozen=True)
 class ImportProblem:
-    """Why a file does not import: the exception's last line, and its `verso_code` where the
-    exception carries one (what it is, for a reader that does not read the text)."""
+    """Why a file does not import: the exception's last line, and its `verso_code` with its `verso_params` where the
+    exception carries them (what it is and what it is about, for a reader that does not read the text)."""
     text: str
     code: str | None = None
+    params: Mapping[str, object] = field(default_factory=dict[str, object])
 
 
 def import_problem(path: Path, *, cwd: Path, timeout: float = 120) -> ImportProblem | None:
@@ -137,8 +142,9 @@ def import_problem(path: Path, *, cwd: Path, timeout: float = 120) -> ImportProb
         return None
     lines = [line for line in proc.stderr.strip().splitlines() if line.strip()]
     code = next((line[len(_CODE_LINE):].strip() for line in lines if line.startswith(_CODE_LINE)), None)
-    lines = [line for line in lines if not line.startswith(_CODE_LINE)]
-    return ImportProblem(lines[-1] if lines else f"exit {proc.returncode}", code or None)
+    params = next((json.loads(line[len(_PARAMS_LINE):]) for line in lines if line.startswith(_PARAMS_LINE)), {})
+    lines = [line for line in lines if not line.startswith((_CODE_LINE, _PARAMS_LINE))]
+    return ImportProblem(lines[-1] if lines else f"exit {proc.returncode}", code or None, params)
 
 
 def import_check(path: Path, *, cwd: Path, timeout: float = 120) -> str | None:

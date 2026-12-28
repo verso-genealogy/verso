@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 from verso.ru.domain import Person, Gender, RecordDefaults, _set_clergy_status
 from verso.ru.domain.record_defaults import apply_parish_to_clergy
+from verso.ru.domain.refusal import coded
 from verso.ru.domain.statuses import child_status_for
 from verso.ru.dsl.records.reviewed import resolve_reviewed
 from verso.ru.naming import (
@@ -152,22 +153,27 @@ class Birth:
         # Validate dates: if both day and month are present, they must be valid
         if self.b_day is not None:
             if not (1 <= self.b_day <= 31):
-                raise ValueError(f"Invalid birth day: {self.b_day}")
+                raise coded(ValueError(f"Invalid birth day: {self.b_day}"),
+                            "date.birth_day", day=self.b_day)
 
         if self.b_month is not None:
             if self.b_month not in Month:
-                raise ValueError(f"Invalid birth month: {self.b_month}")
+                raise coded(ValueError(f"Invalid birth month: {self.b_month}"),
+                            "date.birth_month", month=str(self.b_month))
 
         if self.k_day is not None:
             if not (1 <= self.k_day <= 31):
-                raise ValueError(f"Invalid christening day: {self.k_day}")
+                raise coded(ValueError(f"Invalid christening day: {self.k_day}"),
+                            "date.christening_day", day=self.k_day)
 
         if self.k_month is not None:
             if self.k_month not in Month:
-                raise ValueError(f"Invalid christening month: {self.k_month}")
+                raise coded(ValueError(f"Invalid christening month: {self.k_month}"),
+                            "date.christening_month", month=str(self.k_month))
 
         if self.christening_age is not None and self.christening_age < 0:
-            raise ValueError(f"Invalid christening age: {self.christening_age}")
+            raise coded(ValueError(f"Invalid christening age: {self.christening_age}"),
+                        "date.christening_age", age=str(self.christening_age))
 
         # Auto-assign genders if not yet set
         if self.child and not self.child.gender:
@@ -307,29 +313,29 @@ class Birth:
 
         # Validate role-based gender constraints
         if self.child and self.child.gender and self.child.gender != self.gender:
-            raise ValueError(
+            raise coded(ValueError(
                 f"Birth record #{record_num}: record gender '{self.gender}' does not match "
                 f"child gender '{self.child.gender}' for '{self.child.name_orig}'"
-            )
+            ), "gender.child", name=self.child.name_orig or self.child.name_modern)
         if self.father and self.father.gender and self.father.gender != Gender.MALE:
-            raise ValueError(
+            raise coded(ValueError(
                 f"Birth record #{record_num}: father gender must be MALE, "
                 f"got '{self.father.gender}' for '{self.father.name_orig}'"
-            )
+            ), "gender.father", name=self.father.name_orig or self.father.name_modern)
         if self.mother and self.mother.gender and self.mother.gender != Gender.FEMALE:
-            raise ValueError(
+            raise coded(ValueError(
                 f"Birth record #{record_num}: mother gender must be FEMALE, "
                 f"got '{self.mother.gender}' for '{self.mother.name_orig}'"
-            )
-        for rel in self.relatives:
+            ), "gender.mother", name=self.mother.name_orig or self.mother.name_modern)
+        for number, rel in enumerate(self.relatives, 1):
             if rel.person and rel.person.gender:
                 expected = gender_from_relationship(rel.relationship)
                 if expected is not None and rel.person.gender != expected:
-                    raise ValueError(
+                    raise coded(ValueError(
                         f"Birth record #{record_num}: relative gender must be {expected.name} "
                         f"for relationship '{rel.relationship}', "
                         f"got '{rel.person.gender}' for '{rel.person.name_orig}'"
-                    )
+                    ), "gender.relative", name=rel.person.name_orig or rel.person.name_modern, number=number)
 
     def derive_child_patronymic(self) -> str | None:
         father_name = self.father.name_modern if self.father else None
