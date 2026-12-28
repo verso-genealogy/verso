@@ -463,7 +463,7 @@ def test_the_script_reads_the_index_the_build_writes(as_built: tuple[str, str, d
     lang, page, index = as_built
     status, items = _search(page, "петр", tmp_path)
     found = [row for row in index["rows"] if "петр" in row[0]]
-    assert status == ("%d " % len(found) + {"ru": "упоминаний", "en": "mentions"}[lang]) and len(found) > 10
+    assert status == f"{len(found)} {'упоминаний' if lang == 'ru' else 'mentions'}" and len(found) > 10
     said = set()
     for _, written, modern, record, role in found:
         book, _, name, unread = index["records"][record]

@@ -19,7 +19,8 @@ from verso.core import i18n
 from verso.core.records.encode import encode_namespace
 from verso.core.records.ids import Ids
 from verso.ru import REPOSITORY
-from verso.ru.domain import Gender, page, person
+from verso.ru.domain import Gender, person
+from verso.ru.domain import page as leaf
 from verso.ru.dsl.records.births import birth, birth_records
 from verso.ru.dsl.records.deaths import death, death_records
 from verso.ru.dsl.records.marriages import marriage, marriage_records
@@ -514,7 +515,7 @@ def test_whose_relative_one_is_goes_by_the_sex_of_who_stands_there(lang: str, sa
     """The reference word of the DSL names a slot in the masculine; the page looks at who stands in it."""
     def man() -> Any:
         return person("Карпъ", "Ильинъ")
-    records = birth_records("ЦГА", "47", "9", "1", VILLAGE, "Церковь", 1861, *page("1", birth(
+    records = birth_records("ЦГА", "47", "9", "1", VILLAGE, "Церковь", 1861, *leaf("1", birth(
         1, Gender.MALE, 3, 4, b_month=Month.MAY, k_month=Month.MAY, child=person("Нилъ"), father=person("Лука", "Ильинъ"),
         mother=person("Дарья", "Ильина"), god_parent1=person("Василій", "Петровъ"), god_parent2=person("Анна", "Иванова"),
         relatives=[relative(man(), Relationship.FATHER, "восприемника №1"), relative(man(), Relationship.HUSBAND, "восприемника №2"),
@@ -531,13 +532,13 @@ def test_whose_relative_one_is_goes_by_the_sex_of_who_stands_there(lang: str, sa
 def test_whose_relative_one_is_at_a_wedding_and_at_a_death(ui: Ui) -> None:
     def man() -> Any:
         return person("Карпъ", "Ильинъ")
-    wedding = marriage_records("ЦГА", "47", "9", "2", VILLAGE, "Церковь", 1861, *page("1", marriage(
+    wedding = marriage_records("ЦГА", "47", "9", "2", VILLAGE, "Церковь", 1861, *leaf("1", marriage(
         1, 9, Month.JANUARY, groom=person("Иванъ", "Петровъ"), bride=person("Анна", "Иванова"),
         witness1=person("Василій", "Петровъ"), witness2=person("Марья", "Петрова"),
         relatives=[relative(man(), Relationship.FATHER, "жених"), relative(man(), Relationship.FATHER, "невеста"),
                    relative(man(), Relationship.FATHER, "поручитель №1"), relative(man(), Relationship.HUSBAND, "поручитель №2"),
                    relative(man(), Relationship.FATHER, "кто-то")])))
-    dead = death_records("ЦГА", "47", "9", "3", VILLAGE, "Церковь", 1861, *page("1", death(
+    dead = death_records("ЦГА", "47", "9", "3", VILLAGE, "Церковь", 1861, *leaf("1", death(
         1, Gender.FEMALE, 2, 4, Month.MARCH, Month.MARCH, deceased=person("Анна"), relatives=[relative(man(), Relationship.FATHER)]),
         death(1, Gender.MALE, 2, 4, Month.MARCH, Month.MARCH, deceased=person("Нилъ"), relatives=[relative(man(), Relationship.FATHER)])))
     assert _relatives(_own(wedding, dead), ui) == [
@@ -559,7 +560,7 @@ def test_a_member_and_a_record_are_named_as_a_list_says_them(site: model.Site, u
     assert records.entry_name(unnumbered, books[DEATHS], ui) == "Смерть"
 
 
-def test_a_line_names_a_parish_other_than_the_sites_own(site: model.Site, ui: Ui) -> None:
+def test_a_line_names_a_parish_other_than_the_sites_own(site: model.Site) -> None:
     """The site's own is the parish most of its records name, and its village: they are not said on every line."""
     assert pages.own_parishes(site) == {"Маниловка"}
     named = {book_.village: pages.parish(book_, pages.own_parishes(site)) for book_ in site.books}
