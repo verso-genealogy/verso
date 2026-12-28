@@ -7,8 +7,9 @@
 .src { font-size: .92em; }
 a.person-link.one { text-decoration: underline dotted; text-underline-offset: 4px; }   /* no page of their own: the record */
 a.person-link.one:hover { text-decoration: underline solid; }
-.kids { list-style: none; margin: .25rem 0 .4rem; padding: 0 0 0 .9rem; border-left: 2px solid var(--line); }
-.kids.first { margin: 0; padding: .15rem 0 0; border: 0; }
+.kids { list-style: none; margin: 0; padding: .15rem 0 0; }
+.p.under { border-top: 0; padding-top: 0; }                   /* the children of a marriage, under the spouse */
+.p.under .role { padding-left: .9rem; }
 .kids li { padding: .12rem 0; }
 .forms { margin: -.4rem 0 0; }
 
@@ -16,9 +17,6 @@ a.person-link.one:hover { text-decoration: underline solid; }
 .person { display: inline-block; padding: 0 .5rem; margin-left: .25rem; border: 1px solid var(--line); border-radius: var(--r-pill);
   font: 500 .72rem/1.5 var(--font-mono); white-space: nowrap; vertical-align: .08em; }
 .person:hover { border-color: var(--accent); text-decoration: none; }
-
-/* every mention: an age on one line */
-.ment td:nth-child(4) { white-space: nowrap; }
 
 /* the index */
 .letters a { padding: 0 .45rem; }
@@ -30,11 +28,4 @@ a.person-link.one:hover { text-decoration: underline solid; }
   .life .who-c { grid-template-columns: 1fr; }
   .plist li { grid-template-columns: 1fr auto; }
   .plist .person-link { grid-column: 1 / -1; }
-  /* every mention: a row a block, its year at the side */
-  .ment thead { display: none; }
-  .ment, .ment tbody { display: block; }
-  .ment tr { display: grid; grid-template-columns: 3.2rem 1fr; padding: .5rem 0; border-top: 1px solid var(--line); }
-  .ment td { grid-column: 2; padding: .05rem 0; border: 0; }
-  .ment td:first-child { grid-column: 1; grid-row: 1 / span 4; font-weight: 600; }
-  .ment td:empty { display: none; }
 }

@@ -2319,6 +2319,10 @@ persons = "Люди"
 about = "О селе"
 search = "Поиск"
 
+[site.record]
+male = "м"
+female = "ж"
+
 [site.search]
 label = "Поиск по имени"
 placeholder = "имя или фамилия"
@@ -2328,9 +2332,8 @@ noscript = "Поиску нужен JavaScript. Без него человека
 loading = "Читаю указатель…"
 none = "Ничего не найдено."
 error = "Указатель не загрузился."
-found = "Найдено: {count}."
 more = "Показаны первые {limit} — уточните запрос."
-found_of = "Найдено: {count} из {total}."
+mentions_of = "{found} из {total}"
 none_of = "С этим отбором ничего не найдено, без него — {total}."
 filters = "Отбор"
 any = "любой"
@@ -2444,6 +2447,15 @@ occupation = "занятие"
 deceased_female = "умершая"
 godparent_female = "восприемница"
 soldier = "военнослужащий"
+witness_female = "поручительница"
+witness_death_female = "свидетельница"
+head_female = "хозяйка"
+relative = "родственник"
+member = "член двора"
+listed = "в списке"
+kin_of = "{kin} {of}"
+of_deceased = "умершего"
+of_deceased_female = "умершей"
 
 [site.persons.kin]
 father = "отец"

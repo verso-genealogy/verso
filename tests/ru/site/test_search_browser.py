@@ -31,7 +31,8 @@ from urllib.parse import parse_qsl, quote, urlencode
 import pytest
 
 from tests.ru.site.test_build import _build
-from verso.ru.site import model
+from verso.ru.messages import t
+from verso.ru.site import model, pages
 
 _MAC = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 # (path, title, year, source, parish): the sources and the parishes are those the fixture's site draws as choices.
@@ -39,15 +40,18 @@ BOOKS = [["books/manilovka/1-1-1/1900/birth/", "Рождения 1900 — Ман
          ["books/manilovka/1-1-1/1901/death/", "Смерти 1901 — Маниловка", 1901, "metric", "Маниловка"],
          ["books/zamanilovka/2-2-2/1828/household/", "Ревизия 1828 — Заманиловка", 1828, "census", "Заманиловка"],
          ["books/manilovka/card/wwi/", "Карточки: ПМВ", None, "cards", "Маниловка"]]
-# (written, modern, book, anchor, role, unread) — the index's row, its folded text the build's own.
+# (book, anchor, name, unread), and (written, modern, record, role) — the index's row, its folded text the build's own.
+RECORDS = [[0, "m1", "Рождение № 1 (м)", 0], [0, "m2", "Рождение № 2 (м)", 0], [1, "m4а", "Смерть № 4 (м)", 1],
+           [1, "m1~2", "Смерть № 1 (м)", 0], [0, "f3", "Рождение № 3 (ж)", 0], [2, "h1", "Двор № 1", 0],
+           [3, "c1", "Карточки: военная служба", 1]]
 PEOPLE = [
-    ("Насѣмовъ Ѳеодоръ", "Насемов Федор", 0, "m1", "Отец", 0),
-    ("Ѳеодоръ Сѣмовъ", "Федор Семов", 0, "m2", "Младенец", 0),
-    ("Іоаннъ Ѵпаркинъ", "Иоанн Ипаркин", 1, "m4а", "Умерший", 1),
-    ("Подъячевъ Ёлкинъ", "", 1, "m1~2", "Отец", 0),
-    ("Марья", "", 0, "f3", "Мать", 0),
-    ("Ѳеодоръ Шкатулкинъ", "Федор Шкатулкин", 2, "h1", "Глава семьи", 0),
-    ("Шкатулкинъ Ѳеодоръ", "Шкатулкин Федор", 3, "c1", "Солдат", 1),
+    ("Насѣмовъ Ѳеодоръ", "Насемов Федор", 0, "отец"),
+    ("Ѳеодоръ Сѣмовъ", "Федор Семов", 1, "младенец"),
+    ("Іоаннъ Ѵпаркинъ", "Иоанн Ипаркин", 2, "умерший"),
+    ("Подъячевъ Ёлкинъ", "", 3, "отец"),
+    ("Марья", "", 4, "мать"),
+    ("Ѳеодоръ Шкатулкинъ", "Федор Шкатулкин", 5, "хозяин"),
+    ("Шкатулкинъ Ѳеодоръ", "Шкатулкин Федор", 6, "военнослужащий"),
 ]
 
 
@@ -63,10 +67,9 @@ MANY = 10_234
 
 
 def _index() -> dict[str, Any]:
-    rows = [[model.fold(f"{written} {modern}"), written, modern, book, anchor, role, unread]
-            for written, modern, book, anchor, role, unread in PEOPLE]
-    rows += [["многоимъ", "Многоимъ", "", 0, f"m{n}", "Отец", 0] for n in range(MANY)]
-    return {"books": BOOKS, "rows": rows}
+    rows = [[model.fold(f"{written} {modern}"), written, modern, record, role] for written, modern, record, role in PEOPLE]
+    rows += [["многоимъ", "Многоимъ", "", 0, "отец"] for _ in range(MANY)]
+    return {"books": BOOKS, "records": RECORDS, "rows": rows}
 
 
 def _year(text: str) -> int | None:
@@ -78,8 +81,9 @@ def _year(text: str) -> int | None:
     return int(value) if value.is_integer() else None
 
 
-def _kept(book: list[Any], row: list[Any], narrow: dict[str, str]) -> bool:
+def _kept(record: list[Any], narrow: dict[str, str]) -> bool:
     """What the filters keep, worked out in Python: years either way round, a book without one out of any bound."""
+    book = BOOKS[record[0]]
     low, high = (_year(narrow.get(key, "")) for key in ("from", "to"))
     if low is not None and high is not None and low > high:
         low, high = high, low
@@ -90,7 +94,7 @@ def _kept(book: list[Any], row: list[Any], narrow: dict[str, str]) -> bool:
     return ((low is None or book[2] >= low) and (high is None or book[2] <= high)
             and (narrow.get("source") not in sources or book[3] == narrow["source"])
             and (narrow.get("village") not in villages or book[4] == narrow["village"])
-            and not (narrow.get("reviewed") == "1" and row[6]))
+            and not (narrow.get("reviewed") == "1" and record[3]))
 
 
 def _matched(query: str) -> list[list[Any]]:
@@ -105,7 +109,7 @@ def _matched(query: str) -> list[list[Any]]:
 
 
 def _expected(query: str, narrow: dict[str, str] | None = None) -> list[str]:
-    return [row[1] for row in _matched(query) if _kept(BOOKS[row[3]], row, narrow or {})]
+    return [row[1] for row in _matched(query) if _kept(RECORDS[row[3]], narrow or {})]
 
 
 # A page of the same site that opens the search for «федор» (its source one the page does not offer) in a frame,
@@ -128,7 +132,7 @@ frame.addEventListener("load", function () {
   function look(step) {
     seen[step] = { status: page.getElementById("status").textContent,
                    address: decodeURIComponent(frame.contentWindow.location.search),
-                   results: page.querySelectorAll("#results li").length };
+                   results: page.querySelectorAll("#results tbody tr").length };
   }
   answered(function () {
     look("loaded");
@@ -154,6 +158,34 @@ frame.addEventListener("load", function () {
 """
 
 
+# The search page of a village of a long name in frames as wide as two phones: where each part of the bar stands, the
+# lines the menu takes, how wide the page is, and how a mention is laid.
+_PHONES = """<!doctype html><meta charset="utf-8"><title>phones</title><pre id="out"></pre>
+<iframe width="390" height="800" src="search/?q=%D1%84%D0%B5%D0%B4%D0%BE%D1%80"></iframe>
+<iframe width="320" height="800" src="search/?q=%D1%84%D0%B5%D0%B4%D0%BE%D1%80"></iframe>
+<script>
+var frames = Array.from(document.querySelectorAll("iframe"));
+window.addEventListener("load", function look() {
+  if (frames.some(function (frame) { return !frame.contentDocument.querySelector("#results tbody tr"); })) {
+    setTimeout(look, 25);
+    return;
+  }
+  document.getElementById("out").textContent = JSON.stringify(frames.map(function (frame) {
+    var page = frame.contentDocument;
+    page.querySelector(".brand").textContent = "Село с очень длинным названием Маниловка";
+    function box(what) { return page.querySelector(what).getBoundingClientRect(); }
+    var tops = Array.from(page.querySelectorAll(".top nav a"), function (link) { return link.getBoundingClientRect().top; });
+    return { width: page.documentElement.scrollWidth, wide: frame.clientWidth, brand: box(".brand").top, name: box(".brand").bottom,
+             theme: box(".theme").top, end: box(".theme").right, menu: box(".top nav").top, under: box(".top nav").bottom,
+             search: box(".top .search").top, links: tops.length, lines: new Set(tops).size,
+             head: getComputedStyle(page.querySelector(".ment thead")).display,
+             row: getComputedStyle(page.querySelector(".ment tbody tr")).display };
+  }));
+});
+</script>
+"""
+
+
 @pytest.fixture(scope="module")
 def served(tmp_path_factory: pytest.TempPathFactory, file_node: dict[str, Any]) -> Iterator[str]:
     """The fixture's site with the test's index, served on a port of its own; the address of its search page."""
@@ -161,6 +193,7 @@ def served(tmp_path_factory: pytest.TempPathFactory, file_node: dict[str, Any]) 
     _build(file_node, out)
     (out / "search" / "index.json").write_text(json.dumps(_index(), ensure_ascii=False), encoding="utf-8")
     (out / "driver.html").write_text(_DRIVER, encoding="utf-8")       # a page that sets a filter on the search's
+    (out / "phones.html").write_text(_PHONES, encoding="utf-8")
     handler = functools.partial(_Quiet, directory=str(out))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -298,16 +331,26 @@ def _ended(pid: int) -> int:
 
 
 def _search(page: str, query: str, tmp_path: Path, narrow: dict[str, str] | None = None,
-            ) -> tuple[str, list[tuple[str, str]]]:
+            ) -> tuple[str, list[tuple[str, list[str]]]]:
     """The search page after the browser ran `query`, narrowed as the address asks: its status line and each
-    result's (link, text)."""
+    result's (link, the text of its cells); the table is hidden when nothing is listed."""
     dom = _dom(f"{page}?{urlencode({'q': query, **(narrow or {})}, quote_via=quote)}", tmp_path)
     status = re.search(r'<p id="status"[^>]*>(.*?)</p>', dom, re.S)
-    found = re.search(r'<ol id="results"[^>]*>(.*?)</ol>', dom, re.S)
+    found = re.search(r'<div class="scroll" id="results"([^>]*)>.*?<tbody>(.*?)</tbody>', dom, re.S)
     assert status and found, dom[-2000:]
-    items = [(unescape(href), re.sub(r"<[^>]+>", "", unescape(text)))
-             for href, text in re.findall(r'<li><a href="([^"]*)">(.*?)</li>', found.group(1), re.S)]
-    return unescape(status.group(1)), items
+    items = []
+    for row in re.findall(r"<tr>(.*?)</tr>", found.group(2), re.S):
+        link = re.search(r'<a href="([^"]*)">', row)
+        assert link, row
+        items.append((unescape(link.group(1)),
+                      [unescape(re.sub(r"<[^>]+>", "", cell)) for cell in re.findall(r"<td>(.*?)</td>", row, re.S)]))
+    assert ("hidden" in found.group(1)) == (not items)
+    return unescape(re.sub(r"<[^>]+>", "", status.group(1))), items
+
+
+def _counted(count: int) -> str:
+    """«1 упоминание», «4 упоминания», «10 234 упоминаний»: as the pages count them."""
+    return str(pages.counted(t("site.names.mentions", count=count), count))
 
 
 @pytest.mark.parametrize("query", [
@@ -319,31 +362,33 @@ def test_the_search_finds_in_a_browser_what_python_folds_alike(served: str, quer
     only at a word's end) and lists a word that begins a name before one found inside another."""
     status, items = _search(served, query, tmp_path)
     expected = _expected(query)
-    assert [next(row[1] for row in _index()["rows"] if text.startswith(row[1])) for _, text in items] == expected
-    assert status == ("Ничего не найдено." if not expected else f"Найдено: {len(expected)}.")
+    assert _shown(items) == expected
+    assert status == ("Ничего не найдено." if not expected else _counted(len(expected)))
 
 
 def test_a_result_leads_to_its_record_and_says_what_it_is(served: str, tmp_path: Path) -> None:
     """A result links to its book's page and the record's anchor (encoded, «~» kept), shows the modern name, marks
-    a record not yet read against its scan, and names the role and the book."""
+    a record not yet read against its scan, and names the role, the year and the record."""
     _, items = _search(served, "семов", tmp_path)
     assert items[0] == ("../books/manilovka/1-1-1/1900/birth/#m2",
-                        "Ѳеодоръ Сѣмовъ Федор Семов — Младенец, Рождения 1900 — Маниловка")
+                        ["1900", "младенец", "Ѳеодоръ Сѣмовъ Федор Семов", "Рождение № 2 (м)"])
     assert items[1][0] == "../books/manilovka/1-1-1/1900/birth/#m1"           # «Насѣмовъ»: found inside a word
     _, items = _search(served, "ипаркин", tmp_path)
     assert items == [("../books/manilovka/1-1-1/1901/death/#m4%D0%B0",
-                      "Іоаннъ Ѵпаркинъ Иоанн Ипаркин не вычитано — Умерший, Смерти 1901 — Маниловка")]
+                      ["1901", "умерший", "Іоаннъ Ѵпаркинъ Иоанн Ипаркин", "Смерть № 4 (м) не вычитано"])]
     _, items = _search(served, "елкин", tmp_path)
     assert items[0][0] == "../books/manilovka/1-1-1/1901/death/#m1~2"
+    _, items = _search(served, "шкатулкинъ ѳеодоръ", tmp_path, {"source": "cards"})
+    assert items[0][1][0] == ""                                              # a card's file is of no year
 
 
 def test_a_count_of_five_figures_is_grouped_as_the_pages_group_it(served: str, tmp_path: Path) -> None:
     status, items = _search(served, "многоим", tmp_path)
-    assert status.startswith("Найдено: 10\u00a0234.") and len(items) == 200
+    assert status == "10\u00a0234 упоминания. Показаны первые 200 — уточните запрос." and len(items) == 200
 
 
-def _shown(items: list[tuple[str, str]]) -> list[str]:
-    return [next(row[1] for row in _index()["rows"] if text.startswith(row[1])) for _, text in items]
+def _shown(items: list[tuple[str, list[str]]]) -> list[str]:
+    return [next(row[1] for row in _index()["rows"] if cells[2].startswith(row[1])) for _, cells in items]
 
 
 @pytest.mark.parametrize("narrow", [
@@ -363,9 +408,9 @@ def test_the_filters_the_address_sets_narrow_what_is_found(served: str, narrow: 
     if not expected:
         assert status == f"С этим отбором ничего не найдено, без него — {total}."
     elif len(expected) < total:
-        assert status == f"Найдено: {len(expected)} из {total}."
+        assert status == f"{_counted(len(expected))} из {total}"
     else:
-        assert status == f"Найдено: {total}."
+        assert status == _counted(total)
 
 
 def test_the_filters_are_shown_by_the_script(served: str, tmp_path: Path) -> None:
@@ -383,12 +428,28 @@ def test_a_filter_changed_searches_again_and_the_address_keeps_it(served: str, t
     out = re.search(r'<pre id="out">(.*?)</pre>', dom, re.S)
     assert out and out.group(1), dom[-2000:]
     seen = json.loads(unescape(out.group(1)))
-    assert seen["loaded"]["source"] == 0 and seen["loaded"]["status"] == "Найдено: 4."
-    assert seen["changed"]["status"] == "Найдено: 1 из 4." and seen["changed"]["results"] == 1
+    assert seen["loaded"]["source"] == 0 and seen["loaded"]["status"] == "4 упоминания"
+    assert seen["changed"]["status"] == "1 упоминание из 4" and seen["changed"]["results"] == 1
     assert dict(parse_qsl(seen["changed"]["address"].removeprefix("?"))) == {"q": "федор", "source": "census"}
-    assert seen["submitted"]["status"] == "Найдено: 1 из 2." and seen["submitted"]["results"] == 1
+    assert seen["submitted"]["status"] == "1 упоминание из 2" and seen["submitted"]["results"] == 1
     assert dict(parse_qsl(seen["submitted"]["address"].removeprefix("?"))) == {
         "q": "шкатулкин", "from": "1800", "source": "census", "village": "Заманиловка", "reviewed": "1"}
+
+
+def test_on_a_phone_the_bar_and_the_mentions_fit(served: str, tmp_path: Path) -> None:
+    """The bar is three rows — the village's name with the theme button at its end, the menu, the search — however long
+    the name is: the menu's links run in lines, never in a column. A mention is a block, and nothing is wider than the
+    screen."""
+    dom = _dom(served.removesuffix("search/") + "phones.html", tmp_path,
+               ready='document.getElementById("out") !== null && document.getElementById("out").textContent !== ""')
+    out = re.search(r'<pre id="out">(.*?)</pre>', dom, re.S)
+    assert out
+    for seen in json.loads(unescape(out.group(1))):
+        assert seen["width"] <= seen["wide"], seen
+        assert seen["brand"] < seen["menu"] and seen["theme"] < seen["name"] <= seen["menu"], seen
+        assert seen["end"] > seen["wide"] - 40, seen
+        assert seen["under"] <= seen["search"] and seen["lines"] <= 2 < seen["links"], seen
+        assert (seen["head"], seen["row"]) == ("none", "grid"), seen
 
 
 def test_the_page_is_read_when_ready_whatever_the_browser_does_after(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,

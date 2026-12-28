@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import html
+import json
 import re
 from calendar import Month
 from collections.abc import Mapping
@@ -154,16 +155,16 @@ def test_a_page_tells_a_life_by_its_records(built: Path) -> None:
                                  "не вычитано: 1", "В книгах: Иванъ Петровъ Сидоровъ"]
     rows = re.sub(r"\n(?!рождение|брак)", " ", life).strip().splitlines()
     assert rows == [
-        "рождение около 1850 Браки 1870, № 1 — по возрасту: 20 лет в 1870 году",
-        "брак 9 января 1870 Анна Ивановна Сидорова · Браки 1870, № 1",
-        "брак 9 января 1880 Марья Петровна Сидорова · Браки 1880, № 1"]
+        "рождение около 1850 Брак № 1 — по возрасту: 20 лет в 1870 году",
+        "брак 9 января 1870 Анна Ивановна Сидорова · Брак № 1",
+        "брак 9 января 1880 Марья Петровна Сидорова · Брак № 1"]
 
 
 def test_each_marriage_has_its_own_children(built: Path) -> None:
     text = _text(_page(built, "persons/ivan_sidorov"))
     family = text.split("Семья\n")[1].split("Все упоминания")[0].splitlines()
-    assert family == ["жена", "Анна Ивановна Сидорова ок. 1852 — 1879", "Петр Иванович Сидоров род. 1871",
-                      "жена", "Марья Петровна Сидорова род. ок. 1855", "Анна Ивановна Сидорова род. 1881"]
+    assert family == ["жена", "Анна Ивановна Сидорова ок. 1852 — 1879", "дети", "Петр Иванович Сидоров род. 1871",
+                      "жена", "Марья Петровна Сидорова род. ок. 1855", "дети", "Анна Ивановна Сидорова род. 1881"]
 
 
 def test_a_half_sister_is_said_to_be_one(built: Path) -> None:
@@ -183,18 +184,39 @@ def test_every_mention_is_a_row_with_whose_record_it_is(built: Path) -> None:
     page_ = _page(built, "persons/ivan_sidorov")
     rows = [re.sub(r"<br>", " | ", row) for row in re.findall(r"<tr>(<td>.*?)</tr>", page_)]
     said = [[re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", cell))).strip() for cell in re.findall(
-        r"<td>(.*?)</td>", row)] for row in rows]
+        r"<td[^>]*>(.*?)</td>", row)] for row in rows]
     assert said == [
-        ["1870", "Жених | невеста: Анна Иванова", "Иванъ Петровъ Сидоровъ", "20 лет", "Браки 1870, № 1"],
-        ["1871", "Отец | ребёнок: Петръ", "Иванъ Петровъ Сидоровъ", "", "Рождения 1871, № 1 не вычитано"],
-        ["1879", "Муж | умерла: Анна Иванова", "Иванъ Петровъ Сидоровъ", "", "Смерти 1879, № 1"],
-        ["1880", "Жених | невеста: Марья Петрова", "Иванъ Петровъ Сидоровъ", "30 лет", "Браки 1880, № 1"],
-        ["1881", "Отец | ребёнок: Анна", "Иванъ Петровъ Сидоровъ", "", "Рождения 1881, № 1"]]
+        ["1870", "жених | невеста: Анна Иванова", "Иванъ Петровъ Сидоровъ", "20 лет", "Брак № 1"],
+        ["1871", "отец | ребёнок: Петръ", "Иванъ Петровъ Сидоровъ", "", "Рождение № 1 (м) не вычитано"],
+        ["1879", "муж умершей | умерла: Анна Иванова", "Иванъ Петровъ Сидоровъ", "", "Смерть № 1 (ж)"],
+        ["1880", "жених | невеста: Марья Петрова", "Иванъ Петровъ Сидоровъ", "30 лет", "Брак № 1"],
+        ["1881", "отец | ребёнок: Анна", "Иванъ Петровъ Сидоровъ", "", "Рождение № 1 (ж)"]]
+
+
+def test_the_search_the_surnames_and_the_persons_say_a_mention_in_the_same_words(built: Path) -> None:
+    """A mention is one line wherever it is listed: the role and the record of a person's page are the search's and the
+    surname's."""
+    def cells(row: str) -> list[str]:
+        return [html.unescape(re.sub(r"<[^>]+>", "", cell)) for cell in re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)]
+
+    def rows(page_: str) -> list[str]:
+        return re.findall(r"<tr>(<td.*?)</tr>", page_.split('<table class="ment">')[1])
+    index = json.loads((built / "search" / "index.json").read_text(encoding="utf-8"))
+    said = {(str(index["books"][book][2] or ""), written, role, name)
+            for _, written, _, record, role in index["rows"] for book, _, name, _ in [index["records"][record]]}
+    persons = [cells(re.sub(r"<br>.*?</td>", "</td>", row, count=1)) for key in ("ivan_sidorov", "anna_ivanova", "anna_ivanovna")
+               for row in rows(_page(built, f"persons/{key}"))]
+    assert len(persons) > 6
+    for year, role, written, _, record in persons:
+        assert (year, written, role, record.removesuffix(" не вычитано")) in said
+    surname = [cells(re.sub(r' <span class="modern d">.*?</span>', "", row)) for row in rows(_page(built, "names/Сидоров"))]
+    for year, role, written, record in surname:
+        assert (year, written, role, record.removesuffix(" не вычитано")) in said
 
 
 def test_a_womans_part_is_a_womans_word(built: Path) -> None:
-    assert "Умершая" in _page(built, "persons/anna_ivanova")
-    assert "Восприемница" in _page(built, "persons/anna_ivanovna")
+    assert "<td>умершая</td>" in _page(built, "persons/anna_ivanova")
+    assert "<td>восприемница<br>" in _page(built, "persons/anna_ivanovna")
 
 
 def test_who_stood_godparent_and_for_whom(node: dict[str, Any], tmp_path: Path) -> None:
@@ -216,7 +238,7 @@ def test_the_possibly_living_are_counted_not_named(built: Path) -> None:
     other two are counted on his page, on their sister's and on their godmother's, and named on none."""
     text = _text(_page(built, "persons/petr_sidorov"))
     children = text.split("жена\n")[1].split("Крёстные")[0].splitlines()
-    assert children == ["Ольга Васильевна Сидорова упом. 1912–1918", "Марья Петровна Сидорова род. 1912",
+    assert children == ["Ольга Васильевна Сидорова упом. 1912–1918", "дети", "Марья Петровна Сидорова род. 1912",
                         "Анна Петровна Сидорова 1917 — 1918",
                         "ещё 2 ребёнка, без имени: родились в 1916 году или позже, смерть не записана"]
     table = text.split("Все упоминания\n")[1]
@@ -539,8 +561,8 @@ def test_a_wife_of_records_nobody_joined_is_one_row(tmp_path: Path) -> None:
     namespace = _couple_of(IVAN_SIDOROV, (1861, "Петръ", KSENIJA), (1863, "Лука", KSENIJA), (1865, "Ѳома", person("Анна", "Ильина")))
     family = _family(tmp_path, namespace, "ivan", ivan="Иванъ")
     assert family == ["жена", "Ксения Лукинична Сидорова упом. 1861 (2 упоминания, не сведены)",
-                      "Петр Иванович Сидоров род. 1861", "Лука Иванович Сидоров род. 1863",
-                      "жена", "Анна Ильинична Сидорова упом. 1865", "Фома Иванович Сидоров род. 1865"]
+                      "дети", "Петр Иванович Сидоров род. 1861", "Лука Иванович Сидоров род. 1863",
+                      "жена", "Анна Ильинична Сидорова упом. 1865", "дети", "Фома Иванович Сидоров род. 1865"]
 
 
 def _with_a_godson(namespace: dict[str, Any]) -> dict[str, Any]:
@@ -695,7 +717,7 @@ def test_the_folds_christening_leaves_the_recorded_birth() -> None:
 def test_a_fixed_date_the_record_gives_is_the_records(node: dict[str, Any], tmp_path: Path) -> None:
     _build(node, tmp_path / "site", _folds({"petr_sidorov": {"fixed": (Birth(Date(1871, 5, 3), "Маниловка"),)}}))
     life = _text(_page(tmp_path / "site", "persons/petr_sidorov")).split("Жизнь\n")[1]
-    assert life.startswith("рождение\n3 мая 1871 Рождения 1871, № 1 не вычитано\nрождение\n3 мая 1871 Маниловка · не из записей")
+    assert life.startswith("рождение\n3 мая 1871 Рождение № 1 (м) не вычитано\nрождение\n3 мая 1871 Маниловка · не из записей")
 
 
 def test_one_mother_of_no_patronymic_is_one_mother(tmp_path: Path) -> None:
@@ -782,11 +804,11 @@ def test_a_burial_is_told_as_a_christening_is(tmp_path: Path) -> None:
     namespace = {"deaths": death_records("ЦГА", "47", "9", "3", VILLAGE, "Церковь", 1879, *page("1", death(
         1, Gender.MALE, 2, 4, Month.MARCH, Month.MARCH, deceased=person("Петръ", "Ивановъ"), age=27))), **_with_a_godson({})}
     same = _life(tmp_path / "a", namespace, {"known": (Known(Burial(Date(1879, 3, 4))),)})
-    assert "погребение" not in same and "2 марта 1879 Смерти 1879" in same
+    assert "погребение" not in same and "2 марта 1879 Смерть № 1 (м)" in same
     other = _life(tmp_path / "b", namespace, {"fixed": (Death(Date(1879, 3, 1)),)})
-    assert f"1 марта 1879 {ADDED}" in other and "погребение\n4 марта 1879 Смерти 1879" in other
+    assert f"1 марта 1879 {ADDED}" in other and "погребение\n4 марта 1879 Смерть № 1 (м)" in other
     yearless = _life(tmp_path / "c", namespace, {"fixed": (Death(Date(None, 3)),)})
-    assert "2 марта 1879 Смерти 1879" in yearless and f"март {ADDED}" in yearless
+    assert "2 марта 1879 Смерть № 1 (м)" in yearless and f"март {ADDED}" in yearless
 
 
 def test_a_bound_of_two_cards_is_told_once_and_a_place_after_its_death(tmp_path: Path) -> None:

@@ -339,9 +339,9 @@ def test_a_surname_gathers_its_mentions_and_its_feminine_form(site: model.Site, 
     assert list(found) == ["Сидоров"] and found["Сидоров"].title == "Сидоров, Сидорова"
     page = pages.name(found["Сидоров"], pages.NAMES, site, ui, ctx)
     rows = [_text(row) for row in re.findall(r"<tr><td>(.*?)</tr>", page)]
-    assert rows[0] == "1900 Иванъ Иван Петрович Сидоров Младенец Рождения, Маниловка"
-    assert rows[2] == "1900 Марья Петрова Марья Петровна Сидорова Мать Рождения, Маниловка"
-    assert rows[-1] == "1917 Петръ Ивановъ Сидоровъ Петр Иванович Сидоров Человек Список избирателей, Горюхино"
+    assert rows[0] == "1900 младенец Иванъ Иван Петрович Сидоров Рождение № 1 (м)"
+    assert rows[2] == "1900 мать Марья Петрова Марья Петровна Сидорова Рождение № 1 (м)"
+    assert rows[-1] == "1917 в списке Петръ Ивановъ Сидоровъ Петр Иванович Сидоров Список № 2"
     assert 'href="../../books/manilovka/47-9-755/1900/birth/#m1"' in page
 
 
@@ -381,17 +381,23 @@ def test_the_search_index_leads_each_mention_to_its_record(site: model.Site, ui:
     assert len(data["rows"]) == len(site.mentions)
     books = [book[0] for book in data["books"]]
     assert books[1] == "books/manilovka/47-9-755/1900/birth/"
-    father = next(row for row in data["rows"] if row[1] == "Петръ Ивановъ Сидоровъ" and row[5] == "Отец")
+    father = next(row for row in data["rows"] if row[1] == "Петръ Ивановъ Сидоровъ" and row[4] == "отец")
     assert father == ["петр иванович сидоров петр иванов сидоров", "Петръ Ивановъ Сидоровъ",
-                      "Петр Иванович Сидоров", 1, "m1", "Отец", 0]
-    unread = {row[4]: row[6] for row in data["rows"] if row[3] == 1 and row[5] == "Младенец"}
+                      "Петр Иванович Сидоров", father[3], "отец"]
+    assert data["records"][father[3]] == [1, "m1", "Рождение №\u00a01 (м)", 0]
+    assert len({(book, anchor) for book, anchor, _, _ in data["records"]}) == len(data["records"])     # each once
+    held = [data["records"][row[3]] for row in data["rows"] if row[4] == "младенец"]
+    unread = {anchor: said for book, anchor, _, said in held if book == 1}
     assert unread == {"m1": 0, "f2": 1, "f3": 1, "m4": 0, "m4а": 0}        # a held and a listed record alike
 
 
 def test_the_search_page_works_without_its_script(site: model.Site, ctx: Context) -> None:
     page = pages.search(site, ctx)
     assert "<noscript>" in page and 'href="../names/"' in page
-    assert 'data-found="Найдено: {count}."' in page and 'src="../assets/search.js"' in page
+    assert ('data-mentions="{&quot;one&quot;: &quot;{count} упоминание&quot;, &quot;few&quot;: &quot;{count} упоминания&quot;, '
+            '&quot;many&quot;: &quot;{count} упоминаний&quot;}"') in page
+    assert '<div class="scroll" id="results" hidden><table class="ment"><thead><tr><th>год</th>' in page
+    assert 'src="../assets/search.js"' in page
     assert 'data-unread="не вычитано"' in page
 
 
@@ -440,7 +446,7 @@ def test_the_search_page_draws_its_filters_in_the_form_hidden_until_its_script(s
     assert _options(page, "village") == [("", "любой"), ("Горюхино", "Горюхино"), ("Заманиловка", "Заманиловка"),
                                          ("Маниловка", "Маниловка"), ("Хлестаковка", "Хлестаковка")]
     assert '<input type="checkbox" name="reviewed" id="reviewed" value="1"> только вычитанные' in page
-    assert 'data-found-of="Найдено: {count} из {total}."' in page
+    assert 'data-of="{found} из {total}"' in page
     assert 'data-none-of="С этим отбором ничего не найдено, без него — {total}."' in page
 
 
@@ -473,9 +479,10 @@ def test_a_civil_register_is_a_source_of_its_own(changed: Change, ctx: Context) 
 
 def test_a_mention_of_a_marriage_names_the_kinship(site: model.Site, ui: Ui) -> None:
     witness = next(m for m in site.mentions if m.entry.book_id == MARRIAGES and m.role == "witness")
-    assert pages.role_label(witness, ui) == "Поручитель"
+    assert pages.role_said(witness, ui) == "поручитель"
+    assert pages.role_said(witness, ui, female=True) == "поручительница"
     relative = next(m for m in site.mentions if m.role == "relative" and m.entry.book_id == BIRTHS)
-    assert pages.role_label(relative, ui) == "отец восприемника №1"
+    assert pages.role_said(relative, ui) == "отец восприемника №\u00a01"
 
 
 def test_the_books_of_one_file_and_year_stand_as_a_year_lists_them(changed: Change, ui: Ui, ctx: Context) -> None:

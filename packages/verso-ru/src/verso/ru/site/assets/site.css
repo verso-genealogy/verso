@@ -189,6 +189,11 @@ td a { font-weight: 500; }
 .members .attrs::before { content: none; }
 .members td:nth-child(3) { min-width: 11rem; }
 
+/* mentions, on every page that lists them: an age on one line, the modern form under the written */
+.ment .age { white-space: nowrap; }
+.ment .modern { display: block; margin: 0; }
+.ment td:last-child { min-width: 9rem; }
+
 /* lists, the front page */
 .facts, .stats, .books, .ways, .names, .prose-list { list-style: none; padding: 0; }
 .facts { display: flex; flex-wrap: wrap; gap: .35rem .5rem; margin: .2rem 0 1.1rem; }
@@ -221,8 +226,6 @@ td a { font-weight: 500; }
 .names { columns: 14rem; column-gap: 1.6rem; }
 .names li { break-inside: avoid; padding: .12rem 0; }
 .names .n { color: var(--faint); font: .72rem var(--font-mono); }
-.results { padding-left: 0; list-style: none; }
-.results li { margin: 0; padding: .5rem 0; border-bottom: 1px solid var(--line); }
 .around { display: flex; gap: .5rem; margin-top: 1.6rem; }
 .around a { padding: .32rem .9rem; border: 1px solid var(--line); border-radius: var(--r-pill); color: var(--text); font: 550 .86rem var(--font-body); }
 .around a:hover { border-color: var(--accent); text-decoration: none; }
@@ -232,7 +235,18 @@ td a { font-weight: 500; }
   .top { width: 100%; margin: 0; border-radius: 0; border-width: 0 0 1px; }
   main { width: 100%; margin: 0; border-radius: 0; border-width: 0; padding: 1rem 1rem 2rem; box-shadow: none; }
   .p, .more { grid-template-columns: 1fr; }
-  .search > input { width: 100%; } .search { flex: 1 1 100%; order: 1; }   /* the last row; the theme button by the menu */
+  /* three rows: the name with the theme button at the end, the menu whole, the search */
+  .brand { flex: 1; min-width: 0; margin-right: 0; }
+  .top nav { flex: 1 1 100%; order: 1; }
+  .search { flex: 1 1 100%; order: 2; min-width: 0; }
+  .filters label { min-width: 0; } .filters select { min-width: 0; }
+  /* mentions: a row a block, its year at the side */
+  .ment thead { display: none; }
+  .ment, .ment tbody { display: block; }
+  .ment tr { display: grid; grid-template-columns: 3.2rem 1fr; padding: .5rem 0; border-top: 1px solid var(--line); }
+  .ment td { grid-column: 2; padding: .05rem 0; border: 0; }
+  .ment td:first-child { grid-column: 1; grid-row: 1 / span 4; font-weight: 600; }
+  .ment td:empty { display: none; }
   h1 { font-size: 1.9rem; }
   body::before { display: none; }
 }

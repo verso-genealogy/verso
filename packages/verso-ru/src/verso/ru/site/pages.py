@@ -16,6 +16,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
+from verso.core import i18n
 from verso.ru.messages import t
 from verso.ru.site import model, records, shell, urls
 from verso.ru.site.model import Book, Mention, Site
@@ -472,45 +473,82 @@ def nameless(site: Site) -> tuple[Mention, ...]:
     return tuple(sorted(found, key=lambda m: name_key(m.given or m.as_written)))
 
 
-def role_label(mention: Mention, ui: Ui) -> str:
-    """Who the persona is in its record: the slot's name, a relative's kinship, a member's place."""
-    kind = ui.kind(str(mention.entry.node.get("kind")))
-    link = mention.persona.get("link") or {}
-    if (relation := records.value(link, "relationship")) is not None:
-        ref = records.value(link, "relationship_ref")
-        return ui.enum("relationship", relation[0]) + (f" {ref[0]}" if ref else "")
-    if (role := records.value(link, "role")) is not None:
-        return ui.enum("census_role", role[0])
-    for slot in kind["slots"]:
-        if slot["role"] == mention.role:
-            return ui.label(slot["label"])
-    return mention.role
-
-
 def shown(mention: Mention) -> str:
     """A mention as a link's text: its name as written, or that none was («(имя не записано)») — a link
     must say where it leads."""
     return mention.as_written or str(t("site.names.unnamed"))
 
 
+def _woman(persona: Mapping[str, Any]) -> bool:
+    gender = records.value(persona, "gender")
+    return gender is not None and gender[0] == "female"
+
+
+def role_said(mention: Mention, ui: Ui, *, female: bool | None = None) -> str:
+    """Who the persona is in its record, as a list of mentions says it, in small letters: a relative's kinship and
+    whose («отец невесты», «сын умершей»), a member's place in the household, else the slot — a woman by a woman's
+    word. `female` — what the records of one person say together; else the persona's own."""
+    node, link = mention.entry.node, mention.persona.get("link") or {}
+    code, role = str(node.get("kind")), mention.role
+    kind = ui.kind(code)
+    if female is None:
+        female = _woman(mention.persona)
+    if (relation := records.value(link, "relationship")) is not None:
+        kin = ui.enum("relationship", relation[0])
+        if (ref := records.value(link, "relationship_ref")) is not None:
+            return str(t("site.persons.role.kin_of", kin=kin, of=records.whose(ref[0], kind, ui))).lower()
+        if code == "death":
+            dead = next((each for each in node["persons"] if each.get("role") == "deceased"), {})
+            return str(t("site.persons.role.kin_of", kin=kin, of=t("site.persons.role.of_deceased_female") if _woman(dead)
+                         else t("site.persons.role.of_deceased"))).lower()
+        return kin.lower()
+    if (place := records.value(link, "role")) is not None:
+        return str(t("site.persons.role.head_female")) if female and place[0] == "head" else ui.enum("census_role", place[0]).lower()
+    if code == "external_record" and mention.entry.book_id.rsplit("/", 1)[-1] in ("wwi", "wwii"):
+        return str(t("site.persons.role.soldier"))
+    if role == "relative":
+        return str(t("site.persons.role.relative"))
+    if role == "member":
+        return str(t("site.persons.role.member"))
+    if female and role == "deceased":
+        return str(t("site.persons.role.deceased_female"))
+    if female and role == "godparent":
+        return str(t("site.persons.role.godparent_female"))
+    if female and role == "witness":
+        return str(t("site.persons.role.witness_death_female") if code == "death" else t("site.persons.role.witness_female"))
+    if code == "listed_person":
+        return str(t("site.persons.role.listed"))
+    label = next((slot["label"] for slot in kind["slots"] if slot["role"] == role), None)
+    return ui.label(label).lower() if label else role
+
+
+def mention_table(rows: Iterable[Sequence[str]], *, aged: bool = False, attrs: str = "") -> str:
+    """Mentions as every page lists them — a surname's, a person's, the search's —: the year, who in the record, as
+    written, the age where the page tells it (`aged`), the record. A cell is markup."""
+    heads = [t("site.col.year"), t("site.persons.col.role"), t("site.persons.col.written"),
+             *([t("site.persons.col.age")] if aged else []), t("site.persons.col.record")]
+    body = "".join("<tr>" + "".join(f'<td class="age">{cell}</td>' if aged and n == 3 else f"<td>{cell}</td>"
+                                    for n, cell in enumerate(row)) + "</tr>" for row in rows)
+    head = "".join(f"<th>{E(str(label))}</th>" for label in heads)
+    return (f'<div class="scroll"{attrs}><table class="ment"><thead><tr>{head}</tr></thead>'
+            f"<tbody>{body}</tbody></table></div>")
+
+
 def _mention_rows(mentions: Sequence[Mention], site: Site, ui: Ui, up: str,
                   doubtful: frozenset[int] = frozenset()) -> str:
     books = {b.id: b for b in site.books}
-    rows: list[str] = []
+    rows: list[list[str]] = []
     for place, mention in enumerate(mentions):
         book_ = books[mention.entry.book_id]
         href = f"{up}{E(book_.path)}#{urls.fragment(mention.entry.anchor)}"
         modern = (f' <span class="modern d">{E(mention.modern)}</span>'
                   if mention.modern and model.fold(mention.modern) != model.fold(mention.as_written) else "")
+        doubt = f' <span class="doubt" title="{E(str(t("site.names.doubtful")))}">?</span>' if place in doubtful else ""
         badge = f' <span class="badge">{E(str(t("site.unreviewed")))}</span>' if mention.entry.unreviewed else ""
-        if place in doubtful:
-            badge = f' <span class="doubt" title="{E(str(t("site.names.doubtful")))}">?</span>' + badge
-        rows.append(f'<tr><td>{book_.year if book_.year is not None else ""}</td>'
-                    f'<td><a href="{href}">{E(shown(mention))}</a>{modern}{badge}</td>'
-                    f"<td>{E(role_label(mention, ui))}</td><td>{E(kind_title(book_, ui))}, {E(book_.village)}</td></tr>")
-    head = "".join(f"<th>{E(str(label))}</th>" for label in (
-        t("site.col.year"), t("site.col.name"), t("site.col.relation"), t("site.col.book")))
-    return f'<div class="scroll"><table><thead><tr>{head}</tr></thead><tbody>{"".join(rows)}</tbody></table></div>'
+        rows.append([str(book_.year) if book_.year is not None else "", E(role_said(mention, ui)),
+                     f'<a href="{href}">{E(shown(mention))}</a>{doubt}{modern}',
+                     f'<span title="{E(book_title(book_, ui))}">{E(records.entry_name(mention.entry, book_, ui))}</span>{badge}'])
+    return mention_table(rows)
 
 
 def name(page_: NamePage, section: str, site: Site, ui: Ui, ctx: Context) -> str:
@@ -601,15 +639,34 @@ def _source_label(name: str) -> str:
 
 def search_index(site: Site, ui: Ui) -> str:
     """`search/index.json`: the books — where each is, its name, and what the filters ask of it: its year (none
-    for a book without one), its source, its parish — and, for each mention, what a query is compared with (the
-    modern and the written forms folded), what is shown, where it leads, and 1 where its record is unread."""
+    for a book without one), its source, its parish —; the records that name anyone — the book, the anchor, the name
+    (`records.entry_name`), and 1 where it is unread —; and, for each mention, what a query is compared with (the
+    modern and the written forms folded), what is shown, its record and who the persona is in it."""
     place = {book_.id: n for n, book_ in enumerate(site.books)}
-    rows = [[model.fold(f"{m.modern} {m.as_written}"), shown(m),
-             m.modern if model.fold(m.modern) != model.fold(m.as_written) else "",
-             place[m.entry.book_id], m.entry.anchor, role_label(m, ui), int(m.entry.unreviewed)]
-            for m in site.mentions]
-    data = {"books": [[b.path, book_title(b, ui), b.year, source(b), b.village] for b in site.books], "rows": rows}
+    entries: dict[str, int] = {}
+    said: list[list[Any]] = []
+    rows: list[list[Any]] = []
+    for m in site.mentions:
+        if m.entry.id not in entries:
+            entries[m.entry.id] = len(said)
+            at = place[m.entry.book_id]
+            said.append([at, m.entry.anchor, records.entry_name(m.entry, site.books[at], ui), int(m.entry.unreviewed)])
+        rows.append([model.fold(f"{m.modern} {m.as_written}"), shown(m),
+                     m.modern if model.fold(m.modern) != model.fold(m.as_written) else "",
+                     entries[m.entry.id], role_said(m, ui)])
+    data = {"books": [[b.path, book_title(b, ui), b.year, source(b), b.village] for b in site.books],
+            "records": said, "rows": rows}
     return json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n"
+
+
+def _counted_forms(lang: str) -> str:
+    """How many mentions a search finds, in every plural form of the site's language, by the form's name (CLDR's, as
+    a browser's `Intl.PluralRules` tells it): the script says the number."""
+    forms: dict[str, str] = {}
+    for count in range(1, 121):
+        if (form := i18n.plural(lang, count)) not in forms:
+            forms[form] = str(t("site.names.mentions", count=count)).replace(str(count), "{count}", 1)
+    return json.dumps(forms, ensure_ascii=False)
 
 
 def _choice(name: str, label: object, choices: Sequence[tuple[str, str]]) -> str:
@@ -656,11 +713,12 @@ def search(site: Site, ctx: Context) -> str:
             f'<noscript><p>{E(str(t("site.search.noscript")))} <a href="../{NAMES}/">{E(str(t("site.nav.names")))}</a>.</p></noscript>'
             f'<p id="status" role="status" data-loading="{E(str(t("site.search.loading")))}" '
             f'data-none="{E(str(t("site.search.none")))}" data-error="{E(str(t("site.search.error")))}" '
-            f'data-found="{E(str(t("site.search.found", count="{count}")))}" data-group="{E(str(t("site.number.group")))}" '
-            f'data-found-of="{E(str(t("site.search.found_of", count="{count}", total="{total}")))}" '
+            f'data-mentions="{E(_counted_forms(ctx.lang))}" data-group="{E(str(t("site.number.group")))}" '
+            f'data-of="{E(str(t("site.search.mentions_of", found="{found}", total="{total}")))}" '
             f'data-none-of="{E(str(t("site.search.none_of", total="{total}")))}" '
             f'data-more="{E(str(t("site.search.more", limit="{limit}")))}" '
-            f'data-unread="{E(str(t("site.unreviewed")))}" data-limit="{SEARCH_LIMIT}"></p><ol id="results" class="results"></ol>')
+            f'data-unread="{E(str(t("site.unreviewed")))}" data-limit="{SEARCH_LIMIT}"></p>'
+            + mention_table((), attrs=' id="results" hidden'))
     return shell.page(str(t("site.nav.search")), body, ctx=ctx, path=path, scripts=(shell.SEARCH_JS,))
 
 

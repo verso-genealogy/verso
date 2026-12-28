@@ -2525,6 +2525,10 @@ persons = "People"
 about = "About the place"
 search = "Search"
 
+[site.record]
+male = "m"
+female = "f"
+
 [site.search]
 label = "Search by name"
 placeholder = "a name or a surname"
@@ -2534,9 +2538,8 @@ noscript = "The search needs JavaScript. Without it, find a person in the index 
 loading = "Reading the index…"
 none = "Nothing found."
 error = "The index did not load."
-found = "Found: {count}."
 more = "The first {limit} are shown — narrow the query."
-found_of = "Found: {count} of {total}."
+mentions_of = "{found} of {total}"
 none_of = "Nothing found with these filters; without them, {total}."
 filters = "Filters"
 any = "any"
@@ -2650,6 +2653,15 @@ occupation = "occupation"
 deceased_female = "deceased"
 godparent_female = "godmother"
 soldier = "soldier"
+witness_female = "surety"
+witness_death_female = "witness"
+head_female = "head"
+relative = "relative"
+member = "household member"
+listed = "on the list"
+kin_of = "{of} {kin}"
+of_deceased = "the deceased's"
+of_deceased_female = "the deceased's"
 
 [site.persons.kin]
 father = "father"

@@ -101,15 +101,7 @@ class Drawing:
 
     def role(self, mention: Mention) -> str:
         """Who the person is in a record, a woman by a woman's word where the slot's is a man's."""
-        code = str(mention.entry.node.get("kind"))
-        if self.people.female(self.people.key_of(mention)):
-            if mention.role == "deceased":
-                return str(t("site.persons.role.deceased_female"))
-            if mention.role == "godparent":
-                return str(t("site.persons.role.godparent_female"))
-        if code == "external_record" and mention.entry.book_id.rsplit("/", 1)[-1] in ("wwi", "wwii"):
-            return str(t("site.persons.role.soldier"))
-        return pages.role_label(mention, self.ui).lower()
+        return pages.role_said(mention, self.ui, female=self.people.female(self.people.key_of(mention)))
 
     # ---------------------------------------------------------------- links
 
@@ -126,15 +118,11 @@ class Drawing:
         return f"{book.path}#{urls.fragment(mention.entry.anchor)}"
 
     def source(self, mention: Mention) -> str:
-        """The record a line is of: «Рождения 1850, № 3», and that it is not yet read against its scan."""
-        book, node = self.people.books[mention.entry.book_id], mention.entry.node
-        year = f" {book.year}" if book.year is not None else ""
-        number = records.value(node, "number") or records.value(node, "family_id")
-        # The number stays on its sign's line.
-        told = f", {records.entry_title(mention.entry, book, self.ui)}".replace("№ ", "№\u00a0") if number else ""
+        """The record a line is of: «Рождение № 3 (м)», its book in the hint, and that it is not yet read against its scan."""
+        book = self.people.books[mention.entry.book_id]
         badge = f' <span class="badge">{_say(t("site.unreviewed"))}</span>' if mention.entry.unreviewed else ""
-        return (f'<a class="src" href="{self.up}{E(self._record(mention))}">'
-                f"{E(pages.kind_title(book, self.ui))}{year}{E(told)}</a>{badge}")
+        return (f'<a class="src" href="{self.up}{E(self._record(mention))}" title="{E(pages.book_title(book, self.ui))}">'
+                f"{E(records.entry_name(mention.entry, book, self.ui))}</a>{badge}")
 
     # ---------------------------------------------------------------- the head
 
@@ -353,7 +341,9 @@ class Drawing:
             children = [child for child in children if child not in theirs]
             label = (t("site.persons.kin.wife") if people.female(group[0]) or not people.female(key)
                      else t("site.persons.kin.husband"))
-            rows.append(_row(label, f"<div>{self._one(group)}{self._listed(theirs, children=True)}</div>"))
+            rows.append(_row(label, f"<div>{self._one(group)}</div>"))
+            if theirs:                                        # of this marriage: a line of their own, under the spouse's
+                rows.append(_row(t("site.persons.kin.children"), self._listed(theirs, children=True, first=True), under=True))
         if children:
             rows.append(_row(t("site.persons.kin.children"), self._listed(children, children=True, first=True)))
         return f'<div class="people">{"".join(rows)}</div>' if rows else ""
@@ -410,18 +400,13 @@ class Drawing:
         return ""
 
     def table(self, key: str) -> str:
-        rows: list[str] = []
+        rows: list[list[str]] = []
         for mention in self.people.mentions(key):
-            beside, role = self._beside(mention), self.role(mention)
-            cells = [str(self.people.year(mention) or ""),
-                     E(role[:1].upper() + role[1:]) + (f'<br><span class="k">{E(beside)}</span>' if beside else ""),
-                     E(pages.shown(mention)), E(format_age(self.people.age(mention)) or ""), self.source(mention)]
-            rows.append("<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>")
-        head = "".join(f"<th>{_say(label)}</th>" for label in (
-            t("site.col.year"), t("site.persons.col.role"), t("site.persons.col.written"), t("site.persons.col.age"),
-            t("site.persons.col.record")))
-        return (f'<div class="scroll"><table class="ment"><thead><tr>{head}</tr></thead>'
-                f'<tbody>{"".join(rows)}</tbody></table></div>')
+            beside = self._beside(mention)
+            rows.append([str(self.people.year(mention) or ""),
+                         E(self.role(mention)) + (f'<br><span class="k">{E(beside)}</span>' if beside else ""),
+                         E(pages.shown(mention)), E(format_age(self.people.age(mention)) or ""), self.source(mention)])
+        return pages.mention_table(rows, aged=True)
 
     def foot(self, key: str) -> str:
         """Who joined the records, the place in the village's data that says why, and the page's address."""
@@ -443,8 +428,9 @@ class Drawing:
         return shell.page(self.name(key), "".join(parts) + self.foot(key), ctx=self.ctx, path=urls.person_path(key))
 
 
-def _row(label: object, body: str) -> str:
-    return f'<div class="p"><div class="role">{_say(label)}</div>{body}</div>'
+def _row(label: object, body: str, *, under: bool = False) -> str:
+    """A line of a list, `under` — of the one over it: the children of a marriage under the spouse."""
+    return f'<div class="{"p under" if under else "p"}"><div class="role">{_say(label)}</div>{body}</div>'
 
 
 # ---------------------------------------------------------------- the index, the moved, the links of the books

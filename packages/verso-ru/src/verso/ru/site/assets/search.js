@@ -4,7 +4,8 @@
   var form = document.getElementById("search");
   var input = document.getElementById("q");
   var status = document.getElementById("status");
-  var list = document.getElementById("results");
+  var results = document.getElementById("results");
+  var list = results && results.querySelector("tbody");
   if (!form || !input || !status || !list) { return; }
   var limit = parseInt(status.dataset.limit, 10) || 200;
   // What narrows a search: the page draws only those the site has a use for (more than one year, source, parish;
@@ -48,8 +49,9 @@
     };
   }
 
-  // A book is [path, title, year, source, parish]: a bound of years leaves out a book without one.
-  function kept(want, book, row) {
+  // A book is [path, title, year, source, parish], a record [book, anchor, name, unread], a row [folded, written,
+  // modern, record, role]. A bound of years leaves out a book without one.
+  function kept(want, book, record) {
     if (want.low !== null || want.high !== null) {
       if (typeof book[2] !== "number") { return false; }
       if (want.low !== null && book[2] < want.low) { return false; }
@@ -57,7 +59,37 @@
     }
     if (want.source && book[3] !== want.source) { return false; }
     if (want.village && book[4] !== want.village) { return false; }
-    return !(want.reviewed && row[6]);
+    return !(want.reviewed && record[3]);
+  }
+
+  // «17 упоминаний», the number set apart: in the form the page's language counts so many in. // i18n: content
+  var forms = JSON.parse(status.dataset.mentions || "{}");
+  var rules = window.Intl && Intl.PluralRules ? new Intl.PluralRules(document.documentElement.lang || "en") : null;
+  function counted(count) {
+    var form = forms[rules ? rules.select(count) : "other"] || forms.other || forms.many || "{count}";
+    var parts = form.split("{count}"), out = document.createDocumentFragment(), number = document.createElement("b");
+    number.textContent = grouped(count);
+    out.append(parts[0], number, parts.slice(1).join("{count}"));
+    return out;
+  }
+
+  // How many were found, of how many without the filters, and that not all are drawn.
+  function tell(found, matched) {
+    status.textContent = "";
+    if (found < matched) {
+      var parts = status.dataset.of.replace("{total}", grouped(matched)).split("{found}");
+      status.append(parts[0], counted(found), parts.slice(1).join(""));
+    } else {
+      status.append(counted(found));
+    }
+    if (found > limit) { status.append(". " + status.dataset.more.replace("{limit}", String(limit))); }
+  }
+
+  function cell(line, text) {
+    var made = document.createElement("td");
+    made.textContent = text;
+    line.appendChild(made);
+    return made;
   }
 
   function load() {
@@ -73,6 +105,7 @@
     var words = fold(query).split(/\s+/).filter(Boolean);
     var mine = ++turn;
     list.textContent = "";
+    results.hidden = true;
     if (!words.length) { status.textContent = ""; return; }
     load().then(function (data) {
       if (mine !== turn) { return; }
@@ -86,42 +119,45 @@
       });
       var matched = first.concat(rest);
       var want = asked();
-      var found = matched.filter(function (row) { return kept(want, data.books[row[3]], row); });
+      var found = matched.filter(function (row) { 
+        var record = data.records[row[3]];
+        return kept(want, data.books[record[0]], record);
+      });
       var parts = document.createDocumentFragment();
       found.slice(0, limit).forEach(function (row) {
-        var book = data.books[row[3]];
-        var item = document.createElement("li");
-        var link = document.createElement("a");
-        link.href = "../" + book[0] + "#" + encodeURIComponent(row[4]).replace(/%7E/g, "~");
+        var record = data.records[row[3]], book = data.books[record[0]];
+        var line = document.createElement("tr");
+        cell(line, book[2] === null ? "" : String(book[2]));
+        cell(line, row[4]);
+        var name = cell(line, ""), link = document.createElement("a");
+        link.href = "../" + book[0] + "#" + encodeURIComponent(record[1]).replace(/%7E/g, "~");
         link.textContent = row[1];
-        item.appendChild(link);
+        name.appendChild(link);
         if (row[2]) {
           var modern = document.createElement("span");
           modern.className = "modern d";
           modern.textContent = row[2];
-          item.appendChild(document.createTextNode(" "));
-          item.appendChild(modern);
+          name.append(" ", modern);
         }
-        if (row[6]) {
+        var said = cell(line, ""), named = document.createElement("span");
+        named.textContent = record[2];
+        named.title = book[1];
+        said.appendChild(named);
+        if (record[3]) {
           var unread = document.createElement("span");
           unread.className = "badge";
           unread.textContent = status.dataset.unread;
-          item.appendChild(document.createTextNode(" "));
-          item.appendChild(unread);
+          said.append(" ", unread);
         }
-        item.appendChild(document.createTextNode(" — " + row[5] + ", " + book[1]));
-        parts.appendChild(item);
+        parts.appendChild(line);
       });
       list.appendChild(parts);
-      var total = grouped(matched.length);
       if (!found.length) {
-        status.textContent = matched.length ? status.dataset.noneOf.replace("{total}", total) : status.dataset.none;
+        status.textContent = matched.length ? status.dataset.noneOf.replace("{total}", grouped(matched.length)) : status.dataset.none;
         return;
       }
-      status.textContent = (found.length < matched.length
-        ? status.dataset.foundOf.replace("{count}", grouped(found.length)).replace("{total}", total)
-        : status.dataset.found.replace("{count}", grouped(found.length))) +
-        (found.length > limit ? " " + status.dataset.more.replace("{limit}", String(limit)) : "");
+      results.hidden = false;
+      tell(found.length, matched.length);
     }).catch(function () { if (mine === turn) { status.textContent = status.dataset.error; } });
   }
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import dataclasses
 import html
+import re
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any, TypeGuard
 
@@ -273,9 +274,25 @@ def _people(entry: Entry, book: Book, kind: Mapping[str, Any], ui: Ui,
             ref = value(link, "relationship_ref")
             extra = [found for path in item if path not in ("relationship", "relationship_ref")
                      if (found := _labelled(link, path, item, ui))]
-            rows.append(_row(label + (f" {ref[0]}" if ref else ""),
+            if ref is not None:
+                label = str(t("site.persons.role.kin_of", kin=label, of=whose(ref[0], kind, ui)))
+            rows.append(_row(label,
                              persona_html(persona, book, ui, links, extra)))
     return (f'<div class="people">{"".join(rows)}</div>' if rows else ""), used
+
+
+def whose(ref: object, kind: Mapping[str, Any], ui: Ui) -> str:
+    """Whose relative a persona is, in the schema's words for a slot («невесты», «восприемника № 2»); a word the record
+    has of its own as it is."""
+    text = str(ref)
+    for group in kind["groups"]:
+        for field in group["item"]["fields"]:
+            for choice in (field.get("ref") or {}).get("choices", ()):
+                word = re.escape(choice["word"]).replace(re.escape("{n}"), r"(?P<n>\d+)")
+                if found := re.fullmatch(word, text):
+                    said = str(Message(ui.package, choice["label"], found.groupdict()))
+                    return said.replace("№ ", "№\u00a0")
+    return text
 
 
 # ---------------------------------------------------------------- a household
@@ -450,6 +467,20 @@ def entry_title(entry: Entry, book: Book, ui: Ui) -> str:
                     or (ui.label(kind["label"]), "d"))[0]).capitalize()
         return f"{word} № {number[0]}"
     return f"№ {number[0]}" if number else ui.label(kind["label"])
+
+
+def entry_name(entry: Entry, book: Book, ui: Ui) -> str:
+    """A record as a list of mentions names it, the App's words: «Рождение № 7 (м)», «Двор № 12», «Смерть» where the
+    book gives no number, «Карточки: судимость» for a card of an external source."""
+    node = entry.node
+    if node["kind"] == "external_record":
+        return str(t("site.book.cards", kind=ui.enum("external_source_kind", book.kind)))
+    number = value(node, "number") or value(node, "family_id")
+    if node["kind"] == "household" or not number:
+        return entry_title(entry, book, ui).replace("№ ", "№\u00a0")
+    gender = value(node, "gender", ("written",))        # the section: a metric book numbers the men and the women apart
+    said = {"male": t("site.record.male"), "female": t("site.record.female")}.get(str(gender[0])) if gender else None
+    return f"{ui.label(ui.kind(str(node.get('kind')))['label'])} №\u00a0{number[0]}" + (f" ({said})" if said else "")
 
 
 def _head(entry: Entry, book: Book, ui: Ui) -> str:
