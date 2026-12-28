@@ -24,8 +24,9 @@ def coded[E: Exception](error: E, code: str, **params: str | int | None) -> E:
 
 
 def called(person: Any) -> str:
-    """What the page calls a person a refusal is about: the given name, or whatever else of the name the source has."""
-    held = (getattr(person, name, None) for name in ("name_orig", "name_modern", "patr_orig", "patr_old", "last_name", "last_name_modern"))
+    """What the page calls a person a refusal is about: the given name, or whatever else of the name is written — a patronymic
+    derived from the father is not."""
+    held = (getattr(person, name, None) for name in ("name_orig", "name_modern", "patr_orig", "last_name"))
     return next((name for name in held if name), "?")
 
 
