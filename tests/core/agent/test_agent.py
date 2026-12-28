@@ -22,6 +22,7 @@ from verso.core.agent.keys import ENV_SERVER, ENV_TOKEN, SERVICE, Kept
 SERVER = "https://verso.example.org"
 CONTRACT: list[dict[str, Any]] = json.loads(Path(__file__).with_name("contract.json").read_text(encoding="utf-8"))["asked"]
 TOKEN = "verso_agent_0000000000000000_invented"
+OFFERS = next(s["body"] for s in CONTRACT if s["path"].endswith("/proposals") and "dry_run" not in s["body"])
 LEAF = next(s["body"] for s in CONTRACT if s["path"].endswith("/leaves") and s["status"] == 202)
 
 
@@ -216,7 +217,7 @@ def test_what_it_reads(server: Server, run: Ran, tmp_path: Path):
                        (("records", "--book", book, "--label", label), _of("records")),
                        (("records", "--book", book, "--label", label, "--blind"), _of("records", 1)),
                        (("task", "--book", book, "--label", label), _of("task")), (("task", "--kind", "marking"), _of("task", 1)),
-                       (("people", "--book", book), _of("people"))):
+                       (("people", "--book", book), _of("people")), (("records", "--ref", OFFERS["proposals"][0]["ref"]), _of("records", 2))):
         code, said, err = run(*argv)
         assert (code, err) == (0, "") and said == {k: v for k, v in step["answer"].items() if k != "ok"}, argv
     out = tmp_path / "leaf.jpg"
@@ -242,6 +243,29 @@ def test_a_leaf_is_sent_and_waited_for(server: Server, run: Ran, tmp_path: Path)
 
 
 @pytest.mark.usefixtures("connected")
+def test_proposals_are_sent_asked_after_and_taken_back(server: Server, run: Ran, tmp_path: Path):
+    """The schema and the name are given them; one of them refused makes the exit code 1, whatever became of the others."""
+    file = tmp_path / "offers.json"
+    file.write_text(json.dumps({"proposals": OFFERS["proposals"]}, ensure_ascii=False), encoding="utf-8")
+    code, said, _ = run("propose", str(file), "--dry-run")
+    assert (code, said["state"], said["counts"]) == (1, "trial", {"would_offer": 1, "refused": 1})
+    code, said, _ = run("propose", str(file))
+    assert (code, [p["state"] for p in said["proposals"]]) == (1, ["waiting", "refused"]) and server.asked[-1][3] == OFFERS
+    assert submission_of(OFFERS) == OFFERS["submission"] == said["submission"]
+    assert run("status", OFFERS["submission"])[0] == 1
+    code, said, _ = run("withdraw", OFFERS["submission"])
+    assert (code, said["withdrawn"], said["counts"]) == (0, 1, {"withdrawn": 1, "refused": 1})
+    server.replies = [ConnectionError("reset")]                                       # sent again, it is the same upload
+    assert _client(server, []).propose(OFFERS)["submission"] == OFFERS["submission"]
+
+
+@pytest.mark.usefixtures("connected")
+def test_offered_whole_is_exit_code_0(server: Server, run: Ran):
+    server.replies = [_json(200, {"ok": True, "submission": "offers-0001", "state": "done", "proposals": [{"n": 0, "state": "waiting"}, {"n": 1, "state": "replaced"}]})]
+    assert run("status", "offers-0001")[0] == 0
+
+
+@pytest.mark.usefixtures("connected")
 @pytest.mark.parametrize(("state", "record", "code"), [("running", "waiting", 3), ("done", "skipped", 0), ("done", "failed", 1)])
 def test_how_an_upload_stands_is_the_exit_code(server: Server, run: Ran, state: str, record: str, code: int):
     server.replies = [_json(200, {"ok": True, "submission": "leaf-0001", "state": state, "records": [{"n": 0, "state": record}]})]
@@ -249,11 +273,19 @@ def test_how_an_upload_stands_is_the_exit_code(server: Server, run: Ran, state: 
 
 
 @pytest.mark.usefixtures("connected")
-@pytest.mark.parametrize("said", ["{", "[]"])
+@pytest.mark.parametrize("told", [None, [None], [{"id": "p1"}]])
+def test_an_answer_of_another_shape_is_shown_as_it_came(server: Server, run: Ran, told: object):
+    server.replies = [_json(200, {"ok": True, "submission": "offers-0001", "state": "done", "proposals": told})]
+    assert run("status", "offers-0001")[0] == 0
+
+
+@pytest.mark.usefixtures("connected")
+@pytest.mark.parametrize("said", ["{", "[]", '{"proposals": "\\ud800"}', '{"proposals": ' + "[" * 200_000 + "]" * 200_000 + "}"], ids=["cut", "list", "half", "deep"])
 def test_a_file_that_is_no_leaf_goes_nowhere(server: Server, run: Ran, tmp_path: Path, said: str):
     file = tmp_path / "leaf.json"
     file.write_text(said, encoding="utf-8")
-    assert run("send", str(file))[0] == 2 and run("send", str(tmp_path / "none.json"))[0] == 2 and server.asked == []
+    for what in ("send", "propose"):
+        assert run(what, str(file))[0] == 2 and run(what, str(tmp_path / "none.json"))[0] == 2 and server.asked == []
 
 
 @pytest.mark.usefixtures("connected")
