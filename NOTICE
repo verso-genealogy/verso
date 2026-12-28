@@ -26,6 +26,11 @@ verso-ru's site draws GitHub's mark beside the footer's link to the village's re
 `mark-github` of Octicons (https://primer.style/octicons) — Copyright (c) 2025 GitHub Inc., MIT License;
 the full text is in verso/ru/site/assets/LICENSE.octicons.txt, which every built site carries.
 
+verso-core's proofsheets (verso/core/proofsheet/assets/fonts/) carry subsets of three fonts within the page, the review
+App's own cuts, each under the SIL Open Font License, Version 1.1, its full text beside it: Onest — Copyright 2021 The Onest
+Project Authors (OFL-Onest.txt); JetBrains Mono — Copyright 2020 The JetBrains Mono Project Authors (OFL-JetBrainsMono.txt);
+Noto Sans, its pre-reform letters alone — Copyright 2022 The Noto Project Authors (OFL-NotoSans.txt).
+
 verso-app includes icons from Lucide (https://lucide.dev) — Copyright (c) Lucide Icons and
 Contributors, ISC License; the icons derived from Feather, Copyright (c) Cole Bemis, MIT License;
 the full text is in verso/app/static/LICENSE.lucide.
