@@ -80,7 +80,7 @@ does ([a corrected record id](#a-corrected-record-id)). `verso stale` catches a 
 ### When a revision's member died
 
 A revision dates a death seldom, and more often says until when a member was alive. The generator writes the death on
-the member's profile by what the line says:
+the member's profile by the first row that fits what the line says:
 
 | The line | The death on Geni |
 |---|---|
@@ -88,13 +88,14 @@ the member's profile by what the line says:
 | the same, without the year | before the roll, about its year |
 | a current age | after the roll's date |
 | no current age, left alive in a known year: transferred, married out, sent for a soldier, fled | after about that year |
-| the same, without the year, but with the age at the previous revision | after about the previous revision's year |
+| the same, without the year, but with the age at the previous revision | after about the previous revision's year, where it is known |
 | anything else | none |
 
 - The first two rows ask for the whole reason: «умер от холеры» is not read as a death. Without a current age, any reason
   that speaks of a death («скончался», «убит», «за смертью») or of an empty household («двор пуст») gives no bound at all.
-- An age that only repeats the previous one is no current age. A member the roll does not name (`hidden=True`) gets no bound.
-- In a [fold](persons.md) an exact death or burial wins over such a bound; of two bounds the later «after» stays, and of
+- An age that only repeats the previous one is no current age.
+  A member the roll does not name (`hidden=True`) gets a death by the first two rows only, never an «after».
+- In a [fold](persons.md) an exact later date of death wins over such a bound; of two bounds the later «after» stays, and of
   the same year the one without «about».
 
 ## The plan

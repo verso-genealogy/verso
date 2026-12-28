@@ -130,9 +130,8 @@ petr_1850 = ""
 
 - **Whose page.** A person of two mentions or more among the records the site draws. A mention in a record the site
   does not hold is passed by.
-- **What it says.** The name — the fold's, else the form most records give —, the spellings of the books; the birth surname a fold gives, beside
-  the married one, or once where nothing says another surname; the life
-  by dates; the parents, the spouses each with the children of that marriage, the brothers and sisters; the godparents,
+- **What it says.** The name — the fold's, else the form most records give —, the spellings of the books; the birth
+  surname a fold gives, beside the married one, or once where nothing says another surname; the life by dates; the parents, the spouses each with the children of that marriage, the brothers and sisters; the godparents,
   the godchildren and the couples the person stood surety for; and every mention, with the role, the spelling, the age and the record. Each
   fact leads to its record, and a record not read against its scan carries its mark here too. A relative with no page
   of their own leads to the record that names them, under a dotted line.
