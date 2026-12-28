@@ -126,7 +126,7 @@ class ImportProblem:
     exception carries them (what it is and what it is about, for a reader that does not read the text)."""
     text: str
     code: str | None = None
-    params: Mapping[str, object] = field(default_factory=dict[str, object])
+    params: Mapping[str, object] = field(default_factory=dict[str, object], hash=False)
 
 
 def import_problem(path: Path, *, cwd: Path, timeout: float = 120) -> ImportProblem | None:

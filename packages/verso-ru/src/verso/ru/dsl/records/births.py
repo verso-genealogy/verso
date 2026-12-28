@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from verso.ru.domain import Person, Gender, RecordDefaults, _set_clergy_status
 from verso.ru.domain.record_defaults import apply_parish_to_clergy
-from verso.ru.domain.refusal import coded
+from verso.ru.domain.refusal import called, coded
 from verso.ru.domain.statuses import child_status_for
 from verso.ru.dsl.records.reviewed import resolve_reviewed
 from verso.ru.naming import (
@@ -316,17 +316,17 @@ class Birth:
             raise coded(ValueError(
                 f"Birth record #{record_num}: record gender '{self.gender}' does not match "
                 f"child gender '{self.child.gender}' for '{self.child.name_orig}'"
-            ), "gender.child", name=self.child.name_orig or self.child.name_modern)
+            ), "gender.child", name=called(self.child))
         if self.father and self.father.gender and self.father.gender != Gender.MALE:
             raise coded(ValueError(
                 f"Birth record #{record_num}: father gender must be MALE, "
                 f"got '{self.father.gender}' for '{self.father.name_orig}'"
-            ), "gender.father", name=self.father.name_orig or self.father.name_modern)
+            ), "gender.father", name=called(self.father))
         if self.mother and self.mother.gender and self.mother.gender != Gender.FEMALE:
             raise coded(ValueError(
                 f"Birth record #{record_num}: mother gender must be FEMALE, "
                 f"got '{self.mother.gender}' for '{self.mother.name_orig}'"
-            ), "gender.mother", name=self.mother.name_orig or self.mother.name_modern)
+            ), "gender.mother", name=called(self.mother))
         for number, rel in enumerate(self.relatives, 1):
             if rel.person and rel.person.gender:
                 expected = gender_from_relationship(rel.relationship)
@@ -335,7 +335,7 @@ class Birth:
                         f"Birth record #{record_num}: relative gender must be {expected.name} "
                         f"for relationship '{rel.relationship}', "
                         f"got '{rel.person.gender}' for '{rel.person.name_orig}'"
-                    ), "gender.relative", name=rel.person.name_orig or rel.person.name_modern, number=number)
+                    ), "gender.relative", name=called(rel.person), number=number)
 
     def derive_child_patronymic(self) -> str | None:
         father_name = self.father.name_modern if self.father else None

@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from verso.ru.domain import EventDate, Person, Gender, RecordDefaults, Side, _set_clergy_status
 from verso.ru.domain.record_defaults import apply_parish_to_clergy
-from verso.ru.domain.refusal import coded
+from verso.ru.domain.refusal import called, coded
 from verso.ru.dsl.records.reviewed import resolve_reviewed
 from verso.ru.naming import derive_patronymic, feminize_surname, get_gender_from_name
 from verso.ru.relationship import Relationship, Relative, gender_from_relationship
@@ -184,12 +184,12 @@ class Marriage:
             raise coded(ValueError(
                 f"Marriage record #{record_num}: groom gender must be MALE, "
                 f"got '{self.groom.gender}' for '{self.groom.name_orig}'"
-            ), "gender.groom", name=self.groom.name_orig or self.groom.name_modern)
+            ), "gender.groom", name=called(self.groom))
         if self.bride and self.bride.gender and self.bride.gender != Gender.FEMALE:
             raise coded(ValueError(
                 f"Marriage record #{record_num}: bride gender must be FEMALE, "
                 f"got '{self.bride.gender}' for '{self.bride.name_orig}'"
-            ), "gender.bride", name=self.bride.name_orig or self.bride.name_modern)
+            ), "gender.bride", name=called(self.bride))
         for number, rel in enumerate(self.relatives, 1):
             if rel.person and rel.person.gender:
                 expected = gender_from_relationship(rel.relationship)
@@ -198,7 +198,7 @@ class Marriage:
                         f"Marriage record #{record_num}: relative gender must be {expected.name} "
                         f"for relationship '{rel.relationship}', "
                         f"got '{rel.person.gender}' for '{rel.person.name_orig}'"
-                    ), "gender.relative", name=rel.person.name_orig or rel.person.name_modern, number=number)
+                    ), "gender.relative", name=called(rel.person), number=number)
 
         # Validate groom/bride status vs marriage number
         if (

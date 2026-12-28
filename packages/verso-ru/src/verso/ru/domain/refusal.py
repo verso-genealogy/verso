@@ -5,6 +5,7 @@ a process as JSON — `verso.core.pipeline.load.import_problem`), and the text i
 from __future__ import annotations
 
 from collections.abc import Mapping
+from typing import Any
 
 from verso.core import i18n
 from verso.core.i18n import Message
@@ -20,6 +21,12 @@ def coded[E: Exception](error: E, code: str, **params: str | int | None) -> E:
     error.verso_code = code  # pyright: ignore[reportAttributeAccessIssue]
     error.verso_params = {name: value for name, value in params.items() if value is not None}  # pyright: ignore[reportAttributeAccessIssue]
     return error
+
+
+def called(person: Any) -> str:
+    """What the page calls a person a refusal is about: the given name, or whatever else of the name the source has."""
+    held = (getattr(person, name, None) for name in ("name_orig", "name_modern", "patr_orig", "patr_old", "last_name", "last_name_modern"))
+    return next((name for name in held if name), "?")
 
 
 def message(code: str | None, params: Mapping[str, object]) -> Message | None:

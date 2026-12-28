@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from verso.ru.domain.refusal import coded
+from verso.ru.domain.refusal import called, coded
 from verso.ru.domain.side import Side
 from verso.ru.domain.status import Status
 from verso.ru.gender import Gender
@@ -119,7 +119,7 @@ class Person:
                 raise coded(ValueError(
                     f"Status '{self.status}' implies gender {self.status.gender!r} "
                     f"but person '{self.name_orig}' has gender {self.gender!r}"), "gender.status",
-                    status=str(self.status), name=name_orig or self.name_modern)
+                    status=str(self.status), name=called(self))
 
         self.comment = comment
         # Род занятий / occupation — a free-text trade or profession

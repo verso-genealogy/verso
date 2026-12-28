@@ -102,6 +102,14 @@ def test_a_refusal_carries_its_code_and_its_params(code: str):
     assert said is not None and str(said)
 
 
+@pytest.mark.parametrize(("father", "name"), [(Person(patr_orig="Петрова"), "Петрова"), (Person(last_name="Примерова", gender=Gender.FEMALE), "Примерова"),
+                                              (Person(gender=Gender.FEMALE), "?")])
+def test_a_person_of_no_given_name_is_called_by_what_there_is(father: Person, name: str):
+    with pytest.raises(ValueError) as caught:
+        _birth(father=father)
+    assert getattr(caught.value, "verso_params", None) == {"name": name}
+
+
 def test_every_code_has_a_text_and_every_text_a_code():
     assert {k.removeprefix(refusal.PREFIX) for k in KEYS} == set(RAISED)
     assert {k for k in CATALOGS["ru"] if k.startswith(refusal.PREFIX)} == set(KEYS)

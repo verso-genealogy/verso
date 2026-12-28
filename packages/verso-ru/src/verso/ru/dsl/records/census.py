@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, TypedDict
 
 from verso.ru.gender import Gender
 from verso.ru.domain import Person, RecordDefaults
-from verso.ru.domain.refusal import coded
+from verso.ru.domain.refusal import called, coded
 from verso.ru.naming import derive_patronymic, derive_old_patronymic, feminize_surname
 from verso.core.records.ids import check_tag
 from verso.core.written import captures_written
@@ -153,10 +153,10 @@ class CensusMember:
         # type itself guarantees a valid month and no range check is needed.
         if self.birth_day is not None and not (1 <= self.birth_day <= 31):
             raise coded(ValueError(f"Invalid birth day: {self.birth_day}"),
-                        "member.birth_day", day=self.birth_day, name=person.name_orig or person.name_modern, member=str(number))
+                        "member.birth_day", day=self.birth_day, name=called(person), member=str(number))
         if self.birth_year is not None and not (1500 <= self.birth_year <= 2000):
             raise coded(ValueError(f"Invalid birth year: {self.birth_year}"),
-                        "member.birth_year", year=self.birth_year, name=person.name_orig or person.name_modern, member=str(number))
+                        "member.birth_year", year=self.birth_year, name=called(person), member=str(number))
         # Upward parent link, separate from `ref_member` (which encodes
         # the CSV's primary `Номер внутри семьи с кем эта связь` —
         # downward for ascending roles like FATHER/MOTHER/UNCLE that
@@ -250,13 +250,13 @@ class CensusMember:
             raise coded(ValueError(
                 f"Gender mismatch: role '{role}' implies {implied_gender}, "
                 f"but person '{person.name_modern}' has gender {person.gender}"
-            ), "gender.member", name=person.name_orig or person.name_modern, member=str(number))
+            ), "gender.member", name=called(person), member=str(number))
         if (secondary_role is None) != (secondary_ref_member is None):
             raise coded(ValueError(
                 f"secondary_role and secondary_ref_member must be set "
                 f"together (got role={secondary_role!r}, "
                 f"ref_member={secondary_ref_member!r})"
-            ), "member.second_role_alone", name=person.name_orig or person.name_modern, member=str(number))
+            ), "member.second_role_alone", name=called(person), member=str(number))
         secondary_implied = ROLE_GENDER.get(secondary_role) if secondary_role else None
         if (secondary_implied and person.gender
                 and person.gender != secondary_implied):
@@ -264,7 +264,7 @@ class CensusMember:
                 f"Gender mismatch: secondary_role '{secondary_role}' "
                 f"implies {secondary_implied}, but person "
                 f"'{person.name_modern}' has gender {person.gender}"
-            ), "gender.second_role", name=person.name_orig or person.name_modern, member=str(number))
+            ), "gender.second_role", name=called(person), member=str(number))
 
     def is_hidden(self) -> bool:
         """True when the member is a manually-added genealogy-chain

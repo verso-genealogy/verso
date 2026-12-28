@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 from verso.ru.domain import Gender, Person, RecordDefaults, _set_clergy_status
 from verso.ru.domain.record_defaults import apply_parish_to_clergy
-from verso.ru.domain.refusal import coded
+from verso.ru.domain.refusal import called, coded
 from verso.ru.dsl.records.reviewed import resolve_reviewed
 from verso.ru.domain.statuses import child_status_for
 from verso.ru.naming import (
@@ -147,7 +147,7 @@ class Death:
             raise coded(ValueError(
                 f"Death record #{record_num}: record gender '{self.gender}' does not match "
                 f"deceased gender '{self.deceased.gender}' for '{self.deceased.name_orig}'"
-            ), "gender.deceased", name=self.deceased.name_orig or self.deceased.name_modern)
+            ), "gender.deceased", name=called(self.deceased))
 
         # Validate that relative gender matches the relationship (if known)
         for number, rel in enumerate(self.relatives, 1):
@@ -158,7 +158,7 @@ class Death:
                         f"Death record #{record_num}: relative gender must be {expected.name} "
                         f"for relationship '{rel.relationship}', "
                         f"got '{rel.person.gender}' for '{rel.person.name_orig}'"
-                    ), "gender.relative", name=rel.person.name_orig or rel.person.name_modern, number=number)
+                    ), "gender.relative", name=called(rel.person), number=number)
 
         # If a father relative is present, set patronymic for deceased if missing
         if self.deceased:
