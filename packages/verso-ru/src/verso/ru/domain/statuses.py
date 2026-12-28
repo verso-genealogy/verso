@@ -103,6 +103,7 @@ KAZENNYJ_PEASANT_BOY = Status("отрок из казенных крестьян
 KAZENNYJ_PEASANT_SON = Status("казенный крестьянский сын", Gender.MALE)
 KAZENNYJ_PEASANT_NEWCONVERT = Status("новокрещёный казенный крестьянин", Gender.MALE)
 KAZENNYJ_PEASANT_WIFE = Status("казенная крестьянская жена", Gender.FEMALE)
+KAZENNYJ_PEASANT_ZHONKA = Status("женка из казенных крестьян", Gender.FEMALE)
 KAZENNYJ_PEASANT_WIDOW = Status("вдова из казенных крестьян", Gender.FEMALE)
 KAZENNYJ_PEASANT_DAUGHTER_MAIDEN = Status("дочь девица из казенных крестьян", Gender.FEMALE)
 KAZENNYJ_PEASANT_MAIDEN = Status("девица из казенных крестьян", Gender.FEMALE)
@@ -143,8 +144,8 @@ PEASANT_SON = Status("крестьянский сын", Gender.MALE)
 PEASANT_DAUGHTER = Status("крестьянская дочь", Gender.FEMALE)
 PEASANT_DAUGHTER_MAIDEN = Status("крестьянская дочь девица", Gender.FEMALE)
 PEASANT_DAUGHTER_GIRL = Status("крестьянская дочь девка", Gender.FEMALE)
-# «женка» is how the Глуповы Горы books style a peasant wife; see ZHONKA and
-# ECON_PEASANT_ZHONKA for the same word in the other estates.
+# «женка» is how the Глуповы Горы books style a peasant wife; see ZHONKA,
+# ECON_PEASANT_ZHONKA and KAZENNYJ_PEASANT_ZHONKA for the same word in the other estates.
 PEASANT_ZHONKA = Status("крестьянская женка", Gender.FEMALE)
 
 BUDNY_PEASANT = Status("будный крестьянин", Gender.MALE)

@@ -3163,6 +3163,11 @@
     "value": "казенная крестьянская жена",
     "gender": "FEMALE"
    },
+   "KAZENNYJ_PEASANT_ZHONKA": {
+    "kind": "constant",
+    "value": "женка из казенных крестьян",
+    "gender": "FEMALE"
+   },
    "LANDLORD": {
     "kind": "constant",
     "value": "помещик",

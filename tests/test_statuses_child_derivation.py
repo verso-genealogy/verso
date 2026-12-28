@@ -65,6 +65,17 @@ class TestChildStatusFor(unittest.TestCase):
         self.assertEqual(child_status_for(str(st.PEASANT_MALE), Gender.FEMALE),
                          st.PEASANT_DAUGHTER)
 
+    def test_a_zhonka_of_the_kazennye_peasants_derives_her_estates_child(self):
+        """«женка из казенных крестьян» — as «женка из экономических крестьян»: the estate is hers, by the
+        constant and by its words alike."""
+        self.assertEqual("женка из казенных крестьян", str(st.KAZENNYJ_PEASANT_ZHONKA))
+        for parent, son, daughter in (
+                (st.KAZENNYJ_PEASANT_ZHONKA, st.KAZENNYJ_PEASANT_SON, st.KAZENNYJ_PEASANT_DAUGHTER),
+                (st.ECON_PEASANT_ZHONKA, st.ECON_PEASANT_SON, st.ECON_PEASANT_DAUGHTER)):
+            for words in (parent, str(parent)):
+                self.assertEqual(son, child_status_for(words, Gender.MALE), parent)
+                self.assertEqual(daughter, child_status_for(words, Gender.FEMALE), parent)
+
     def test_state_peasants_derive_a_state_peasant_child(self):
         """As the казённые and экономические do: «государственный крестьянский
         сын» / «государственная крестьянская дочь», from either name the catalog
