@@ -255,7 +255,13 @@ class People:
             return (sure or [(0, form) for form, _ in forms.most_common()] or [(0, "")])[0][1]
 
         given, patronymic, surname = (said(pinned, part) or recorded(part) or said(known, part) for part in _FORMS)
-        return Name(given, patronymic, surname, said(pinned, "maiden") or said(known, "maiden"))
+        maiden = said(pinned, "maiden") or said(known, "maiden")
+        if maiden == surname:
+            # The records know her by the birth surname alone: the married one is the fold's, if it knows it, and
+            # «X (née X)» says nothing.
+            married = "" if said(pinned, "surname") else said(known, "surname")
+            surname, maiden = (married, maiden) if married and married != maiden else (surname, "")
+        return Name(given, patronymic, surname, maiden)
 
     def added_name(self, key: str) -> list[str]:
         """The parts of a person's name that are the fold's and no record's."""
