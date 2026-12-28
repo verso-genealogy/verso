@@ -68,6 +68,7 @@ from verso.core.i18n import Message
 from verso.ru.linters.issue import as_dict, issue, Issue, line_text, Param
 from verso.ru.messages import t
 from verso.ru.linters.checks import shared_ast
+from verso.ru.linters.words import Said
 
 # Year-unit tokens (mirror verso/ru/linters/checks/ages.py `_VALID_UNITS`).
 _YEAR_UNITS = frozenset({"г", "л", "лет", "год", "года", "годов"})  # i18n: content — the age units and comment words the DSL writes
@@ -576,7 +577,7 @@ def _member_pair(m: ast.Call) -> Ages | None:
         if payload is None:
             return None
         pa_years = age_years_str(payload)
-        pa_repr = f"{payload!r} (from comment)"
+        pa_repr = _from_comment(payload)
 
     age_years = _age_years(age_node)
     if age_years is None or pa_years is None:
@@ -630,11 +631,16 @@ def link_ages(link: Mapping[str, Any]) -> Ages | None:
         if found is None:
             return None
         payload = found.group(1).strip()
-        previous_years, shown = age_years_str(payload), f"{payload!r} (from comment)"
+        previous_years, shown = age_years_str(payload), _from_comment(payload)
     years = json_age_years(age)
     if years is None or previous_years is None:
         return None
     return Ages(years, previous_years, shown)
+
+
+def _from_comment(payload: str) -> str:
+    """A previous age read off the comment, as the finding names it: the id says where it was read, the text the catalog's."""
+    return Said(f"{payload!r} (from comment)", t("census.previous_from_comment", age=payload))
 
 
 def _literal_source_str_of(value: object) -> str | None:
