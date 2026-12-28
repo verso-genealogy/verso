@@ -5,5 +5,5 @@
   hint; a book's own page names whose relative one is the same way. `search/index.json` lists the records apart: `[book,
   anchor, name, unread]`, and a mention is `[folded, written, modern, record, role]`.
 - A person's page: the children of a marriage stand on a line of their own, «дети», under the spouse.
-- New catalog keys `site.record.*`, `site.search.mentions_of`, `site.persons.role.*`; `site.search.found` and
-  `site.search.found_of` are gone. Only the site moves.
+- New catalog keys `site.record.*`, `site.search.mentions_of`, `site.persons.role.*`; `site.search.found`,
+  `site.search.found_of` and `site.col.book` are gone. Only the site moves.

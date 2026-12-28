@@ -239,7 +239,7 @@ td a { font-weight: 500; }
   .brand { flex: 1; min-width: 0; margin-right: 0; }
   .top nav { flex: 1 1 100%; order: 1; }
   .search { flex: 1 1 100%; order: 2; min-width: 0; }
-  .filters label { min-width: 0; } .filters select { min-width: 0; }
+  .filters label { max-width: 100%; } .filters select { min-width: 0; }
   /* mentions: a row a block, its year at the side */
   .ment thead { display: none; }
   .ment, .ment tbody { display: block; }

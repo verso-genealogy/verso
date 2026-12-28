@@ -2277,7 +2277,6 @@ year = "год"
 kind = "что"
 parish = "приход"
 records = "записей"
-book = "книга"
 
 [site.field]
 marriage_date = "дата брака"

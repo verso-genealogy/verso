@@ -2483,7 +2483,6 @@ year = "year"
 kind = "what"
 parish = "parish"
 records = "records"
-book = "book"
 
 [site.field]
 marriage_date = "date of the marriage"
