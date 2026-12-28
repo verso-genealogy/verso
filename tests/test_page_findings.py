@@ -1,6 +1,7 @@
 """A finding as the review page says it: `ui.finding.<KEY>` of the catalogs, in place of <KEY> — the text `dsllint` prints
 to the one who writes the DSL, which may name a parameter, a constant or a module. A person who reads the page writes no
-DSL: what the page can show them names the page's fields, and says what can be done there."""
+DSL: what the page can show them names the page's fields. That text is one sentence, what is wrong; what can be done on the
+page, and why, is `ui.advice.<KEY>`, a line each, which the page folds under «подробнее»."""
 from __future__ import annotations
 
 import re
@@ -12,6 +13,7 @@ from verso.core import i18n
 from verso.ru.linters.on_json import SUPPORTED
 
 PAGE = "ui.finding."
+ADVICE = "ui.advice."
 _EN = i18n.catalog("verso.ru", "en")
 _RU = i18n.catalog("verso.ru", "ru")
 CATALOGS = {"en": _EN, "ru": _RU}
@@ -38,6 +40,10 @@ _CODE = re.compile(r"\b[A-Z]{3,}|[A-Za-z]_[A-Za-z]|\w=|`|\w\(\)|\bTF\b|\bDSL\b|\
 _LATIN = re.compile(r"[A-Za-z]+")
 
 
+#: Where one sentence ends and another begins.
+_NEXT = re.compile(r"[.!?]\s+(?=[«{A-ZА-ЯЁ])|\n|;")
+
+
 def _forms(template: object) -> list[str]:
     return [template] if isinstance(template, str) else [str(v) for v in template.values()]  # pyright: ignore[reportAttributeAccessIssue,reportUnknownMemberType,reportUnknownVariableType,reportUnknownArgumentType]
 
@@ -54,9 +60,9 @@ def _words(template: object) -> str:
 SHOWN = sorted(k for k in _EN if k.split(".")[0] in SUPPORTED or k.startswith(PARTS))
 
 
-@pytest.mark.parametrize("key", sorted(k for k in _EN if k.startswith(PAGE)))
+@pytest.mark.parametrize("key", sorted(k for k in _EN if k.startswith((PAGE, ADVICE))))
 def test_a_page_text_stands_for_a_findings_and_takes_its_params(key: str):
-    said = key.removeprefix(PAGE)
+    said = key.removeprefix(PAGE).removeprefix(ADVICE)
     assert said in _EN, f"{said}: no such message"
     for catalog in CATALOGS.values():
         assert _fields(catalog[key]) <= _fields(_EN[said])
@@ -71,6 +77,32 @@ def test_the_page_says_no_word_of_the_code(key: str, lang: str):
     assert _fields(template) & IDS.get(key.split(".")[0], set()) == set(), f"an id for the page: write {PAGE}{key}"
     words = _words(template)
     assert _CODE.search(words) is None, f"a word of the code: write {PAGE}{key}"
+    advice = catalog.get(ADVICE + key, "")
+    assert _fields(advice) & IDS.get(key.split(".")[0], set()) == set(), f"an id for the page: {ADVICE}{key}"
+    assert _CODE.search(_words(advice)) is None, f"a word of the code: {ADVICE}{key}"
     if lang == "ru":
+        words += _words(advice)
         latin = set(_LATIN.findall(words)) - NAMES
         assert latin == set(), f"Latin words in Russian: write {PAGE}{key}"
+
+
+#: Parts of a finding's text, said in it or in its advice: no sentence stands alone.
+_HINTS = "DBD001.hint_"
+
+
+@pytest.mark.parametrize("lang", sorted(CATALOGS))
+@pytest.mark.parametrize("key", [k for k in SHOWN if k.split(".")[0] in SUPPORTED and not k.startswith(_HINTS)])
+def test_a_finding_is_one_sentence_on_the_page(key: str, lang: str):
+    """What is wrong, alone; the rest is its advice."""
+    catalog = CATALOGS[lang]
+    for form in _forms(catalog.get(PAGE + key, catalog.get(key, _EN[key]))):
+        assert _NEXT.search(form) is None, f"more than a sentence: write the rest in {ADVICE}{key}"
+
+
+def test_an_advice_goes_with_a_page_text():
+    """In both languages, and to a finding whose page text left it out: over the finding's own text it would be said twice."""
+    for catalog in CATALOGS.values():
+        advised = {k.removeprefix(ADVICE) for k in catalog if k.startswith(ADVICE)}
+        assert advised
+        assert advised <= {k.removeprefix(PAGE) for k in catalog if k.startswith(PAGE)}
+    assert {k for k in _RU if k.startswith(ADVICE)} == {k for k in _EN if k.startswith(ADVICE)}

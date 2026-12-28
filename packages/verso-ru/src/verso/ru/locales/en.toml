@@ -1080,12 +1080,23 @@ head_daughter = "a daughter's patronymic"
 # and with <KEY>'s params or fewer. `tests/test_page_findings.py` holds the two to each other. A key without a row here is
 # said by <KEY> itself.
 [ui.finding.AGE001]
-quoted_number = "The age «{literal}» is written as text. Type it as a number: {digits}."
-unit = "The age «{literal}» is a whole number of years. Writing {digits} is enough."
-unit_death = "The age «{literal}» is a whole number of years. Writing {digits} is enough."
+quoted_number = "The age «{literal}» is written as text."
+unit = "The age «{literal}» is a whole number of years."
+unit_death = "The age «{literal}» is a whole number of years."
+
+[ui.advice.AGE001]
+quoted_number = "Type it as a number: {digits}."
+unit = "Writing {digits} is enough."
+unit_death = "Writing {digits} is enough."
+
 [ui.finding.AGE002]
-unrecognized = "The age {literal} cannot be read. Write whole years as a number (19), anything else with its units («19 лет 6 мес», «6 мес», «1 нед», «3 дн») or as «полгода», «полтора года». Write a fraction as one sign with no space: «20¾», «5½ мес»."
-fraction = "The age {literal}: a fraction is one sign (½, ¼, ¾, ⅓, ⅔) with no space after its number. Write {fixed}."
+unrecognized = "The age {literal} cannot be read."
+fraction = "The age {literal}: a fraction is one sign (½, ¼, ¾, ⅓, ⅔) with no space after its number."
+
+[ui.advice.AGE002]
+unrecognized = "Write whole years as a number (19), anything else with its units («19 лет 6 мес», «6 мес», «1 нед», «3 дн») or as «полгода», «полтора года».\nWrite a fraction as one sign with no space: «20¾», «5½ мес»."
+fraction = "Write {fixed}."
+
 [ui.finding.BRD001]
 residence = "The place «{val}» need not be written: {reason}."
 [ui.finding.BRD003]
@@ -1095,47 +1106,122 @@ modern_surname = "The modern surname «{eff}» ({role}) and the answer in «surn
 [ui.finding.BRD006]
 in_book = "«Surname in the book» ({role}) need not be filled in: the surname is taken from the parent anyway."
 [ui.finding.CAI001]
-with_year = "{who}: the day or the month of birth is given and the year is not, so the birth falls on the year of the revision ({year}). By the age ({age}) it is about {born}. Write the «birth year», or remove the day and the month."
-without_year = "{who}: the day or the month of birth is given and the year is not, so the birth falls on the year of the revision. By the age ({age}) that is wrong. Write the «birth year», or remove the day and the month."
+with_year = "{who}: the day or the month of birth is given and the year is not, so the birth falls on the year of the revision ({year})."
+without_year = "{who}: the day or the month of birth is given and the year is not, so the birth falls on the year of the revision."
+
+[ui.advice.CAI001]
+with_year = "By the age ({age}) it is about {born}.\nWrite the «birth year», or remove the day and the month."
+without_year = "By the age ({age}) that is wrong.\nWrite the «birth year», or remove the day and the month."
+
 [ui.finding.CAI002]
-gap = "{who}: the age is {age}, and {previous} at the previous revision. The difference in years is {diff}, and between the revisions ({previous_year} and {year}) it is {gap}. Check both ages on the scan."
+gap = "{who}: the age is {age}, and {previous} at the previous revision: the difference in years is {diff}, and between the revisions ({previous_year} and {year}) it is {gap}."
+
+[ui.advice.CAI002]
+gap = "Check both ages on the scan."
+
 [ui.finding.CAI003]
-zero = "{who}: the age 0 means a birth in the year of the revision. For an infant, write the age in months («6 мес»). If the source states no age, leave the field empty."
+zero = "{who}: the age 0 means a birth in the year of the revision."
+
+[ui.advice.CAI003]
+zero = "For an infant, write the age in months («6 мес»).\nIf the source states no age, leave the field empty."
+
 [ui.finding.CAI004]
-departed = "{who}: {why} before the revision, so the roll should state no current age. Move the figure to «age at the previous revision», or remove it."
+departed = "{who}: {why} before the revision, so the roll should state no current age."
+
+[ui.advice.CAI004]
+departed = "Move the figure to «age at the previous revision», or remove it."
+
 [ui.finding.CAI005]
-departed = "{who}: {why} before the revision, so the source gives no birth year. Remove the «birth year» and write the «age at the previous revision»."
+departed = "{who}: {why} before the revision, so the source gives no birth year."
+
+[ui.advice.CAI005]
+departed = "Remove the «birth year» and write the «age at the previous revision»."
+
 [ui.finding.CAI006]
-written = "The previous revision is written as {previous_year}, and the ages of this book ({year}) count from {counted}: {agree} of {pairs} agree. Check the «year of the previous revision» in the book's defaults."
-by_chain = "The year of the previous revision is not written. By the book's year ({year}) it is {previous_year}, and the ages count from {counted}: {agree} of {pairs} agree. Write {counted} in the «year of the previous revision» of the book's defaults."
-not_before = "The previous revision is written as {previous_year}, which is not before the book itself ({year}). The ages count from {counted}: {agree} of {pairs} agree. Check the «year of the previous revision» in the book's defaults."
+written = "The previous revision is written as {previous_year}, and the ages of this book ({year}) count from {counted}: {agree} of {pairs} agree."
+by_chain = "The year of the previous revision is not written, and the ages of this book ({year}) count from {counted}."
+not_before = "The previous revision is written as {previous_year}, which is not before the book itself ({year})."
+
+[ui.advice.CAI006]
+written = "Check the «year of the previous revision» in the book's defaults."
+by_chain = "By the book's year the previous revision is {previous_year}, but from {counted} {agree} of {pairs} agree.\nWrite {counted} in the «year of the previous revision» of the book's defaults."
+not_before = "The ages count from {counted}: {agree} of {pairs} agree.\nCheck the «year of the previous revision» in the book's defaults."
+
 [ui.finding.CPL001]
-no_parent_link = "{who}: no link to the father. The father looks to be {target_txt}: {evidence}. If so, write the number {rm} in «parent no.». If the source says «сынъ» or «дочь», correct the role. If it is a coincidence, leave it as it is."
+no_parent_link = "{who}: no link to the father."
+
+[ui.advice.CPL001]
+no_parent_link = "The father looks to be {target_txt}: {evidence}.\nIf so, write the number {rm} in «parent no.».\nIf the source says «сынъ» or «дочь», correct the role.\nIf it is a coincidence, leave it as it is."
+
 [ui.finding.CPL002]
-no_father = "{who}: no link to the father. If he is written in this household, put his number in «parent no.». If he is not, but can be identified{hint}, add him as a row marked «hidden» and put that row's number. If he cannot, leave it as it is."
+no_father = "{who}: no link to the father."
 hint = " (the patronymic «{patronymic}» names him)"
+
+[ui.advice.CPL002]
+no_father = "If he is written in this household, put his number in «parent no.».\nIf he is not, but can be identified{hint}, add him as a row marked «hidden» and put that row's number.\nIf he cannot, leave it as it is."
+
 [ui.finding.CPL003]
-no_husband = "{who}: a daughter-in-law with no husband in the household, so her marriage is not shown. If he is written in this household, put his number in her «to member no.». If he is not, add him as a row marked «hidden», with no role and with {my_num} in «to member no.» and «spouse no.». If he is unknown, leave it as it is."
+no_husband = "{who}: a daughter-in-law with no husband in the household, so her marriage is not shown."
+
+[ui.advice.CPL003]
+no_husband = "If he is written in this household, put his number in her «to member no.».\nIf he is not, add him as a row marked «hidden», with no role and with {my_num} in «to member no.» and «spouse no.».\nIf he is unknown, leave it as it is."
+
 [ui.finding.CPL004]
-invented_parent = "{who}: «parent no.» is {pm}, and that is {rel}. She married into the household, and this link makes her her husband's blood relative. A patronymic that matches a member's name proves nothing by itself. Remove the number unless he is her own father."
+invented_parent = "{who}: «parent no.» is {pm}, and that is {rel}."
+
+[ui.advice.CPL004]
+invented_parent = "She married into the household, and this link makes her her husband's blood relative.\nA patronymic that matches a member's name proves nothing by itself.\nRemove the number unless he is her own father."
+
 [ui.finding.CPL005]
-hidden_leaf = "{who}: a hidden member linked to nobody. Check that other records know this person, and say whose relative they are. If none does, remove them."
+hidden_leaf = "{who}: a hidden member linked to nobody."
+
+[ui.advice.CPL005]
+hidden_leaf = "Check that other records know this person, and say whose relative they are.\nIf none does, remove them."
+
 [ui.finding.CPL006]
-ref_hidden = "{who}: «to member no.» names a hidden person ({ref}), and it should name someone the record itself names. If that is the father or the mother, move the number {ref} to «parent no.». If the husband or the wife, remove the number, and in the hidden row put the number of the member this remark is about in «to member no.» and «spouse no.»."
+ref_hidden = "{who}: «to member no.» names a hidden person ({ref}), and it should name someone the record itself names."
+
+[ui.advice.CPL006]
+ref_hidden = "If that is the father or the mother, move the number {ref} to «parent no.».\nIf the husband or the wife, remove the number, and in the hidden row put the number of the member this remark is about in «to member no.» and «spouse no.»."
+
 [ui.finding.CPL007]
-role_none = "{who}: linked to member {ref}, but nothing says how. If {ref} is the husband or the wife, write {ref} in «spouse no.» too; if the father or the mother, in «parent no.»."
+role_none = "{who}: linked to member {ref}, but nothing says how."
+
+[ui.advice.CPL007]
+role_none = "If {ref} is the husband or the wife, write {ref} in «spouse no.» too; if the father or the mother, in «parent no.»."
+
 [ui.finding.CPL008]
-same_ref = "{who}: «second reference no.» ({sec}) and «to member no.» ({ref}) name one person. Remove the second reference and the second role. If the role does not say how the two are related, put {ref} in «spouse no.» or «parent no.». A son or a daughter needs neither."
+same_ref = "{who}: «second reference no.» ({sec}) and «to member no.» ({ref}) name one person."
+
+[ui.advice.CPL008]
+same_ref = "Remove the second reference and the second role.\nIf the role does not say how the two are related, put {ref} in «spouse no.» or «parent no.».\nA son or a daughter needs neither."
+
 [ui.finding.CPL009]
-no_such_member = "{who}: linked to number {ref}, and the household has no such number (it has {numbers}). Correct the number. If the person is written in another household, remove it."
+no_such_member = "{who}: linked to number {ref}, and the household has no such number (it has {numbers})."
+
+[ui.advice.CPL009]
+no_such_member = "Correct the number.\nIf the person is written in another household, remove it."
+
 [ui.finding.CPL010]
-number_taken = "{who}: this number is taken by {earlier}, earlier in the household. Check the numbers on the scan and correct them. Check the links too: which of the two the rows with this number mean."
+number_taken = "{who}: this number is taken by {earlier}, earlier in the household."
+
+[ui.advice.CPL010]
+number_taken = "Check the numbers on the scan and correct them.\nCheck the links too: which of the two the rows with this number mean."
+
 [ui.finding.CPL011]
-hidden_partner = "{who}: a hidden parent (children: no. {numbers}), with {ref} in «to member no.». That makes {partner} the children's other parent, {why}. If this is an absent brother, the father or the mother of the head, remove the number {ref}. If it is the dead husband of a widow written here, put her number in «to member no.» and «spouse no.»."
+hidden_partner = "{who}: a hidden parent (children: no."
 head_blood = "and by the role ({role}) this is a blood relative of the head, not a spouse"
 one_sex = "and the two parents are of one sex"
+
+[ui.advice.CPL011]
+hidden_partner = "{numbers}), with {ref} in «to member no.».\nThat makes {partner} the children's other parent, {why}.\nIf this is an absent brother, the father or the mother of the head, remove the number {ref}.\nIf it is the dead husband of a widow written here, put her number in «to member no.» and «spouse no.»."
+
 [ui.finding.CPL012]
-patronymic = "No. {number} ({name}): the patronymic «{patronymic}» does not come from «{father}», who is given as the father (no. {ref}). Check the patronymic on the scan, or correct the father's number."
+patronymic = "No."
+
+[ui.advice.CPL012]
+patronymic = "{number} ({name}): the patronymic «{patronymic}» does not come from «{father}», who is given as the father (no.\n{ref}).\nCheck the patronymic on the scan, or correct the father's number."
+
 [ui.finding.CRD001]
 modern_surname = "The modern surname «{derived}» need not be written {suffix}."
 [ui.finding.CRD002]
@@ -1147,82 +1233,245 @@ patronymic_orig = "The patronymic «{val}» ({role}) need not be written: it is 
 [ui.finding.CSR001]
 redundant = "The status ({role}) need not be written: it is the book's default."
 [ui.finding.DBD001]
-registration_precedes = "The registration, {registration}, is before the death, {death}. The days may be swapped, or the registration was in another month: then write the «burial month». If it was in the next year, remove its date and state it in the comment. If the book itself says so, fill in «date error in the original»."
+registration_precedes = "The registration, {registration}, is before the death, {death}."
 hint_new_year = "If the burial was in the next year, remove its date and state it in the comment: a death record has one year for both dates."
 hint_swapped_december = "The days may be swapped. If the burial was in the next year, remove its date and state it in the comment: a death record has one year for both dates."
 hint_swapped = "The days may be swapped, or the burial was in the next month: then write the «burial month». If the book itself says so, note it in «date error in the original»."
 hint_override = "The month of death is written, and the month of burial comes from the leaf's heading. Check which of the two dates the written month belongs to. If the book itself says so, note it in «date error in the original»."
 hint_before = "The month of burial is before the month of death. Check both months. If the book itself says so, note it in «date error in the original»."
-precedes = "The burial, {burial}, is before the death, {death}. {hint}"
+precedes = "The burial, {burial}, is before the death, {death}."
+
+[ui.advice.DBD001]
+registration_precedes = "The days may be swapped, or the registration was in another month: then write the «burial month».\nIf it was in the next year, remove its date and state it in the comment.\nIf the book itself says so, fill in «date error in the original»."
+precedes = "{hint}"
+
 [ui.finding.DBD002]
-death_month = "The day of death, {day}: {month} has no such day. Check the day and the month on the scan. If the book itself says so, note it in «date error in the original»."
-burial_month = "The day of burial, {day}: {month} has no such day. Check the day and the month on the scan. If the book itself says so, note it in «date error in the original»."
+death_month = "The day of death, {day}: {month} has no such day."
+burial_month = "The day of burial, {day}: {month} has no such day."
+
+[ui.advice.DBD002]
+death_month = "Check the day and the month on the scan.\nIf the book itself says so, note it in «date error in the original»."
+burial_month = "Check the day and the month on the scan.\nIf the book itself says so, note it in «date error in the original»."
+
 [ui.finding.DRA002]
 redundant = "The place «{val}» need not be written: the relative lives where the deceased does."
 redundant_positional = "The place {val} need not be written: the relative lives where the deceased does."
 [ui.finding.DRL001]
-dropped = "The deceased has several relatives, and only the first goes into the document. Move the others to the comment and remove their rows."
+dropped = "The deceased has several relatives, and only the first goes into the document."
+
+[ui.advice.DRL001]
+dropped = "Move the others to the comment and remove their rows."
+
 [ui.finding.DVC001]
-text = "The date of the marriage is written in words («{text}»), and no check sees it. The page cannot correct it yet: it has no fields for it."
-unread = "The date of the marriage is written in words («{text}») that cannot be read as a date. The page cannot correct it yet: it has no fields for it."
+text = "The date of the marriage is written in words («{text}»), and no check sees it."
+unread = "The date of the marriage is written in words («{text}») that cannot be read as a date."
+
+[ui.advice.DVC001]
+text = "The page cannot correct it yet: it has no fields for it."
+unread = "The page cannot correct it yet: it has no fields for it."
+
 [ui.finding.ESC001]
-host = "The source's link leads to another site: {url}. Expected: {expected}."
+host = "The source's link leads to another site: {url}, and {expected} is expected."
 [ui.finding.ESC002]
-empty = "The gazette's own text is missing. Without it nothing proves the record of the conviction."
+empty = "The gazette's own text is missing."
+
+[ui.advice.ESC002]
+empty = "Without it nothing proves the record of the conviction."
+
 [ui.finding.ESC003]
-award = "This is a document of an award, and it states a casualty. Clear «reason of departure»."
+award = "This is a document of an award, and it states a casualty."
+
+[ui.advice.ESC003]
+award = "Clear «reason of departure»."
+
 [ui.finding.ESC004]
-award_typed = "«Award» is filled in, and the document is not of an award. Choose an award in «kind of document», or clear the field."
-award_untyped = "«Award» is filled in, and the «kind of document» is not given. Choose an award in «kind of document», or clear the field."
-award_number_typed = "«Award no.» is filled in, and the document is not of an award. Choose an award in «kind of document», or clear the field."
-award_number_untyped = "«Award no.» is filled in, and the «kind of document» is not given. Choose an award in «kind of document», or clear the field."
+award_typed = "«Award» is filled in, and the document is not of an award."
+award_untyped = "«Award» is filled in, and the «kind of document» is not given."
+award_number_typed = "«Award no.» is filled in, and the document is not of an award."
+award_number_untyped = "«Award no.» is filled in, and the «kind of document» is not given."
+
+[ui.advice.ESC004]
+award_typed = "Choose an award in «kind of document», or clear the field."
+award_untyped = "Choose an award in «kind of document», or clear the field."
+award_number_typed = "Choose an award in «kind of document», or clear the field."
+award_number_untyped = "Choose an award in «kind of document», or clear the field."
+
 [ui.finding.GND001]
-mismatch = "The sex is not the one expected for the {role}. Check the name and the field «sex»."
+mismatch = "The sex is not the one expected for the {role}."
+
+[ui.advice.GND001]
+mismatch = "Check the name and the field «sex»."
+
 [ui.finding.HID001]
-string_number = "«Entry no.» must be a number. If the roll does not name this person, clear the field and mark them «hidden»."
+string_number = "«Entry no.» must be a number."
+
+[ui.advice.HID001]
+string_number = "If the roll does not name this person, clear the field and mark them «hidden»."
+
 [ui.finding.HID002]
-absent_not_hidden = "The comment begins with «Отсутствует в РС», and the member is not marked «hidden». Mark them."
+absent_not_hidden = "The comment begins with «Отсутствует в РС», and the member is not marked «hidden»."
+
+[ui.advice.HID002]
+absent_not_hidden = "Mark them."
+
 [ui.finding.MIL001]
-literal = "The military status is in the scribe's words: «{text}». Choose a status from the list, and move these words to the comment."
-bound = "The military status is in the scribe's words: «{text}». Choose a status from the list, and move these words to the comment."
+literal = "The military status is in the scribe's words: «{text}»."
+bound = "The military status is in the scribe's words: «{text}»."
+
+[ui.advice.MIL001]
+literal = "Choose a status from the list, and move these words to the comment."
+bound = "Choose a status from the list, and move these words to the comment."
+
 [ui.finding.MST001]
-unknown = "The marital status «{value}» is not one of the accepted ones. «Женат», «холост», «вдовец», «замужем», «вдова» would do, for example."
+unknown = "The marital status «{value}» is not one of the accepted ones."
+
+[ui.advice.MST001]
+unknown = "«Женат», «холост», «вдовец», «замужем», «вдова» would do, for example."
+
 [ui.finding.NAM005]
-latin = "«{value}» has characters that are not Cyrillic, Latin letters perhaps. Type it again."
+latin = "«{value}» has characters that are not Cyrillic, Latin letters perhaps."
+
+[ui.advice.NAM005]
+latin = "Type it again."
+
 [ui.finding.NLC001]
 age = "The age must be a whole number above zero, and it is {age}."
 document_type = "The book has no «kind of document»."
+[ui.finding.NOR001]
+mixed = "«{full}»: the old orthography and the new in one name, the old way «{old}»."
+
+[ui.advice.NOR001]
+mixed = "Check the other old letters (yat, decimal i, fita, izhitsa) on the scan."
+
 [ui.finding.PAF001]
-full_form = "The full patronymic «{patr}» of a person of no high rank. Nobles, officers and clergy were written in «-вич» and «-вна», peasants in the short form («Абрамовъ»). Keep the full one only if the source writes it."
+full_form = "The full patronymic «{patr}» of a person of no high rank."
+
+[ui.advice.PAF001]
+full_form = "Nobles, officers and clergy were written in «-вич» and «-вна», peasants in the short form («Абрамовъ»).\nKeep the full one only if the source writes it."
+
 [ui.finding.PM001]
-redundant = "«Parent no.» and «to member no.» name one person ({member}). «Parent no.» can go."
+redundant = "«Parent no.» and «to member no.» name one person ({member})."
+
+[ui.advice.PM001]
+redundant = "«Parent no.» can go."
+
 [ui.finding.PM002]
-partners_parent = "Member {member} is given as the parent, and is the parent of the spouse (member {partner}). The parents of one who married in live in another household. Clear «parent no.»."
+partners_parent = "Member {member} is given as the parent, and is the parent of the spouse (member {partner})."
+
+[ui.advice.PM002]
+partners_parent = "The parents of one who married in live in another household.\nClear «parent no.»."
+
+[ui.finding.PSA001]
+generations = "{child} — «{child_words}», and {parent} — «{parent_words}»: the estates differ."
+spouses = "{child} — «{child_words}», and {parent} — «{parent_words}»: the estates differ."
+
+[ui.advice.PSA001]
+generations = "Parents and children share one estate. Check which status is right."
+spouses = "Spouses share one estate. Check which status is right."
+
+[ui.finding.PSA002]
+female_generations = "The {silent} states no estate: by the book's default she is «{default}», and the {stated} — «{stated_words}»."
+female_spouses = "The {silent} states no estate: by the book's default she is «{default}», and the {stated} — «{stated_words}»."
+male_generations = "The {silent} states no estate: by the book's default he is «{default}», and the {stated} — «{stated_words}»."
+male_spouses = "The {silent} states no estate: by the book's default he is «{default}», and the {stated} — «{stated_words}»."
+
+[ui.advice.PSA002]
+female_generations = "Parents and children share one estate: {fix}."
+female_spouses = "Spouses share one estate: {fix}."
+male_generations = "Parents and children share one estate: {fix}."
+male_spouses = "Spouses share one estate: {fix}."
+
 [ui.finding.PSA003]
-forms = "{newborn} has an adult's status, «{words}». A child's is needed: a son, a daughter, a boy or a girl of the same estate."
+forms = "{newborn} has an adult's status, «{words}»."
+offer = "{newborn} has an adult's status, «{words}»."
+
+[ui.advice.PSA003]
+forms = "A child's is needed: a son, a daughter, a boy or a girl of the same estate."
+offer = "A child's is needed, e.g. {offer}."
+
+[ui.finding.PSA004]
+female_generations = "The {silent} states no estate: by the book's default she is just «{default}», and the {stated} — «{stated_words}»."
+female_spouses = "The {silent} states no estate: by the book's default she is just «{default}», and the {stated} — «{stated_words}»."
+male_generations = "The {silent} states no estate: by the book's default he is just «{default}», and the {stated} — «{stated_words}»."
+male_spouses = "The {silent} states no estate: by the book's default he is just «{default}», and the {stated} — «{stated_words}»."
+
+[ui.advice.PSA004]
+female_generations = "Parents and children share one estate: {fix}."
+female_spouses = "Spouses share one estate: {fix}."
+male_generations = "Parents and children share one estate: {fix}."
+male_spouses = "Spouses share one estate: {fix}."
+
 [ui.finding.REL001]
-suggest = "Whose relative: «{ref}» does not fit. Perhaps «{suggestion}»?"
+suggest = "Whose relative: «{ref}» does not fit, perhaps «{suggestion}»."
 [ui.finding.REL002]
-allowed = "Whose relative: «{ref}» does not fit. Choose the person from the list in «whose relative», and in a death record leave the field empty."
+allowed = "Whose relative: «{ref}» does not fit."
+
+[ui.advice.REL002]
+allowed = "Choose the person from the list in «whose relative», and in a death record leave the field empty."
+
 [ui.finding.RET001]
-no_previous = "«Previous age error» is filled in, and the row has no previous age. Clear the field."
+no_previous = "«Previous age error» is filled in, and the row has no previous age."
+
+[ui.advice.RET001]
+no_previous = "Clear the field."
+
 [ui.finding.RET002]
-no_age = "«Age error in the original» is filled in, and the row has no age. Clear the field."
-burial_source_age_error = "«Age error in the original» is filled in, and the age of the deceased is not given. Clear the field."
-burial_namesake = "«Namesake (the age is another's)» is filled in, and the age of the deceased is not given. Clear the field."
+no_age = "«Age error in the original» is filled in, and the row has no age."
+burial_source_age_error = "«Age error in the original» is filled in, and the age of the deceased is not given."
+burial_namesake = "«Namesake (the age is another's)» is filled in, and the age of the deceased is not given."
+
+[ui.advice.RET002]
+no_age = "Clear the field."
+burial_source_age_error = "Clear the field."
+burial_namesake = "Clear the field."
+
 [ui.finding.RET003]
-both = "Both «age error in the original» and «previous age error» are filled in. The first already covers the whole row: keep one."
+both = "Both «age error in the original» and «previous age error» are filled in."
+
+[ui.advice.RET003]
+both = "The first already covers the whole row: keep one."
+
 [ui.finding.RET004]
-birth = "«The parents' ages — so in the original» is filled in, and no parent's age is given. Clear the field."
+birth = "«The parents' ages — so in the original» is filled in, and no parent's age is given."
+
+[ui.advice.RET004]
+birth = "Clear the field."
+
 [ui.finding.RLA001]
-no_subject = "It is not clear whose relative this is: the field leads to nobody in the record. Choose the person from the list in «whose relative», and in a death record leave the field empty."
-unwired_godmother = "Whose relative: «{ref}» makes no link. Write «восприемника №{godparent}»."
-unwired = "Whose relative: «{ref}». No link to this person is made, and the relative stays linked to nobody."
+no_subject = "It is not clear whose relative this is: the field leads to nobody in the record."
+unwired_godmother = "Whose relative: «{ref}» makes no link."
+unwired = "Whose relative: «{ref}» makes no link, and the relative stays linked to nobody."
+
+[ui.advice.RLA001]
+no_subject = "Choose the person from the list in «whose relative», and in a death record leave the field empty."
+unwired_godmother = "Write «восприемника №{godparent}»."
+
 [ui.finding.RLA004]
-repeated = "Two relatives of «{ref}» in one relation, and a person has only one. Check «relation» and «whose relative»."
-repeated_deceased = "Two relatives of the deceased in one relation, and a person has only one. Check «relation»."
+repeated = "Two relatives of «{ref}» in one relation, and a person has only one."
+repeated_deceased = "Two relatives of the deceased in one relation, and a person has only one."
+
+[ui.advice.RLA004]
+repeated = "Check «relation» and «whose relative»."
+repeated_deceased = "Check «relation»."
+
 [ui.finding.RTV001]
-elsewhere = "{who} — «{words}»: {estate} lived in {villages}, and the residence here is {village} ({source}). Check the status or write the place."
+elsewhere = "{who} — «{words}»: {estate} lived in {villages}, and the residence here is {village} ({source})."
+
+[ui.advice.RTV001]
+elsewhere = "Check the status or write the place."
+
+[ui.finding.RTV002]
+owner_in_state_village = "{who} lives {lives} ({source}), and the status is «{words}»."
+owner_in_state_village_default = "{who} lives {lives} ({source}), and the status is «{words}» (the book's default)."
+state_in_owners_village = "{who} lives {lives} ({source}), and the status is «{words}»."
+state_in_owners_village_default = "{who} lives {lives} ({source}), and the status is «{words}» (the book's default)."
+
+[ui.advice.RTV002]
+owner_in_state_village = "State peasants lived {state}, the owners' — {owners}.\nCheck the status or the place."
+owner_in_state_village_default = "State peasants lived {state}, the owners' — {owners}.\nCheck the status or the place."
+state_in_owners_village = "The owners' peasants lived {owners}, the state's — {state}.\nCheck the status or the place."
+state_in_owners_village_default = "The owners' peasants lived {owners}, the state's — {state}.\nCheck the status or the place."
+
 [ui.finding.RVR001]
 page_labelled_default = "Leaf {label} needs no mark of its own on whether it is read: the whole book says the same."
 page_bare_default = "The leaf needs no mark of its own on whether it is read: the whole book says the same."
@@ -1239,49 +1488,113 @@ default = "The place «{value}» need not be written: it is the book's default."
 [ui.finding.SLC005]
 default = "The status need not be written: it is the book's default."
 [ui.finding.SOR001]
-literal_constant = "«{text}» is not in modern orthography. Write «{modern}», and keep the scribe's words in the comment if you wish."
-literal_words = "«{text}» is not in modern orthography. Write «{modern}», and keep the scribe's words in the comment if you wish."
-bound_constant = "«{text}» is not in modern orthography. Write «{modern}», and keep the scribe's words in the comment if you wish."
-bound_words = "«{text}» is not in modern orthography. Write «{modern}», and keep the scribe's words in the comment if you wish."
+literal_constant = "«{text}» is not in modern orthography."
+literal_words = "«{text}» is not in modern orthography."
+bound_constant = "«{text}» is not in modern orthography."
+bound_words = "«{text}» is not in modern orthography."
+
+[ui.advice.SOR001]
+literal_constant = "Write «{modern}», and keep the scribe's words in the comment if you wish."
+literal_words = "Write «{modern}», and keep the scribe's words in the comment if you wish."
+bound_constant = "Write «{modern}», and keep the scribe's words in the comment if you wish."
+bound_words = "Write «{modern}», and keep the scribe's words in the comment if you wish."
+
 [ui.finding.ULC001]
-residence = "Place: «{place}» is not among the project's places. Choose a known place, or add a new one in the «Vocabulary»."
-origin = "Came from: «{place}» is not among the project's places. Choose a known place, or add a new one in the «Vocabulary»."
-destination = "Left for: «{place}» is not among the project's places. Choose a known place, or add a new one in the «Vocabulary»."
-parish_village = "Parish: «{place}» is not among the project's places. Choose a known place, or add a new one in the «Vocabulary»."
-default_residence = "The book's default place: «{place}» is not among the project's places. Choose a known place, or add a new one in the «Vocabulary»."
+residence = "Place: «{place}» is not among the project's places."
+origin = "Came from: «{place}» is not among the project's places."
+destination = "Left for: «{place}» is not among the project's places."
+parish_village = "Parish: «{place}» is not among the project's places."
+default_residence = "The book's default place: «{place}» is not among the project's places."
+
+[ui.advice.ULC001]
+residence = "Choose a known place, or add a new one in the «Vocabulary»."
+origin = "Choose a known place, or add a new one in the «Vocabulary»."
+destination = "Choose a known place, or add a new one in the «Vocabulary»."
+parish_village = "Choose a known place, or add a new one in the «Vocabulary»."
+default_residence = "Choose a known place, or add a new one in the «Vocabulary»."
+
 [ui.finding.VSR001]
 redundant = "The status ({slot}) need not be written: it is the book's default."
 [ui.finding.WSD001]
-outside = "«Side» belongs to a marriage's sureties alone. Clear it here."
+outside = "«Side» belongs to a marriage's sureties alone."
+
+[ui.advice.WSD001]
+outside = "Clear it here."
+
 [ui.finding.WSD002]
-says_groom = "Surety {n}: the comment says «по жениху», and the «side» says otherwise. Check the scan."
-says_bride = "Surety {n}: the comment says «по невесте», and the «side» says otherwise. Check the scan."
+says_groom = "Surety {n}: the comment says «по жениху», and the «side» says otherwise."
+says_bride = "Surety {n}: the comment says «по невесте», and the «side» says otherwise."
+
+[ui.advice.WSD002]
+says_groom = "Check the scan."
+says_bride = "Check the scan."
+
 [ui.finding.WSD003]
-undeclared_groom = "Surety {n}: the comment says «по жениху». Choose the groom's in «side», and remove the words from the comment."
+undeclared_groom = "Surety {n}: the comment says «по жениху»."
 repeated_groom = "Surety {n}: the comment's «по жениху» is not needed, the side is already given."
-undeclared_bride = "Surety {n}: the comment says «по невесте». Choose the bride's in «side», and remove the words from the comment."
+undeclared_bride = "Surety {n}: the comment says «по невесте»."
 repeated_bride = "Surety {n}: the comment's «по невесте» is not needed, the side is already given."
-record_comment = "The record's comment names the sureties' sides. Give each one its «side»."
+record_comment = "The record's comment names the sureties' sides."
+
+[ui.advice.WSD003]
+undeclared_groom = "Choose the groom's in «side», and remove the words from the comment."
+undeclared_bride = "Choose the bride's in «side», and remove the words from the comment."
+record_comment = "Give each one its «side»."
+
 [ui.finding.WSD004]
-half_declared = "Not every surety has a side. Give it to the rest, or remove it from all."
+half_declared = "Not every surety has a side."
+
+[ui.advice.WSD004]
+half_declared = "Give it to the rest, or remove it from all."
+
 [ui.finding.WSD005]
-order = "A groom's surety (no. {groom}) stands after a bride's (no. {bride}), and the books write the groom's first. Check the scan. If the record is already published, keep the order."
+order = "A groom's surety (no."
+
+[ui.advice.WSD005]
+order = "{groom}) stands after a bride's (no.\n{bride}), and the books write the groom's first.\nCheck the scan.\nIf the record is already published, keep the order."
+
 [ui.finding.ZGS001]
-slot = "A civil registry book, and the record has a godparent, a surety or clergy. Acts of the registry name none: remove them if the scan has none."
-christening = "A civil registry book, and the record is a christening. The registry writes none: it should be a birth."
+slot = "A civil registry book, and the record has a godparent, a surety or clergy."
+christening = "A civil registry book, and the record is a christening."
+
+[ui.advice.ZGS001]
+slot = "Acts of the registry name none: remove them if the scan has none."
+christening = "The registry writes none: it should be a birth."
+
 [ui.finding.ZGS003]
-unflagged = "A book of {year} with no church. It may be a civil registry book: now its registrations read as christenings and burials."
+unflagged = "A book of {year} with no church."
+
+[ui.advice.ZGS003]
+unflagged = "It may be a civil registry book: now its registrations read as christenings and burials."
+
 [ui.finding.ZGS006]
-father = "The father's age is in the comment. Move it to the father's «age»."
-mother = "The mother's age is in the comment. Move it to the mother's «age»."
+father = "The father's age is in the comment."
+mother = "The mother's age is in the comment."
+
+[ui.advice.ZGS006]
+father = "Move it to the father's «age»."
+mother = "Move it to the mother's «age»."
+
 [ui.finding.ZGS007]
-groom = "The groom is {age} and was born {birth}: on the day of registration ({registration}) the age is another. A figure may be misread. If the act says so, fill in «the ages at the wedding — they are right»."
-bride = "The bride is {age} and was born {birth}: on the day of registration ({registration}) the age is another. A figure may be misread. If the act says so, fill in «the ages at the wedding — they are right»."
+groom = "The groom is {age} and was born {birth}: on the day of registration ({registration}) the age is another."
+bride = "The bride is {age} and was born {birth}: on the day of registration ({registration}) the age is another."
+
+[ui.advice.ZGS007]
+groom = "A figure may be misread.\nIf the act says so, fill in «the ages at the wedding — they are right»."
+bride = "A figure may be misread.\nIf the act says so, fill in «the ages at the wedding — they are right»."
+
 [ui.finding.ZGS009]
-late = "The date of the wedding is in the comment. The page has no field of its own for this date yet: leave it in the comment."
-role_born = "A date of birth is in the record's comment. The page has no field of its own for this date yet: leave it in the comment."
-born = "A date of birth is in a spouse's comment. The page has no field of its own for this date yet: leave it in the comment."
-dated_by_wedding = "The record is dated by the wedding, and the registration is in the comment. The record's date should be the registration; state the wedding in the comment, for the page has no field of its own for it yet."
+late = "The date of the wedding is in the comment."
+role_born = "A date of birth is in the record's comment."
+born = "A date of birth is in a spouse's comment."
+dated_by_wedding = "The record is dated by the wedding, and the registration is in the comment."
+
+[ui.advice.ZGS009]
+late = "The page has no field of its own for this date yet: leave it in the comment."
+role_born = "The page has no field of its own for this date yet: leave it in the comment."
+born = "The page has no field of its own for this date yet: leave it in the comment."
+dated_by_wedding = "The record's date should be the registration; state the wedding in the comment, for the page has no field of its own for it yet."
+
 [ui.finding.census]
 surname_matches_head = "({role}: it is taken from a relative anyway; without it the document's text changes)"
 patronymic_advisory = "; but without it the old spelling leaves the document's text"
