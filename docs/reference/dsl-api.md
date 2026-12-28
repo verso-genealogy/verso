@@ -183,6 +183,7 @@ What a DSL file may import (IMP001 refuses anything else). `DSL_API` rises only 
 - `KAZENNYJ_PEASANT_SON` = `казенный крестьянский сын`
 - `KAZENNYJ_PEASANT_WIDOW` = `вдова из казенных крестьян`
 - `KAZENNYJ_PEASANT_WIFE` = `казенная крестьянская жена`
+- `KAZENNYJ_PEASANT_ZHONKA` = `женка из казенных крестьян`
 - `LANDLORD` = `помещик`
 - `LANDLORD_DAUGHTER` = `дочь помещика`
 - `LANDLORD_FEMALE` = `помещица`
