@@ -274,6 +274,18 @@ def test_the_name_is_the_folds_else_the_records(node: dict[str, Any], tmp_path: 
     assert "<h1>Иван Васильевич Сидоров</h1>" in _page(tmp_path / "site", "persons/ivan_sidorov")
 
 
+@pytest.mark.parametrize("fold, heading", [
+    ({"name": Name(surname="Сидорова", maiden="Сидорова")}, "Анна Петровна Сидорова"),
+    ({"name": Name(surname="Сидорова", maiden="Сидорова"), "known": (Known(Name(surname="Иванова")),)},
+     "Анна Петровна Сидорова"),
+    ({"known": (Known(Name(maiden="Сидорова")),)}, "Анна Петровна Сидорова"),
+    ({"known": (Known(Name(surname="Иванова", maiden="Сидорова")),)}, "Анна Петровна Иванова (урожд. Сидорова)")])
+def test_a_birth_surname_that_is_the_records_surname_is_said_once(
+        node: dict[str, Any], tmp_path: Path, fold: dict[str, Any], heading: str) -> None:
+    _build(node, tmp_path / "site", _folds({"anna_petrovna": fold}))
+    assert f"<h1>{heading}</h1>" in _page(tmp_path / "site", "persons/anna_petrovna")
+
+
 def test_what_the_researcher_adds_is_marked_as_no_records(node: dict[str, Any], tmp_path: Path) -> None:
     folds = _folds({"petr_sidorov": {
         "known": (Known(Death(Date(1942, 3, 4), "Маниловка"), CauseOfDeath("от ран")), Known(Occupation("плотник"))),
