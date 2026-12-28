@@ -6705,18 +6705,17 @@ class TerraformGenerator:
         # The stub represents an implied ancestor the document never
         # enumerated — we don't know where they lived. Legacy emitted no
         # current_residence on the stub; mirror that.
-        # When every visible member shares the same `origin=` (a
+        # When every visible member states the same `origin=` (a
         # transferred-in family, e.g. all "Фамусово"), the unrecorded
         # ancestor was born there too — legacy emitted that as
-        # `birth.location` on the stub.
-        origins = {
-            m.origin for m in members
-            if not m.is_hidden() and m.origin
-        }
+        # `birth.location` on the stub. EVERY one: a member who states none
+        # was not brought from there, and the origin left standing alone is
+        # then a wife's own, the village she married in from, which says
+        # nothing of her husband's father.
+        origins = {m.origin or None for m in members if not m.is_hidden()}
         stub_birth = None
         if len(origins) == 1:
-            origin_name = next(iter(origins))
-            origin_loc = _location(origin_name)
+            origin_loc = _location(next(iter(origins)))
             if origin_loc is not None:
                 stub_birth = GeniEvent(date=None, location=origin_loc)
         stub = GeniProfile(
