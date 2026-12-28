@@ -12,7 +12,7 @@ import json
 import re
 import unicodedata
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -479,11 +479,6 @@ def shown(mention: Mention) -> str:
     return mention.as_written or str(t("site.names.unnamed"))
 
 
-def _woman(persona: Mapping[str, Any]) -> bool:
-    gender = records.value(persona, "gender")
-    return gender is not None and gender[0] == "female"
-
-
 def role_said(mention: Mention, ui: Ui, *, female: bool | None = None) -> str:
     """Who the persona is in its record, as a list of mentions says it, in small letters: a relative's kinship and
     whose («отец невесты», «сын умершей»), a member's place in the household, else the slot — a woman by a woman's
@@ -492,22 +487,22 @@ def role_said(mention: Mention, ui: Ui, *, female: bool | None = None) -> str:
     code, role = str(node.get("kind")), mention.role
     kind = ui.kind(code)
     if female is None:
-        female = _woman(mention.persona)
-    if (relation := records.value(link, "relationship")) is not None:
-        kin = ui.enum("relationship", relation[0])
-        if (ref := records.value(link, "relationship_ref")) is not None:
-            return str(t("site.persons.role.kin_of", kin=kin, of=records.whose(ref[0], kind, ui))).lower()
+        female = records.woman(mention.persona)
+    relation, ref = records.value(link, "relationship"), records.value(link, "relationship_ref")
+    if relation is not None or role == "relative":
+        kin = ui.enum("relationship", relation[0]) if relation is not None else str(
+            t("site.persons.role.relative_female") if female else t("site.persons.role.relative"))
+        if ref is not None:
+            return str(t("site.persons.role.kin_of", kin=kin, of=records.whose(ref[0], node, kind, ui))).lower()
         if code == "death":
             dead = next((each for each in node["persons"] if each.get("role") == "deceased"), {})
-            return str(t("site.persons.role.kin_of", kin=kin, of=t("site.persons.role.of_deceased_female") if _woman(dead)
-                         else t("site.persons.role.of_deceased"))).lower()
+            return str(t("site.persons.role.kin_of", kin=kin, of=t("site.persons.role.of_deceased_female")
+                         if records.woman(dead) else t("site.persons.role.of_deceased"))).lower()
         return kin.lower()
     if (place := records.value(link, "role")) is not None:
         return str(t("site.persons.role.head_female")) if female and place[0] == "head" else ui.enum("census_role", place[0]).lower()
     if code == "external_record" and mention.entry.book_id.rsplit("/", 1)[-1] in ("wwi", "wwii"):
         return str(t("site.persons.role.soldier"))
-    if role == "relative":
-        return str(t("site.persons.role.relative"))
     if role == "member":
         return str(t("site.persons.role.member"))
     if female and role == "deceased":
@@ -520,6 +515,16 @@ def role_said(mention: Mention, ui: Ui, *, female: bool | None = None) -> str:
         return str(t("site.persons.role.listed"))
     label = next((slot["label"] for slot in kind["slots"] if slot["role"] == role), None)
     return ui.label(label).lower() if label else role
+
+
+def own_parishes(site: Site) -> frozenset[str]:
+    """The parishes a list of mentions does not name: the site's own and its village."""
+    return frozenset((home_parish(site), site.village))
+
+
+def parish(book_: Book, own: Collection[str]) -> str:
+    """The parish of a mention's book, on a line of its own under the record, where it is another than `own`."""
+    return f' <span class="k parish">{E(book_.village)}</span>' if book_.village not in own else ""
 
 
 def mention_table(rows: Iterable[Sequence[str]], *, aged: bool = False, attrs: str = "") -> str:
@@ -536,7 +541,7 @@ def mention_table(rows: Iterable[Sequence[str]], *, aged: bool = False, attrs: s
 
 def _mention_rows(mentions: Sequence[Mention], site: Site, ui: Ui, up: str,
                   doubtful: frozenset[int] = frozenset()) -> str:
-    books = {b.id: b for b in site.books}
+    books, own = {b.id: b for b in site.books}, own_parishes(site)
     rows: list[list[str]] = []
     for place, mention in enumerate(mentions):
         book_ = books[mention.entry.book_id]
@@ -547,7 +552,8 @@ def _mention_rows(mentions: Sequence[Mention], site: Site, ui: Ui, up: str,
         badge = f' <span class="badge">{E(str(t("site.unreviewed")))}</span>' if mention.entry.unreviewed else ""
         rows.append([str(book_.year) if book_.year is not None else "", E(role_said(mention, ui)),
                      f'<a href="{href}">{E(shown(mention))}</a>{doubt}{modern}',
-                     f'<span title="{E(book_title(book_, ui))}">{E(records.entry_name(mention.entry, book_, ui))}</span>{badge}'])
+                     f'<span title="{E(book_title(book_, ui))}">{E(records.entry_name(mention.entry, book_, ui))}</span>'
+                     f"{badge}{parish(book_, own)}"])
     return mention_table(rows)
 
 
@@ -717,7 +723,7 @@ def search(site: Site, ctx: Context) -> str:
             f'data-of="{E(str(t("site.search.mentions_of", found="{found}", total="{total}")))}" '
             f'data-none-of="{E(str(t("site.search.none_of", total="{total}")))}" '
             f'data-more="{E(str(t("site.search.more", limit="{limit}")))}" '
-            f'data-unread="{E(str(t("site.unreviewed")))}" data-limit="{SEARCH_LIMIT}"></p>'
+            f'data-unread="{E(str(t("site.unreviewed")))}" data-own="{E(json.dumps(sorted(own_parishes(site)), ensure_ascii=False))}" data-limit="{SEARCH_LIMIT}"></p>'
             + mention_table((), attrs=' id="results" hidden'))
     return shell.page(str(t("site.nav.search")), body, ctx=ctx, path=path, scripts=(shell.SEARCH_JS,))
 

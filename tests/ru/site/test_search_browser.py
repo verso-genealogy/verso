@@ -8,6 +8,7 @@ skipped, but not on CI (`CI` set), whose runners have one.
 """
 from __future__ import annotations
 
+import copy
 import fcntl
 import functools
 import http.server
@@ -30,7 +31,9 @@ from urllib.parse import parse_qsl, quote, urlencode
 
 import pytest
 
+from tests.ru.site.conftest import VILLAGE
 from tests.ru.site.test_build import _build
+from verso.ru import site as site_package
 from verso.ru.messages import t
 from verso.ru.site import model, pages
 
@@ -434,6 +437,42 @@ def test_a_filter_changed_searches_again_and_the_address_keeps_it(served: str, t
     assert seen["submitted"]["status"] == "1 упоминание из 2" and seen["submitted"]["results"] == 1
     assert dict(parse_qsl(seen["submitted"]["address"].removeprefix("?"))) == {
         "q": "шкатулкин", "from": "1800", "source": "census", "village": "Заманиловка", "reviewed": "1"}
+
+
+@pytest.fixture(scope="module", params=["ru", "en"])
+def as_built(request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory, file_node: dict[str, Any],
+             ) -> Iterator[tuple[str, str, dict[str, Any]]]:
+    """The fixture's site as the build leaves it, one name of it written as markup: its language, the address of its
+    search and its own index."""
+    out, node = tmp_path_factory.mktemp("built") / "site", copy.deepcopy(file_node)
+    text = json.dumps(node, ensure_ascii=False).replace("Сидоровъ", "Сидоровъ<i>&amp;")
+    site_package.build([json.loads(text)], out=out, village=VILLAGE, lang=request.param)
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(_Quiet, directory=str(out)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        yield (request.param, f"http://127.0.0.1:{server.server_address[1]}/search/",
+               json.loads((out / "search" / "index.json").read_text(encoding="utf-8")))
+    finally:
+        server.shutdown()
+        server.server_close()
+
+
+def test_the_script_reads_the_index_the_build_writes(as_built: tuple[str, str, dict[str, Any]], tmp_path: Path) -> None:
+    """The found are the index's own rows, in the site's language; a name that looks like markup is text; a parish
+    other than the site's is named under the record."""
+    lang, page, index = as_built
+    status, items = _search(page, "петр", tmp_path)
+    found = [row for row in index["rows"] if "петр" in row[0]]
+    assert status == ("%d " % len(found) + {"ru": "упоминаний", "en": "mentions"}[lang]) and len(found) > 10
+    said = set()
+    for _, written, modern, record, role in found:
+        book, _, name, unread = index["records"][record]
+        _, _, year, _, parish = index["books"][book]
+        said.add((str(year or ""), role, written + (f" {modern}" if modern else ""),
+                  name + (" " + {"ru": "не вычитано", "en": "not proofread"}[lang] if unread else "")
+                  + (f" {parish}" if parish != "Маниловка" else "")))
+    assert {tuple(cells) for _, cells in items} == said
+    assert any("<i>&amp;" in cells[2] for _, cells in items) and any(cells[3].endswith("Горюхино") for _, cells in items)
 
 
 def test_on_a_phone_the_bar_and_the_mentions_fit(served: str, tmp_path: Path) -> None:

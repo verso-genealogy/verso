@@ -167,6 +167,22 @@ def test_each_marriage_has_its_own_children(built: Path) -> None:
                       "жена", "Марья Петровна Сидорова род. ок. 1855", "дети", "Анна Ивановна Сидорова род. 1881"]
 
 
+def test_children_of_no_known_mother_stand_apart_from_a_marriages(tmp_path: Path) -> None:
+    births = _couple_of(IVAN_SIDOROV, (1861, "Петръ", KSENIJA), (1863, "Лука", None))
+    family = _family(tmp_path / "beside", births, "ivan", ivan="Иванъ")
+    assert family == ["жена", "Ксения Лукинична Сидорова упом. 1861", "дети", "Петр Иванович Сидоров род. 1861",
+                      "другие дети", "Лука Иванович Сидоров род. 1863"]
+    alone = _couple_of(IVAN_SIDOROV, (1861, "Петръ", None), (1863, "Лука", None))
+    assert _family(tmp_path / "alone", alone, "ivan", ivan="Иванъ")[0] == "дети"
+
+
+def test_a_marriage_all_of_whose_children_may_live_counts_them(tmp_path: Path) -> None:
+    births = _couple_of(IVAN_SIDOROV, (1920, "Петръ", KSENIJA), (1923, "Лука", KSENIJA))
+    family = _family(tmp_path, births, "ivan", ivan="Иванъ")
+    assert family[0] == "жена" and family[2] == "дети" and len(family) == 4
+    assert family[3].startswith("2 ребёнка, без имени") and not any("Петр" in line or "Лука" in line for line in family)
+
+
 def test_a_half_sister_is_said_to_be_one(built: Path) -> None:
     family = _text(_page(built, "persons/petr_sidorov")).split("Семья\n")[1].splitlines()
     assert family[:6] == ["отец", "Иван Петрович Сидоров род. ок. 1850", "мать", "Анна Ивановна Сидорова ок. 1852 — 1879",
@@ -622,6 +638,8 @@ def test_a_roll_tells_who_died_before_it_and_its_own_age(tmp_path: Path) -> None
     text = _text(_page(tmp_path / "site", "persons/petr"))
     assert "ок. 1812 — ок. 1820" in text
     assert text.count("4 года") == 3, "the head's age: by the roll of 1816 alone, in the life and in the table"
+    assert re.search(r"ок(?:оло|\.) 1820 \S+ № 94, 1834", text), "what another year's roll tells names its year"
+    assert "1834 Семья № 94 — сын" in text, "a line of the roll's own year does not"
 
 
 def test_two_moved_pages_of_one_address_are_refused(node: dict[str, Any], tmp_path: Path) -> None:

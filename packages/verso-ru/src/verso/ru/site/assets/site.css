@@ -191,7 +191,7 @@ td a { font-weight: 500; }
 
 /* mentions, on every page that lists them: an age on one line, the modern form under the written */
 .ment .age { white-space: nowrap; }
-.ment .modern { display: block; margin: 0; }
+.ment .modern, .ment .parish { display: block; margin: 0; }
 .ment td:last-child { min-width: 9rem; }
 
 /* lists, the front page */

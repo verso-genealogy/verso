@@ -62,6 +62,9 @@
     return !(want.reviewed && record[3]);
   }
 
+  // The parishes a line does not name: the site's own.
+  var own = JSON.parse(status.dataset.own || "[]");
+
   // «17 упоминаний», the number set apart: in the form the page's language counts so many in. // i18n: content
   var forms = JSON.parse(status.dataset.mentions || "{}");
   var rules = window.Intl && Intl.PluralRules ? new Intl.PluralRules(document.documentElement.lang || "en") : null;
@@ -119,7 +122,7 @@
       });
       var matched = first.concat(rest);
       var want = asked();
-      var found = matched.filter(function (row) { 
+      var found = matched.filter(function (row) {
         var record = data.records[row[3]];
         return kept(want, data.books[record[0]], record);
       });
@@ -148,6 +151,12 @@
           unread.className = "badge";
           unread.textContent = status.dataset.unread;
           said.append(" ", unread);
+        }
+        if (own.indexOf(book[4]) < 0) {
+          var parish = document.createElement("span");
+          parish.className = "k parish";
+          parish.textContent = book[4];
+          said.append(" ", parish);
         }
         parts.appendChild(line);
       });

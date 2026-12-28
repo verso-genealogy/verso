@@ -270,29 +270,50 @@ def _people(entry: Entry, book: Book, kind: Mapping[str, Any], ui: Ui,
         for persona in _personas(node, group["item"]["role"]):
             link = persona.get("link") or {}
             relation = value(link, "relationship")
-            label = ui.enum("relationship", relation[0]) if relation else ui.label(group["label"])
+            label = (ui.enum("relationship", relation[0]) if relation
+                     else str(t("site.persons.role.relative_female")).capitalize() if woman(persona)
+                     else ui.label(group["label"]))
             ref = value(link, "relationship_ref")
             extra = [found for path in item if path not in ("relationship", "relationship_ref")
                      if (found := _labelled(link, path, item, ui))]
             if ref is not None:
-                label = str(t("site.persons.role.kin_of", kin=label, of=whose(ref[0], kind, ui)))
+                label = str(t("site.persons.role.kin_of", kin=label if relation else label.lower(),
+                              of=whose(ref[0], node, kind, ui)))
             rows.append(_row(label,
                              persona_html(persona, book, ui, links, extra)))
     return (f'<div class="people">{"".join(rows)}</div>' if rows else ""), used
 
 
-def whose(ref: object, kind: Mapping[str, Any], ui: Ui) -> str:
-    """Whose relative a persona is, in the schema's words for a slot («невесты», «восприемника № 2»); a word the record
-    has of its own as it is."""
+# A godmother by the word alone, as the DSL may write whose relative one is.
+_GODMOTHER = "восприемница"  # i18n: content — a reference word the DSL writes
+
+
+def whose(ref: object, node: Node, kind: Mapping[str, Any], ui: Ui) -> str:
+    """Whose relative a persona of the record `node` is, in the schema's words for a slot («невесты», «восприемника
+    № 2»), a woman's in the feminine («восприемницы № 1»); a word the record has of its own as it is."""
     text = str(ref)
+    if text == _GODMOTHER:
+        return str(t("site.persons.role.of_godmother"))
     for group in kind["groups"]:
         for field in group["item"]["fields"]:
             for choice in (field.get("ref") or {}).get("choices", ()):
                 word = re.escape(choice["word"]).replace(re.escape("{n}"), r"(?P<n>\d+)")
                 if found := re.fullmatch(word, text):
-                    said = str(Message(ui.package, choice["label"], found.groupdict()))
-                    return said.replace("№ ", "№\u00a0")
+                    said: object = Message(ui.package, choice["label"], found.groupdict())
+                    if (number := found.groupdict().get("n")) and any(
+                            woman(each) for each in _personas(node, choice["role"]) if str(each.get("slot")) == number):
+                        if choice["role"] == "godparent":
+                            said = t("site.persons.role.of_godparent_female", n=number)
+                        elif choice["role"] == "witness":
+                            said = t("site.persons.role.of_witness_female", n=number)
+                    return str(said).replace("№ ", "№\u00a0")
     return text
+
+
+def woman(persona: Mapping[str, Any]) -> bool:
+    """The record says, or the library drew from the name, that the persona is a woman."""
+    gender = value(persona, "gender")
+    return gender is not None and gender[0] == "female"
 
 
 # ---------------------------------------------------------------- a household

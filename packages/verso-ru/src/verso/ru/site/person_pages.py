@@ -53,6 +53,7 @@ class Drawing:
         self.ctx = ctx
         self.up = shell.root(f"{urls.PERSONS}/x/")
         self.boundary = people.settings.boundary
+        self.own = pages.own_parishes(people.site)
 
     # ---------------------------------------------------------------- words
 
@@ -117,12 +118,14 @@ class Drawing:
         book = self.people.books[mention.entry.book_id]
         return f"{book.path}#{urls.fragment(mention.entry.anchor)}"
 
-    def source(self, mention: Mention) -> str:
-        """The record a line is of: «Рождение № 3 (м)», its book in the hint, and that it is not yet read against its scan."""
+    def source(self, mention: Mention, year: int | None = None) -> str:
+        """The record a line is of: «Рождение № 3 (м)», its book in the hint, and that it is not yet read against its scan;
+        for what it says of another `year`, the year of its book too: a death a later roll tells."""
         book = self.people.books[mention.entry.book_id]
         badge = f' <span class="badge">{_say(t("site.unreviewed"))}</span>' if mention.entry.unreviewed else ""
+        other = f", {book.year}" if year is not None and book.year is not None and year != book.year else ""
         return (f'<a class="src" href="{self.up}{E(self._record(mention))}" title="{E(pages.book_title(book, self.ui))}">'
-                f"{E(records.entry_name(mention.entry, book, self.ui))}</a>{badge}")
+                f"{E(records.entry_name(mention.entry, book, self.ui) + other)}</a>{badge}")
 
     # ---------------------------------------------------------------- the head
 
@@ -182,7 +185,7 @@ class Drawing:
     def _event(self, event: Event, more: str = "") -> str:
         """Where an event is from: its record, or the researcher — with the place the fold gives it."""
         if event.mention is not None:
-            return self.source(event.mention) + (f' <span class="k">— {E(more)}</span>' if more else "")
+            return self.source(event.mention, event.year) + (f' <span class="k">— {E(more)}</span>' if more else "")
         place = f"{E(event.place)} · " if event.place else ""
         return place + self._researcher()
 
@@ -240,7 +243,7 @@ class Drawing:
                 assert event.mention is not None
                 spouse = "" if other is None else (self._unnamed() if self.people.living(other)
                                                    else self.person(other, years=False)) + " · "
-                add(1, event.year, label, self.date(event.date), spouse + self.source(event.mention), date=event.date)
+                add(1, event.year, label, self.date(event.date), spouse + self.source(event.mention, event.year), date=event.date)
 
     def _standing(self, mention: Mention, add: _Add) -> None:
         """A record the person stands in without an event of the life: a household of a roll, a list, a card."""
@@ -284,7 +287,7 @@ class Drawing:
     def _unnamed(self) -> str:
         return f'<span class="k">{_say(t("site.persons.hidden.name", year=self.boundary))}</span>'
 
-    def _listed(self, keys: Sequence[str], *, children: bool = False, first: bool = False,
+    def _listed(self, keys: Sequence[str], *, children: bool = False,
                 years: Mapping[str, int | None] | None = None, note: object = "") -> str:
         """People as a list; the possibly living counted at its end, and what is to be said of them all."""
         shown = [key for key in keys if not self.people.living(key)]
@@ -294,7 +297,7 @@ class Drawing:
             items.append(f'<li class="k">{E(self._hidden(hidden, children, bool(shown)))}</li>')
         if note:
             items.append(f'<li class="k">{_say(note)}</li>')
-        return f'<ul class="{"kids first" if first else "kids"}">{"".join(items)}</ul>' if items else ""
+        return f'<ul class="kids">{"".join(items)}</ul>' if items else ""
 
     def _hidden(self, count: int, children: bool, more: bool) -> str:
         said = (t("site.persons.hidden.children", count=count, year=self.boundary) if children
@@ -327,15 +330,15 @@ class Drawing:
         for women, label in ((False, t("site.persons.kin.father")), (True, t("site.persons.kin.mother"))):
             if groups := people.grouped([each for each in people.parents(key) if people.female(each) is women]):
                 items = "".join(f"<li>{self._one(group)}</li>" for group in groups)
-                rows.append(_row(label, f'<ul class="kids first">{items}</ul>'))
+                rows.append(_row(label, f'<ul class="kids">{items}</ul>'))
         for tie in people.siblings(key):
             who, mother = self._siblings(tie.keys), people.female(tie.parent)
             label = who if not tie.half else t("site.persons.kin.by_mother", who=who) if mother else (
                 t("site.persons.kin.by_father", who=who))
             note = "" if tie.full or tie.half else t("site.persons.kin.one_mother") if mother else (
                 t("site.persons.kin.one_father"))
-            rows.append(_row(label, self._listed(tie.keys, first=True, note=note)))
-        children = people.children(key)
+            rows.append(_row(label, self._listed(tie.keys, note=note)))
+        children, apart = people.children(key), False
         for group in people.grouped(people.spouses(key)):
             theirs = [child for child in children if not set(group).isdisjoint(people.parents(child))]
             children = [child for child in children if child not in theirs]
@@ -343,9 +346,11 @@ class Drawing:
                      else t("site.persons.kin.husband"))
             rows.append(_row(label, f"<div>{self._one(group)}</div>"))
             if theirs:                                        # of this marriage: a line of their own, under the spouse's
-                rows.append(_row(t("site.persons.kin.children"), self._listed(theirs, children=True, first=True), under=True))
+                rows.append(_row(t("site.persons.kin.children"), self._listed(theirs, children=True), under=True))
+                apart = True
         if children:
-            rows.append(_row(t("site.persons.kin.children"), self._listed(children, children=True, first=True)))
+            rows.append(_row(t("site.persons.kin.other_children") if apart else t("site.persons.kin.children"),
+                             self._listed(children, children=True)))
         return f'<div class="people">{"".join(rows)}</div>' if rows else ""
 
     def around(self, key: str) -> str:
@@ -355,11 +360,11 @@ class Drawing:
                              (t("site.persons.kin.godchildren"), people.godchildren(key))):
             if found:
                 years = {other: people.year(mention) for other, mention in found}
-                rows.append(_row(label, self._listed([other for other, _ in found], first=True, years=years)))
+                rows.append(_row(label, self._listed([other for other, _ in found], years=years)))
         if vouched := people.vouched(key):
             items = "".join(f'<li>{self._couple(couple)} <span class="k n">{people.year(mention) or ""}</span></li>'
                             for couple, mention in vouched)
-            rows.append(_row(t("site.persons.kin.surety"), f'<ul class="kids first">{items}</ul>'))
+            rows.append(_row(t("site.persons.kin.surety"), f'<ul class="kids">{items}</ul>'))
         return f'<div class="people">{"".join(rows)}</div>' if rows else ""
 
     def _couple(self, couple: Sequence[str]) -> str:
@@ -405,7 +410,8 @@ class Drawing:
             beside = self._beside(mention)
             rows.append([str(self.people.year(mention) or ""),
                          E(self.role(mention)) + (f'<br><span class="k">{E(beside)}</span>' if beside else ""),
-                         E(pages.shown(mention)), E(format_age(self.people.age(mention)) or ""), self.source(mention)])
+                         E(pages.shown(mention)), E(format_age(self.people.age(mention)) or ""), self.source(mention)
+                         + pages.parish(self.people.books[mention.entry.book_id], self.own)])
         return pages.mention_table(rows, aged=True)
 
     def foot(self, key: str) -> str:

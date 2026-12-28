@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import copy
 import functools
+import html
 import json
 import re
 import unicodedata
+from calendar import Month
 from dataclasses import replace
 from pathlib import Path
 from collections.abc import Callable
@@ -11,10 +14,18 @@ from typing import Any
 
 import pytest
 
-from tests.ru.site.conftest import BIRTHS, DEATHS, HOUSEHOLDS, LISTED, MARRIAGES, WWI
+from tests.ru.site.conftest import BIRTHS, DEATHS, HOUSEHOLDS, LISTED, MARRIAGES, VILLAGE, WWI
+from verso.core import i18n
+from verso.core.records.encode import encode_namespace
+from verso.core.records.ids import Ids
 from verso.ru import REPOSITORY
+from verso.ru.domain import Gender, page, person
+from verso.ru.dsl.records.births import birth, birth_records
+from verso.ru.dsl.records.deaths import death, death_records
+from verso.ru.dsl.records.marriages import marriage, marriage_records
 from verso.ru.messages import t
-from verso.ru.site import model, pages, prose, shell
+from verso.ru.relationship import Relationship, relative
+from verso.ru.site import model, pages, prose, records, shell
 from verso.ru.site.records import Ui
 from verso.ru.site.shell import Context
 from tests.present import present
@@ -341,7 +352,7 @@ def test_a_surname_gathers_its_mentions_and_its_feminine_form(site: model.Site, 
     rows = [_text(row) for row in re.findall(r"<tr><td>(.*?)</tr>", page)]
     assert rows[0] == "1900 младенец Иванъ Иван Петрович Сидоров Рождение № 1 (м)"
     assert rows[2] == "1900 мать Марья Петрова Марья Петровна Сидорова Рождение № 1 (м)"
-    assert rows[-1] == "1917 в списке Петръ Ивановъ Сидоровъ Петр Иванович Сидоров Список № 2"
+    assert rows[-1] == "1917 в списке Петръ Ивановъ Сидоровъ Петр Иванович Сидоров Список № 2 Горюхино"
     assert 'href="../../books/manilovka/47-9-755/1900/birth/#m1"' in page
 
 
@@ -483,6 +494,76 @@ def test_a_mention_of_a_marriage_names_the_kinship(site: model.Site, ui: Ui) -> 
     assert pages.role_said(witness, ui, female=True) == "поручительница"
     relative = next(m for m in site.mentions if m.role == "relative" and m.entry.book_id == BIRTHS)
     assert pages.role_said(relative, ui) == "отец восприемника №\u00a01"
+
+
+def _own(*records: Any) -> model.Site:
+    """The site of a file of `records`."""
+    return model.load([encode_namespace({f"book_{n}": each for n, each in enumerate(records)}, village=VILLAGE,
+                                        file="1861/own.py", sha256="", ids=Ids())], village=VILLAGE)
+
+
+def _relatives(site: model.Site, ui: Ui) -> list[str]:
+    return [pages.role_said(m, ui) for m in site.mentions if m.role == "relative"]
+
+
+@pytest.mark.parametrize(("lang", "said"), [
+    ("ru", ["отец восприемника №\u00a01", "муж восприемницы №\u00a02", "муж восприемницы", "мать матери", "родственница матери"]),
+    ("en", ["godparent no. 1's father", "godmother no. 2's husband", "the godmother's husband", "the mother's mother",
+            "the mother's relative"])])
+def test_whose_relative_one_is_goes_by_the_sex_of_who_stands_there(lang: str, said: list[str], ui: Ui, ctx: Context) -> None:
+    """The reference word of the DSL names a slot in the masculine; the page looks at who stands in it."""
+    def man() -> Any:
+        return person("Карпъ", "Ильинъ")
+    records = birth_records("ЦГА", "47", "9", "1", VILLAGE, "Церковь", 1861, *page("1", birth(
+        1, Gender.MALE, 3, 4, b_month=Month.MAY, k_month=Month.MAY, child=person("Нилъ"), father=person("Лука", "Ильинъ"),
+        mother=person("Дарья", "Ильина"), god_parent1=person("Василій", "Петровъ"), god_parent2=person("Анна", "Иванова"),
+        relatives=[relative(man(), Relationship.FATHER, "восприемника №1"), relative(man(), Relationship.HUSBAND, "восприемника №2"),
+                   relative(man(), Relationship.HUSBAND, "восприемница"),
+                   relative(person("Ѳекла", "Лукина"), Relationship.MOTHER, "мать"),
+                   relative(person("Ѳекла", "Лукина"), None, "мать")])))
+    with i18n.use(lang):
+        site = _own(records)
+        assert _relatives(site, ui) == said
+        captions = [each.lower() for each in re.findall(r'<div class="role">([^<]*)</div>', pages.book(site.books[0], ui, ctx))]
+    assert set(map(html.escape, said)) <= set(captions), "the record's own card says it in the same words"
+
+
+def test_whose_relative_one_is_at_a_wedding_and_at_a_death(ui: Ui) -> None:
+    def man() -> Any:
+        return person("Карпъ", "Ильинъ")
+    wedding = marriage_records("ЦГА", "47", "9", "2", VILLAGE, "Церковь", 1861, *page("1", marriage(
+        1, 9, Month.JANUARY, groom=person("Иванъ", "Петровъ"), bride=person("Анна", "Иванова"),
+        witness1=person("Василій", "Петровъ"), witness2=person("Марья", "Петрова"),
+        relatives=[relative(man(), Relationship.FATHER, "жених"), relative(man(), Relationship.FATHER, "невеста"),
+                   relative(man(), Relationship.FATHER, "поручитель №1"), relative(man(), Relationship.HUSBAND, "поручитель №2"),
+                   relative(man(), Relationship.FATHER, "кто-то")])))
+    dead = death_records("ЦГА", "47", "9", "3", VILLAGE, "Церковь", 1861, *page("1", death(
+        1, Gender.FEMALE, 2, 4, Month.MARCH, Month.MARCH, deceased=person("Анна"), relatives=[relative(man(), Relationship.FATHER)]),
+        death(1, Gender.MALE, 2, 4, Month.MARCH, Month.MARCH, deceased=person("Нилъ"), relatives=[relative(man(), Relationship.FATHER)])))
+    assert _relatives(_own(wedding, dead), ui) == [
+        "отец жениха", "отец невесты", "отец поручителя №\u00a01", "муж поручительницы №\u00a02", "отец кто-то",
+        "отец умершей", "отец умершего"]
+
+
+def test_a_member_and_a_record_are_named_as_a_list_says_them(site: model.Site, ui: Ui) -> None:
+    books = {book_.id: book_ for book_ in site.books}
+    names = {m.entry.book_id: records.entry_name(m.entry, books[m.entry.book_id], ui) for m in site.mentions}
+    assert names[MARRIAGES] == "Брак №\u00a01" and names[WWI] == "Карточки: военная служба"
+    assert re.fullmatch(r"\w+ №\u00a0\d+", names[HOUSEHOLDS])
+    head = next(m for m in site.mentions if m.entry.book_id == HOUSEHOLDS and m.role == "member"
+                and (m.persona.get("link") or {}).get("written", {}).get("role") == "head")
+    assert (pages.role_said(head, ui, female=False), pages.role_said(head, ui, female=True)) == ("хозяин", "хозяйка")
+    unnumbered = copy.deepcopy(next(m for m in site.mentions if m.entry.book_id == DEATHS).entry)
+    unnumbered.node["written"].pop("number", None)
+    unnumbered.node.get("derived", {}).pop("number", None)
+    assert records.entry_name(unnumbered, books[DEATHS], ui) == "Смерть"
+
+
+def test_a_line_names_a_parish_other_than_the_sites_own(site: model.Site, ui: Ui) -> None:
+    """The site's own is the parish most of its records name, and its village: they are not said on every line."""
+    assert pages.own_parishes(site) == {"Маниловка"}
+    named = {book_.village: pages.parish(book_, pages.own_parishes(site)) for book_ in site.books}
+    assert named["Маниловка"] == "" and named["Горюхино"] == ' <span class="k parish">Горюхино</span>'
 
 
 def test_the_books_of_one_file_and_year_stand_as_a_year_lists_them(changed: Change, ui: Ui, ctx: Context) -> None:

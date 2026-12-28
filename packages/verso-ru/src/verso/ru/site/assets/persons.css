@@ -26,6 +26,6 @@ a.person-link.one:hover { text-decoration: underline solid; }
 
 @media (max-width: 40rem) {
   .life .who-c { grid-template-columns: 1fr; }
-  .plist li { grid-template-columns: 1fr auto; }
+  .plist li { grid-template-columns: minmax(0, 1fr) auto; }
   .plist .person-link { grid-column: 1 / -1; }
 }

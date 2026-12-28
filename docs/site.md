@@ -102,9 +102,10 @@ A record's card links the surname it shows to the page of the index its mention 
 written one, else the modern one beside the name — so from a mention the reader reaches every other
 of that name. A woman indexed by a maiden name the card does not show has no such link.
 
-A mention is one line in the same words wherever it is listed — a surname's page, a person's, the search —: the year,
-who the person is in the record («отец невесты», «умершая»), the name as written with the modern form under it, and
-the record by its kind and number («Рождение № 7 (м)», «Двор № 12»), its book in the hint. On a phone a line is a block.
+A mention is one line in the same words wherever it is listed — a surname's page, a person's, the search —: the year of
+the book (a card's own date is on a person's page alone), who the person is in the record («отец невесты», «умершая»), the name as written with the modern form under it, and
+the record by its kind and number («Рождение № 7 (м)», «Двор № 12»), its book in the hint
+and, where it is another than the site's own, the parish under it. On a phone a line is a block.
 
 With it: the search reads `search/index.json` once and looks for every word of the query in the
 modern and the written forms, folded — lower case, the letters the 1918 reform dropped as their
@@ -136,7 +137,7 @@ petr_1850 = ""
   does not hold is passed by.
 - **What it says.** The name — the fold's, else the form most records give —, the spellings of the books; the birth
   surname a fold gives, beside the married one, or once where nothing says another surname; the life by dates; the
-  parents, the spouses, under each the children of that marriage on a line of their own, the brothers and sisters; the godparents, the
+  parents, the spouses, under each the children of that marriage on a line of their own, the children of no known other parent on the last, the brothers and sisters; the godparents, the
   godchildren and the couples the person stood surety for; and every mention, with the role, the spelling, the age and
   the record. Each fact leads to its record, and a record not read against its scan carries its mark here too. A
   relative with no page of their own leads to the record that names them, under a dotted line.
