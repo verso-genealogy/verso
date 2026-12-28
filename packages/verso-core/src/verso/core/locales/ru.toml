@@ -470,6 +470,10 @@ case = "дело"
 pro = "За"
 con = "Против"
 ask = "Решить"
+letters = "Дореформенные буквы"
+letters_capital = "Следующая буква — заглавная"
+letters_insert = "Вставить {ch} (Shift — заглавная)"
+letters_insert_key = "Вставить {ch} ({keys})"
 
 [proofsheet.answers]
 no_header = "в тексте нет строки «proofsheet-v1 <id> <rev> <hash>»"

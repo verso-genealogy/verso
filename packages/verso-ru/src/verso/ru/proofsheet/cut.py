@@ -31,6 +31,7 @@ from verso.core.scans.stanza import ON_FRAME
 from verso.core.scans.window import SPILL, Box
 from verso.ru.messages import t
 from verso.ru.proofsheet.album import durable_album
+from verso.ru.proofsheet.letters import letters_for
 from verso.ru.proofsheet.plan import Context, CropPlan, plan
 from verso.ru.scans import cutting
 from verso.ru.scans.album import show_page
@@ -294,7 +295,7 @@ def build(spec: Spec, ctx: Context, out: Path, *, source: Path) -> BuildResult:
         if p.hint:
             lines.append(_INDENT + str(t("proofsheet.cut.remember", hint=p.hint)))
     sheets = grid_sheets(cut_images)
-    html = render_page(spec, images, _quotes(spec, ctx))
+    html = render_page(spec, images, _quotes(spec, ctx), letters_for(spec, plans, ctx.records))
     manifest = "\n".join(lines) + "\n"
 
     try:

@@ -45,6 +45,18 @@ summary{cursor:pointer;color:var(--ps-link)}
 textarea{width:100%;box-sizing:border-box;margin-top:4px;font:inherit}
 textarea::placeholder{color:var(--ps-hint);opacity:1}
 .clear{margin-top:4px;font-size:12px;background:none;border:0;color:var(--ps-clear);cursor:pointer;text-decoration:underline}
+/* The letters the keyboard has not, under the free answer being typed into: a tile over what is there, moving nothing.
+   A letter's slot is as wide as the widest capital, so Shift moves no button. */
+.answer{position:relative}
+.letters{position:absolute;z-index:1;display:flex;flex-wrap:wrap;box-sizing:border-box;max-width:calc(100% - 20px);gap:4px;align-items:center;padding:4px 6px;white-space:nowrap;background:var(--ps-head);border:1px solid var(--ps-line);border-radius:7px}
+.letters[hidden]{display:none}
+.letters button{display:inline-flex;gap:5px;align-items:center;justify-content:center;padding:1px 6px;font:inherit;color:var(--ps-text);background:var(--ps-ground);border:1px solid var(--ps-line);border-radius:7px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.letters .ch{min-width:.85em;text-align:center}
+.letters kbd{font:12px ui-monospace,Menlo,monospace;color:var(--ps-soft)}
+.letters.touch button{min-width:40px;height:40px;font-size:18px}
+.letters button[aria-pressed=true]{border-color:var(--ps-link);color:var(--ps-ground);background:var(--ps-link)}
+@media(hover:hover){.letters button:hover{border-color:var(--ps-link)}}
+@media print{.letters{display:none}}
 code{background:var(--ps-head);padding:0 3px}
 .outro{margin-top:1.6em;color:var(--ps-soft)}
 footer{position:fixed;left:0;right:0;bottom:0;background:var(--ps-ground);border-top:1px solid var(--ps-line);padding:10px 16px;text-align:center}

@@ -469,6 +469,10 @@ case = "case"
 pro = "For"
 con = "Against"
 ask = "Decide"
+letters = "Pre-reform letters"
+letters_capital = "The next letter as a capital"
+letters_insert = "Insert {ch} (Shift: the capital)"
+letters_insert_key = "Insert {ch} ({keys})"
 
 [proofsheet.answers]
 no_header = "no «proofsheet-v1 <id> <rev> <hash>» line in the text"
