@@ -193,6 +193,7 @@ The pages, by subject:
 - `docs/review-ratchet.md` — the flag of a record read against its scan, and the list of the unread records
   already on Geni
 - `docs/scans.md`, `docs/archives.md` — the scan tools; archives and sources
+- `docs/agent-api.md` — `verso agent`: an outside agent reads a Verso server's scans and sends back what it read
 - `docs/reference/village-db.md` — village.db, the search index
 - `docs/geni.md`, `docs/familio.md`, `docs/gedcom.md`, `docs/site.md` — the targets: Geni, Familio, GEDCOM, the site
 - `docs/records-json.md` — the records JSON (v1)

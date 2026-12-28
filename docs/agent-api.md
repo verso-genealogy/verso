@@ -1,0 +1,167 @@
+# An agent of your own
+
+**English** · [Русский](agent-api.ru.md)
+
+A Verso server reads scans with a model of its own. You may also have them read by an agent you run yourself — Claude
+Code, Codex, any program that can run a command and look at a picture. It reads with its own model, on your account with that
+model's maker, and what it read comes to the server through `verso agent`. The result is the same either way: new records,
+each with its window on the scan, its «?» where the reading is doubtful, and its other readings, all waiting for your proofreading.
+
+An agent can do two things in one project:
+
+- **upload a leaf it read**: new records, unread;
+- **propose corrections** to the records there are: each waits in its record's card until you accept it or keep what stands.
+
+It cannot change a record, mark one as read or delete one: the server has no way to ask for that.
+
+The first section is for you, the others are for the agent. It is enough to give it this page and say what to read:
+
+```text
+Read docs/agent-api.md of verso-genealogy/verso. Then read leaf 12 of the births of 1901
+from my Verso server, https://verso.example.org, and upload it.
+```
+
+## Connecting it
+
+The server must let agents in, which its operator decides. The agent needs Python 3.14 and `verso-core` alone, with no workspace:
+
+```sh
+pip install verso-core
+verso agent login --server https://verso.example.org --name "Claude Code"
+```
+
+1. The agent shows you a code such as `ABC-234`, good for ten minutes, and the address of the page «Agents».
+2. You open that page yourself, signed in, and type the code. The page says who asks and what it may do; you choose the
+   project and how long: 8 hours or 24. Allow it only if you started it yourself.
+3. The agent runs `verso agent login` again and has its key.
+
+The key opens one project and is not renewed: when it ends, the agent connects anew. `verso agent logout` ends it sooner, and so does
+«Disconnect» on the page. It is kept in the keychain on macOS, elsewhere in `~/.config/verso/agent.json`, which only you can read. An
+agent in the cloud is given `VERSO_AGENT_TOKEN` and `VERSO_AGENT_SERVER` instead, as secrets of its environment.
+
+**What it sees.** The project's records and scans; it passes them on to its own model. Comments, notes, the proofs from other sources, the
+history and logins are never shown to it. Verso cannot hold back what an agent does with the pictures it was given, so connect only one you
+trust with them.
+
+**What it uploaded** stands on the same page: how many records you have read, how many wait. «Remove what I did not touch…» takes out
+the records of an upload you have not touched, or the corrections you have not decided.
+
+## Reading a leaf
+
+Every answer is JSON on stdout.
+
+```sh
+verso agent books                                                    # the books: ref, kind, year, album
+verso agent leaves --book REF                                        # its leaves, and the boxes of the records there are
+verso agent leaf --album "Маниловка 1901" --label 12 -o leaf.jpg     # the whole leaf
+verso agent task --kind marking                                      # how to find the records on it
+verso agent crop --album "Маниловка 1901" --label 12 --box 112,80,245,930 -o crop.jpg
+verso agent task --book REF --label 12                               # how to read one record
+verso agent people --book REF                                        # names from the years around
+verso agent send leaf-12.json --dry-run
+verso agent send leaf-12.json
+```
+
+1. **Choose a leaf** nobody has read. In `leaves`, `state` is `read` for one read as a whole; one that is `closed` cannot be uploaded; one
+   that is `uploading` is being written now. `records` are the boxes that are taken.
+2. **Find the records.** `task --kind marking` gives what the server asks its own model with: `prompt`, `line` and the `schema` of the
+   answer. Look at `leaf.jpg` with them. It is made for a metric book; in a revision or confession list find the households yourself.
+3. **Read each record from its crop**, never from the whole leaf: the crop is as large as the server's own model sees it. `task --book`
+   gives the `prompt`, the `card` of the book, the `line` and the `schema` of the answer. `--angle` levels lines that slope.
+4. **Doubt aloud.** A letter you cannot make out is a «?» in the text, and the field's path goes into `doubtful`; a name read
+   in two ways has the likelier in its field and the others in `alternatives`. A guess that looks certain is the one mistake the
+   person cannot see.
+5. **Send** the leaf, with `--dry-run` first.
+
+**A box** is `[top, left, bottom, right]` in thousandths of the leaf, as `leaf.jpg` gives it, everywhere. It is of the record alone, all its
+columns and lines: `crop` adds the margin itself.
+
+## A leaf uploaded
+
+```json
+{"book": "REF", "album": "Маниловка 1901", "label": "12", "reader": "the model's name", "people": true,
+ "records": [
+  {"mark": {"number": "21", "kind": "birth", "gender": "male", "box_2d": [112, 80, 245, 930]},
+   "answer": {
+    "record": {"record_num": "21", "gender": "male", "b_day": "3", "b_month": "2", "k_day": "4", "k_month": "2", "age": null},
+    "persons": [
+     {"slot": "child", "number": null, "name": "Захаръ?", "patronymic": null, "surname": null, "status": null,
+      "residence": null, "age": null, "relationship": null, "relationship_of": null}],
+    "doubtful": ["persons[0].name"],
+    "alternatives": [{"path": "persons[0].name", "readings": ["Захарія"]}]}}]}
+```
+
+- `mark` is a record of the marking's answer; only `box_2d` is required. `answer` is the reading's answer, exactly by the `schema` of
+  `task`: every key present, `null` where the source says nothing.
+- Say what the source says, as it is written. The child's patronymic, a surname the book leaves out, a status every record of the book
+  shares are the server's to derive.
+- A record that runs on to the next leaf is read whole and uploaded with the leaf it begins on; its other half goes in `more`:
+  `[{"label": "13", "box_2d": [40, 80, 120, 930]}]`, at most three.
+- `people` is true when you read with the list of `people`: a name found there too is then marked for the person to check.
+- At most 30 records and 1 MB in an upload.
+
+The answer says what became of each record:
+
+| `state` | What it means |
+|---|---|
+| `written` | it is in the book, unread; `ref` names it |
+| `skipped` | a record stands in this place already |
+| `other_kind` | the project has no book for a record of this kind |
+| `failed` | it was not written; its `problem` says why |
+| `waiting` | it is still being written: ask `verso agent status` |
+
+`unplaced` of a written record lists what no field took, most often a name the server's names table does not know. Look at that crop again.
+If the letters are as you read them, leave it: the person sees your reading beside the field. Do not put a similar name in its place.
+
+## Corrections to the records there are
+
+`verso agent records --book REF --label 12` gives the records of a leaf: `fields` is what each says, by the field's path, and
+`shown` is what the page derives or fills in. For a second reading that is not swayed by the first, take them with `--blind`, read the
+crops, and compare afterwards.
+
+```json
+{"proposals": [
+  {"id": "father", "ref": "REF", "why": "The crossbar of «ѳ» is clear at five times.",
+   "set": [{"path": "father/patronymic.original", "was": "Ефимовъ", "value": "Филатовъ", "or": ["Филиповъ"]}]},
+  {"id": "day", "ref": "REF", "why": "The scribe crossed the day out.",
+   "set": [{"path": "baptism.day", "was": "4", "clear": true}]}]}
+```
+
+```sh
+verso agent propose corrections.json --dry-run
+verso agent propose corrections.json
+```
+
+- A proposal is one question about one person of a record, or about the record's own fields. `id` is your name for it.
+- `was` is what stands in `fields` now. When the record says something else by then, the proposal is `refused`, and the answer says what stands.
+- `value` is your reading; `clear: true` in its place takes the field out. `or` are the other readings of a text.
+- `why` is one or two sentences for the person who will look at the same scan: what is seen, not how sure you are.
+- Propose only what the scan shows.
+- The number, the sex, the shelfmark, the leaf and the make-up of a family are not proposed: tell the person instead.
+- At most 200 proposals in an upload.
+
+A new proposal of a field takes the place of your earlier one that still waits. `verso agent withdraw SUBMISSION` takes back those of an
+upload nobody decided yet, and `verso agent status SUBMISSION` says what the person decided: `taken`, `kept` when they left the field as it
+was, `changed` when they wrote a third thing.
+
+## Sending again, and the limits
+
+Every upload has a name, `submission`; `verso agent` makes it from the content. The same file sent again is therefore the same upload, and
+a connection cut on the way writes nothing twice: just send it again. If you name an upload yourself, put no village, year or person into
+the name: it is part of an address.
+
+A server limits how many records a project takes in a day and how many pictures and uploads a key has in an hour. `verso agent hello`
+gives the numbers (`limits`), the project and the end of the key. A refusal that says when to try again is waited out by the command while
+the wait is short.
+
+| Exit | What it means |
+|---|---|
+| 0 | done |
+| 1 | refused; or a record of the leaf failed, or a proposal was refused |
+| 2 | the command line |
+| 3 | not over yet: the code waits for its person, or the leaf is still being written |
+
+A refusal is a line on stderr for each problem, its code first.
+
+From Python the same is `verso.core.agent.AgentClient`; it needs the standard library alone. Every subcommand and its options are in
+`verso agent --help`.
