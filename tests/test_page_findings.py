@@ -40,8 +40,8 @@ _CODE = re.compile(r"\b[A-Z]{3,}|[A-Za-z]_[A-Za-z]|\w=|`|\w\(\)|\bTF\b|\bDSL\b|\
 _LATIN = re.compile(r"[A-Za-z]+")
 
 
-#: Where one sentence ends and another begins.
-_NEXT = re.compile(r"[.!?]\s+(?=[«{A-ZА-ЯЁ])|\n|;")
+#: Where one sentence ends and another begins («no. {number}» is one).
+_NEXT = re.compile(r"(?<!\b[Nn]o)[.!?]\s+(?=[«{A-ZА-ЯЁ])|\n|;")
 
 
 def _forms(template: object) -> list[str]:

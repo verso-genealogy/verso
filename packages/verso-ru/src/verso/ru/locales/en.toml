@@ -1111,7 +1111,7 @@ without_year = "{who}: the day or the month of birth is given and the year is no
 
 [ui.advice.CAI001]
 with_year = "By the age ({age}) it is about {born}.\nWrite the «birth year», or remove the day and the month."
-without_year = "By the age ({age}) that is wrong.\nWrite the «birth year», or remove the day and the month."
+without_year = "By the age ({age}) the birth was in another year.\nWrite the «birth year», or remove the day and the month."
 
 [ui.finding.CAI002]
 gap = "{who}: the age is {age}, and {previous} at the previous revision: the difference in years is {diff}, and between the revisions ({previous_year} and {year}) it is {gap}."
@@ -1144,7 +1144,7 @@ not_before = "The previous revision is written as {previous_year}, which is not 
 
 [ui.advice.CAI006]
 written = "Check the «year of the previous revision» in the book's defaults."
-by_chain = "By the book's year the previous revision is {previous_year}, but from {counted} {agree} of {pairs} agree.\nWrite {counted} in the «year of the previous revision» of the book's defaults."
+by_chain = "By the book's year the previous revision is {previous_year}, but counting from {counted}, {agree} of {pairs} agree.\nWrite {counted} in the «year of the previous revision» of the book's defaults."
 not_before = "The ages count from {counted}: {agree} of {pairs} agree.\nCheck the «year of the previous revision» in the book's defaults."
 
 [ui.finding.CPL001]
@@ -1209,18 +1209,18 @@ number_taken = "{who}: this number is taken by {earlier}, earlier in the househo
 number_taken = "Check the numbers on the scan and correct them.\nCheck the links too: which of the two the rows with this number mean."
 
 [ui.finding.CPL011]
-hidden_partner = "{who}: a hidden parent (children: no."
+hidden_partner = "{who}: a hidden parent, and the other parent of the children (no. {numbers}) comes out as {partner}, {why}."
 head_blood = "and by the role ({role}) this is a blood relative of the head, not a spouse"
 one_sex = "and the two parents are of one sex"
 
 [ui.advice.CPL011]
-hidden_partner = "{numbers}), with {ref} in «to member no.».\nThat makes {partner} the children's other parent, {why}.\nIf this is an absent brother, the father or the mother of the head, remove the number {ref}.\nIf it is the dead husband of a widow written here, put her number in «to member no.» and «spouse no.»."
+hidden_partner = "That follows from «to member no.»: the hidden parent has {ref} there.\nIf this is an absent brother, the father or the mother of the head, remove the number {ref}.\nIf it is the dead husband of a widow written here, put her number in «to member no.» and «spouse no.»."
 
 [ui.finding.CPL012]
-patronymic = "No."
+patronymic = "No. {number} ({name}): the patronymic «{patronymic}» does not come from «{father}», who is given as the father (no. {ref})."
 
 [ui.advice.CPL012]
-patronymic = "{number} ({name}): the patronymic «{patronymic}» does not come from «{father}», who is given as the father (no.\n{ref}).\nCheck the patronymic on the scan, or correct the father's number."
+patronymic = "Check the patronymic on the scan, or correct the father's number."
 
 [ui.finding.CRD001]
 modern_surname = "The modern surname «{derived}» need not be written {suffix}."
@@ -1312,7 +1312,7 @@ string_number = "If the roll does not name this person, clear the field and mark
 absent_not_hidden = "The comment begins with «Отсутствует в РС», and the member is not marked «hidden»."
 
 [ui.advice.HID002]
-absent_not_hidden = "Mark them."
+absent_not_hidden = "Mark the member «hidden»."
 
 [ui.finding.MIL001]
 literal = "The military status is in the scribe's words: «{text}»."
@@ -1362,12 +1362,12 @@ partners_parent = "Member {member} is given as the parent, and is the parent of 
 partners_parent = "The parents of one who married in live in another household.\nClear «parent no.»."
 
 [ui.finding.PSA001]
-generations = "{child} — «{child_words}», and {parent} — «{parent_words}»: the estates differ."
-spouses = "{child} — «{child_words}», and {parent} — «{parent_words}»: the estates differ."
+generations = "{child} — «{child_words}», and {parent} — «{parent_words}»: the estate or the owner differs."
+spouses = "{child} — «{child_words}», and {parent} — «{parent_words}»: the estate or the owner differs."
 
 [ui.advice.PSA001]
-generations = "Parents and children share one estate. Check which status is right."
-spouses = "Spouses share one estate. Check which status is right."
+generations = "Parents and children share both.\nCheck which status is right."
+spouses = "Spouses share both.\nCheck which status is right."
 
 [ui.finding.PSA002]
 female_generations = "The {silent} states no estate: by the book's default she is «{default}», and the {stated} — «{stated_words}»."
@@ -1461,16 +1461,16 @@ elsewhere = "{who} — «{words}»: {estate} lived in {villages}, and the reside
 elsewhere = "Check the status or write the place."
 
 [ui.finding.RTV002]
-owner_in_state_village = "{who} lives {lives} ({source}), and the status is «{words}»."
-owner_in_state_village_default = "{who} lives {lives} ({source}), and the status is «{words}» (the book's default)."
-state_in_owners_village = "{who} lives {lives} ({source}), and the status is «{words}»."
-state_in_owners_village_default = "{who} lives {lives} ({source}), and the status is «{words}» (the book's default)."
+owner_in_state_village = "{who} lives {lives} ({source}), where the state's peasants lived, and the status is «{words}»."
+owner_in_state_village_default = "{who} lives {lives} ({source}), where the state's peasants lived, and the status is «{words}» (the book's default)."
+state_in_owners_village = "{who} lives {lives} ({source}), where the owners' peasants lived, and the status is «{words}»."
+state_in_owners_village_default = "{who} lives {lives} ({source}), where the owners' peasants lived, and the status is «{words}» (the book's default)."
 
 [ui.advice.RTV002]
-owner_in_state_village = "State peasants lived {state}, the owners' — {owners}.\nCheck the status or the place."
-owner_in_state_village_default = "State peasants lived {state}, the owners' — {owners}.\nCheck the status or the place."
-state_in_owners_village = "The owners' peasants lived {owners}, the state's — {state}.\nCheck the status or the place."
-state_in_owners_village_default = "The owners' peasants lived {owners}, the state's — {state}.\nCheck the status or the place."
+owner_in_state_village = "The owners' peasants lived {owners}.\nCheck the status or the place."
+owner_in_state_village_default = "The owners' peasants lived {owners}.\nCheck the status or the place."
+state_in_owners_village = "The state's peasants lived {state}.\nCheck the status or the place."
+state_in_owners_village_default = "The state's peasants lived {state}.\nCheck the status or the place."
 
 [ui.finding.RVR001]
 page_labelled_default = "Leaf {label} needs no mark of its own on whether it is read: the whole book says the same."
@@ -1548,10 +1548,10 @@ half_declared = "Not every surety has a side."
 half_declared = "Give it to the rest, or remove it from all."
 
 [ui.finding.WSD005]
-order = "A groom's surety (no."
+order = "A groom's surety (no. {groom}) stands after a bride's (no. {bride}), and the books write the groom's first."
 
 [ui.advice.WSD005]
-order = "{groom}) stands after a bride's (no.\n{bride}), and the books write the groom's first.\nCheck the scan.\nIf the record is already published, keep the order."
+order = "Check the scan.\nIf the record is already published, keep the order."
 
 [ui.finding.ZGS001]
 slot = "A civil registry book, and the record has a godparent, a surety or clergy."

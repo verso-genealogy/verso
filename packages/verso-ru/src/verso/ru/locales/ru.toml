@@ -903,7 +903,7 @@ without_year = "{who}: указан день или месяц рождения,
 
 [ui.advice.CAI001]
 with_year = "По возрасту ({age}) это примерно {born} год.\nУкажите «год рожд.» или уберите день и месяц."
-without_year = "По возрасту ({age}) это не так.\nУкажите «год рожд.» или уберите день и месяц."
+without_year = "По возрасту ({age}) рождение было в другом году.\nУкажите «год рожд.» или уберите день и месяц."
 
 [ui.finding.CAI002]
 gap = "{who}: возраст {age}, а в прошлую ревизию {previous}: разница в годах {diff}, между ревизиями ({previous_year} и {year}) прошло {gap}."
@@ -1001,12 +1001,12 @@ number_taken = "{who}: этот номер уже занят, выше во дв
 number_taken = "Сверьте номера со сканом и исправьте.\nПроверьте и связи: кого из двоих имели в виду строки, где указан этот номер."
 
 [ui.finding.CPL011]
-hidden_partner = "{who}: скрытый родитель (дети: № {numbers}), а в поле «к члену №» у него {ref}."
+hidden_partner = "{who}: скрытый родитель, а вторым родителем детей (№ {numbers}) получается {partner}, {why}."
 head_blood = "а по роли ({role}) это кровный родственник хозяина, а не супруг"
 one_sex = "а оба родителя одного пола"
 
 [ui.advice.CPL011]
-hidden_partner = "Получается, что второй родитель этих детей — {partner}, {why}.\nЕсли это отсутствующий брат, отец или мать хозяина, уберите номер {ref}.\nЕсли это умерший муж записанной вдовы, укажите её номер в полях «к члену №» и «супруг №»."
+hidden_partner = "Так выходит по полю «к члену №»: у скрытого родителя там {ref}.\nЕсли это отсутствующий брат, отец или мать хозяина, уберите номер {ref}.\nЕсли это умерший муж записанной вдовы, укажите её номер в полях «к члену №» и «супруг №»."
 
 [ui.finding.CPL012]
 patronymic = "№ {number} ({name}): отчество «{patronymic}» не от имени «{father}», хотя отцом указан он (№ {ref})."
@@ -1104,7 +1104,7 @@ string_number = "Если этого человека в сказке нет, о
 absent_not_hidden = "Комментарий начинается со слов «Отсутствует в РС», а отметки «скрыт» нет."
 
 [ui.advice.HID002]
-absent_not_hidden = "Поставьте её."
+absent_not_hidden = "Поставьте отметку «скрыт»."
 
 [ui.finding.MIL001]
 literal = "Военное звание записано словами писца: «{text}»."
@@ -1154,12 +1154,12 @@ partners_parent = "Родителем указан член двора {member},
 partners_parent = "Родители того, кто вошёл в семью браком, живут в другом дворе.\nОчистите поле «родитель №»."
 
 [ui.finding.PSA001]
-generations = "{child} — «{child_words}», а {parent} — «{parent_words}»: сословия разные."
-spouses = "{child} — «{child_words}», а {parent} — «{parent_words}»: сословия разные."
+generations = "{child} — «{child_words}», а {parent} — «{parent_words}»: сословие или владелец не совпадают."
+spouses = "{child} — «{child_words}», а {parent} — «{parent_words}»: сословие или владелец не совпадают."
 
 [ui.advice.PSA001]
-generations = "У родителей и детей одно сословие. Проверьте, какое звание верно."
-spouses = "У супругов одно сословие. Проверьте, какое звание верно."
+generations = "У родителей и детей они одни.\nПроверьте, какое звание верно."
+spouses = "У супругов они одни.\nПроверьте, какое звание верно."
 
 [ui.finding.PSA002]
 female_generations = "У {silent} сословие не указано: по умолчанию книги она «{default}», а {stated} — «{stated_words}»."
@@ -1253,16 +1253,16 @@ elsewhere = "{who} — «{words}»: {estate} жили в {villages}, а мест
 elsewhere = "Проверьте звание или укажите место."
 
 [ui.finding.RTV002]
-owner_in_state_village = "{who} живёт {lives} ({source}), а звание — «{words}»."
-owner_in_state_village_default = "{who} живёт {lives} ({source}), а звание — «{words}» (по умолчанию книги)."
-state_in_owners_village = "{who} живёт {lives} ({source}), а звание — «{words}»."
-state_in_owners_village_default = "{who} живёт {lives} ({source}), а звание — «{words}» (по умолчанию книги)."
+owner_in_state_village = "{who} живёт {lives} ({source}), где жили казённые крестьяне, а звание — «{words}»."
+owner_in_state_village_default = "{who} живёт {lives} ({source}), где жили казённые крестьяне, а звание — «{words}» (по умолчанию книги)."
+state_in_owners_village = "{who} живёт {lives} ({source}), где жили вотчинные крестьяне, а звание — «{words}»."
+state_in_owners_village_default = "{who} живёт {lives} ({source}), где жили вотчинные крестьяне, а звание — «{words}» (по умолчанию книги)."
 
 [ui.advice.RTV002]
-owner_in_state_village = "Казённые крестьяне жили {state}, вотчинные — {owners}.\nПроверьте звание или место."
-owner_in_state_village_default = "Казённые крестьяне жили {state}, вотчинные — {owners}.\nПроверьте звание или место."
-state_in_owners_village = "Вотчинные крестьяне жили {owners}, казённые — {state}.\nПроверьте звание или место."
-state_in_owners_village_default = "Вотчинные крестьяне жили {owners}, казённые — {state}.\nПроверьте звание или место."
+owner_in_state_village = "Вотчинные крестьяне жили {owners}.\nПроверьте звание или место."
+owner_in_state_village_default = "Вотчинные крестьяне жили {owners}.\nПроверьте звание или место."
+state_in_owners_village = "Казённые крестьяне жили {state}.\nПроверьте звание или место."
+state_in_owners_village_default = "Казённые крестьяне жили {state}.\nПроверьте звание или место."
 
 [ui.finding.RVR001]
 page_labelled_default = "Своя отметка о вычитке у листа {label} лишняя: для всей книги указано то же."
