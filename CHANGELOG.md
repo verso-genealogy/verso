@@ -5,6 +5,45 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.98 — 2026-12-28
+
+The Geni tree of a corpus moves where a household implies its head's father and only some of its members state an
+origin: that father's profile loses the birth place he had from them, or shows the one another of his records gives.
+No other byte of a corpus's Terraform, and none of its CSVs, records JSON or review ratchet, moves.
+
+Two things look otherwise once they are built again: a village's site, wherever it names a person the records know by a
+birth surname alone, and a proofsheet.
+
+### Added
+
+- A guide, [an agent of your own](docs/agent-api.md): connecting Claude Code, Codex or another agent to a Verso server, reading a leaf with it,
+  the shape of an upload and of corrections, and what the answers mean.
+- `verso agent propose FILE` sends what an agent reads otherwise in the records there are, `verso agent withdraw SUBMISSION`
+  takes back what nobody decided yet, and `verso agent status` tells of both kinds of an upload. Each proposal waits in its
+  record's card for its person; it changes nothing by itself. It needs a Verso server whose door for agents knows proposals.
+- verso-ru: the status `KAZENNYJ_PEASANT_ZHONKA` («женка из казенных крестьян») in `verso.ru.dsl.statuses`, beside
+  `ECON_PEASANT_ZHONKA`.
+- A proofsheet offers the pre-reform letters under the free answer being typed into, as the review page does: ѣ, і, ѳ, ѯ by
+  Alt (Option on a Mac) with е, и, ф, к, all of them and ѵ by a click, the capitals with Shift — on a touch screen by the tile's
+  ⇧. A sheet of records of 1922 or later alone has no tile. The answers block is as it was; a sheet built before has the
+  tile once it is built again.
+
+### Changed
+
+- A proofsheet looks as the review page does, in both themes: its colours, fonts and buttons, a card a question, the arguments
+  for and against side by side, the question itself over its answers. A crop's caption says in a word whether it holds the
+  current or the proposed reading. The light theme changes with it. A sheet is about 80 KB heavier, for the fonts are inside
+  the page. The answers block and the answers already given are as they were; a sheet built before keeps its look until it
+  is built again.
+
+### Fixed
+
+- verso-ru: the father a roll implies but does not write (the head has a brother or a sister, no parent) takes a birth
+  place on Geni only when every written member of the household states that place as their origin. One member's origin
+  was enough before, so a daughter-in-law's native village became her husband's father's.
+- A person's page no longer writes «X (née X)» where the records know the person by the birth surname alone: the name gives
+  the married surname the fold knows, else that surname once.
+
 ## 0.1.97 — 2026-12-28
 
 The Geni translator reads a living departure as evidence of life. A member of a revision who was transferred, married
