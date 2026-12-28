@@ -23,21 +23,23 @@ from my Verso server, https://verso.example.org, and upload it.
 
 ## Connecting it
 
-The server must let agents in, which its operator decides. The agent needs Python 3.14 and `verso-core` alone, with no workspace:
+The server must let agents in, which its operator decides; for now only an operator of the server can connect one, to a project they own, and
+from a computer. The agent needs Python 3.14 and `verso-core` alone, with no workspace; corrections need a version later than 0.1.97:
 
 ```sh
 pip install verso-core
 verso agent login --server https://verso.example.org --name "Claude Code"
 ```
 
-1. The agent shows you a code such as `ABC-234`, good for ten minutes, and the address of the page «Agents».
+1. The agent shows you a code such as `ACD-347`, good for ten minutes, and the address of the page «Agents».
 2. You open that page yourself, signed in, and type the code. The page says who asks and what it may do; you choose the
    project and how long: 8 hours or 24. Allow it only if you started it yourself.
 3. The agent runs `verso agent login` again and has its key.
 
 The key opens one project and is not renewed: when it ends, the agent connects anew. `verso agent logout` ends it sooner, and so does
 «Disconnect» on the page. It is kept in the keychain on macOS, elsewhere in `~/.config/verso/agent.json`, which only you can read. An
-agent in the cloud is given `VERSO_AGENT_TOKEN` and `VERSO_AGENT_SERVER` instead, as secrets of its environment.
+agent in the cloud connects the same way: only you need the browser. If its machine forgets the file between runs, give it a key you already have
+in `VERSO_AGENT_TOKEN`, and the server's address in `VERSO_AGENT_SERVER`, as secrets of its environment.
 
 **What it sees.** The project's records and scans; it passes them on to its own model. Comments, notes, the proofs from other sources, the
 history and logins are never shown to it. Verso cannot hold back what an agent does with the pictures it was given, so connect only one you
@@ -62,12 +64,15 @@ verso agent send leaf-12.json --dry-run
 verso agent send leaf-12.json
 ```
 
-1. **Choose a leaf** nobody has read. In `leaves`, `state` is `read` for one read as a whole; one that is `closed` cannot be uploaded; one
-   that is `uploading` is being written now. `records` are the boxes that are taken.
+1. **Choose a leaf** nobody has read. In `leaves`, `state` is `read` for one read as a whole, `queued` for one the server's own model is about
+   to read and `failed` for one it could not; one that is `closed` cannot be uploaded; one that is `uploading` is being written now. `records` are the
+   boxes that are taken.
 2. **Find the records.** `task --kind marking` gives what the server asks its own model with: `prompt`, `line` and the `schema` of the
-   answer. Look at `leaf.jpg` with them. It is made for a metric book; in a revision or confession list find the households yourself.
+   answer. Look at `leaf.jpg` with them. A box it calls `continued` is the end of a record begun on the leaf before: do not upload it with this
+   leaf. The task is made for a metric book; in a revision or confession list find the households yourself.
 3. **Read each record from its crop**, never from the whole leaf: the crop is as large as the server's own model sees it. `task --book`
-   gives the `prompt`, the `card` of the book, the `line` and the `schema` of the answer. `--angle` levels lines that slope.
+   gives the `prompt`, the `card` of the book, the `line` and the `schema` of the answer; for a record of another kind on the same leaf, ask with
+   `--kind births`, `marriages` or `deaths`. `--angle` levels lines that slope.
 4. **Doubt aloud.** A letter you cannot make out is a «?» in the text, and the field's path goes into `doubtful`; a name read
    in two ways has the likelier in its field and the others in `alternatives`. A guess that looks certain is the one mistake the
    person cannot see.
@@ -91,8 +96,9 @@ columns and lines: `crop` adds the margin itself.
     "alternatives": [{"path": "persons[0].name", "readings": ["Захарія"]}]}}]}
 ```
 
-- `mark` is a record of the marking's answer; only `box_2d` is required. `answer` is the reading's answer, exactly by the `schema` of
-  `task`: every key present, `null` where the source says nothing.
+- `mark` is a record of the marking's answer; only `box_2d` is required. Its `kind` is `birth`, `marriage` or `death`; in a revision or confession list
+  leave it out.
+- `answer` is the reading's answer, exactly by the `schema` of `task` for that kind: every key present, `null` where the source says nothing.
 - Say what the source says, as it is written. The child's patronymic, a surname the book leaves out, a status every record of the book
   shares are the server's to derive.
 - A record that runs on to the next leaf is read whole and uploaded with the leaf it begins on; its other half goes in `more`:
@@ -106,12 +112,15 @@ The answer says what became of each record:
 |---|---|
 | `written` | it is in the book, unread; `ref` names it |
 | `skipped` | a record stands in this place already |
-| `other_kind` | the project has no book for a record of this kind |
+| `other_kind` | the project has no book of this kind for the same case and year |
 | `failed` | it was not written; its `problem` says why |
-| `waiting` | it is still being written: ask `verso agent status` |
+| `waiting` | it is still being written: ask `verso agent status SUBMISSION`, the `submission` of the answer |
+| `would_write` | the answer of `--dry-run`: it would be written |
 
 `unplaced` of a written record lists what no field took, most often a name the server's names table does not know. Look at that crop again.
-If the letters are as you read them, leave it: the person sees your reading beside the field. Do not put a similar name in its place.
+If the letters are as you read them, leave it: the person sees your reading beside the field. Do not put a similar name in its place. If you misread
+it, propose the right reading as below, since the leaf sent again is only `skipped`; when the answer is that nobody stands there in the record,
+tell the person. `--dry-run` does not check the names.
 
 ## Corrections to the records there are
 
@@ -132,36 +141,41 @@ verso agent propose corrections.json --dry-run
 verso agent propose corrections.json
 ```
 
-- A proposal is one question about one person of a record, or about the record's own fields. `id` is your name for it.
-- `was` is what stands in `fields` now. When the record says something else by then, the proposal is `refused`, and the answer says what stands.
-- `value` is your reading; `clear: true` in its place takes the field out. `or` are the other readings of a text.
+- A proposal is one question about one person of a record, or about the record's own fields. `id` is your name for it: small Latin letters,
+  digits and hyphens, once in a file. Two proposals of one field in one file are both refused.
+- `was` is what stands in `fields` now, always as text (`"4"`, not `4`), and `""` where the record says nothing. For a field in `shown` it is `""`
+  when the page derives the value, and the value itself when it is the book's default. When the record says something else by then, the proposal
+  is `refused`, and the answer says what stands.
+- `value` is your reading, written the way `fields` writes that field: a month is `february`; `clear: true` in its place takes the field out. `or` are the other readings of a text.
 - `why` is one or two sentences for the person who will look at the same scan: what is seen, not how sure you are.
 - Propose only what the scan shows.
 - The number, the sex, the shelfmark, the leaf and the make-up of a family are not proposed: tell the person instead.
 - At most 200 proposals in an upload.
 
 A new proposal of a field takes the place of your earlier one that still waits. `verso agent withdraw SUBMISSION` takes back those of an
-upload nobody decided yet, and `verso agent status SUBMISSION` says what the person decided: `taken`, `kept` when they left the field as it
-was, `changed` when they wrote a third thing.
+upload nobody decided yet, and `verso agent status SUBMISSION` says what became of each: `waiting`, `taken`, `kept` when the person left the field as it
+was, `changed` when they wrote a third thing, `absent` when the record is gone; or `replaced`, `withdrawn`, `removed`.
 
 ## Sending again, and the limits
 
 Every upload has a name, `submission`; `verso agent` makes it from the content. The same file sent again is therefore the same upload, and
-a connection cut on the way writes nothing twice: just send it again. If you name an upload yourself, put no village, year or person into
-the name: it is part of an address.
+a connection cut on the way writes nothing twice: just send it again. For the same reason it tries nothing again: to retry a `failed` record or a
+`refused` proposal, send a file with a change in it; the records already written are `skipped`. If you name an upload yourself (8 to 64 Latin
+letters, digits, `.`, `_`, `-`), put no village, year or person into the name: it is part of an address.
 
-A server limits how many records a project takes in a day and how many pictures and uploads a key has in an hour. `verso agent hello`
+A server limits how many records a project takes in a day and how many corrections may wait in it and how many pictures and
+uploads a key has in an hour. `verso agent hello`
 gives the numbers (`limits`), the project and the end of the key. A refusal that says when to try again is waited out by the command while
 the wait is short.
 
 | Exit | What it means |
 |---|---|
 | 0 | done |
-| 1 | refused; or a record of the leaf failed, or a proposal was refused |
-| 2 | the command line |
+| 1 | refused, by an ended key too; or a record of the leaf failed, or a proposal was refused |
+| 2 | the command line, a file that is no JSON, or no connection yet: `verso agent login` |
 | 3 | not over yet: the code waits for its person, or the leaf is still being written |
 
 A refusal is a line on stderr for each problem, its code first.
 
-From Python the same is `verso.core.agent.AgentClient`; it needs the standard library alone. Every subcommand and its options are in
-`verso agent --help`.
+From Python the same is `verso.core.agent.AgentClient`; it needs the standard library alone. The subcommands are in
+`verso agent --help`, the options of each in `verso agent send --help` and so on.
