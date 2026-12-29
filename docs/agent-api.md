@@ -23,8 +23,9 @@ from my Verso server, https://verso.example.org, and upload it.
 
 ## Connecting it
 
-The server must let agents in, which its operator decides; for now only an operator of the server can connect one, to a project they own, and
-from a computer. The agent needs Python 3.14 and `verso-core` alone, with no workspace; corrections need a version later than 0.1.97:
+The server must let agents in, which its operator decides; anyone it invited can then connect one, to a project they own, and from a computer,
+once they have accepted the server's terms of use. When the terms change, the agent is refused (`agent.terms`) until you have accepted them on the server's page: the same key
+then goes on. A server that has no terms yet lets in its operators' agents alone. The agent needs Python 3.14 and `verso-core` alone, with no workspace; corrections need a version later than 0.1.97:
 
 ```sh
 pip install verso-core
@@ -33,16 +34,19 @@ verso agent login --server https://verso.example.org --name "Claude Code"
 
 1. The agent shows you a code such as `ACD-347`, good for ten minutes, and the address of the page «Agents».
 2. You open that page yourself, signed in, and type the code. The page says who asks and what it may do; you choose the
-   project and how long: 8 hours or 24. Allow it only if you started it yourself.
+   project, whether the agent sees the history of records, and how long: 8 or 24 hours, 7, 30 or 90 days. Allow it only if you started it
+   yourself.
 3. The agent runs `verso agent login` again and has its key.
 
-The key opens one project and is not renewed: when it ends, the agent connects anew. `verso agent logout` ends it sooner, and so does
+The key opens one project and is not renewed: when it ends, the agent connects anew. Whoever holds it is the agent, so give a machine
+you do not trust a short one. `verso agent logout` ends it sooner, and so does
 «Disconnect» on the page. It is kept in the keychain on macOS, elsewhere in `~/.config/verso/agent.json`, which only you can read. An
 agent in the cloud connects the same way: only you need the browser. If its machine forgets the file between runs, give it a key you already have
 in `VERSO_AGENT_TOKEN`, and the server's address in `VERSO_AGENT_SERVER`, as secrets of its environment.
 
-**What it sees.** The project's records and scans; it passes them on to its own model. Comments, notes, the proofs from other sources, the
-history and logins are never shown to it. Verso cannot hold back what an agent does with the pictures it was given, so connect only one you
+**What it sees.** The project's records and scans; it passes them on to its own model. Comments, notes, the proofs from other sources
+and logins are never shown to it. The history it sees only where you ticked «history»: what was in a field, what it became, in what order,
+and whether a person or a program edited it — no names and no dates. What was erased from a field goes to its model then too. Verso cannot hold back what an agent does with the pictures it was given, so connect only one you
 trust with them.
 
 **What it uploaded** stands on the same page: how many records you have read, how many wait. «Remove what I did not touch…» takes out
@@ -162,6 +166,24 @@ A new proposal of a field takes the place of your earlier one that still waits. 
 upload nobody decided yet, and `verso agent status SUBMISSION` says what became of each: `waiting`, `taken`, `kept` when the person left the field as it
 was, `changed` when they wrote a third thing, `absent` when the record is gone; or `replaced`, `withdrawn`, `removed`.
 
+## What a field held before
+
+`verso agent history --ref REF` gives the edits of a record, the oldest first, when your person ticked «history» on connecting you (`history`
+is then among the `scopes` of `verso agent hello`; another key is refused with `agent.no_history`):
+
+```json
+{"ref": "REF", "version": "VERSION", "history": [
+  {"by": "program", "changes": [{"path": "father/surname.original", "was": "Примеровъ", "now": "Пробинъ"}]},
+  {"by": "person", "changes": [{"path": "father/surname.original", "was": "Пробинъ", "now": "Примеровъ"}, {"path": "members/3", "people": "remove"}]}]}
+```
+
+- `by` is `person`, or `program`: a reading, an agent, the data brought in by a sync.
+- `was` and `now` are what the field held, `null` for nothing; one that is left out is not known.
+- `people` in their place is a line put in, taken out or moved (`add`, `insert`, `remove`, `move`; `revert` where that was taken back): from there on the numbers in
+  the paths of that list count anew. A path is always the one of its time.
+- `changes` is `null` where the history does not say which fields changed: the whole record put over at once, a place or a status renamed everywhere.
+- A reading your person has already taken back is no reason to propose it again: look at the scan for something new.
+
 ## Sending again, and the limits
 
 Every upload has a name, `submission`; `verso agent` makes it from the content. The same file sent again is therefore the same upload, and
@@ -170,7 +192,7 @@ a connection cut on the way writes nothing twice: just send it again. For the sa
 letters, digits, `.`, `_`, `-`), put no village, year or person into the name: it is part of an address.
 
 A server limits how many records a project takes in a day and how many corrections may wait in it and how many pictures and
-uploads a key has in an hour. `verso agent hello`
+uploads your agents have in an hour, all together. `verso agent hello`
 gives the numbers (`limits`), the project and the end of the key. A refusal that says when to try again is waited out by the command while
 the wait is short.
 

@@ -217,7 +217,7 @@ def test_what_it_reads(server: Server, run: Ran, tmp_path: Path):
                        (("records", "--book", book, "--label", label), _of("records")),
                        (("records", "--book", book, "--label", label, "--blind"), _of("records", 1)),
                        (("task", "--book", book, "--label", label), _of("task")), (("task", "--kind", "marking"), _of("task", 1)),
-                       (("people", "--book", book), _of("people")), (("records", "--ref", OFFERS["proposals"][0]["ref"]), _of("records", 2))):
+                       (("people", "--book", book), _of("people")), (("history", "--ref", OFFERS["proposals"][0]["ref"]), _of("history")), (("records", "--ref", OFFERS["proposals"][0]["ref"]), _of("records", 2))):
         code, said, err = run(*argv)
         assert (code, err) == (0, "") and said == {k: v for k, v in step["answer"].items() if k != "ok"}, argv
     out = tmp_path / "leaf.jpg"
@@ -226,6 +226,8 @@ def test_what_it_reads(server: Server, run: Ran, tmp_path: Path):
     assert run("crop", "--album", album, "--label", label, "--box", "100,50,300,900", "--angle", "-1.5", "-o", str(out))[0] == 0
     assert all(headers["Authorization"] == f"Bearer {TOKEN}" and TOKEN not in path for _, path, headers, _ in server.asked)
     assert run("records", "--book", book)[0] == 2 and run("task")[0] == 2
+    with pytest.raises(SystemExit):
+        run("history")                                       # of a record named, always
 
 
 @pytest.mark.usefixtures("connected")

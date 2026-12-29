@@ -116,6 +116,7 @@ help_leaves = "the leaves of a book's album: what was read, what is closed, the 
 help_leaf = "a whole leaf, as a JPEG"
 help_crop = "one record's window, as a JPEG, as large as the server's own reading sees it"
 help_records = "the records of a leaf, or one"
+help_history = "what the fields of a record held before, if the agent's person allowed it"
 help_task = "what the server's own reading asks its model with: the prompt, the book's card, the schema of the answer"
 help_people = "the people of the neighbouring years' proofread records"
 help_send = "send a leaf read (agent-leaf-v1): its records are written, unread"

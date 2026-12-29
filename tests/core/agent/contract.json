@@ -51,7 +51,8 @@
     "scopes": [
      "read",
      "records",
-     "propose"
+     "propose",
+     "history"
     ],
     "expires_at": "2026-12-27T12:00:00+00:00"
    }
@@ -70,7 +71,8 @@
     "scopes": [
      "read",
      "records",
-     "propose"
+     "propose",
+     "history"
     ],
     "expires_at": "2026-12-27T12:00:00+00:00",
     "limits": {
@@ -1457,6 +1459,28 @@
       "n": 0,
       "id": "wife",
       "state": "would_offer"
+     }
+    ]
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/history?ref=cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgA3YjFiM2M2ZTkxNzU1NDhiYjk5ODU1YmRjZmVjN2RmYQ",
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "ref": "cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgA3YjFiM2M2ZTkxNzU1NDhiYjk5ODU1YmRjZmVjN2RmYQ",
+    "version": "invented-version",
+    "history": [
+     {
+      "by": "person",
+      "changes": [
+       {
+        "path": "birth.day",
+        "was": 3,
+        "now": 23
+       }
+      ]
      }
     ]
    }
