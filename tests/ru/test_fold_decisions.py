@@ -366,3 +366,10 @@ def test_folds_that_do_not_load_take_no_decision(tmp_path: Path) -> None:
 def test_a_village_folding_by_res_names_takes_no_decision(tmp_path: Path) -> None:
     with village(tmp_path) as v:
         assert _refused(v, Pair(WITNESS, GODPARENT, Answer.ONE))
+
+
+def test_a_disagreement_is_accepted_by_the_codes_it_is_told_with() -> None:
+    """All the contradictions between records but the one the record itself answers (`source_age_error=`)."""
+    from verso.ru.facts import across
+    from verso.ru.folds import vocabulary
+    assert vocabulary.CHECKS == tuple(c for c in across.CHECKS if c not in across.ANSWERS)
