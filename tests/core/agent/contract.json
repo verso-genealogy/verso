@@ -1424,11 +1424,12 @@
    "path": "/api/agent/v1/proposals",
    "body": {
     "schema": "agent-proposals-v1",
-    "submission": "proposals-162e30f9a4e32a8f7111a758a1e15d70",
+    "submission": "proposals-b6c171f51d5a36752c1b8cb3b90aff8a",
     "proposals": [
      {
       "id": "wife",
       "ref": "cgDQnNCw0L3QuNC70L7QstC60LAvMTg1OC9tYW5pbG92a2FfY2Vuc3VzXzE4NTguanNvbgA4NzNlMjgyZTEyODA1MTY1YTdjOGZkMGViZTVlOWNiZA",
+      "version": "c39a77d026c9",
       "why": "Девять, не ноль: хвост виден на пятикратном.",
       "set": [
        {
@@ -1445,7 +1446,7 @@
    "answer": {
     "ok": true,
     "dry_run": true,
-    "submission": "proposals-162e30f9a4e32a8f7111a758a1e15d70",
+    "submission": "proposals-b6c171f51d5a36752c1b8cb3b90aff8a",
     "sort": "proposals",
     "state": "trial",
     "counts": {

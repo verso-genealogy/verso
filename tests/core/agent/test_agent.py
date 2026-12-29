@@ -237,6 +237,7 @@ def test_a_member_is_named_by_their_line(run: Ran, tmp_path: Path):
     (record,) = said["records"]
     fields = record["fields"]
     assert code == 0 and [fields[f"members/{n}/number"] for n in (1, 2, 3)] == [1, 3, 4] and not any(p.startswith("members/4/") for p in fields)
+    assert offer["version"] == record["version"]              # a numbered place is whoever stands there at that version
     (change,) = offer["set"]
     assert change["path"] == "members/2/age" and str(fields[change["path"]]) == change["was"]
     file = tmp_path / "offers.json"

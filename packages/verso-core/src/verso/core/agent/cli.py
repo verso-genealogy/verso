@@ -10,7 +10,7 @@ are, for their person to decide (`verso agent <subcommand>`).
     verso agent crop --album ALBUM --label 12 --box 112,80,245,930 -o crop.jpg
     verso agent send leaf-12.json --dry-run
     verso agent send leaf-12.json
-    verso agent propose corrections.json                                        # {"proposals": [{"id", "ref", "why", "set": [{"path", "was", "value"}]}]}
+    verso agent propose corrections.json                                        # {"proposals": [{"id", "ref", "version", "why", "set": [{"path", "was", "value"}]}]}
     verso agent withdraw SUBMISSION                                             # those nobody decided yet
 
 Every answer is JSON on stdout; a refusal is a line for each problem on stderr, its code first. Exit 0 — done; 1 — refused, or a
@@ -37,7 +37,7 @@ DONE, REFUSED, USAGE, WAITING = 0, 1, 2, 3
 #: How long a second `login` waits for the person, and `send` for the records, in seconds.
 ALLOWED, WRITTEN = 60.0, 120.0
 #: What a file of proposals holds.
-OFFERED = '{"proposals": [{"id", "ref", "why", "set": [{"path", "was", "value"}]}]}'
+OFFERED = '{"proposals": [{"id", "ref", "version", "why", "set": [{"path", "was", "value"}]}]}'
 
 
 class _Usage(Exception):
