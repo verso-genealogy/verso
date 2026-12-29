@@ -181,7 +181,7 @@ is then among the `scopes` of `verso agent hello`; another key is refused with `
 - `was` and `now` are what the field held, `null` for nothing; one that is left out is not known.
 - `people` in their place is a line put in, taken out or moved (`add`, `insert`, `remove`, `move`; `revert` where that was taken back): from there on the numbers in
   the paths of that list count anew. A path is always the one of its time.
-- `changes` is `null` where the whole record was put over at once.
+- `changes` is `null` where the history does not say which fields changed: the whole record put over at once, a place or a status renamed everywhere.
 - A reading your person has already taken back is no reason to propose it again: look at the scan for something new.
 
 ## Sending again, and the limits
