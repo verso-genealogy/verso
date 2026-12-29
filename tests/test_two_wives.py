@@ -297,15 +297,19 @@ def test_a_half_brother_is_no_child_of_the_heads_mother():
     assert [u.children for u in gen._union_registry.values() if u.partner_1 == minted[5]] == [{minted[1]}]
 
 
+@pytest.mark.parametrize("folded", [False, True], ids=["unfolded", "head folded"])
 @pytest.mark.parametrize("restored, names", [(None, None), (None, 6), (R.FATHER, 6)])
-def test_the_head_stays_with_his_mother_beside_a_wife_listed_before_her(restored, names):
+def test_the_head_stays_with_his_mother_beside_a_wife_listed_before_her(restored, names, folded):
     head = member(1, person("Савелий", "Мокеев", "Небывалов"), R.HEAD, age=48, record_number=31, parent_member=2)
     mokej = member(2, person("Мокей", "Нилов", "Небывалов"), restored, ref_member=names, hidden=True)
     named: dict[str, Any] = {"secondary_role": R.WIFE, "secondary_ref_member": 2}
-    gen, minted = _translated(head, mokej, _wife(6, "Дарья", "Петрова", role=R.LODGER, ref_member=None, age=40, **named),
-                              member(7, person("Арина", "Ильина"), R.MOTHER, ref_member=1, age=70, record_number=37, **named))
-    held = {(u.partner_1, u.partner_2): u.children for u in gen._union_registry.values() if u.partner_1 == minted[2]}
-    assert held == {(minted[2], minted[6]): set(), (minted[2], minted[7]): {minted[1]}}
+    members = (head, mokej, _wife(6, "Дарья", "Петрова", role=R.LODGER, ref_member=None, age=40, **named),
+               member(7, person("Арина", "Ильина"), R.MOTHER, ref_member=1, age=70, record_number=37, **named))
+    minted = _translated(*members)[1]
+    gen, _ = _translated(*members, folds={minted[1]: "savelij_x"} if folded else {})
+    held = {(u.partner_1, u.partner_2): u.children
+            for u in [*gen._union_registry.values(), *gen._consolidated_unions.values()] if u.partner_1 == minted[2]}
+    assert held == {(minted[2], minted[6]): set(), (minted[2], minted[7]): {gen.resolve_canonical(minted[1])}}
 
 
 def test_a_restored_father_is_not_his_own_daughters_husband():

@@ -97,10 +97,16 @@ def share_out(built: list[HouseholdUnion], household: Any, profiles: Mapping[int
             # with no wife where they wrote that first: a fold looks a union up by its partners, the man first, and
             # would take one whose man it does not know for his wife's with no husband.
             if built[own[0]].union.partner_2 is None:
-                alone = copy.copy(union)
-                alone.partner_2, alone.key_sources = None, built[own[0]].union.key_sources
-                out[own[0]].append(HouseholdUnion(alone, is_folded))
+                his = copy.copy(union)
+                his.partner_2, his.key_sources = None, built[own[0]].union.key_sources
+                out[own[0]].append(HouseholdUnion(his, is_folded))
             out[own[0]].append(HouseholdUnion(union, is_folded))
+        for w in wives:                                 # and hers with no husband after theirs, for the same reason
+            couple = own[0] if w is kept else at[w.number]
+            for i in alone[w.number]:
+                if i < couple:
+                    out[couple] += out[i]
+                    out[i] = []
     shared = [b for at_one in out for b in at_one]
     return shared if head is None else _without_children_of_others(shared, head)
 
