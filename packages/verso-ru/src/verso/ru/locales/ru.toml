@@ -2377,6 +2377,149 @@ death_before_alive = "Смерть {left} раньше, чем учтён жив
 burial_before_alive = "Погребение {left} раньше, чем учтён живым ({right})."
 divorce_before_marriage = "Развод {left} раньше брака {right}, который называет акт."
 
+[facts.across.why]
+fold = "По данным проекта это один человек."
+names = "Совпали имя ребёнка и имя отца или матери."
+
+[facts.across.whose]
+role = "{role}"
+deceased = "{role}"
+person = "этого человека"
+nobody = "этот человек"
+
+[facts.across.date]
+day = "{day} {month} {year}"
+month = "{month} {year} года"
+year = "{year} года"
+unknown = "неизвестного года"
+
+[facts.across.when]
+day = "{date}"
+month = "в {month} {year} года"
+year = "в {year} году"
+about = "около {date}"
+before = "до {date}"
+after = "после {date}"
+between = "в промежутке от {start} до {end}"
+unknown = "без года"
+
+[facts.across.record]
+short = "№ {number}, {year}"
+short_unnumbered = { nom = "запись без номера, {year}", prep = "записи без номера, {year}" }
+
+[facts.across.record.birth]
+nom = "рождение № {number}, {year}"
+nom_unnumbered = "рождение без номера, {year}"
+prep = "рождении № {number}, {year}"
+prep_unnumbered = "рождении без номера, {year}"
+bare = "рождение № {number}"
+bare_unnumbered = "рождение без номера"
+
+[facts.across.record.baptism]
+nom = "крещение № {number}, {year}"
+nom_unnumbered = "крещение без номера, {year}"
+prep = "крещении № {number}, {year}"
+prep_unnumbered = "крещении без номера, {year}"
+bare = "крещение № {number}"
+bare_unnumbered = "крещение без номера"
+
+[facts.across.record.marriage]
+nom = "брак № {number}, {year}"
+nom_unnumbered = "брак без номера, {year}"
+prep = "браке № {number}, {year}"
+prep_unnumbered = "браке без номера, {year}"
+
+[facts.across.record.death]
+nom = "смерть № {number}, {year}"
+nom_unnumbered = "смерть без номера, {year}"
+prep = "записи о смерти № {number}, {year}"
+prep_unnumbered = "записи о смерти без номера, {year}"
+
+[facts.across.record.divorce]
+nom = "развод № {number}, {year}"
+nom_unnumbered = "развод без номера, {year}"
+prep = "разводе № {number}, {year}"
+prep_unnumbered = "разводе без номера, {year}"
+
+[facts.across.record.census]
+nom = "роспись {year}, двор {number}"
+nom_unnumbered = "роспись {year}, двор без номера"
+prep = "росписи {year} (двор {number})"
+prep_unnumbered = "росписи {year} (двор без номера)"
+
+[facts.across.record.list]
+nom = "список {year}, № {number}"
+nom_unnumbered = "список {year}, без номера"
+prep = "списке {year} (№ {number})"
+prep_unnumbered = "списке {year} (без номера)"
+
+[facts.across.record.external]
+nom = "карточка, {year}"
+nom_undated = "карточка"
+prep = "карточке, {year}"
+prep_undated = "карточке"
+
+[facts.across.value]
+patronymic = "отчество «{name}»"
+father = "отец «{name}»"
+about = "по возрасту рождение около {date}"
+event = "{event} {when}"
+alive = "в живых {when}"
+
+[facts.across.father]
+patronymic_in = "В {record} отчество {whose} «{name}»."
+father_in = "В {record} отец {whose} назван «{name}»."
+patronymic_in_many = { one = "В {count} другой записи отчество {whose} «{name}».", few = "В {count} других записях отчество {whose} «{name}».", many = "В {count} других записях отчество {whose} «{name}».", other = "В {count} других записях отчество {whose} «{name}»." }
+father_in_many = { one = "В {count} другой записи отец {whose} назван «{name}».", few = "В {count} других записях отец {whose} назван «{name}».", many = "В {count} других записях отец {whose} назван «{name}».", other = "В {count} других записях отец {whose} назван «{name}»." }
+
+[facts.across.born]
+twice = "Рождение этого человека записано и в {record}."
+told = "Рождение этого человека указано и в {record}: {when}."
+
+[facts.across.born.by_age]
+m = "По возрасту {name} родился около {date}, а {record} записано {when}."
+f = "По возрасту {name} родилась около {date}, а {record} записано {when}."
+
+[facts.across.born.by_age_told]
+m = "По возрасту {name} родился около {date}, а в {record} рождение указано {when}."
+f = "По возрасту {name} родилась около {date}, а в {record} рождение указано {when}."
+
+[facts.across.born.by_other_age]
+m = "По возрасту в {record} {name} родился около {date}."
+f = "По возрасту в {record} {name} родилась около {date}."
+
+[facts.across.born.two_ages]
+m = "По возрасту {name} родился около {date}, а по возрасту в {record} — около {other}."
+f = "По возрасту {name} родилась около {date}, а по возрасту в {record} — около {other}."
+
+[facts.across.died]
+twice = "Смерть этого человека записана и в {record}."
+told = "Смерть этого человека указана и в {record}: {when}."
+
+[facts.across.order]
+earlier = "По другой записи {event} раньше: {when}."
+later = "По другой записи {event} позже: {when}."
+alive = "По другой записи этот человек ещё жив: {when}."
+
+[facts.across.premarital]
+child = "Брак родителей записан позже: {record}."
+wedding = "Ребёнок этих супругов родился раньше брака: {record}."
+
+[facts.across.posthumous]
+child_father = "Отец умер раньше, чем за девять месяцев до рождения: {record}."
+child_mother = "Мать умерла раньше, чем родился ребёнок: {record}."
+death_father = "Ребёнок этого человека родился позже, чем через девять месяцев после смерти: {record}."
+death_mother = "Ребёнок этой женщины родился после её смерти: {record}."
+
+[facts.across.birth_day]
+other = "По другой записи день рождения другой: {when}."
+new_style = "По другой записи тот же день рождения, но по новому стилю: {when}."
+old_style = "По другой записи тот же день рождения, но по старому стилю: {when}."
+
+[facts.across.birth_day.roll]
+m = "По росписи {name} родился {told}, а {record} записано {when}."
+f = "По росписи {name} родилась {told}, а {record} записано {when}."
+
 [facts.reconcile]
 born = "р. {date} [{cite}]"
 same_list = "у каноника уже есть запись этого же списка — два участника одного списка суть два человека"

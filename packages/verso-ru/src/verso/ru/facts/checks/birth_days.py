@@ -63,7 +63,9 @@ def _day(claim: BornOn) -> tuple[int, JulianDate] | None:
     return (n, date) if n is not None else None
 
 
-def birth_day_findings(facts: AssertionSet, identity: Identity) -> list[BirthDayFinding]:
+def birth_day_findings(facts: AssertionSet, identity: Identity, *, every_record: bool = False) -> list[BirthDayFinding]:
+    """The people whose records give two days of one birth. A pair of days is told once, by the first two records that
+    give it; `every_record` tells it of each two."""
     found: list[BirthDayFinding] = []
     for key, claims in held(facts, kind=BornOn, identity=identity).items():
         dated = sorted(((day, c) for c in claims if (day := _day(c)) is not None),
@@ -71,7 +73,7 @@ def birth_day_findings(facts: AssertionSet, identity: Identity) -> list[BirthDay
         seen: set[tuple[int, int]] = set()
         for ((n1, d1), a), ((n2, d2), b) in combinations(dated, 2):
             days = n2 - n1
-            if a.cite.record_id == b.cite.record_id or days == 0 or days > MAX_DAYS or (n1, n2) in seen:
+            if a.cite.record_id == b.cite.record_id or days == 0 or days > MAX_DAYS or ((n1, n2) in seen and not every_record):
                 continue
             seen.add((n1, n2))
             found.append(BirthDayFinding(person=_name(key), first=(d1, a.cite), second=(d2, b.cite), days=days,

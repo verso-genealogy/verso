@@ -37,10 +37,13 @@ DEPRECATED = {
 # A signal's message is `facts.signal.<check>.<name>`, built by `verso.ru.facts.signals.signal_of` from the check
 # and what it found; tests/test_facts_signals.py holds the catalogs to the table of them, none missing or left over.
 SIGNAL_KEY = "facts.signal."
+# A contradiction between records is `facts.across.<what>.<variant>`, built by `verso.ru.facts.across` from the check, the
+# kind of the other record and the person's sex; tests/test_facts_across.py holds the catalogs to what it says.
+ACROSS_KEY = "facts.across."
 
 
 def _computed(key: str) -> bool:
-    return (LINTER_KEY.match(key) is not None or key.startswith(("ui.", SIGNAL_KEY)) or key in DEPRECATED)
+    return (LINTER_KEY.match(key) is not None or key.startswith(("ui.", SIGNAL_KEY, ACROSS_KEY)) or key in DEPRECATED)
 
 
 def test_catalogs_have_no_problems():

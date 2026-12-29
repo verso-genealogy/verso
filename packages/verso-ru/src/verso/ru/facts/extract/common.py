@@ -285,7 +285,9 @@ class Entry:
                          patronymic=getattr(p, "patr_modern", None) if stated_patronymic else None,
                          surname=getattr(p, "last_name_modern", None),
                          birth_surname=getattr(p, "birth_last_name_modern", None),
-                         gender=gender_of(p), calendar_note=calendar_note or None)
+                         gender=gender_of(p), calendar_note=calendar_note or None,
+                         given_written=getattr(p, "name_orig", None),
+                         patronymic_written=getattr(p, "patr_orig", None) if stated_patronymic else None)
         self.facts.append(name)
         basis = surname_basis(p, name)
         if isinstance(basis, Derived):

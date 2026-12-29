@@ -389,6 +389,10 @@ class NameClaim(Assertion):
     #: `verso death-age` reads `AgedYears.namesake`. Outside the payload, so no
     #: report or dump changes by carrying it.
     calendar_note: str | None = None
+    #: The given name and the patronymic in the record's own letters («Іоаннъ», «Лукинъ») where the two above are the
+    #: modern form a rule compares: what a reader is shown of the record. Outside the payload, like `calendar_note`.
+    given_written: str | None = None
+    patronymic_written: str | None = None
 
     @property
     def payload(self) -> object:
