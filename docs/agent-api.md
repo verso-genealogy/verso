@@ -130,9 +130,9 @@ crops, and compare afterwards.
 
 ```json
 {"proposals": [
-  {"id": "father", "ref": "REF", "why": "The crossbar of «ѳ» is clear at five times.",
+  {"id": "father", "ref": "REF", "version": "VERSION", "why": "The crossbar of «ѳ» is clear at five times.",
    "set": [{"path": "father/patronymic.original", "was": "Ефимовъ", "value": "Филатовъ", "or": ["Филиповъ"]}]},
-  {"id": "day", "ref": "REF", "why": "The scribe crossed the day out.",
+  {"id": "day", "ref": "REF", "version": "VERSION", "why": "The scribe crossed the day out.",
    "set": [{"path": "baptism.day", "was": "4", "clear": true}]}]}
 ```
 
@@ -145,8 +145,10 @@ verso agent propose corrections.json
   digits and hyphens, once in a file. Two proposals of one field in one file are both refused.
 - In a household and in a list of relatives a path counts the lines: `members/2` is the household's second line, whatever number that member
   has — a revision list may go 1, 3, 4. The number is the field `members/2/number`, and `ref_member` names a member by it, not by the line. In a
-  confession list it is not the scribe's: that one is not shown. A line put in or taken out moves those after it, so ask for the record again
-  before you propose.
+  confession list it is not the scribe's: that one is not shown.
+- `version` is the record's own, as `records` gave it beside `ref`. A line put in or taken out moves those after it, so a proposal at a numbered
+  place (`members/3/…`, `relatives/1/…`, `godparent/2/…`) must say the version it was read at, and is `refused` when the record was changed since: take the record
+  again with `records --ref REF`, and find the person anew. At any other path it may be left out.
 - `was` is what stands in `fields` now, always as text (`"4"`, not `4`), and `""` where the record says nothing. For a field in `shown` it is `""`
   when the page derives the value, and the value itself when it is the book's default. When the record says something else by then, the proposal
   is `refused`, and the answer says what stands.

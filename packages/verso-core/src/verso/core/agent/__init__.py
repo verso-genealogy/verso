@@ -14,7 +14,8 @@ delete a record: the door has no such path.
 
 **A proposal** is one question about one person of a record, or about the record's own fields: what stands there (`was`: as
 `records` says it in `fields`, empty where it says none), what is read (`value`, or `clear`: true), other readings (`or`). Each is
-taken or refused alone; a later one about the same field takes the earlier one's place.
+taken or refused alone; a later one about the same field takes the earlier one's place. One about somebody at a numbered place
+(`members/3`, `godparent/2`) says the `version` of the record `records` gave too: a line put in since makes the place another's.
 
 **A box** is `[top, left, bottom, right]` in thousandths of the leaf as `leaf.jpg` gives it, everywhere.
 
