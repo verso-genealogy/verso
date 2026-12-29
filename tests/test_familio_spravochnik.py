@@ -69,6 +69,18 @@ class TestBuildSheet(unittest.TestCase):
         # Родитель / Н.П. приписки (template col T, idx 19) = father residence.
         self.assertEqual(sheet.rows[0][19], "Собакевичево")
 
+    def test_an_archive_goes_by_familios_name_and_nothing_else_moves(self):
+        years = [YearRecords(1832, [births_src_row(record_num="7"), births_src_row(record_num="8")])]
+        plain = build_sheet("births", years)
+        assert plain is not None
+        archive = plain.rows[0][1]
+        named = build_sheet("births", years, archives={archive: f"{archive} (Энск)", "ИНОЙ": "ИНОЙ (Нск)"})
+        untouched = build_sheet("births", years, archives={"ИНОЙ": "ИНОЙ (Нск)"})
+        assert named is not None and untouched is not None
+        self.assertEqual([[f"{archive} (Энск)" if c == 1 else cell for c, cell in enumerate(row)] for row in plain.rows],
+                         named.rows)
+        self.assertEqual(plain.rows, untouched.rows)
+
     def test_returns_none_when_no_rows(self):
         self.assertIsNone(build_sheet("deaths", [YearRecords(1832, [])]))
         self.assertIsNone(build_sheet("deaths", []))

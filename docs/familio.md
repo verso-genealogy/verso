@@ -4,8 +4,8 @@
 
 [Familio](https://familio.org) takes a corpus's records two ways, and verso-ru writes both:
 
-- **a справочник** — an `.xlsx` workbook of a parish's metric books, sent to Familio's volunteer
-  indexing program and published in its people directories: `verso familio-spravochnik`;
+- **a справочник** — an `.xlsx` workbook of a parish's metric books, or of one revision roll, sent to Familio's
+  volunteer indexing program and published in its people directories: `verso familio-spravochnik`;
 - **a family tree** — a few people (the researcher's kin and their spouses) as persons and marriages on
   Familio, through Terraform and the provider `dmalch/familio`: `verso generate-familio-tf`.
 
@@ -51,6 +51,17 @@ record sheets with the template's two header rows and columns, `about` and `loca
 template's helper sheets, lists or formatting. `--template FILE` fills Familio's own template file instead,
 its helper sheets and lists kept.
 
+**The archive** is written as Familio's list has it, by the `[archives]` table of the corpus's `familio.toml`:
+
+```toml
+[archives]
+"ГАЭО" = "ГАЭО (Энск)"
+```
+
+An archive the table does not name is written as the records write it, and the command says so; a corpus without the
+file gets the records' names and no word about them. A name of the list may stand on the left too: it says the records
+write it already.
+
 **`location`** lists every place the records name, so no lookup in the workbook is left without an answer:
 first the rows of `familio_submissions/location.csv` (or `--location-csv`) as they are — its
 columns `place`, `type`, `region`, `district`, `volost`, `link` —, then each other place, with what the
@@ -77,6 +88,70 @@ them in the file before sending it.
 in the same order as before and say what changed. The same records give the same order; a record
 proofread since, or `--with-unreviewed` given or left out, puts rows in and moves every later number of
 column «А».
+
+## A справочник of a revision roll
+
+```
+verso familio-spravochnik Степанчиково 1834 --kind rs --cases 1-2-345
+```
+
+`--kind rs` makes a revision roll's file by Familio's РС template (`--kind mk`, the metric books, is the default). The
+template holds the previous revision's year and the roll's own once for the whole sheet, so a file is **one case of one
+year**: several years or cases in one command are refused, and a year whose roll lies in several cases asks for
+`--cases`, naming them. A confession list or a census is no revision roll and is refused. The workbook goes to
+`familio_submissions/rs_<village>_<year>.xlsx` — with `--cases`, the case after the year —, or to `--out`. `--template FILE`
+fills Familio's own file; without it the library builds the workbook in the template's layout.
+
+One person is one row, numbered through the file:
+
+- **Left out**, and counted: households not proofread (`--with-unreviewed` puts them in) and members marked `hidden`,
+  whom the book does not hold.
+- **The relation**: the head has no number; anyone else has the role and the number of whom it is to — `ref_member`, or the
+  head. Where that one is `hidden`, no number is written and the relation names them («сын Прохора Петровича»).
+- **The ages**: none, or «?», is a dash; months, weeks and days are a part of a year, and the book's words go to the
+  comment. For someone gone before the roll whose current age only repeats the previous one, the current age is a dash:
+  Familio would move the birth year on by the years between the revisions.
+- **The birth date** only where the source says a day or a month; a reckoned `birth_year` is not written. The birth year
+  column is a formula over the two ages, which takes a dash.
+- **The landlord** comes from the corpus, never from a status's words: the longest key of `estates.toml`'s `[landlords]`
+  or of `familio.toml`'s `[landlords]` that the status's constant begins with, and its name from `familio.toml`:
+
+  ```toml
+  [landlords]
+  MANILOV_PS = "Манилов Прохор Савельевич"
+  ```
+
+- **The comment**: «ФИО в документе: …» where the book's spelling is not the modern one, the ages' words, the record's
+  `comment`. `source_age_error` and `previous_age_error` stay out. A household's comment is in «Примечание» of each of
+  its rows.
+
+**`location`** lists the places of the rows: the village's, where people came from and where they went. The province, the
+district and the volost are those of the roll's year, so only `familio_submissions/location_rs.csv` (or
+`--location-csv`) says them: the columns of `location.csv` and `name`, `from`, `to` — what the place was called then, where
+the records call it otherwise, and the first and last year the row holds (empty: open). A place may have several rows.
+The type and the link may also come from `location.csv` and `places.toml`. What is not known stays empty.
+
+**`about`** comes from `familio_submissions/about_rs.json` (or `--about-json`): `spravochnik_name`, `description`,
+`author_instrumental` (the author in the instrumental: the template asks «кем»), `author_familio_url`, `author_telegram`,
+`book_name`, `settlement`, `estate`, `landlord`. A text may hold `{village}` and `{year}`; `cases` gives a case its own
+values over the common ones:
+
+```json
+{
+  "spravochnik_name": "Ревизская сказка: {village}, {year}",
+  "author_instrumental": "Иваном Составителем",
+  "cases": {"1-2-345": {"book_name": "Ревизская сказка о крестьянах"}}
+}
+```
+
+The year and the case's archive, fund, inventory and number come from the records.
+
+**What the command warns of**, stopping nothing: a child older than a parent or less than 13 years younger; two ages whose
+difference is off the years between the revisions by more than one; places with no Familio link and with no province for
+the roll's year; women with no previous age and no reason of arrival, whom Familio takes for born in the village; members of
+no relation; a household number met twice; statuses no constant of the catalog has and landlords with no name.
+
+**Consents** are `about!D35:D37` here. As with the metric books, the library never ticks them and says that they are not.
 
 ## A family tree on Familio
 

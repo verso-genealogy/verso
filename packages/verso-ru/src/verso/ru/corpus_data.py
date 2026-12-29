@@ -8,7 +8,9 @@ reads `[geni]` of a village.toml and nothing else):
   (`timeline_events()`), from the workspace's `[corpus] dir`;
 * `<corpus>/estates.toml` — the corpus's owners and parishes (`estates()`): one
   landlady under two surnames, the family she was born into, each landlord's
-  village, the parishes RTV001/RTV002 check.
+  village, the parishes RTV001/RTV002 check;
+* `<corpus>/familio.toml` — how Familio's submission files name what the records name otherwise
+  (`familio()`): an archive as Familio's list has it, a landlord in the nominative.
 
 A file that is not there is no settings; one that says something this code does not know is
 an error naming the file and the key (`CorpusDataError`).
@@ -330,3 +332,28 @@ def estates() -> Estates:
         read = (stamp, _parse_estates(path))
         _estates_read[path] = read
     return read[1]
+
+
+FAMILIO_FILE = "familio.toml"
+_FAMILIO_KEYS: dict[str, frozenset[str]] = {"": frozenset({"archives", "landlords"})}
+
+
+@dataclass(frozen=True)
+class FamilioNames:
+    """How Familio's submission files name what the records name otherwise (`<corpus>/familio.toml`)."""
+    # An archive as the records write it → its name in Familio's list, which tells two archives of one abbreviation apart.
+    archives: Mapping[str, str] = field(default=_EMPTY)
+    # A landlord, by what the constants of his statuses begin with (MANILOV_PS of MANILOV_PS_PEASANT_MALE) → his name in
+    # the nominative, surname first.
+    landlords: Mapping[str, str] = field(default=_EMPTY)
+
+
+def familio() -> FamilioNames:
+    """The corpus's names for Familio's files; empty without the file."""
+    path = corpus_file(FAMILIO_FILE)
+    if path is None:
+        return FamilioNames()
+    data = read_toml(path)
+    check_keys(path, "", data, _FAMILIO_KEYS)
+    return FamilioNames(archives=string_map(path, "archives", table(path, data, "archives")),
+                        landlords=string_map(path, "landlords", table(path, data, "landlords")))

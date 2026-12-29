@@ -44,6 +44,12 @@ An unknown key or table is refused, naming the file and the key. `verso.toml` is
 | `owners_and_state.side` | `in`, `village` |
 | `state_peasants` | `books`, `village`, `who` |
 
+## `<corpus>/familio.toml`
+
+| Table | Keys |
+|---|---|
+| `(top level)` | `archives`, `landlords` |
+
 ## `<corpus>/timeline.toml`
 
 | Table | Keys |
