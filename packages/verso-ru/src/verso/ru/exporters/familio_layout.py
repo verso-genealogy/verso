@@ -6,6 +6,11 @@ groups, row 2 the columns), the labels of the `about` sheet and the head of `loc
 `build_workbook` makes an empty workbook of it, which :class:`verso.ru.exporters.familio_spravochnik.FamilioTemplateWriter`
 fills where it is given no template file.
 
+The **РС** template, a revision roll's, is another file of theirs and another shape — one record sheet over three
+header rows, an `about` that says the archival case — and is carried so too: `familio_rs.json`, read by
+`load_roll_layout` and made a workbook by `build_roll_workbook` for
+:class:`verso.ru.exporters.familio_census.FamilioRollWriter`.
+
 What the built workbook is not: Familio's file. It has no `INFO`, `spiski`, `Name_M` or `Ends` sheet, no
 dropdown, no conditional formatting and no sample row; its formatting is plain. `--template FILE` of
 `verso familio-spravochnik` fills Familio's own file instead.
@@ -18,7 +23,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from importlib.resources import files
 from types import MappingProxyType
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from openpyxl.workbook.workbook import Workbook
@@ -125,4 +130,66 @@ def build_workbook(layout: Layout | None = None) -> Workbook:
                 ws.cell(2, column, name).font = bold
         ws.freeze_panes = f"A{_DATA_START_ROW}"
         widths(ws, sheet.widths)
+    return wb
+
+
+@dataclass(frozen=True)
+class CellsLayout:
+    """One sheet of the РС layout, cell by cell: its title, the texts of its header cells and labels as (row, column,
+    text), its merged ranges, the cell its panes are frozen at, its columns' widths (None where the template sets
+    none)."""
+
+    title: str
+    cells: tuple[tuple[int, int, str], ...]
+    merges: tuple[str, ...]
+    freeze: str | None
+    widths: tuple[float | None, ...]
+
+
+@dataclass(frozen=True)
+class RollLayout:
+    """The РС template's layout: the record sheet, `about` and `location`."""
+
+    sheet: CellsLayout
+    about: CellsLayout
+    location: CellsLayout
+
+
+@functools.cache
+def load_roll_layout() -> RollLayout:
+    """The layout of the РС template the library ships (`familio_rs.json`)."""
+    data = json.loads(files("verso.ru.exporters").joinpath("familio_rs.json").read_text(encoding="utf-8"))
+
+    def cells(sheet: Mapping[str, Any]) -> CellsLayout:
+        return CellsLayout(title=sheet["title"], cells=tuple((r, c, text) for r, c, text in sheet["cells"]),
+                           merges=tuple(sheet["merges"]), freeze=sheet["freeze"], widths=tuple(sheet["widths"]))
+
+    return RollLayout(sheet=cells(data["sheet"]), about=cells(data["about"]), location=cells(data["location"]))
+
+
+def build_roll_workbook(layout: RollLayout | None = None) -> Workbook:
+    """An empty workbook of the РС layout: `about`, `location` and the record sheet, their headers and labels written
+    and nothing else — no year of a roll, no value, no dropdown."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Alignment, Font
+    from openpyxl.utils import get_column_letter
+
+    layout = layout or load_roll_layout()
+    wb = Workbook()
+    for sheet in list(wb.worksheets):
+        wb.remove(sheet)
+    for sheet in (layout.about, layout.location, layout.sheet):
+        ws = wb.create_sheet(sheet.title)
+        for row, column, text in sheet.cells:
+            cell = ws.cell(row, column, text)
+            if sheet is not layout.about or row == 1:
+                cell.font = Font(bold=True)
+            if sheet is layout.sheet:
+                cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+        for merged in sheet.merges:
+            ws.merge_cells(merged)
+        ws.freeze_panes = sheet.freeze
+        for column, width in enumerate(sheet.widths, start=1):
+            if width is not None:
+                ws.column_dimensions[get_column_letter(column)].width = width
     return wb

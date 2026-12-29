@@ -256,6 +256,28 @@ def test_an_unknown_key_of_estates_is_refused(tmp_path: Path) -> None:
         corpus_data.estates()
 
 
+def test_familios_names_are_read_from_the_corpus(tmp_path: Path) -> None:
+    _corpus(tmp_path, {"estates.toml": ESTATES})
+    with use(tmp_path):
+        assert corpus_data.familio() == corpus_data.FamilioNames()
+    _corpus(tmp_path, {"familio.toml": '''\
+        [archives]
+        "ГАЭО" = "ГАЭО (Энск)"
+        [landlords]
+        MANILOV_PS = "Манилов Прохор Савельевич"
+        '''})
+    with use(tmp_path):
+        names = corpus_data.familio()
+    assert dict(names.archives) == {"ГАЭО": "ГАЭО (Энск)"}
+    assert dict(names.landlords) == {"MANILOV_PS": "Манилов Прохор Савельевич"}
+
+
+def test_an_unknown_key_of_familios_names_is_refused(tmp_path: Path) -> None:
+    _corpus(tmp_path, {"familio.toml": '[archive]\n"А" = "Б"\n'})
+    with use(tmp_path), pytest.raises(CorpusDataError, match=r"familio\.toml: неизвестный ключ «archive»"):
+        corpus_data.familio()
+
+
 def test_the_plugins_tables_are_the_modules_in_order():
     from verso.ru.plugin import PLUGIN
     assert list(PLUGIN.village_tables) == list(corpus_data.TABLES)

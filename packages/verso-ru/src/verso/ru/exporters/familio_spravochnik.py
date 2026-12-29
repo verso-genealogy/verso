@@ -31,6 +31,7 @@ from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from copy import copy
 from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -57,6 +58,8 @@ RECORD_SET_TYPES: dict[type, str] = {BirthRecords: "births", MarriageRecords: "m
 # Source CSV columns identifying the archival дело (Архив, Фонд, Опись, Дело),
 # used to group records of the same book together.
 _DELO_COLS: tuple[int, ...] = (1, 2, 3, 4)
+# The archive in a template row (column B, 0-based).
+_ARCHIVE_COL = 1
 # Same fields in the filled template (columns B/C/D/E), for дело-boundary borders.
 _TEMPLATE_DELO_COLS: tuple[int, ...] = (2, 3, 4, 5)
 
@@ -156,13 +159,16 @@ def build_sheet(
     record_type: str,
     year_records: list[YearRecords],
     cases: frozenset[str] | None = None,
+    archives: Mapping[str, str] = MappingProxyType({}),
 ) -> SpravochnikSheet | None:
     """Aggregate per-year records of one type into a single template-shaped sheet.
 
     Records are grouped by дело, ordered by earliest year then дело identity, and
     numbered continuously in column "А". When ``cases`` is given, only rows whose
-    дело (``Фонд-Опись-Дело``) is in the set are kept. Returns ``None`` when no
-    rows remain, so the caller can skip the tab.
+    дело (``Фонд-Опись-Дело``) is in the set are kept. ``archives`` gives an archive the name
+    Familio's list has for it, by the name the records write; it changes no order, and an
+    archive it lacks stays as written. Returns ``None`` when no rows remain, so the caller can
+    skip the tab.
     """
     col_map = TEMPLATE_MAPS[record_type]
     # (year, original index, row) so records can be grouped by дело while keeping a
@@ -188,6 +194,8 @@ def build_sheet(
     ordered = sorted(indexed, key=lambda t: (earliest[delo_key(t[2])], delo_key(t[2]), t[1]))
 
     template_rows = [remap_row(row, col_map, seq) for seq, (_, _, row) in enumerate(ordered, start=1)]
+    for row in template_rows:
+        row[_ARCHIVE_COL] = archives.get(row[_ARCHIVE_COL], row[_ARCHIVE_COL])
     return SpravochnikSheet(
         record_type=record_type,
         title=TEMPLATE_SHEET_TITLES[record_type],
@@ -202,17 +210,19 @@ def build_spravochnik(
     records_by_type: dict[str, list[YearRecords]],
     years_label: str = "",
     cases: frozenset[str] | None = None,
+    archives: Mapping[str, str] = MappingProxyType({}),
 ) -> Spravochnik:
     """Build a :class:`Spravochnik` from per-type, per-year records.
 
     Sheets are emitted in canonical order (РОЖДЕНИЕ, БРАК, СМЕРТЬ); a record type
     with no rows is omitted entirely. ``years_label`` is the human label for the
     year set (defaults to ``"{from_year}-{to_year}"``). ``cases`` optionally limits
-    output to the given дела (``Фонд-Опись-Дело``).
+    output to the given дела (``Фонд-Опись-Дело``). ``archives`` names the archives as
+    Familio's list does (:func:`build_sheet`).
     """
     sheets: list[SpravochnikSheet] = []
     for record_type in RECORD_TYPES:
-        sheet = build_sheet(record_type, records_by_type.get(record_type, []), cases=cases)
+        sheet = build_sheet(record_type, records_by_type.get(record_type, []), cases=cases, archives=archives)
         if sheet is not None:
             sheets.append(sheet)
     return Spravochnik(
@@ -339,6 +349,12 @@ def location_rows(places: Sequence[str], *, curated: Sequence[LocationRow] = (),
 def _places_named(spravochnik: Spravochnik) -> list[LocationRow]:
     """The `location` rows of a справочник nobody gave any: the places its rows name, their names alone."""
     return location_rows(referenced_places(spravochnik))
+
+
+def archives_of(spravochnik: Spravochnik) -> list[str]:
+    """The archives the rows name, each once, in the order met."""
+    return list(dict.fromkeys(row[_ARCHIVE_COL] for sheet in spravochnik.sheets for row in sheet.rows
+                              if row[_ARCHIVE_COL]))
 
 
 def blank_places(rows: Sequence[LocationRow]) -> int:
@@ -606,6 +622,15 @@ def _extend_sqref(sqref: str, tpl_last: int, new_last: int) -> str:
     return " ".join(out)
 
 
+def full_location_formula(row: int) -> str:
+    """The formula of a `location` row's full place: «type place, volost, district, region», a comma only before what
+    is filled."""
+    return (f'=CONCATENATE(B{row}," ",A{row},'
+            f'IF(E{row}="","",", "),E{row},'
+            f'IF(D{row}="","",", "),D{row},'
+            f'IF(C{row}="","",", "),C{row})')
+
+
 class FamilioTemplateWriter:
     """Fill a copy of the official Familio МК template with справочник data.
 
@@ -711,12 +736,7 @@ class FamilioTemplateWriter:
             ws.cell(
                 row=r,
                 column=7,
-                value=(
-                    f'=CONCATENATE(B{r}," ",A{r},'
-                    f'IF(E{r}="","",", "),E{r},'
-                    f'IF(D{r}="","",", "),D{r},'
-                    f'IF(C{r}="","",", "),C{r})'
-                ),
+                value=full_location_formula(r),
             )
             ws.cell(row=r, column=9, value=f"=RIGHT(H{r},36)")
             _apply_row_styles(ws, r, i, styles)

@@ -254,6 +254,7 @@ def render_workspace_keys(lang: Lang) -> str:
                "": corpus_data.VILLAGE_KEYS[""] | frozenset(ru_data.TABLES)}
     lines += _key_table("<village>/village.toml", village, lang)
     lines += _key_table("<corpus>/estates.toml", ru_data._ESTATES_KEYS, lang)  # pyright: ignore[reportPrivateUsage]
+    lines += _key_table("<corpus>/familio.toml", ru_data._FAMILIO_KEYS, lang)  # pyright: ignore[reportPrivateUsage]
     lines += _key_table("<corpus>/timeline.toml", ru_data._TIMELINE_KEYS, lang)  # pyright: ignore[reportPrivateUsage]
     lines += _key_table("<corpus>/places.toml",  # the core's keys and ru's attributes
                         {"[\"<place>\"]": places._PLACE_KEYS | frozenset(PLUGIN.place_attributes)}, lang)  # pyright: ignore[reportPrivateUsage]

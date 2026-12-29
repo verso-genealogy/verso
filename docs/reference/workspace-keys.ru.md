@@ -44,6 +44,12 @@
 | `owners_and_state.side` | `in`, `village` |
 | `state_peasants` | `books`, `village`, `who` |
 
+## `<corpus>/familio.toml`
+
+| Таблица | Ключи |
+|---|---|
+| `(верхний уровень)` | `archives`, `landlords` |
+
 ## `<corpus>/timeline.toml`
 
 | Таблица | Ключи |
