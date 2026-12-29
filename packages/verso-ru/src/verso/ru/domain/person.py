@@ -1,17 +1,11 @@
 from __future__ import annotations
 
+from verso.ru.domain.refusal import called, coded
 from verso.ru.domain.side import Side
 from verso.ru.domain.status import Status
 from verso.ru.gender import Gender
 from verso.ru.naming import (
     canonicalize_name, canonicalize_patronymic, get_gender_from_name, get_gender_from_old_patronymic, modernize_orthography, validate_first_name, validate_old_patronymic)
-
-
-def _coded(error: ValueError, code: str) -> ValueError:
-    """`error` with what it is (`verso_code`), for a reader that does not read its text — Verso
-    answering a name held only in the other sex (`verso.core.pipeline.load.import_problem`)."""
-    error.verso_code = code  # pyright: ignore[reportAttributeAccessIssue]
-    return error
 
 
 class Person:
@@ -37,7 +31,8 @@ class Person:
         if self.name_modern is None:
             self.name_modern = modernize_orthography(name_orig)
         if not validate_first_name(self.name_modern):
-            raise ValueError(f"Unrecognized first name '{self.name_modern}' (original: '{name_orig}')")
+            raise coded(ValueError(f"Unrecognized first name '{self.name_modern}' (original: '{name_orig}')"),
+                        "name.unknown", name=name_orig or self.name_modern)
 
         self.patr_orig = patr_orig
         self.patr_old = patr_old
@@ -46,7 +41,8 @@ class Person:
         # accept_full: hand-authored DSL may carry a verbatim full «-вич» form
         # (gwar WWI cards, noble records); the importer keeps the strict default.
         if not validate_old_patronymic(self.patr_old, accept_full=True):
-            raise ValueError(f"Unrecognized patronymic '{self.patr_old}' (original: '{patr_orig}')")
+            raise coded(ValueError(f"Unrecognized patronymic '{self.patr_old}' (original: '{patr_orig}')"),
+                        "patronymic.unknown", name=patr_orig or self.patr_old)
 
         self.patr_modern = canonicalize_patronymic(self.patr_old)
 
@@ -107,22 +103,23 @@ class Person:
         if self.gender and self.name_modern:
             detected_gender = get_gender_from_name(self.name_modern)
             if detected_gender and detected_gender != self.gender:
-                raise _coded(ValueError(
+                raise coded(ValueError(
                     f"Gender mismatch for name '{self.name_modern}': detected {detected_gender}, but got {self.gender}"),
-                    "gender.name")
+                    "gender.name", name=name_orig or self.name_modern)
 
         if self.gender and self.patr_old:
             detected_gender = get_gender_from_old_patronymic(self.patr_old)
             if detected_gender and detected_gender != self.gender:
-                raise _coded(ValueError(
+                raise coded(ValueError(
                     f"Gender mismatch for patronymic '{self.patr_old}': detected {detected_gender}, but got {self.gender}"),
-                    "gender.patronymic")
+                    "gender.patronymic", name=patr_orig or self.patr_old)
 
         if isinstance(self.status, Status) and self.status.gender is not None:
             if self.gender is not None and self.gender != self.status.gender:
-                raise _coded(ValueError(
+                raise coded(ValueError(
                     f"Status '{self.status}' implies gender {self.status.gender!r} "
-                    f"but person '{self.name_orig}' has gender {self.gender!r}"), "gender.status")
+                    f"but person '{self.name_orig}' has gender {self.gender!r}"), "gender.status",
+                    status=str(self.status), name=called(self))
 
         self.comment = comment
         # Род занятий / occupation — a free-text trade or profession

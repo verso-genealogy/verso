@@ -5,6 +5,7 @@ from calendar import Month
 from typing import TYPE_CHECKING
 
 from verso.ru.domain.person import Person
+from verso.ru.domain.refusal import coded
 from verso.ru.domain.side import Side
 from verso.ru.domain.status import Status
 from verso.ru.gender import Gender
@@ -106,8 +107,8 @@ def page[T: (Birth, Divorce, Marriage, Death, CensusHousehold, ListedPerson)](nu
             r.record_month = month
         if reviewed is not None:
             if not hasattr(r, 'reviewed'):
-                raise TypeError(f"page({num!r}, reviewed=…) cannot reach a "
-                                f"{type(r).__name__}: it has no reviewed flag")
+                raise coded(TypeError(f"page({num!r}, reviewed=…) cannot reach a "
+                                      f"{type(r).__name__}: it has no reviewed flag"), "page.reviewed", page=str(num))
             if r.reviewed is None:
                 r.reviewed = reviewed
         return r
