@@ -423,7 +423,7 @@ def test_a_template_is_filled_over_its_samples_and_keeps_what_is_its_own(tmp_pat
         [c.value for c in row] for row in built[load_roll_layout().sheet.title].iter_rows(max_row=DATA_START_ROW + 2)]
 
 
-_DROPDOWN = ('<ext uri="{CCE6A557-97BC-4b89-ADB6-D9C93CAAB3DF}" '
+_DROPDOWN = ('<ext uri="{dropdowns}" '
              'xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main">'
              '<x14:dataValidations count="1" xmlns:xm="http://schemas.microsoft.com/office/excel/2006/main">'
              '<x14:dataValidation type="list" allowBlank="1"><x14:formula1><xm:f>spiski!$A$1:$A$9</xm:f></x14:formula1>'
