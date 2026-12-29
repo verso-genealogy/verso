@@ -15,8 +15,9 @@ whose names the res_name label is built from, by their numbers, in the label's o
 member n's name (`<n's names> rs<number> <year>`), `family-<n>-<w>` for a label of the head's and his wife's names —
 so within a record one label is one key and two labels are two: the passes over one household that write one union
 under one label (a man's family, his secondary marriage, his children, a wife appended) say one key whichever of them
-wrote it. A man's own label is one wife's: his union with another is labelled, and keyed, by both. A fold of unions is labelled by its partners (`<partner_1> and <partner_2>`): a roll source's kind there is
-built from the members they are, in that order — so one man's folded unions with two wives are two. A union
+wrote it. A man's own label is one wife's: his union with another is labelled, and keyed, by both. A fold of unions is
+labelled by its partners (`<partner_1> and <partner_2>`): a roll source's kind there is built from the members they
+are, in that order — so one man's folded unions with two wives are two. A union
 `union_keys.tsv` pins (`<key>\\t<source>;<source>…`, a source being a key its sources would take) takes the pinned
 key. Unpinned:
 
@@ -37,7 +38,7 @@ The kinds:
 | `deceased_relative` | a death's deceased and the relative the burial names |
 | `<persona>` (`relative2`) | minted for a person of the record: a godparent's or a witness's kin, a bride's prior husband — the last segment of that person's persona id |
 | `family-<n>` | a roll's union labelled by member n's name (in a fold, of partner n alone): the head's (with his wife when he has a record number), a sub-head's, a dead son's with his widow, a man's secondary marriage (by the husband), a parent's alone with his children, a hidden ancestor's, the head's mother or father n with the head and his brothers and sisters, a foster parent's with the foster children |
-| `family-<n>-<w>` | a roll's union labelled by man n's and his wife w's names: the head's with his wife when he has no record number, a man's with each wife but the one his own label is kept for (`wives.wives_apart`); in a fold, a union of partners n and w. A fold that names such a union by `family-<n>` alone gathers it too, unless one names it by its own key |
+| `family-<n>-<w>` | a roll's union labelled by man n's and his wife w's names: the head's with his wife when he has no record number, a man's with each wife but the one his own label is kept for (`wives.HouseholdWives`); in a fold, a union of partners n and w. A fold that names such a union by `family-<n>` alone gathers it too, unless one names it by its own key |
 | `father-<n>` | member n's father named outside the roll (`father_ref`): the label is the father's res_name and member n's number |
 | `head_of_family` | the head the roll implies, the head and his brothers and sisters: the label is no member's name, the household's and the year |
 
