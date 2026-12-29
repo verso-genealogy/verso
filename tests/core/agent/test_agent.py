@@ -229,6 +229,23 @@ def test_what_it_reads(server: Server, run: Ran, tmp_path: Path):
 
 
 @pytest.mark.usefixtures("connected")
+def test_a_member_is_named_by_their_line(run: Ran, tmp_path: Path):
+    """Of a household that skips a number: what is proposed at `members/2` is of whom `records` says there, not of the member numbered 2."""
+    asked = next(s["body"] for s in CONTRACT if s["path"].endswith("/proposals") and "members/" in json.dumps(s["body"]))
+    (offer,) = asked["proposals"]
+    code, said, _ = run("records", "--ref", offer["ref"])
+    (record,) = said["records"]
+    fields = record["fields"]
+    assert code == 0 and [fields[f"members/{n}/number"] for n in (1, 2, 3)] == [1, 3, 4] and not any(p.startswith("members/4/") for p in fields)
+    (change,) = offer["set"]
+    assert change["path"] == "members/2/age" and str(fields[change["path"]]) == change["was"]
+    file = tmp_path / "offers.json"
+    file.write_text(json.dumps({"proposals": [offer]}, ensure_ascii=False), encoding="utf-8")
+    code, said, _ = run("propose", str(file), "--dry-run")
+    assert (code, said["counts"]) == (0, {"would_offer": 1})
+
+
+@pytest.mark.usefixtures("connected")
 def test_a_leaf_is_sent_and_waited_for(server: Server, run: Ran, tmp_path: Path):
     """The schema and the name are given it: the same leaf sent again is the same upload."""
     file = tmp_path / "leaf.json"

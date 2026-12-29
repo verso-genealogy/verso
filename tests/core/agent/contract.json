@@ -1,5 +1,5 @@
 {
- "about": "The outside agents' protocol by example: each request `verso agent` makes and what the App's server answered it, over the invented corpus. The App's tests hold the server to these shapes, the library's — the client.",
+ "about": "The outside agents' protocol by example: each request `verso agent` makes and what the App's server answered it, over the invented corpus. The App's tests hold the server to these shapes, the library's — the client. The roll's first household skips a number, as rolls do: a path names a member by their line (`members/2`), `number` is what the source calls them.",
  "asked": [
   {
    "method": "POST",
@@ -1360,6 +1360,102 @@
         "text": "«birth.day»: «was» — «11», в записи «12»"
        }
       ]
+     }
+    ]
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/records?ref=cgDQnNCw0L3QuNC70L7QstC60LAvMTg1OC9tYW5pbG92a2FfY2Vuc3VzXzE4NTguanNvbgA4NzNlMjgyZTEyODA1MTY1YTdjOGZkMGViZTVlOWNiZA",
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "records": [
+     {
+      "ref": "cgDQnNCw0L3QuNC70L7QstC60LAvMTg1OC9tYW5pbG92a2FfY2Vuc3VzXzE4NTguanNvbgA4NzNlMjgyZTEyODA1MTY1YTdjOGZkMGViZTVlOWNiZA",
+      "version": "c39a77d026c9",
+      "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTg1OC9tYW5pbG92a2FfY2Vuc3VzXzE4NTguanNvbgAw",
+      "kind": "census",
+      "number": "1",
+      "gender": null,
+      "page": "16об-17",
+      "read": false,
+      "boxes": [],
+      "doubtful": [],
+      "fields": {
+       "family_id": "1",
+       "members/1/person/given.original": "Петръ",
+       "members/1/person/patronymic.original": "Ивановъ",
+       "members/1/person/surname.original": "Примеровъ",
+       "members/1/age": 45,
+       "members/1/number": 1,
+       "members/1/previous_age": 37,
+       "members/1/role": "head",
+       "members/2/person/given.original": "Анна",
+       "members/2/person/patronymic.original": "Петрова",
+       "members/2/age": 40,
+       "members/2/number": 3,
+       "members/2/ref_member": 1,
+       "members/2/role": "wife",
+       "members/3/person/given.original": "Іоаннъ",
+       "members/3/age": 12,
+       "members/3/number": 4,
+       "members/3/previous_age": 4,
+       "members/3/ref_member": 1,
+       "members/3/role": "son"
+      },
+      "shown": {
+       "members/1/person/residence": "Маниловка",
+       "members/2/person/residence": "Маниловка",
+       "members/2/person/surname.original": "Примерова",
+       "members/3/person/patronymic.original": "Петров",
+       "members/3/person/residence": "Маниловка",
+       "members/3/person/surname.original": "Примеров",
+       "page": "16об-17"
+      },
+      "proposals": [],
+      "alternatives": {}
+     }
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/proposals",
+   "body": {
+    "schema": "agent-proposals-v1",
+    "submission": "proposals-162e30f9a4e32a8f7111a758a1e15d70",
+    "proposals": [
+     {
+      "id": "wife",
+      "ref": "cgDQnNCw0L3QuNC70L7QstC60LAvMTg1OC9tYW5pbG92a2FfY2Vuc3VzXzE4NTguanNvbgA4NzNlMjgyZTEyODA1MTY1YTdjOGZkMGViZTVlOWNiZA",
+      "why": "Девять, не ноль: хвост виден на пятикратном.",
+      "set": [
+       {
+        "path": "members/2/age",
+        "was": "40",
+        "value": "49"
+       }
+      ]
+     }
+    ],
+    "dry_run": true
+   },
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "dry_run": true,
+    "submission": "proposals-162e30f9a4e32a8f7111a758a1e15d70",
+    "sort": "proposals",
+    "state": "trial",
+    "counts": {
+     "would_offer": 1
+    },
+    "proposals": [
+     {
+      "n": 0,
+      "id": "wife",
+      "state": "would_offer"
      }
     ]
    }
