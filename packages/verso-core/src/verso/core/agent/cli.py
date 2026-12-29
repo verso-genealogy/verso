@@ -6,6 +6,7 @@ are, for their person to decide (`verso agent <subcommand>`).
     verso agent books
     verso agent leaves --book REF
     verso agent leaf --album ALBUM --label 12 -o leaf.jpg
+    verso agent history --ref REF                                               # what a record's fields held before, if its person allowed it
     verso agent task --book REF --label 12                                      # the prompt, the card and the schema of an answer
     verso agent crop --album ALBUM --label 12 --box 112,80,245,930 -o crop.jpg
     verso agent send leaf-12.json --dry-run
@@ -157,6 +158,9 @@ class Command:
             raise _Usage(str(t("agent.records_what")))
         return self._shown("records", ref=args.ref, book=args.book, album=args.album, label=args.label, values=0 if args.blind else None)
 
+    def history(self) -> int:
+        return self._shown("history", ref=self.args.ref)
+
     def task(self) -> int:
         if self.args.kind is None and self.args.book is None:
             raise _Usage(str(t("agent.task_what")))
@@ -263,6 +267,8 @@ def build_parser() -> argparse.ArgumentParser:
     label(records)
     records.add_argument("--ref", metavar="REF", help=str(t("agent.arg_ref")))
     records.add_argument("--blind", action="store_true", help=str(t("agent.arg_blind")))
+    history = command("history", t("agent.help_history"))
+    history.add_argument("--ref", metavar="REF", required=True, help=str(t("agent.arg_ref")))
     task = command("task", t("agent.help_task"))
     task.add_argument("--kind", metavar="KIND", help=str(t("agent.arg_kind")))
     book(task)
