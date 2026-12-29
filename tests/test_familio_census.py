@@ -5,6 +5,8 @@ The rolls are invented: people, numbers and days of no book."""
 from __future__ import annotations
 
 import json
+import warnings
+import zipfile
 from calendar import Month
 from collections.abc import Mapping
 from pathlib import Path
@@ -12,6 +14,10 @@ from typing import Any
 
 import openpyxl
 import pytest
+from openpyxl.formatting.rule import FormulaRule
+from openpyxl.styles import Font
+from openpyxl.workbook.defined_name import DefinedName
+from openpyxl.worksheet.table import Table
 
 from verso.ru.domain.status import Status
 from verso.ru.dsl import CensusRole, census_records, household, member, person
@@ -42,7 +48,7 @@ def _woman(number: int, name: str = "Анна", patronymic: str = "Петров�
 
 def _roll_of(*households: CensusHousehold, year: int = 1834, case: str = "7", previous: int | None = 1816,
              archive: str = "ГАЭО", **said: Any) -> CensusRecords:
-    return census_records(archive, "12", "1", case, "Маниловка", year, *households, prev_revision_year=previous, **said)
+    return census_records(archive, "31", "4", case, "Маниловка", year, *households, prev_revision_year=previous, **said)
 
 
 def _collect(*households: CensusHousehold, **asked: Any) -> Roll:
@@ -68,7 +74,7 @@ def test_a_person_is_a_row_and_the_numbers_run_through_the_file() -> None:
     assert roll.column("page") == ["1", "1", "1об"]
     assert (roll.households, len(roll.rows)) == (2, 3)
     row = _row(roll, 1)
-    assert (row["archive"], row["fund"], row["inventory"], row["case"]) == ("ГАЭО", "12", "1", "7")
+    assert (row["archive"], row["fund"], row["inventory"], row["case"]) == ("ГАЭО", "31", "4", "7")
     assert (row["place"], row["name"], row["patronymic"], row["gender"]) == ("Маниловка", "Анна", "Петровна", "жен")
 
 
@@ -136,6 +142,8 @@ def test_the_words_of_both_ages_are_kept_in_the_comment() -> None:
 def test_the_previous_age_written_in_the_comment_is_an_age() -> None:
     row = _one(_man(1, age=18, comment="прошлая РС: 0.5 лет; приписан из мещан"))
     assert (row["previous_age"], row["comment"]) == (0.5, "приписан из мещан")
+    row = _one(_man(1, age=20, comment="холост, прошлая РС: 2 года"))
+    assert (row["previous_age"], row["comment"]) == (2, "холост")
 
 
 def test_the_departed_whose_age_repeats_the_previous_one_has_none() -> None:
@@ -208,7 +216,7 @@ def test_a_households_comment_is_the_note_of_its_rows() -> None:
 def test_a_child_too_near_a_parent_is_said() -> None:
     roll = _collect(household("1", _man(1, age=40), _man(2, "Фома", "Иванов", SON, age=28),
                               _man(3, "Карп", "Иванов", SON, age=45), _man(4, "Лука", "Иванов", SON, age=27),
-                              page="8"))
+                              _man(5, "Влас", "Иванов", SON, age=39, source_age_error="описка"), page="8"))
     assert roll.doubts.parents == ((At("8", "1", 1), At("8", "1", 2), 12), (At("8", "1", 1), At("8", "1", 3), -5))
 
 
@@ -236,11 +244,11 @@ def test_a_household_number_met_twice_is_said() -> None:
 
 def test_two_cases_of_a_year_are_refused_unless_one_is_named() -> None:
     books = [_roll_of(household("1", _man(1), page="1")), _roll_of(household("2", _man(1), page="1"), case="8")]
-    with pytest.raises(RollRefused, match=r"12-1-7 \(1\), 12-1-8 \(1\).*--cases"):
+    with pytest.raises(RollRefused, match=r"31-4-7 \(1\), 31-4-8 \(1\).*--cases"):
         collect_roll(books, village="Маниловка", year=1834)
-    assert collect_roll(books, village="Маниловка", year=1834, case="12-1-8").column("household") == ["2"]
-    with pytest.raises(RollRefused, match="12-1-9"):
-        collect_roll(books, village="Маниловка", year=1834, case="12-1-9")
+    assert collect_roll(books, village="Маниловка", year=1834, case="31-4-8").column("household") == ["2"]
+    with pytest.raises(RollRefused, match="31-4-9"):
+        collect_roll(books, village="Маниловка", year=1834, case="31-4-9")
 
 
 def test_two_previous_years_in_a_case_are_refused() -> None:
@@ -248,6 +256,16 @@ def test_two_previous_years_in_a_case_are_refused() -> None:
              _roll_of(household("2", _man(1), page="2"), previous=1811)]
     with pytest.raises(RollRefused, match="1811, 1816"):
         collect_roll(books, village="Маниловка", year=1834)
+
+
+def test_previous_ages_of_an_unknown_revision_are_refused() -> None:
+    def asked(**said: Any) -> Roll:
+        books = [_roll_of(household("1", _man(1, age=60, **said), page="1"), year=1700, previous=None)]
+        return collect_roll(books, village="Маниловка", year=1700)
+
+    with pytest.raises(RollRefused, match="prev_revision_year"):
+        asked(previous_age=40)
+    assert asked().previous_year is None
 
 
 def test_a_confession_list_is_no_roll() -> None:
@@ -321,11 +339,13 @@ def test_about_is_common_words_under_the_cases_own(tmp_path: Path) -> None:
     path = tmp_path / "about_rs.json"
     assert read_roll_about(path, roll) is None
     path.write_text(json.dumps({"spravochnik_name": "{village}, ревизия {year}", "author_instrumental": "Иваном",
-                                "settlement": "с. Маниловка", "cases": {"12-1-7": {"settlement": "д. Маниловка"},
-                                                                        "12-1-8": {"estate": "другое"}}}),
+                                "settlement": "с. Маниловка", "cases": {"31-4-7": {"settlement": "д. Маниловка"},
+                                                                        "31-4-8": {"estate": "другое"}}}),
                     encoding="utf-8")
     assert read_roll_about(path, roll) == RollAbout(spravochnik_name="Маниловка, ревизия 1834", author="Иваном",
                                                     settlement="д. Маниловка")
+    assert roll_about_of({"author_instrumental": "Иваном", "cases": {"31-4-7": {"book_name": "Сказка"}}}, roll).blank() == [
+        "spravochnik_name", "description", "settlement"]
     with pytest.raises(RollRefused, match="autor"):
         roll_about_of({"autor": "Иван"}, roll)
 
@@ -333,7 +353,7 @@ def test_about_is_common_words_under_the_cases_own(tmp_path: Path) -> None:
 # --- the workbook ---------------------------------------------------------------------------------------------------
 
 ABOUT = RollAbout(spravochnik_name="Маниловка, ревизия 1834", description="Описание", author="Иваном Составителем",
-                  author_familio_url="https://example.org/u", author_telegram="avtor", book_name="Ревизская сказка",
+                  author_familio_url="https://example.org/u", author_telegram="@avtor", book_name="Ревизская сказка",
                   settlement="с. Маниловка", estate="крестьяне", landlord="Манилов Прохор Савельевич")
 PLACES = [LocationRow("Маниловка", "с.", "Глуповская губ.", "Пустой у.", "", "https://example.org/s/1"),
           LocationRow("Горюхино", "", "", "", "", "")]
@@ -362,7 +382,7 @@ def test_the_rows_and_the_two_years_are_written(tmp_path: Path) -> None:
     assert (ws["V3"].value, ws["Z3"].value) == (1816, 1834)
     assert [ws.cell(r, 1).value for r in range(DATA_START_ROW, DATA_START_ROW + 4)] == [1, 2, 3, None]
     first = {name: ws.cell(DATA_START_ROW, c).value for c, name in enumerate(COLUMNS, start=1)}
-    assert (first["fund"], first["page"], first["previous_age"], first["age"]) == (12, "3об", 40, "-")
+    assert (first["fund"], first["page"], first["previous_age"], first["age"]) == (31, "3об", 40, "-")
     assert first["reckoned_year"] == birth_year_formula(DATA_START_ROW)
     assert ws.cell(DATA_START_ROW + 1, COLUMNS.index("previous_age") + 1).value == 0.5
 
@@ -376,9 +396,9 @@ def test_the_places_and_the_about_are_written_and_the_consents_are_not(tmp_path:
     # A comma stands only before what is filled.
     assert location["G4"].value.count('="","",", "') == 3
     assert [about.cell(r, 4).value for r in range(4, 10)] == [
-        "Маниловка, ревизия 1834", "Описание", "1834", "Иваном Составителем", "https://example.org/u", "avtor"]
+        "Маниловка, ревизия 1834", "Описание", "1834", "Иваном Составителем", "https://example.org/u", "@avtor"]
     assert [about.cell(r, 2).value for r in range(17, 25)] == [
-        "ГАЭО", 12, 1, 7, "Ревизская сказка", "с. Маниловка", "крестьяне", "Манилов Прохор Савельевич"]
+        "ГАЭО", 31, 4, 7, "Ревизская сказка", "с. Маниловка", "крестьяне", "Манилов Прохор Савельевич"]
     assert [about.cell(r, 4).value for r in CONSENT_ROWS] == [None, None, None]
 
 
@@ -401,3 +421,63 @@ def test_a_template_is_filled_over_its_samples_and_keeps_what_is_its_own(tmp_pat
     built = openpyxl.load_workbook(FamilioRollWriter().write(_some_roll(), tmp_path / "b.xlsx", PLACES, RollAbout()))
     assert [[c.value for c in row] for row in rows.iter_rows(max_row=DATA_START_ROW + 2)] == [
         [c.value for c in row] for row in built[load_roll_layout().sheet.title].iter_rows(max_row=DATA_START_ROW + 2)]
+
+
+_DROPDOWN = ('<ext uri="{CCE6A557-97BC-4b89-ADB6-D9C93CAAB3DF}" '
+             'xmlns:x14="http://schemas.microsoft.com/office/spreadsheetml/2009/9/main">'
+             '<x14:dataValidations count="1" xmlns:xm="http://schemas.microsoft.com/office/excel/2006/main">'
+             '<x14:dataValidation type="list" allowBlank="1"><x14:formula1><xm:f>spiski!$A$1:$A$9</xm:f></x14:formula1>'
+             "<xm:sqref>R4:R5</xm:sqref></x14:dataValidation></x14:dataValidations></ext>")
+
+
+def _familios_template(path: Path) -> Path:
+    """A workbook with what Familio's own has over the built one: samples in merged cells, colours by condition, a table
+    of places, a name of the consents, links of its author's, and a dropdown openpyxl does not read."""
+    wb = build_roll_workbook()
+    title = load_roll_layout().sheet.title
+    sheet, about, location = wb[title], wb["about"], wb["location"]
+    for r in (DATA_START_ROW, DATA_START_ROW + 1):
+        sheet.cell(r, 1, "образец").font = Font(italic=True)
+    sheet.merge_cells(start_row=DATA_START_ROW, end_row=DATA_START_ROW + 1, start_column=31, end_column=31)
+    sheet.conditional_formatting.add(f"A{DATA_START_ROW}:AF{DATA_START_ROW + 1}",
+                                     FormulaRule(formula=['$P4="глава"'], font=Font(bold=True)))
+    about["D8"].value, about["D8"].hyperlink = "https://example.org/чужой", "https://example.org/чужой"
+    location["A4"] = "образец"
+    location.add_table(Table(displayName="Places", ref="A2:I4"))
+    wb.create_sheet("spiski")
+    wb.defined_names["CONSENT_OK"] = DefinedName("CONSENT_OK", attr_text='AND(about!$D$35="✔ Согласен")')
+    plain = path.with_name("plain.xlsx")
+    wb.save(plain)
+    with zipfile.ZipFile(plain) as src, zipfile.ZipFile(path, "w") as out:
+        for item in src.namelist():
+            data = src.read(item)
+            if item == f"xl/worksheets/sheet{wb.sheetnames.index(title) + 1}.xml":
+                data = data.replace(b"</worksheet>", f"<extLst>{_DROPDOWN}</extLst></worksheet>".encode())
+            out.writestr(item, data)
+    return path
+
+
+def test_what_is_the_templates_own_outlives_the_filling(tmp_path: Path) -> None:
+    template = _familios_template(tmp_path / "template.xlsx")
+    title = load_roll_layout().sheet.title
+    many = [*PLACES, LocationRow("Дырявино", "", "", "", "", "")]
+    out = FamilioRollWriter(template).write(_some_roll(), tmp_path / "rs.xlsx", many, ABOUT)
+    with zipfile.ZipFile(out) as book:
+        assert sum(b"x14:dataValidations" in book.read(n) for n in book.namelist() if "worksheets/sheet" in n) == 1
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        wb = openpyxl.load_workbook(out)
+    sheet, about, location = wb[title], wb["about"], wb["location"]
+    last = DATA_START_ROW + 2                                   # three rows where the template had two
+    assert [str(ranges.sqref) for ranges in sheet.conditional_formatting] == [f"A{DATA_START_ROW}:AF{last}"]
+    assert all(sheet.cell(r, 1).font.italic for r in range(DATA_START_ROW, last + 1))
+    assert not any(m.min_row >= DATA_START_ROW for m in sheet.merged_cells.ranges)
+    assert "CONSENT_OK" in wb.defined_names
+    assert location.tables["Places"].ref == "A2:I6"
+    assert about["D8"].hyperlink.target == ABOUT.author_familio_url
+    assert about["D9"].hyperlink.target.endswith("/avtor")
+    unsaid = FamilioRollWriter(template).write(_some_roll(), tmp_path / "bare.xlsx", many)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        cell = openpyxl.load_workbook(unsaid)["about"]["D8"]
+    assert (cell.value, cell.hyperlink) == (None, None)

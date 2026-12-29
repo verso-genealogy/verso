@@ -110,7 +110,9 @@ One person is one row, numbered through the file:
   head. Where that one is `hidden`, no number is written and the relation names them («сын Прохора Петровича»).
 - **The ages**: none, or «?», is a dash; months, weeks and days are a part of a year, and the book's words go to the
   comment. For someone gone before the roll whose current age only repeats the previous one, the current age is a dash:
-  Familio would move the birth year on by the years between the revisions.
+  Familio would move the birth year on by the years between the revisions. A previous age that stands in the `comment`
+  («прошлая РС: 0.5 лет») is read from there. Where there are previous ages and the previous revision's year is known
+  neither from the book (`prev_revision_year`) nor from the library's table, the command refuses.
 - **The birth date** only where the source says a day or a month; a reckoned `birth_year` is not written. The birth year
   column is a formula over the two ages, which takes a dash.
 - **The landlord** comes from the corpus, never from a status's words: the longest key of `estates.toml`'s `[landlords]`
@@ -147,7 +149,8 @@ values over the common ones:
 The year and the case's archive, fund, inventory and number come from the records.
 
 **What the command warns of**, stopping nothing: a child older than a parent or less than 13 years younger; two ages whose
-difference is off the years between the revisions by more than one; places with no Familio link and with no province for
+difference is off the years between the revisions by more than one (neither looks at an age the record already marks
+wrong — `source_age_error`, `previous_age_error`); what `about_rs.json` leaves empty for the case; places with no Familio link and with no province for
 the roll's year; women with no previous age and no reason of arrival, whom Familio takes for born in the village; members of
 no relation; a household number met twice; statuses no constant of the catalog has and landlords with no name.
 

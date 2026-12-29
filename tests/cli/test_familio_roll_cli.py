@@ -23,7 +23,7 @@ from corpus.statuses import MANILOV_PS_PEASANT_FEMALE, MANILOV_PS_PEASANT_MALE, 
 from verso.ru.dsl import CensusRole, census_records, household, member, page, person
 
 census = census_records(
-    "ГАЭО", "12", "1", "{case}", "Маниловка", {year},
+    "ГАЭО", "31", "4", "{case}", "Маниловка", {year},
     *page("3",
           household("1",
                     member(1, person("Прохор", "Петрович", status=MANILOV_PS_PEASANT_MALE), CensusRole.HEAD,
@@ -117,7 +117,9 @@ def test_the_curated_files_fill_the_places_and_the_about(village: Path, capsys: 
         "Горюхино,д.,Энская губ.,Пустой у.,,https://example.org/s/2,,,\n"
         "Нетово,д.,Энская губ.,Пустой у.,,https://example.org/s/3,,,\n", encoding="utf-8")
     (submissions / "about_rs.json").write_text(json.dumps(
-        {"spravochnik_name": "{village}, {year}", "author_instrumental": "Составителем"}), encoding="utf-8")
+        {"spravochnik_name": "{village}, {year}", "author_instrumental": "Составителем",
+         "cases": {"31-4-7": {"description": "Описание", "book_name": "Сказка", "settlement": "д. Маниловка"}}}),
+        encoding="utf-8")
     assert _run(village, "1834", "--out", str(village / "a.xlsx")) == 0
     said = capsys.readouterr().out
     assert "без ссылки" not in said and "без губернии" not in said and "about_rs.json" not in said
@@ -144,15 +146,25 @@ def test_a_template_is_filled_and_its_consents_said_not_ticked(village: Path, tm
 def test_several_years_or_cases_at_once_are_refused(village: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert "один год" in _refused(village, capsys, "1834", "1850")
     assert "один год" in _refused(village, capsys, "--years", "1816,1834")
-    assert "одно дело" in _refused(village, capsys, "1834", "--cases", "12-1-7,12-1-8")
+    assert "одно дело" in _refused(village, capsys, "1834", "--cases", "31-4-7,31-4-8")
 
 
 def test_a_year_of_two_cases_asks_which(village: Path, capsys: pytest.CaptureFixture[str]) -> None:
     _write(village, 1834, "8")
     assert "--cases" in _refused(village, capsys, "1834")
-    assert _run(village, "1834", "--cases", "12-1-8") == 0
+    assert _run(village, "1834", "--cases", "31-4-8") == 0
     (out,) = village.rglob("*.xlsx")
-    assert out.stem.endswith("1834_12-1-8")
+    assert out.stem.endswith("1834_31-4-8")
+
+
+def test_a_case_whose_number_has_a_letter_is_asked_as_written(village: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    _write(village, 1834, "8 А")
+    submissions = village / "familio_submissions"
+    submissions.mkdir(exist_ok=True)
+    (submissions / "about_rs.json").write_text('{"cases": {"31-4-7": {"book_name": "Сказка"}}}', encoding="utf-8")
+    assert _run(village, "1834", "--cases", "31-4-8 А", "--out", str(village / "a.xlsx")) == 0
+    assert ("для дела 31-4-8 А не заполнено: spravochnik_name, description, author_instrumental, book_name, settlement"
+            in capsys.readouterr().out)
 
 
 def test_a_year_of_no_roll_is_refused(village: Path, capsys: pytest.CaptureFixture[str]) -> None:

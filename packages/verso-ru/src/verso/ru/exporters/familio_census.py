@@ -69,7 +69,7 @@ AGE_GAP_TOLERANCE = 1
 
 # «прошлая РС: 0.5 лет» — the previous revision's age, written in the comment.
 _PREVIOUS_IN_COMMENT = re.compile(
-    r"прошлая РС:\s*(?P<age>\?|[\d.,/½¼¾⅓⅔]+(?:\s*(?:нед|мес|дн)[а-я]*)?)(?:\s*лет)?")  # i18n: content — the comment words the DSL writes
+    r"прошлая РС:\s*(?P<age>\?|[\d.,/½¼¾⅓⅔]+(?:\s*(?:нед|мес|дн)[а-я]*)?)(?:\s*(?:лет|года|год)\b)?")  # i18n: content — the comment words the DSL writes
 # A place's name may carry the year of the division it is said of («X 1723»): the file writes the name.
 _DIVISION_YEAR = re.compile(r"\s+\d{4}$")
 
@@ -223,7 +223,7 @@ def _comment(m: CensusMember, notes: Sequence[str | None], said: str) -> str | N
     written = " ".join(part for part in (p.name_orig, p.patr_orig, p.last_name) if part)
     modern = " ".join(part for part in (_given(m), p.patr_modern, p.last_name_modern if p.last_name else None) if part)
     parts = [f"{_NAME_IN_BOOK}: {written}" if written and written != modern else None, *notes]
-    said = said.strip(" ;.")
+    said = said.strip(" ;,.")
     if said and said not in {str(age).strip() for age in (m.age, m.previous_age)}:
         parts.append(said)
     return "; ".join(part.strip(" ;.") for part in parts if part) or None
@@ -435,6 +435,8 @@ def collect_roll(record_sets: Iterable[object], *, village: str, year: int, case
         raise RollRefused(str(t("cli.familio_spravochnik.roll_none", village=village, year=year))
                           + (" — " + str(t("cli.familio_spravochnik.only_unreviewed", count=left_out))
                              if left_out else ""))
+    if previous_year is None and any(isinstance(row[COLUMNS.index("previous_age")], (int, float)) for row in rows):
+        raise RollRefused(str(t("cli.familio_spravochnik.roll_no_previous", village=village, year=year)))
     return Roll(village=village, year=year, previous_year=previous_year, archive=archive, fund=wanted[1],
                 inventory=wanted[2], case=wanted[3], rows=tuple(rows), households=households, left_out=left_out,
                 hidden=hidden, ages_dropped=dropped,
@@ -523,6 +525,11 @@ class RollAbout:
     settlement: str = ""
     estate: str = ""
     landlord: str = ""
+
+    def blank(self) -> list[str]:
+        """The keys of `about_rs.json` a справочник cannot do without that say nothing here."""
+        return [key for key in ("spravochnik_name", "description", "author_instrumental", "book_name", "settlement")
+                if not getattr(self, _ABOUT_KEYS[key])]
 
 
 _ABOUT_KEYS: dict[str, str] = {

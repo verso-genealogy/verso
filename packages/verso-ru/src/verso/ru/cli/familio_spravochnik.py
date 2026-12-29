@@ -139,7 +139,7 @@ def _roll(args: argparse.Namespace, parser: argparse.ArgumentParser, village_dir
     if len(years) != 1:
         parser.error(str(t("cli.familio_spravochnik.roll_one_year", years=years_label_for(years))))
     (year,) = years
-    cases = [c for c in (args.cases or "").replace(" ", "").split(",") if c]
+    cases = [c.strip() for c in (args.cases or "").split(",") if c.strip()]      # «137 А» is a case's number
     if len(cases) > 1:
         parser.error(str(t("cli.familio_spravochnik.roll_one_case", cases=", ".join(cases))))
     names = corpus_data.familio()
@@ -182,8 +182,9 @@ def _roll(args: argparse.Namespace, parser: argparse.ArgumentParser, village_dir
         print(t("cli.familio_spravochnik.roll_undivided", count=len(undivided), year=year, places=", ".join(undivided)))
     if about is None:
         print(t("cli.familio_spravochnik.roll_no_about", path=str(about_json)))
-    elif not about.author:
-        print(t("cli.familio_spravochnik.roll_no_author", path=str(about_json)))
+    elif about.blank():
+        print(t("cli.familio_spravochnik.roll_about_blank", path=str(about_json), case=roll.shelfmark,
+                keys=", ".join(about.blank())))
     _say_archives([roll.archive], names)
     _say_doubts(roll)
     if args.template is not None:
