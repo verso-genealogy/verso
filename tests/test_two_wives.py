@@ -270,3 +270,28 @@ def test_a_folded_child_takes_his_mothers_union_to_the_folds_whole():
     members = (_head(), _brother(), _kid(3, "Фока", 6), _wife(5, "Арина", "Ильина", age=35),
                _wife(6, "Дарья", "Петрова", age=30, secondary_role=R.WIFE, secondary_ref_member=2))
     assert _unions(*members, folds={_translated(*members)[1][3]: "foka_x"})["Дарья"][0] == {"Фока"}
+
+
+@pytest.mark.parametrize("role, mother", [(R.FATHER, R.MOTHER), (R.SON_IN_LAW, R.DAUGHTER)])
+def test_a_restored_kinsman_of_a_woman_head_is_not_her_husband(role, mother):
+    # His row refers to her as whose kinsman he is; Арина is named his wife by her own.
+    head = member(1, person("Агафья", "Мокеева", "Небывалова"), R.HEAD, age=48, record_number=31)
+    mokej = member(2, person("Мокей", "Нилов", "Небывалов"), role, ref_member=1, hidden=True)
+    unions = _unions(head, mokej, _kid(3, "Лука", role=R.GRANDSON, ref_member=1, parent_member=2),
+                     _wife(5, "Арина", "Ильина", role=mother, ref_member=1, age=60, secondary_role=R.WIFE,
+                           secondary_ref_member=2))
+    assert set(unions) == {"Арина"}
+    assert "Лука" in unions["Арина"][0]
+
+
+def test_a_half_brother_is_no_child_of_the_heads_mother():
+    # Арина's row gives her a union of her own with the head; Фока names Дарья his mother.
+    father = member(2, person("Мокей", "Нилов", "Небывалов"), R.FATHER, ref_member=1, age=70, record_number=32)
+    gen, minted = _translated(
+        _head(), father, _kid(3, "Фока", 6, role=R.BROTHER, ref_member=1),
+        member(5, person("Арина", "Ильина"), R.MOTHER, ref_member=1, age=60, record_number=35, secondary_role=R.WIFE,
+               secondary_ref_member=2),
+        _wife(6, "Дарья", "Петрова", age=40))
+    held = [(u.partner_1, u.partner_2) for u in gen._union_registry.values() if u.partner_2 and minted[3] in u.children]
+    assert held == [(minted[2], minted[6])]
+    assert [u.children for u in gen._union_registry.values() if u.partner_1 == minted[5]] == [{minted[1]}]

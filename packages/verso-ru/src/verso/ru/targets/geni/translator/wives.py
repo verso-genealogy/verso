@@ -62,13 +62,20 @@ def share_out(built: list[HouseholdUnion], household: Any, profiles: Mapping[int
                      and named_mother(m) in at}         # no pass writes a child under a wife its row names, another's
         fostered = {c for i in own for c in built[i].union.foster_children}
         theirs = {w.number: {c for c in children if born_to.get(c) == w.number} for w in others}
+        theirs[kept.number] = children.difference(*theirs.values())
         for i in own:
             out[i] = []
+        for w in wives:                                 # her union with no husband holds no child of the other's
+            for i, b in enumerate(built):
+                if _family_of(b.union) == w.number and b.union.partner_2 is None:
+                    b.union.children -= children - theirs[w.number]
+                    if not b.union.children and not b.union.foster_children:
+                        out[i] = []
         for w in wives:
             union = copy.copy(built[at[w.number]].union)
             union.key_sources = tuple(s for i in own if built[i].union.partner_2 == named[w.number]
                                       for s in built[i].union.key_sources)
-            union.children = theirs[w.number] if w is not kept else children.difference(*theirs.values())
+            union.children = theirs[w.number]
             union.foster_children = fostered if w is kept else set()
             apart = None
             if w is not kept:
@@ -126,13 +133,15 @@ def _family_of(union: GeniUnion) -> int | None:
 
 def _wives(man: CensusMember, members: list[CensusMember]) -> list[CensusMember]:
     """The wives the roll's rows give a man, the one his own label stays with first. A wife a pass only infers — the
-    dead son's widow among the daughters-in-law, the head a hidden brother's row refers to — is not one."""
+    dead son's widow among the daughters-in-law, the head or her sister a hidden kinsman's row refers to — is not one."""
     from verso.ru.gender import Gender
     from verso.ru.dsl.records.census import CensusRole
     ranked: dict[int, int] = {}
     for m in members:
-        if man.is_hidden() and man.ref_member == m.number and m.person.gender == Gender.FEMALE:
-            ranked[m.number] = 0                        # the row that restores a man names his wife
+        if (man.is_hidden() and man.ref_member == m.number and m.person.gender == Gender.FEMALE
+                and (man.role in (None, CensusRole.HUSBAND) or m.role not in (CensusRole.HEAD, CensusRole.SISTER))):
+            # The row that restores a man names his wife, unless it says whose kinsman he is.
+            ranked[m.number] = 0
         elif m.role == CensusRole.WIFE and m.ref_member == man.number:
             ranked[m.number] = 2 if m.is_hidden() else 1
         elif ((m.secondary_role == CensusRole.WIFE and m.secondary_ref_member == man.number)
