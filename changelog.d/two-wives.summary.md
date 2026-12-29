@@ -1,4 +1,5 @@
-A roll's man of two wives, he not folded, gets a second union on Geni: where a village has one, its plan creates the union and
-moves one wife's children into it. Where one wife or her child was folded and he was not, the other wife's union may take the
-key `#family-<n>-<w>` in place of `#family-<n>`, and `#family-<n>` may name another wife than before: read such a plan. A false
-union of the head with another man's wife goes. No other byte moves.
+A roll's man of two wives who is not the head gets a second union on Geni: where a village has one whose unions are not folded,
+its plan creates the union, moves one wife's children into it, and where the wife the roll lists first was not the one on Geni,
+changes the wife of `#family-<n>`: read such a plan. Where they are folded, a child who names no mother leaves the second wife's
+union, or only the comment that lists what the fold gathers. A union of the head with another man's wife, made of her children
+alone, goes. No other byte moves.

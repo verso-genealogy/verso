@@ -98,9 +98,9 @@ translate.
 
 The union folds follow the persons' folds. While `legacy` stands, a `geni_union` names the unions it gathers and the
 profiles of its hints by res_name; once it is gone, by key: a union in `union_names` by the key its record gives it
-(`<record>#<kind>`, `r1:…/marriage/3#couple`; a man's union in a roll is `#family-<n>`, his number; of a man of two
-wives one keeps that key and the other's is `#family-<n>-<w>`, her number beside his: `#family-<n>` alone gathers
-both), a profile in `undocumented_partner`, `undocumented_children` and
+(`<record>#<kind>`, `r1:…/marriage/3#couple`; a man's union in a roll is `#family-<n>`, his number; where he has two
+wives one keeps that key and the other's is `#family-<n>-<w>`, her number beside his, and for a man who is not the head
+`#family-<n>` alone gathers both), a profile in `undocumented_partner`, `undocumented_children` and
 `exclude_children` by a mention's id (`…/head` for a household's implied head) or a fold's person id; a managed
 source (`data.…`) stays as it is. The fold's own name, `geni_union`'s first argument, is no address — its key is
 the tree's — and stays as written. Once `legacy` is gone the union side may still be res_names, read as before (`verso

@@ -38,7 +38,7 @@ The kinds:
 | `deceased_relative` | a death's deceased and the relative the burial names |
 | `<persona>` (`relative2`) | minted for a person of the record: a godparent's or a witness's kin, a bride's prior husband — the last segment of that person's persona id |
 | `family-<n>` | a roll's union labelled by member n's name (in a fold, of partner n alone): the head's (with his wife when he has a record number), a sub-head's, a dead son's with his widow, a man's secondary marriage (by the husband), a parent's alone with his children, a hidden ancestor's, the head's mother or father n with the head and his brothers and sisters, a foster parent's with the foster children |
-| `family-<n>-<w>` | a roll's union labelled by man n's and his wife w's names: the head's with his wife when he has no record number, a man's with each wife but the one his own label is kept for (`wives.HouseholdWives`); in a fold, a union of partners n and w. A fold that names such a union by `family-<n>` alone gathers it too, unless one names it by its own key |
+| `family-<n>-<w>` | a roll's union labelled by man n's and his wife w's names: the head's with his wife when he has no record number, a man's with each wife but the one his own label is kept for (`wives.share_out`); in a fold, a union of partners n and w. A fold that names such a union by `family-<n>` alone gathers it too, unless one names it by its own key |
 | `father-<n>` | member n's father named outside the roll (`father_ref`): the label is the father's res_name and member n's number |
 | `head_of_family` | the head the roll implies, the head and his brothers and sisters: the label is no member's name, the household's and the year |
 

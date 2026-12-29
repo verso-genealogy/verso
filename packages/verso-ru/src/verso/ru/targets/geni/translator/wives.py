@@ -1,129 +1,150 @@
-"""Which of a man's wives in a household's roll keeps his own label for her union.
+"""The unions of a roll's man of two wives: each wife her own, each child in one.
 
-A union a roll gives a man is labelled by his name alone (`<his names> rs<number> <year>`) and keyed `family-<n>`: one
-label a man, which every pass over the household writes his family under. A man of two wives has two unions, so one of
-them keeps that label and each other is labelled, and keyed, by both spouses (`family-<n>-<w>`), as the head's union
-with a wife other than the one the roll pairs him with is.
+Every pass over a household writes a man's family under one label a man (`<his names> rs<number> <year>`, the key
+`family-<n>`), so the unions a man of two wives has with each would be one: the first pass to write names the wife,
+and her children and the other's stand together. `share_out` takes the household's unions once all of them are built
+and gives each of his wives hers. One of them keeps his own label; the others are labelled, and keyed, by both spouses
+(`family-<n>-<w>`), as the head's union with a wife other than the one the roll pairs him with is.
 
-Which wife keeps it is read off the record alone, but for the head's: a wife's union does not change its key because
-another's profile was folded.
+The head's own unions are the head's passes' (`generator`), and a man of one wife is untouched.
 """
 from __future__ import annotations
 
-from collections.abc import Mapping
+import copy
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
-from verso.ru.targets.geni.translator.census_resolvers import _resolve_parent_ref
+from verso.core.targets.geni.union import GeniUnion
+from verso.ru.targets.geni.translator.provenance import UnionSource
 
 if TYPE_CHECKING:
     from verso.ru.dsl.records.census import CensusMember
 
 
-class HouseholdWives:
-    """The couples a household's passes write a union for, by the husband's number."""
-
-    def __init__(self, members: list[CensusMember], profiles: Mapping[Any, object | None],
-                 head: CensusMember | None, head_wife: CensusMember | None) -> None:
-        self._members = members
-        self._head = head
-        self._wives = _ordered(members, profiles, head, head_wife)
-        self.children_apart: frozenset[int] = frozenset(
-            c.number for husband, wives in self._wives.items() for wife in wives[1:]
-            for c in self.children(husband, wife))
-        """The children whose rows name a wife apart their mother: they are in her union, and no pass over their
-        father's children takes them."""
-
-    def apart(self, husband: int, wife: int) -> bool:
-        """Whether this wife's union is labelled by both spouses: the husband's own label is another's."""
-        return wife in self._wives.get(husband, ())[1:]
-
-    def none_but(self, husband: int, wife: int) -> bool:
-        """Whether the roll gives this man no wife, or gives him this one."""
-        wives = self._wives.get(husband)
-        return wives is None or wife in wives
-
-    def namesake(self, husband: int, wife: int) -> bool:
-        """Whether an earlier wife of his whose union is labelled by both spouses bears the same names as this one."""
-        names = {m.number: m.person and (m.person.name_modern, m.person.patr_modern, m.person.last_name_modern)
-                 for m in self._members}
-        wives = self._wives.get(husband, ())[1:]
-        return wife in wives and names[wife] in [names[w] for w in wives[:wives.index(wife)]]
-
-    def children(self, husband: int, wife: int) -> list[CensusMember]:
-        """The husband's children whose rows name this wife their mother (`secondary_role=SON/DAUGHTER`,
-        `secondary_ref_member`). A step-child of his who names her is not one, nor a foster child."""
-        return [m for m in self._members if named_mother(m) == wife and named_father(m, self._head) == husband]
-
-    def of_his_wife(self, child: CensusMember) -> bool:
-        """Whether the mother the child's row names is a wife the roll gives his father."""
-        father = named_father(child, self._head)
-        return father is not None and named_mother(child) in self._wives.get(father, ())
+@dataclass(frozen=True)
+class HouseholdUnion:
+    """A union one pass over a household built, and whether it goes to the folds (`consolidated_unions.tf`). `apart`
+    is the same union labelled and keyed by both spouses, where the man's own label is another wife's."""
+    union: GeniUnion
+    is_consolidated: bool
+    apart: GeniUnion | None = None
 
 
-def _ordered(members: list[CensusMember], profiles: Mapping[Any, object | None], head: CensusMember | None,
-             head_wife: CensusMember | None) -> dict[int, tuple[int, ...]]:
-    """Each husband's wives, the one his own label stays with first. The head's stays with `head_wife`, the wife the
-    roll pairs him with; another man's with the first the roll lists, before one a hidden row restores, before one
-    another document names (`secondary_role`). Only a couple whose union a pass writes is counted: a wife no union is
-    written for must not hold the label."""
+def share_out(built: list[HouseholdUnion], household: Any, profiles: Mapping[int, Any], head: CensusMember | None, *,
+              canonical: Callable[[str], str], folded: Callable[[str], bool],
+              label: Callable[[CensusMember, CensusMember, str], str]) -> list[HouseholdUnion]:
+    """The household's unions in the order they were built, a man of two wives having one a wife.
+
+    A child is in the union of the mother the row names (`secondary_role=SON/DAUGHTER`, `secondary_ref_member`); one
+    who names none, or names a woman no union is with, and a foster child are in the union that keeps the man's own
+    label. That union is the wife's the roll lists first, before one a hidden row restores, before one named his by
+    `secondary_role` alone (`_wives`): which it is does not depend on what is folded. `label(man, wife, mark)` is the label of a
+    couple, `mark` telling two couples of the same names apart."""
+    members: list[CensusMember] = household.members
+    named = {m.number: canonical(p.res_name) for m in members if (p := profiles.get(m.number)) is not None}
+    born_to = {named[m.number]: mother for m in members
+               if m.number in named and (mother := named_mother(m)) is not None}
+    labels = {b.union.res_name for b in built}
+    out = [[b] for b in built]
+    for man in members:
+        if man.number not in named or (head is not None and man.number == head.number):
+            continue
+        own = [i for i, b in enumerate(built) if _family_of(b.union) == man.number]
+        wives = [w for w in _wives(man, members) if w.number in named]
+        at = {w.number: i for w in reversed(wives) for i in reversed(own) if built[i].union.partner_2 == named[w.number]}
+        wives = [w for w in wives if w.number in at]
+        if len(wives) < 2:
+            continue
+        kept, *others = wives
+        children = {c for i in own for c in built[i].union.children} - {named[w.number] for w in wives}
+        children |= {named[m.number] for m in members if m.number in named and _born_to(m, man)
+                     and named_mother(m) in at}         # no pass writes a child under a wife its row names, another's
+        fostered = {c for i in own for c in built[i].union.foster_children}
+        theirs = {w.number: {c for c in children if born_to.get(c) == w.number} for w in others}
+        for i in own:
+            out[i] = []
+        for w in wives:
+            union = copy.copy(built[at[w.number]].union)
+            union.key_sources = tuple(s for i in own if built[i].union.partner_2 == named[w.number]
+                                      for s in built[i].union.key_sources)
+            union.children = theirs[w.number] if w is not kept else children.difference(*theirs.values())
+            union.foster_children = fostered if w is kept else set()
+            apart = None
+            if w is not kept:
+                apart = copy.copy(union)
+                apart.res_name = label(man, w, "")
+                if apart.res_name in labels:
+                    apart.res_name = label(man, w, f"-{w.number}")
+                labels.add(apart.res_name)
+                apart.key_sources = (UnionSource(household, f"family-{man.number}-{w.number}"),)
+            people = {named[man.number], named[w.number]} | union.children | union.foster_children
+            is_folded = any(folded(p.res_name) for n, p in profiles.items() if named.get(n) in people)
+            if w is not kept:
+                out[at[w.number]].append(HouseholdUnion(union, is_folded, apart))
+                continue
+            # The one that keeps his label comes where the passes first wrote it, before the others, and after his own
+            # with no wife where they wrote that first: a fold looks a union up by its partners, the man first, and
+            # would take one whose man it does not know for his wife's with no husband.
+            if built[own[0]].union.partner_2 is None:
+                alone = copy.copy(union)
+                alone.partner_2, alone.key_sources = None, built[own[0]].union.key_sources
+                out[own[0]].append(HouseholdUnion(alone, is_folded))
+            out[own[0]].append(HouseholdUnion(union, is_folded))
+    shared = [b for at_one in out for b in at_one]
+    return shared if head is None else _without_children_of_others(shared, head)
+
+
+def _without_children_of_others(unions: list[HouseholdUnion], head: CensusMember) -> list[HouseholdUnion]:
+    """Take out of the head's union with a woman (`family-<head>-<w>`) the children of another man she has a union with:
+    a row that names her their mother names no wife of the head's. A union left with none goes."""
+    left = []
+    for b in unions:
+        if (_role(b.union) or "").startswith(f"family-{head.number}-"):
+            others = [o.union for o in unions if o.union.partner_1 != b.union.partner_1]
+            hers = {u.partner_1 for u in others if u.partner_2 == b.union.partner_2}
+            theirs = {c for u in others if u.partner_1 in hers for c in u.children}
+            if b.union.children & theirs:
+                b.union.children -= theirs
+                if not b.union.children:
+                    continue
+        left.append(b)
+    return left
+
+
+def _role(union: GeniUnion) -> str | None:
+    """The kind a union's sources name it by, or None where they name several."""
+    roles = {s.role for s in union.key_sources if isinstance(s, UnionSource)}
+    return roles.pop() if len(roles) == 1 else None
+
+
+def _family_of(union: GeniUnion) -> int | None:
+    """The number of the member whose own label the union takes (`family-<n>`), or None."""
+    number = (_role(union) or "").removeprefix("family-")
+    return int(number) if number.isdigit() else None
+
+
+def _wives(man: CensusMember, members: list[CensusMember]) -> list[CensusMember]:
+    """The wives the roll's rows give a man, the one his own label stays with first. A wife a pass only infers — the
+    dead son's widow among the daughters-in-law, the head a hidden brother's row refers to — is not one."""
+    from verso.ru.gender import Gender
     from verso.ru.dsl.records.census import CensusRole
-    by_number = {m.number: m for m in members}
-    ranked: dict[int, dict[int, int]] = {}
-
-    def couple(husband: int | None, wife: int | None, rank: int, *, hidden: bool = False) -> None:
-        # A hidden man's label without a record number is the household's and his own: `hidden` where a pass writes it.
-        man = by_number.get(husband) if husband is not None else None
-        if man is None or wife is None or profiles.get(man.number) is None or profiles.get(wife) is None:
-            return
-        if man.record_number is None and not (hidden and man.is_hidden()):
-            return
-        held = ranked.setdefault(man.number, {})
-        held[wife] = min(rank, held.get(wife, rank))
-
+    ranked: dict[int, int] = {}
     for m in members:
-        if m.role == CensusRole.WIFE:
-            husband = m.ref_member if m.ref_member is not None else head.number if head is not None else None
-            couple(husband, m.number, 2 if m.is_hidden() else 1)
-        # A son-in-law's wife is a daughter by her role; a hidden daughter of his own is not his wife.
-        if m.role == CensusRole.DAUGHTER and m.is_hidden() and head_wife is None and m.ref_member in by_number:
-            if (m.parent_member not in (None, m.ref_member)
-                    or by_number[m.ref_member].role == CensusRole.SON_IN_LAW):
-                couple(m.ref_member, m.number, 4)
-        if m.secondary_ref_member is not None:
-            if m.secondary_role == CensusRole.WIFE:
-                couple(m.secondary_ref_member, m.number, 3, hidden=True)
-            elif m.secondary_role == CensusRole.HUSBAND:
-                couple(m.number, m.secondary_ref_member, 3, hidden=True)
-    if head is not None and head_wife is not None:
-        ranked.setdefault(head.number, {})[head_wife.number] = -1
-        widow, son = widow_of_the_dead_son(members, head.number) or (None, None)
-        if widow is not None and son is not None and not any(
-                m.role == CensusRole.WIFE and m.ref_member == son.number for m in members):
-            couple(son.number, widow.number, 2)
-    for m in members:                                   # a restored man names his wife by `ref_member`
-        if not m.is_hidden() or m.role not in (None, CensusRole.HUSBAND) or m.ref_member not in by_number:
-            continue
-        if by_number[m.ref_member].is_hidden() or (head_wife is None and any(
-                x.ref_member == m.number and (x.role == CensusRole.WIFE
-                                              or (x.role == CensusRole.DAUGHTER and x.is_hidden())) for x in members)):
-            continue
-        others = set(ranked.get(m.number, ())) - {m.ref_member}
-        if any(_resolve_parent_ref(c, by_number) == m.number and named_mother(c) not in others for c in members):
-            couple(m.number, m.ref_member, 0, hidden=True)
-    position = {m.number: i for i, m in enumerate(members)}
-    return {husband: tuple(sorted(held, key=lambda n: (held[n], position.get(n, 0))))
-            for husband, held in ranked.items()}
-
-
-def widow_of_the_dead_son(members: list[CensusMember], head: int) -> tuple[CensusMember, CensusMember] | None:
-    """The first daughter-in-law (сноха) the roll refers to the head alone, and his one dead son: a сноха is the wife
-    of a son of the head, and with exactly one dead son she is his widow. None where the dead sons are several. A SON
-    whose `ref_member` names another member is that member's, not the head's."""
-    from verso.ru.dsl.records.census import CensusRole
-    dead = [m for m in members if m.role == CensusRole.SON and m.ref_member in (None, head)
-            and m.departure_reason == "умер"]  # i18n: content
-    widow = next((m for m in members if m.role == CensusRole.DAUGHTER_IN_LAW and m.ref_member in (None, head)), None)
-    return (widow, dead[0]) if widow is not None and len(dead) == 1 else None
+        if man.is_hidden() and man.ref_member == m.number and m.person.gender == Gender.FEMALE:
+            ranked[m.number] = 0                        # the row that restores a man names his wife
+        elif m.role == CensusRole.WIFE and m.ref_member == man.number:
+            ranked[m.number] = 2 if m.is_hidden() else 1
+        elif ((m.secondary_role == CensusRole.WIFE and m.secondary_ref_member == man.number)
+                or (man.secondary_role == CensusRole.HUSBAND and man.secondary_ref_member == m.number)):
+            # The head's mother comes before his stepmother.
+            ranked[m.number] = 0 if (man.role, m.role) == (CensusRole.FATHER, CensusRole.MOTHER) else 3
+    for m in members:
+        # A son-in-law's wife may be written the head's hidden daughter who refers to him: her parent is another.
+        if (m.role == CensusRole.DAUGHTER and m.is_hidden() and m.ref_member == man.number
+                and m.parent_member not in (None, man.number) and named_mother(m) not in ranked):
+            ranked.setdefault(m.number, 4)
+    return sorted((m for m in members if m.number in ranked), key=lambda m: ranked[m.number])
 
 
 def named_mother(member: CensusMember) -> int | None:
@@ -135,14 +156,12 @@ def named_mother(member: CensusMember) -> int | None:
     return None
 
 
-def named_father(child: CensusMember, head: CensusMember | None) -> int | None:
-    """The number of the member a row makes the child's own father by: `parent_member`, else a son's or a daughter's
-    `ref_member`, the head where it names none."""
+def _born_to(child: CensusMember, man: CensusMember) -> bool:
+    """Whether the child's row makes him its own father: by `parent_member`, else by a son's or a daughter's
+    `ref_member`."""
     from verso.ru.dsl.records.census import _FOSTER_ROLES, CensusRole
-    if child.role in _FOSTER_ROLES:
-        return None
+    if child.role in _FOSTER_ROLES or child.number == man.number:
+        return False
     if child.parent_member is not None:
-        return child.parent_member
-    if child.role not in (CensusRole.SON, CensusRole.DAUGHTER):
-        return None
-    return child.ref_member if child.ref_member is not None else head.number if head is not None else None
+        return child.parent_member == man.number
+    return child.role in (CensusRole.SON, CensusRole.DAUGHTER) and child.ref_member == man.number
