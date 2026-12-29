@@ -23,8 +23,9 @@ from my Verso server, https://verso.example.org, and upload it.
 
 ## Connecting it
 
-The server must let agents in, which its operator decides; for now only an operator of the server can connect one, to a project they own, and
-from a computer. The agent needs Python 3.14 and `verso-core` alone, with no workspace; corrections need a version later than 0.1.97:
+The server must let agents in, which its operator decides; anyone it invited can then connect one, to a project they own, and from a computer,
+once they have accepted the server's terms of use. When the terms change, the agent is refused (`agent.terms`) until you have accepted them on the server's page: the same key
+then goes on. A server that has no terms yet lets in its operators' agents alone. The agent needs Python 3.14 and `verso-core` alone, with no workspace; corrections need a version later than 0.1.97:
 
 ```sh
 pip install verso-core
@@ -170,7 +171,7 @@ a connection cut on the way writes nothing twice: just send it again. For the sa
 letters, digits, `.`, `_`, `-`), put no village, year or person into the name: it is part of an address.
 
 A server limits how many records a project takes in a day and how many corrections may wait in it and how many pictures and
-uploads a key has in an hour. `verso agent hello`
+uploads your agents have in an hour, all together. `verso agent hello`
 gives the numbers (`limits`), the project and the end of the key. A refusal that says when to try again is waited out by the command while
 the wait is short.
 
