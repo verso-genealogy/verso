@@ -295,3 +295,24 @@ def test_a_half_brother_is_no_child_of_the_heads_mother():
     held = [(u.partner_1, u.partner_2) for u in gen._union_registry.values() if u.partner_2 and minted[3] in u.children]
     assert held == [(minted[2], minted[6])]
     assert [u.children for u in gen._union_registry.values() if u.partner_1 == minted[5]] == [{minted[1]}]
+
+
+@pytest.mark.parametrize("restored, names", [(None, None), (None, 6), (R.FATHER, 6)])
+def test_the_head_stays_with_his_mother_beside_a_wife_listed_before_her(restored, names):
+    head = member(1, person("Савелий", "Мокеев", "Небывалов"), R.HEAD, age=48, record_number=31, parent_member=2)
+    mokej = member(2, person("Мокей", "Нилов", "Небывалов"), restored, ref_member=names, hidden=True)
+    named: dict[str, Any] = {"secondary_role": R.WIFE, "secondary_ref_member": 2}
+    gen, minted = _translated(head, mokej, _wife(6, "Дарья", "Петрова", role=R.LODGER, ref_member=None, age=40, **named),
+                              member(7, person("Арина", "Ильина"), R.MOTHER, ref_member=1, age=70, record_number=37, **named))
+    held = {(u.partner_1, u.partner_2): u.children for u in gen._union_registry.values() if u.partner_1 == minted[2]}
+    assert held == {(minted[2], minted[6]): set(), (minted[2], minted[7]): {minted[1]}}
+
+
+def test_a_restored_father_is_not_his_own_daughters_husband():
+    # He refers to Зиновия, a сноха of the house, as her father; Арина is named his wife by her own row.
+    mokej = member(2, person("Мокей", "Нилов"), R.FATHER, ref_member=3, hidden=True)
+    unions = _unions(_head(), _HEADS_WIFE, mokej,
+                     member(3, person("Зиновия"), R.DAUGHTER_IN_LAW, ref_member=1, age=25, record_number=33, parent_member=2),
+                     _wife(5, "Арина", "Ильина", role=R.LODGER, ref_member=None, age=60, secondary_role=R.WIFE,
+                           secondary_ref_member=2))
+    assert unions == {"Арина": ({"Зиновия"}, ["family-2"])}
