@@ -81,6 +81,12 @@ class AnAgeIsTheIntervalItAsserts(unittest.TestCase):
     def test_an_age_the_parser_declines_places_nothing(self):
         self.assertIsNone(birth_span(_aged("году", FactDate(year=1719), "r.py")))
 
+    def test_a_year_typed_as_an_age_places_nothing(self):
+        """A birth before the first year there is has no day to be told by."""
+        for age in (1917, 1918, 4000):
+            self.assertIsNone(birth_span(_aged(age, FactDate(year=1918, month=3, day=4), "d.py")), age)
+        self.assertEqual([], _found(_aged(1918, FactDate(year=1918), "d.py"), _born(FactDate(year=1917), "r.py")))
+
     def test_an_undated_age_places_nothing(self):
         self.assertIsNone(birth_span(_aged(40, FactDate(), "r.py")))
 

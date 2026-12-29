@@ -82,7 +82,8 @@ def birth_span(claim: Any) -> BirthSpan | None:
     A dated birth is its own interval. A stated age is the interval it asserts
     (`age_bounds` — the parser `verso death-age` uses, so the two cannot read
     one age two ways) subtracted from the interval of the day it was stated on.
-    None when either end cannot be placed: an age the parser declines, or a
+    None when either end cannot be placed: an age the parser declines, or one
+    that reaches back past the first year there is (a year typed as an age), or a
     date open at one end.
     """
     def days(at: tuple[int, int, int] | None) -> int | None:
@@ -96,8 +97,10 @@ def birth_span(claim: Any) -> BirthSpan | None:
         lo, hi = days(claim.as_of.earliest), days(claim.as_of.latest)
         if span is None or lo is None or hi is None:
             return None
-        return BirthSpan(first=round(lo - span[1]), last=round(hi - span[0]),
-                         stated_years=span[0] / DAYS_PER_YEAR)
+        first, last = round(lo - span[1]), round(hi - span[0])
+        if min(first, last) < date.min.toordinal():
+            return None
+        return BirthSpan(first=first, last=last, stated_years=span[0] / DAYS_PER_YEAR)
     lo, hi = days(claim.date.earliest), days(claim.date.latest)
     if lo is None or hi is None:
         return None
