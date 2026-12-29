@@ -14,6 +14,10 @@ The facts: `Name(given, patronymic, surname, maiden, aliases)`; the events `Birt
 each `(date, place)` — `Death(after=1894)` and `Birth(before=…)` are a `Date` with its range —; `Residence(place)`,
 `Occupation(text)`, `CauseOfDeath(text)`, `Sex(gender)`. A place is a corpus place by its name (`places.toml`).
 
+Beside the modes stands `accepted=[Accepted("born", "r1:…", "r1:…"), …]`: the person's records are known to disagree in
+that point, and it is one person all the same. It is no fact of the person, so no target reads it; the checks of the
+records do, and do not ask again. The point is a check's code (`CHECKS`), the ids the mentions it was found on.
+
 `READERS` says which target reads each (mode, field) pair: a fact no enabled target reads is a load error (D3), so a
 value cannot sit in a fold doing nothing — `fixed=[Sex(…)]` today, which no target reads.
 """
@@ -196,6 +200,28 @@ class Reject:
         object.__setattr__(self, "facts", _check_facts(facts, "Reject"))
 
 
+# What two records of one person may disagree in, by the code of the check that finds it: the father, a second birth, a
+# second death, a death before a sign of life, a birth before the parents' marriage, one too long after the father's
+# death, a christening day against the birth year an age gives.
+CHECKS: tuple[str, ...] = ("father", "born", "died", "order", "premarital", "posthumous", "birth_day")
+
+
+@dataclass(frozen=True, slots=True, init=False)
+class Accepted:
+    """A disagreement of a person's records that is known and leaves them one person: the check's code, and the ids of
+    the mentions it was found on."""
+    check: str
+    mentions: tuple[str, ...]
+
+    def __init__(self, check: str, *mentions: str) -> None:
+        if check not in CHECKS:
+            raise _refuse(t("folds.vocabulary.check", check=repr(check), checks=", ".join(CHECKS)))
+        if not mentions or not all(isinstance(m, str) and m for m in mentions):  # pyright: ignore[reportUnnecessaryIsInstance] — as written
+            raise _refuse(t("folds.vocabulary.accepted_mentions", value=repr(mentions)))
+        object.__setattr__(self, "check", check)
+        object.__setattr__(self, "mentions", tuple(mentions))
+
+
 # --- what a fact sets: (fact, field) pairs, in a fixed order
 
 _NAME_FIELDS = ("given", "patronymic", "surname", "maiden", "aliases")
@@ -233,11 +259,13 @@ def read_by(mode: Mode, name: str, targets: Mapping[str, Mapping[Mode, frozenset
 
 @dataclass(frozen=True, slots=True)
 class Options:
-    """What `person(…)` says of a person beyond its mentions: its four modes, as written."""
+    """What `person(…)` says of a person beyond its mentions: its four modes and the disagreements accepted, as
+    written."""
     name: Name | None = None
     reject: tuple[Reject, ...] = ()
     known: tuple[Known, ...] = ()
     fixed: tuple[Fact, ...] = field(default=())
+    accepted: tuple[Accepted, ...] = ()
 
     def facts(self) -> Iterator[tuple[Mode, Fact]]:
         if self.name is not None:
@@ -253,18 +281,18 @@ class Options:
 
 
 def options(name: object = None, reject: Sequence[object] = (), known: Sequence[object] = (),
-            fixed: Sequence[object] = ()) -> Options:
+            fixed: Sequence[object] = (), accepted: Sequence[object] = ()) -> Options:
     """The options of a `person(…)` call, checked: each mode its own kind of value, every fact read by a target,
     a field written once in one group (a `Known`, a `Reject`, the `fixed` list)."""
     if name is not None and not isinstance(name, Name):
         raise _refuse(t("folds.vocabulary.mode", mode="name", expected="Name(…)", value=repr(name)))
-    for mode, values, cls in (("reject", reject, Reject), ("known", known, Known)):
+    for mode, values, cls in (("reject", reject, Reject), ("known", known, Known), ("accepted", accepted, Accepted)):
         if isinstance(values, str | bytes) or not all(isinstance(v, cls) for v in values):
             raise _refuse(t("folds.vocabulary.mode", mode=mode, expected=f"[{cls.__name__}(…), …]", value=repr(values)))
     if isinstance(fixed, str | bytes):
         raise _refuse(t("folds.vocabulary.mode", mode="fixed", expected="[…]", value=repr(fixed)))
     _check_facts(list(fixed), "fixed")
-    built = Options(name, tuple(reject), tuple(known), tuple(fixed))  # pyright: ignore[reportArgumentType]
+    built = Options(name, tuple(reject), tuple(known), tuple(fixed), tuple(accepted))  # pyright: ignore[reportArgumentType]
     groups: list[tuple[str, Sequence[Fact]]] = [("fixed", built.fixed)]
     groups += [("known", k.facts) for k in built.known] + [("reject", r.facts) for r in built.reject]
     for where, facts in groups:

@@ -1,0 +1,326 @@
+"""A person's answers written into a village's folds (`verso.ru.consolidation.fold_decisions`): each answer reads back
+from the folds as given, taken back it leaves the files as they were, and one that cannot be written leaves them alone.
+The village is the folds' invented one, addressed by its records' ids."""
+from __future__ import annotations
+
+from collections.abc import Generator
+from contextlib import contextmanager
+from pathlib import Path
+
+import pytest
+
+from tests.ru.folds_fixture import village
+from verso.core.folds.codec import decode, encode
+from verso.core.folds.identity import Identity
+from verso.core.folds.load import read_folds
+from verso.core.pipeline.folds import village_identity
+from verso.ru.consolidation.fold_decisions import Accept, Answer, Decision, Outcome, Pair, Status, decide
+from verso.ru.folds.calls import options_of
+from verso.ru.folds.check import findings
+from verso.ru.folds.vocabulary import Accepted
+
+WITNESS = "r1:Заманиловка/12-3-45/1849/marriage/3/witness1"
+GROOM = "r1:Заманиловка/12-3-45/1849/marriage/3/groom"
+GODPARENT = "r1:Заманиловка/12-3-46/1850/birth/m7/godparent1"
+ANNA = "r1:Заманиловка/12-3-46/1850/birth/m7/godparent2"
+FATHER = "r1:Заманиловка/12-3-46/1850/birth/m7/father"
+CHILD = "r1:Заманиловка/12-3-46/1850/birth/m7/child"
+FOMA_RS = "r1:Заманиловка/12-3-47/1850/household/4/member2"
+BRIDE = "r1:Заманиловка/12-3-45/1849/marriage/3/bride"
+UNREAD = "r1:Заманиловка/12-3-48/1851/birth/m1/godparent1"
+UNREAD_CHILD = "r1:Заманиловка/12-3-48/1851/birth/m1/child"
+
+_SAVVA = "savva_kuzmich_chernilkin"
+_FOMA = "foma_lukich_brjukvin"
+
+_PENDING = '''from verso.ru.dsl import Gender, Month, birth, birth_month, birth_records, person
+
+zamanilovka_births_1851 = birth_records(
+    "ГА Глуповской области", "12", "3", "48", "Заманиловка", "Никольская", 1851,
+    *birth_month(Month.MAY,
+                 birth(1, Gender.MALE, 9, 9, reviewed=False,
+                       child=person("Прокопий"),
+                       father=person("Фома", "Лукинъ", "Брюквинъ"),
+                       mother=person("Агафья", "Петрова"),
+                       god_parent1=person("Савва", "Кузьминъ", "Чернилкинъ"))),
+)
+'''
+
+
+@contextmanager
+def _village(tmp: Path, *, tree: bool = False) -> Generator[Path]:
+    from tests.ru.test_fold_writer import _r1  # pyright: ignore[reportPrivateUsage]
+    with village(tmp) as v:
+        _r1(v, legacy=False)
+        (v / "1851").mkdir()
+        (v / "1851" / "births_1851.py").write_text(_PENDING, encoding="utf-8")
+        if tree:
+            (v / "terraform" / "geni").mkdir(parents=True)
+        yield v
+
+
+def _files(v: Path) -> dict[str, str]:
+    return {str(p.relative_to(v)): p.read_text(encoding="utf-8")
+            for p in sorted([*(v / "persons").glob("*.py"), v / "geni.py"]) if p.is_file()}
+
+
+def _decide(v: Path, decision: Decision) -> Outcome:
+    outcome, = decide(v, [decision])
+    return outcome
+
+
+def _written(v: Path, decision: Decision) -> Outcome:
+    """The decision written; the folds pass the whole check, and the same decision again changes nothing."""
+    outcome = _decide(v, decision)
+    assert (outcome.status, outcome.why) == (Status.WRITTEN, "")
+    errors, _ = findings(v, translate=True)
+    assert [str(e) for e in errors] == []
+    after = _files(v)
+    assert _decide(v, decision).status is Status.ALREADY
+    assert _files(v) == after
+    return outcome
+
+
+def _refused(v: Path, decision: Decision) -> str:
+    before = _files(v)
+    outcome = _decide(v, decision)
+    assert outcome.status is Status.REFUSED and outcome.files == ()
+    assert _files(v) == before
+    return outcome.why
+
+
+def _add(v: Path, src: str, *, imports: str = "different, mention, person") -> None:
+    (v / "persons" / "added.py").write_text(f"from verso.ru.dsl.persons import {imports}\n\n{src}\n", encoding="utf-8")
+
+
+def _identity(v: Path) -> Identity:
+    return village_identity(v)
+
+
+# ── one person ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+def test_two_mentions_become_a_person_and_taken_back_leave_no_trace(tmp_path: Path) -> None:
+    """With no Geni tree the entry of geni.py says nothing of a profile."""
+    with _village(tmp_path) as v:
+        before = _files(v)
+        outcome = _written(v, Pair(GODPARENT, WITNESS, Answer.ONE))
+        assert outcome.files == ("geni.py", "persons/chernilkin.py")
+        assert f'geni("{_SAVVA}")\n' in _files(v)["geni.py"]
+        assert _identity(v).of(WITNESS) == _identity(v).of(GODPARENT) == _SAVVA
+        _written(v, Pair(GODPARENT, WITNESS, Answer.UNKNOWN))
+        assert _files(v) == before
+
+
+@pytest.mark.parametrize("pair", [(GODPARENT, WITNESS), (WITNESS, GODPARENT)])
+def test_with_a_geni_tree_the_earlier_record_keeps_its_profile(tmp_path: Path, pair: tuple[str, str]) -> None:
+    with _village(tmp_path, tree=True) as v:
+        before = _files(v)
+        _written(v, Pair(*pair, Answer.ONE))
+        assert f'geni("{_SAVVA}",\n     keeper="{WITNESS}",\n     moved=True)' in _files(v)["geni.py"]
+        _written(v, Pair(*pair, Answer.UNKNOWN))
+        assert _files(v) == before
+
+
+@pytest.mark.parametrize("pair", [(FATHER, FOMA_RS), (FOMA_RS, FATHER)])
+def test_a_mention_joins_the_fold_of_the_other(tmp_path: Path, pair: tuple[str, str]) -> None:
+    with _village(tmp_path) as v:
+        before = _files(v)
+        _written(v, Pair(*pair, Answer.ONE))
+        assert _identity(v).members(_FOMA) == (GROOM, FATHER, FOMA_RS)
+        _written(v, Pair(FATHER, FOMA_RS, Answer.UNKNOWN))
+        assert _files(v) == before
+
+
+def test_two_folds_are_not_joined(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        assert "agafija_petrovna_brjukvina" in _refused(v, Pair(GROOM, BRIDE, Answer.ONE))
+
+
+def test_a_record_not_read_yet_joins_by_its_mention_and_two_of_them_wait(tmp_path: Path) -> None:
+    with _village(tmp_path, tree=True) as v:
+        before = _files(v)
+        outcome = _decide(v, Pair(UNREAD, UNREAD_CHILD, Answer.ONE))
+        assert (outcome.status, outcome.files) == (Status.WAITS, ()) and outcome.why
+        assert _files(v) == before
+        _written(v, Pair(UNREAD, WITNESS, Answer.ONE))
+        assert _identity(v).members(_SAVVA) == (WITNESS, UNREAD)
+        assert f'keeper="{WITNESS}"' in _files(v)["geni.py"]
+        _written(v, Pair(GODPARENT, UNREAD, Answer.ONE))
+        assert _identity(v).members(_SAVVA) == (WITNESS, UNREAD, GODPARENT)
+
+
+def test_what_is_no_mention_of_a_person_is_refused(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        assert "m99" in _refused(v, Pair(WITNESS, "r1:Заманиловка/12-3-46/1850/birth/m99/child", Answer.ONE))
+        assert _refused(v, Pair(WITNESS, WITNESS, Answer.APART))
+
+
+# ── two people ──────────────────────────────────────────────────────────────────────────────────────────────────
+
+def test_two_people_are_said_and_taken_back(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        before = _files(v)
+        outcome = _written(v, Pair(WITNESS, GODPARENT, Answer.APART))
+        assert outcome.files == ("persons/chernilkin.py",)
+        assert _files(v)["persons/chernilkin.py"] == (
+            "# Заманиловка: person folds.\nfrom verso.ru.dsl.persons import different, mention\n\n"
+            f'different(mention("{WITNESS}", "{_SAVVA}"),\n          mention("{GODPARENT}", "{_SAVVA}"))\n')
+        assert _identity(v).apart(GODPARENT, WITNESS)
+        _written(v, Pair(GODPARENT, WITNESS, Answer.UNKNOWN))
+        assert _files(v) == before
+
+
+def test_a_new_answer_takes_the_place_of_the_old(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        _written(v, Pair(WITNESS, GODPARENT, Answer.APART))
+        _written(v, Pair(WITNESS, GODPARENT, Answer.ONE))
+        assert "different" not in "".join(_files(v).values())
+        _written(v, Pair(WITNESS, GODPARENT, Answer.APART))
+        assert "person(" not in _files(v)["persons/chernilkin.py"]
+        assert _identity(v).of(WITNESS) == WITNESS
+
+
+def test_a_mention_said_to_be_another_leaves_the_fold(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        _written(v, Pair(FATHER, FOMA_RS, Answer.ONE))
+        _written(v, Pair(FATHER, FOMA_RS, Answer.APART))
+        now = _identity(v)
+        assert now.members(_FOMA) == (GROOM, FATHER)
+        assert now.apart(GROOM, FOMA_RS), "apart from the person, whichever of its mentions is asked of"
+
+
+def test_a_mention_first_in_its_call_leaves_the_others_written_as_they_were(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        _written(v, Pair(FATHER, GROOM, Answer.UNKNOWN))
+        assert _files(v)["persons/brjukvin.py"].splitlines()[3:6] == [
+            f'person("{_FOMA}",', f'       mention("{FATHER}", "{_FOMA}"),',
+            '       name=Name(surname="Брюквин", aliases=["Брюквинъ"]),']
+
+
+def test_the_mention_whose_profile_the_fold_keeps_stays(tmp_path: Path) -> None:
+    with _village(tmp_path, tree=True) as v:
+        assert _FOMA in _refused(v, Pair(GROOM, FATHER, Answer.APART))
+
+
+def test_what_someone_wrote_a_comment_on_stays(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        said = f'different(mention("{WITNESS}", "{_SAVVA}"), mention("{GODPARENT}", "{_SAVVA}"))'
+        _add(v, f"# Дядя и племянник.\n{said}")
+        assert "added.py:4" in _refused(v, Pair(WITNESS, GODPARENT, Answer.ONE))
+        assert _refused(v, Pair(WITNESS, GODPARENT, Answer.UNKNOWN))
+        _add(v, f'person("savva",\n       mention("{WITNESS}", "{_SAVVA}"),\n'
+                f'       mention("{GODPARENT}", "{_SAVVA}"),  # тот же сват\n       mention("{UNREAD}", "{_SAVVA}"))')
+        assert GODPARENT in _refused(v, Pair(WITNESS, GODPARENT, Answer.APART))
+        assert _decide(v, Pair(WITNESS, UNREAD, Answer.UNKNOWN)).status is Status.WRITTEN
+
+
+def test_a_person_of_one_mention_stays_where_it_holds_something(tmp_path: Path) -> None:
+    """A comment above it, a fact of it, its id named elsewhere, its profile live under its id."""
+    pair = f'person("savva",\n       mention("{WITNESS}", "{_SAVVA}"),\n       mention("{GODPARENT}", "{_SAVVA}")%s)'
+    said = {"comment": "# Кум Фомы.\n" + pair % "",
+            "fact": pair % ',\n       name=Name(given="Савва")',
+            "named": pair % "" + f'\n\ndifferent("savva", mention("{ANNA}", "anna_ivanovna_brjukvina"))',
+            "alone": pair % ""}
+    for case, src in said.items():
+        with _village(tmp_path / case) as v:
+            _add(v, src, imports="Name, different, mention, person")
+            geni = v / "geni.py"
+            geni.write_text(geni.read_text(encoding="utf-8") + '\ngeni("savva")\n', encoding="utf-8")
+            _written(v, Pair(WITNESS, GODPARENT, Answer.UNKNOWN))
+            assert ("savva" in {p.id for p in _identity(v).persons()}) == (case != "alone"), case
+            assert ('geni("savva")' in _files(v)["geni.py"]) == (case != "alone"), case
+
+
+def test_a_person_whose_profile_is_live_keeps_its_id(tmp_path: Path) -> None:
+    with _village(tmp_path, tree=True) as v:
+        assert _decide(v, Pair(WITNESS, GODPARENT, Answer.ONE)).status is Status.WRITTEN
+        outcome, = decide(v, [Pair(WITNESS, GODPARENT, Answer.UNKNOWN)], held=[_SAVVA])
+        assert outcome.status is Status.WRITTEN
+        assert _identity(v).members(_SAVVA) == (WITNESS,)
+
+
+def test_a_different_of_three_is_for_its_author(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        _add(v, f'different(mention("{WITNESS}", "{_SAVVA}"), mention("{GODPARENT}", "{_SAVVA}"),\n'
+                f'          mention("{UNREAD}", "{_SAVVA}"))', imports="different, mention")
+        assert _decide(v, Pair(UNREAD, WITNESS, Answer.APART)).status is Status.ALREADY
+        assert "added.py:3" in _refused(v, Pair(UNREAD, WITNESS, Answer.UNKNOWN))
+
+
+# ── a disagreement known ────────────────────────────────────────────────────────────────────────────────────────
+
+def test_a_disagreement_is_accepted_and_taken_back(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        before = _files(v)
+        outcome = _written(v, Accept("father", (GROOM, FATHER)))
+        assert outcome.files == ("persons/brjukvin.py",)
+        assert f'\n       accepted=[Accepted("father", "{GROOM}", "{FATHER}")])' in _files(v)["persons/brjukvin.py"]
+        assert _decide(v, Accept("father", (FATHER, GROOM))).status is Status.ALREADY
+        _written(v, Accept("order", (GROOM, FATHER)))
+        person = _identity(v).person(_FOMA)
+        assert person is not None
+        assert options_of(person).accepted == (Accepted("father", GROOM, FATHER), Accepted("order", GROOM, FATHER))
+        _written(v, Accept("father", (GROOM, FATHER), accepted=False))
+        _written(v, Accept("order", (GROOM, FATHER), accepted=False))
+        assert _files(v) == before
+
+
+def test_what_was_accepted_of_a_mention_goes_with_it(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        _written(v, Pair(GROOM, FOMA_RS, Answer.ONE))
+        _written(v, Accept("born", (GROOM, FOMA_RS)))
+        _written(v, Accept("father", (GROOM, FATHER)))
+        _written(v, Pair(GROOM, FOMA_RS, Answer.APART))
+        person = _identity(v).person(_FOMA)
+        assert person is not None and options_of(person).accepted == (Accepted("father", GROOM, FATHER),)
+
+
+def test_a_disagreement_of_two_people_is_not_accepted(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        assert WITNESS in _refused(v, Accept("father", (GROOM, WITNESS)))
+        assert "age" in _refused(v, Accept("age", (GROOM, FATHER)))
+        assert _decide(v, Accept("father", (GROOM, WITNESS), accepted=False)).status is Status.ALREADY
+
+
+def test_accepted_is_on_the_persons_own_mentions(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        _add(v, f'person("savva", mention("{WITNESS}", "{_SAVVA}"),\n'
+                f'       accepted=[Accepted("born", "{WITNESS}", "{GODPARENT}")])', imports="Accepted, mention, person")
+        _, errors = read_folds(v)
+        assert [GODPARENT in str(e) for e in errors] == [True]
+
+
+def test_accepted_survives_the_folds_json_and_moves_nothing_translated(tmp_path: Path) -> None:
+    from verso.ru.targets.geni.legacy_config import legacy_config, structure
+    with _village(tmp_path) as v:
+        config = structure(legacy_config(v).profiles_to_consolidate)
+        _written(v, Accept("father", (GROOM, FATHER)))
+        folds, _ = read_folds(v)
+        doc = encode(folds, v, {})
+        person = next(p for p in doc["persons"] if p["id"] == _FOMA)  # pyright: ignore
+        assert person["written"]["accepted"] == [  # pyright: ignore
+            {"kind": "Accepted", "check": "father", "mentions": [GROOM, FATHER]}]
+        back = next(p for p in decode(doc).persons if p.id == _FOMA)
+        assert options_of(back).accepted == (Accepted("father", GROOM, FATHER),)
+        assert structure(legacy_config(v).profiles_to_consolidate) == config
+
+
+# ── a run of them ───────────────────────────────────────────────────────────────────────────────────────────────
+
+def test_one_that_cannot_be_written_leaves_the_others_written(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        outcomes = decide(v, [Pair(WITNESS, GODPARENT, Answer.ONE), Pair(GROOM, BRIDE, Answer.ONE),
+                              Pair(ANNA, WITNESS, Answer.APART)])
+        assert [o.status for o in outcomes] == [Status.WRITTEN, Status.REFUSED, Status.WRITTEN]
+        assert _identity(v).of(WITNESS) == _SAVVA and _identity(v).apart(ANNA, GODPARENT)
+
+
+def test_folds_that_do_not_load_take_no_decision(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        _add(v, f'person("savva", mention("{WITNESS}", "savva"))')
+        assert "added.py" in _refused(v, Pair(WITNESS, GODPARENT, Answer.ONE))
+
+
+def test_a_village_folding_by_res_names_takes_no_decision(tmp_path: Path) -> None:
+    with village(tmp_path) as v:
+        assert _refused(v, Pair(WITNESS, GODPARENT, Answer.ONE))

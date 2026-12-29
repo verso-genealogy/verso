@@ -3324,6 +3324,9 @@ not_a_fact = "{where}: {value} is no fact"
 mode = "{mode}= {value}: {expected}"
 twice = "{field} twice in one {where}"
 unread = "{mode}: {field} — no target reads it"
+check = "accepted: {check} is no check — one of {checks}"
+accepted_mentions = "accepted: {value}: the ids of the mentions the records disagree on"
+accepted_elsewhere = "accepted: {id} is no mention of {person}"
 
 [folds.adapter]
 unread_options = "{id}: options with no geni(…) — no target reads them"
@@ -3424,6 +3427,26 @@ no_survivor = "{person}: no mention of the fold gives a profile the state holds 
 two_survivors = "{person}: which profile survives is not said ({keys}) — name the survivor's key as the fold's, or write keeper= by hand"
 nameless = "{key}: the survivor names no one, and a person's id is made of its name — fold it by hand"
 absorbed_entry = "{person}: its profile is keyed by its id, which the fold would lose — fold it by hand, then verso r1-forget {person}"
+
+[folds.decisions]
+broken = "the village's folds do not load, so no decision is written: {errors}"
+by_names = "{village}: a decision is written into folds by their mentions alone ([geni] addresses = \"r1\", no legacy=)"
+no_mention = "{id}: the village's records have no such mention"
+nameless = "{id}: the record names no one there, and a mention carries the name — fold it by hand"
+no_person = "{id}: no person of a fold (an officiant, or a record no target reads)"
+one_mention = "{id}: one mention, not two"
+both_folded = "{a} and {b}: both are folded already, and two folds are joined by hand"
+shared = "{id}: its profile is {others}'s too — fold it by hand"
+unread = "neither record is read yet: the fold is written once one of them is"
+different_many = "{site}: this different(…) names more than the two — correct it by hand"
+different_noted = "{site}: a comment stands on the different(…) of the two — correct it by hand"
+keeper = "{id}: {person} keeps this mention's profile on Geni — take it out by hand"
+last = "{id}: the one mention of {person}"
+unwritten = "{id}: not found written in person(\"{person}\", …) — take it out by hand"
+mention_noted = "{id}: a comment stands on this mention of {person} — take it out by hand"
+no_one_person = "{ids}: not mentions of one person, so there is no disagreement to accept"
+accepted_by_hand = "{person}: accepted= is not written out as the writer writes it — correct it by hand"
+no_call = "{person}: no person(…) written out in {file}"
 
 [folds.migrate]
 description = "Write a village's consolidation config as person folds: persons/*.py and geni.py."

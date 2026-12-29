@@ -125,6 +125,7 @@
 
 ## `verso.ru.dsl.persons`
 
+- `Accepted` (класс)
 - `Baptism` (класс)
 - `Birth` (класс)
 - `Burial` (класс)
@@ -141,7 +142,7 @@
 - `different(*items)`
 - `implied(record, role, pin)`
 - `mention(id, slug)`
-- `person(id, *mentions, name=None, reject=(), known=(), fixed=())`
+- `person(id, *mentions, name=None, reject=(), known=(), fixed=(), accepted=())`
 
 ## `verso.ru.dsl.statuses`
 

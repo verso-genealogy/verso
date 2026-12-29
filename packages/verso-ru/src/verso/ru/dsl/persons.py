@@ -14,11 +14,11 @@ calls, which one namespace could not hold. Part of DSL v1 (`verso dsl-surface`),
 """
 
 from verso.ru.folds.calls import different, implied, mention, person
-from verso.ru.folds.vocabulary import (Baptism, Birth, Burial, CauseOfDeath, Date, Death, Known, Name, Occupation,
+from verso.ru.folds.vocabulary import (Accepted, Baptism, Birth, Burial, CauseOfDeath, Date, Death, Known, Name, Occupation,
                                        Reject, Residence, Sex)
 from verso.ru.gender import Gender
 
 __all__ = [
-    "Baptism", "Birth", "Burial", "CauseOfDeath", "Date", "Death", "Gender", "Known", "Name", "Occupation", "Reject",
+    "Accepted", "Baptism", "Birth", "Burial", "CauseOfDeath", "Date", "Death", "Gender", "Known", "Name", "Occupation", "Reject",
     "Residence", "Sex", "different", "implied", "mention", "person",
 ]

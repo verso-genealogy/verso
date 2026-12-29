@@ -2644,6 +2644,21 @@
    }
   },
   "verso.ru.dsl.persons": {
+   "Accepted": {
+    "kind": "class",
+    "params": [
+     [
+      "check",
+      "POSITIONAL_OR_KEYWORD",
+      null
+     ],
+     [
+      "mentions",
+      "VAR_POSITIONAL",
+      null
+     ]
+    ]
+   },
    "Baptism": {
     "kind": "class",
     "params": [
@@ -2966,6 +2981,11 @@
      ],
      [
       "fixed",
+      "KEYWORD_ONLY",
+      "()"
+     ],
+     [
+      "accepted",
       "KEYWORD_ONLY",
       "()"
      ]

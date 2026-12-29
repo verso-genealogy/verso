@@ -125,6 +125,7 @@ What a DSL file may import (IMP001 refuses anything else). `DSL_API` rises only 
 
 ## `verso.ru.dsl.persons`
 
+- `Accepted` (class)
 - `Baptism` (class)
 - `Birth` (class)
 - `Burial` (class)
@@ -141,7 +142,7 @@ What a DSL file may import (IMP001 refuses anything else). `DSL_API` rises only 
 - `different(*items)`
 - `implied(record, role, pin)`
 - `mention(id, slug)`
-- `person(id, *mentions, name=None, reject=(), known=(), fixed=())`
+- `person(id, *mentions, name=None, reject=(), known=(), fixed=(), accepted=())`
 
 ## `verso.ru.dsl.statuses`
 

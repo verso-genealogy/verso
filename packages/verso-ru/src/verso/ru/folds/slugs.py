@@ -34,7 +34,6 @@ from __future__ import annotations
 
 import argparse
 import dataclasses
-import re
 import sys
 from collections.abc import Collection
 from dataclasses import dataclass
@@ -51,6 +50,7 @@ from verso.core.targets.geni.layer import GENI_FILE, read_geni_layer
 from verso.ru.targets.geni import batches
 from verso.ru.targets.geni.person_ids import PERSON_IDS_FILE
 from verso.ru.targets.geni.person_ids import render as render_person_ids
+from verso.ru.folds.text import named_by_familio, person_literals, quoted
 from verso.ru.messages import t
 
 if TYPE_CHECKING:
@@ -112,16 +112,12 @@ def rewrite(path: Path, stale: list[Stale]) -> int:
                 return updated_node
             changed += 1
             args = list(updated_node.args)
-            args[at] = args[at].with_changes(value=cst.SimpleString(_quoted(found)))
+            args[at] = args[at].with_changes(value=cst.SimpleString(quoted(found)))
             return updated_node.with_changes(args=args)
 
     module = cst.parse_module(path.read_text(encoding="utf-8"))
     path.write_text(module.visit(Rewrite()).code, encoding="utf-8")
     return changed
-
-
-def _quoted(text: str) -> str:
-    return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
 class Refused(Exception):
@@ -137,46 +133,6 @@ class Rename:
     sites: tuple[Site, ...]
     moved: tuple[str, str] | None
     held: tuple[tuple[str, str], ...]    # the moves of `_moved_person_ids.tf`, the rename's among them, chained
-
-
-def _guards(module: cst.Module) -> set[int]:
-    """The ids (`id()`) of the literals a call guards the records' reading with: a mention's slug, an implied pin."""
-    import libcst as cst
-    out: set[int] = set()
-
-    class Find(cst.CSTVisitor):
-        def visit_Call(self, node: cst.Call) -> None:
-            func = node.func
-            if isinstance(func, cst.Name) and func.value in ("mention", "implied"):
-                at = 1 if func.value == "mention" else 2
-                positional = [a for a in node.args if a.keyword is None]
-                if len(positional) > at:
-                    out.add(id(positional[at].value))
-
-    module.visit(Find())
-    return out
-
-
-def _person_literals(path: Path, old: str, new: str | None) -> tuple[list[int], str]:
-    """The lines of the literals of `path` that are `old` (a guard aside), and the text with them `new` (None: as
-    it is)."""
-    import libcst as cst
-    from libcst.metadata import MetadataWrapper, PositionProvider
-    wrapper = MetadataWrapper(cst.parse_module(path.read_text(encoding="utf-8")))
-    guards = _guards(wrapper.module)
-    positions = wrapper.resolve(PositionProvider)
-    lines: list[int] = []
-
-    class Rewrite(cst.CSTTransformer):
-        def leave_SimpleString(self, original_node: cst.SimpleString,
-                               updated_node: cst.SimpleString) -> cst.SimpleString:
-            if id(original_node) in guards or original_node.evaluated_value != old:
-                return updated_node
-            lines.append(positions[original_node].start.line)
-            return updated_node if new is None else updated_node.with_changes(value=_quoted(new))
-
-    text = wrapper.module.visit(Rewrite()).code
-    return lines, text
 
 
 def _moves(path: Path) -> list[tuple[str, str]]:
@@ -196,15 +152,6 @@ def _written(a: address.Address) -> str:
 def _files(village: Path) -> list[Path]:
     geni = village / GENI_FILE
     return [*fold_files(village), *([geni] if geni.is_file() else [])]
-
-
-def _familio(village: Path, old: str) -> Path | None:
-    word = re.compile(rf"(?<![\w]){re.escape(old)}(?![\w])")
-    familio = village / "terraform" / "familio"
-    for path in [village / "familio_kin.py", *(sorted(familio.rglob("*.tf")) if familio.is_dir() else [])]:
-        if path.is_file() and word.search(path.read_text(encoding="utf-8")):
-            return path
-    return None
 
 
 def plan_rename(village: Path, old: str, new: str, state: Collection[str] | None = None) -> Rename:
@@ -232,7 +179,7 @@ def plan_rename(village: Path, old: str, new: str, state: Collection[str] | None
         dataclasses.replace(persons[old], id=new)
     except FoldError as error:
         raise Refused(str(error.message)) from None
-    if (path := _familio(village, old)) is not None:
+    if (path := named_by_familio(village, old)) is not None:
         raise Refused(t("folds.cli.person_familio", path=path.relative_to(village), old=old))
     batch = geni_dir / "_moved_r1.tf"
     if _moves(batch) or (batch.is_file() and batches.read(batch.read_text(encoding="utf-8")).removed):
@@ -246,7 +193,7 @@ def plan_rename(village: Path, old: str, new: str, state: Collection[str] | None
         raise Refused(t("folds.cli.person_pinned", old=old))
     sites: list[Site] = []
     for path in _files(village):
-        lines, _ = _person_literals(path, old, None)
+        lines, _ = person_literals(path, old, None)
         sites += [Site(str(path.relative_to(village)), line) for line in lines]
     chained = held
     if keyed and state is not None and move[1] in state:     # a live profile there: renamed into, it is rebranded
@@ -269,7 +216,7 @@ def write_rename(village: Path, rename: Rename) -> int:
     changed."""
     changed = 0
     for path in _files(village):
-        lines, text = _person_literals(path, rename.old, rename.new)
+        lines, text = person_literals(path, rename.old, rename.new)
         if lines:
             path.write_text(text, encoding="utf-8")
             changed += len(lines)
