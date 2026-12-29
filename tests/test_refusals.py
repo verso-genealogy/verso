@@ -85,7 +85,7 @@ RAISED: dict[str, tuple[Callable[[], object], dict[str, object]]] = {
                               {"number": 2, "status": "отроковица"}),
     "marriage.date_as_text": (lambda: _marriage(marriage_date="5 мая 1920"), {"field": "marriage_date"}),
     "marriage.date_in_parish_book": (
-        lambda: MarriageRecords(archive="Архив", fund="1", inventory="1", case="1", church="Троицкая", village="Маниловка", year=1900, records=[
+        lambda: MarriageRecords(archive="Архив", fund="1", inventory="1", case="1", church="Успенская", village="Маниловка", year=1900, records=[
             _marriage(marriage_date=EventDate(5, Month.MAY, 1890))]), {"record": "7"}),
     "page.reviewed": (lambda: page("12", cast(Any, _Unmarked()), reviewed=True), {"page": "12"}),
 }
