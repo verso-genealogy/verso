@@ -5,6 +5,44 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.100 — 2026-12-29
+
+A roll's man of two wives who is not the head gets a second union on Geni: where a village has one whose unions are not folded,
+its plan creates the union, moves one wife's children into it, and where the wife the roll lists first was not the one on Geni,
+changes the wife of `#family-<n>`: read such a plan. Where they are folded, a child who names no mother leaves the second wife's
+union, or only the comment that lists what the fold gathers. A union of the head with another man's wife, made of her children
+alone, goes. A wife of a hidden man of two is no longer written among his children. No other byte moves.
+
+### Added
+
+- A refusal of the DSL's constructors — an impossible day, a father written as a woman, a name the names table does not
+  have — carries a code and params (`verso_code`, `verso_params`), and the catalogs hold the review page's sentence of it,
+  `ui.refusal.<code>`; `verso.ru.domain.refusal.said(error)` gives the message, also behind a replay's error.
+  `ImportProblem` of `verso.core.pipeline.load` has `params` beside `code`. The exceptions' types and texts are what they
+  were, and no output of a corpus moves.
+
+### Changed
+
+- The guide for outside agents says how a path names a member of a household: by the line, not by their number. The
+  protocol's shared examples hold a household that skips a number.
+- The guide for outside agents and `verso agent propose` say the record's `version` in a correction: at a numbered place of a record
+  (`members/3/…`) the server asks for it, and refuses the correction when the record has been changed since the agent read it.
+- A `geni_union` may name either wife's union of such a man by its own key, `#family-<n>-<w>`; one that names `#family-<n>`
+  gathers both, as before, where no fold names the other.
+
+### Fixed
+
+- Geni and Familio: a man of a roll who is not its head and has two wives (a brother, a son or the father of the head, widowed
+  and married again) has a union with each, and each child is in one of them: the union of the mother the row names by
+  `secondary_role` and `secondary_ref_member`. Both unions were written under his one label and became one: one of the wives was
+  in no union, and her children stood under the other. One wife keeps the union's key, `#family-<n>`: the first the roll
+  lists, before one a hidden row restores, before one named by `secondary_role=WIFE` or `HUSBAND` alone, before a
+  son-in-law's wife written as the head's hidden daughter (the wife a restored man's own row names by `ref_member`, and the
+  `MOTHER` beside the head's `FATHER`, before all); each other's is `#family-<n>-<w>`, as the head's second marriage already is. A child who names no mother, but the head and
+  others his `MOTHER` is written with, and a foster child, is in the first's union alone, folded or not: a fold of the two put it in both.
+- Geni and Familio: a child whose row names the wife of another man of the household is no longer in a second union, of the head
+  with her. A step-child who names her may stay there.
+
 ## 0.1.99 — 2026-12-28
 
 No byte of a corpus's Terraform, CSVs, records JSON or review ratchet moves. A village's site looks otherwise once it is
