@@ -115,3 +115,10 @@ def _build_subfamily_union_res_name(
         f"{first} {mid} {last} rs{rn} {year}".strip().replace("  ", " ")
     )
     return generate_res_name(raw)
+
+
+def _couple_union_res_name(husband, wife, *, display_id: str, year: int) -> str:
+    """A roll's union labelled by both spouses: `<his names> and <her names> <household> <year>`."""
+    names = [" ".join((p.name_modern or "", p.patr_modern or "", p.last_name_modern or ""))
+             for p in (husband.person, wife.person)]
+    return generate_res_name(f"{names[0]} and {names[1]} {display_id}_{year}")

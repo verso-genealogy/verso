@@ -36,8 +36,9 @@ from verso.ru.targets.geni.translator.member_birth import member_birth as derive
 from verso.ru.targets.geni.translator.comments import _comment_for_unions, _mk_doc_name_line, _name_in_document, _names_in_mk, _shallow_person_without_patr
 from verso.ru.targets.geni.translator.consolidation import Consolidation
 from verso.ru.targets.geni.translator.provenance import Declaration, DocumentOf, HeadOf, UnionSource
-from verso.ru.targets.geni.translator.res_names import _build_subfamily_union_res_name, _location, generate_res_name_2, location_label
+from verso.ru.targets.geni.translator.res_names import _build_subfamily_union_res_name, _couple_union_res_name, _location, generate_res_name_2, location_label
 from verso.ru.targets.geni.translator.resources import CONSOLIDATED_PROFILES_CHUNK, GENDER_TF, _document_resource, _event
+from verso.ru.targets.geni.translator.wives import HouseholdUnion, share_out
 from verso.ru.targets.geni.translator.sorting import _chronological_key, _month_num
 
 
@@ -195,6 +196,9 @@ class TerraformGenerator:
         # exposes the merged view.
         self._profile_registry: dict[str, GeniProfile] = {}
         self._union_registry: dict[str, GeniUnion] = {}
+        # The unions of the household being translated, held until every pass
+        # over it has built its own (`_route_household_unions`).
+        self._household_unions: list[HouseholdUnion] | None = None
         # Which res_name this run minted for each DSL `Person` OBJECT, keyed by
         # identity (Person is a plain class, so two same-named people are two
         # keys). Additive in the same sense as the registries above: written
@@ -1084,6 +1088,29 @@ class TerraformGenerator:
             for rn in res_names
         )
 
+    def _route_household_unions(self, h, member_profiles, head_member, *, filename: str,
+                                display_id: str, year: int) -> None:
+        """Route the unions a household's passes built, each wife of a man of
+        two in her own (`wives.share_out`)."""
+        built, self._household_unions = self._household_unions or [], None
+        redirect = self.consolidation.union_redirect
+        for b in share_out(
+                built, h, member_profiles, head_member,
+                canonical=self.consolidation.move_to_new_name,
+                folded=self.consolidation.in_profile_move_list,
+                label=lambda man, wife, mark: _couple_union_res_name(
+                    man, wife, display_id=f"{display_id}{mark}", year=year)):
+            # The per-year file takes the union under both spouses' label. A
+            # fold's bucket is named by its partners, so it takes the union by
+            # the man's key, unless a fold names the couple's own.
+            union = b.union
+            if b.apart is not None and (
+                    redirect(b.apart) is not None
+                    or (not b.is_consolidated and redirect(b.union) is None)):
+                union = b.apart
+            self._route_union(union, filename=filename,
+                              is_consolidated=b.is_consolidated)
+
     def _route_union(self, union: GeniUnion, *, filename: str,
                      is_consolidated: bool) -> None:
         """Either emit `union` into the per-year `filename` or route it into
@@ -1091,6 +1118,9 @@ class TerraformGenerator:
         where any participant is in `profile_move_list` (or whose own
         res_name is overridden by `union_move_list_v2`) must be consolidated.
         """
+        if self._household_unions is not None:
+            self._household_unions.append(HouseholdUnion(union, is_consolidated))
+            return
         # union_move_list_v2 override forces consolidation regardless of
         # whether the participants are individually in profile_move_list —
         # legacy explicitly routes those unions there (union_move_list_v2 is
@@ -4704,6 +4734,8 @@ class TerraformGenerator:
                 if wife_member is not None else None
             )
 
+            self._household_unions = []
+
             # Stub union: when `_emit_head_of_family_stub_if_needed`
             # fired, link the implied parent stub to its attested full
             # siblings — HEAD (always, since the trigger required
@@ -5479,6 +5511,10 @@ class TerraformGenerator:
                         h, member_profiles, head_member.number, year, filename,
                         display_id)
 
+                self._route_household_unions(
+                    h, member_profiles, head_member, filename=filename,
+                    display_id=display_id, year=year)
+
                 # Still emit the household document — many one-person
                 # households (HEAD only, no WIFE) carry no union but
                 # should retain their `census_of_the_family_number_…`
@@ -5815,18 +5851,12 @@ class TerraformGenerator:
                 if not sec_kid_res:
                     continue
                 assert head_member is not None and head_member.person is not None  # refused above when missing
-                hf = head_member.person.name_modern or ""
-                hm = head_member.person.patr_modern or ""
-                hl = head_member.person.last_name_modern or ""
-                sw_f = sec_wife_member.person.name_modern or ""
-                sw_m = sec_wife_member.person.patr_modern or ""
-                sw_l = sec_wife_member.person.last_name_modern or ""
                 sec_union = GeniUnion(
                     key_sources=(UnionSource(h, f"family-{head_member.number}-{sec_wife_num}"),),
                     origin=UnionOrigin.ROLL,
-                    res_name=generate_res_name(
-                        f"{hf} {hm} {hl} and "
-                        f"{sw_f} {sw_m} {sw_l} {display_id}_{year}"
+                    res_name=_couple_union_res_name(
+                        head_member, sec_wife_member, display_id=display_id,
+                        year=year,
                     ),
                     partner_1=self.consolidation.move_to_new_name(
                         head_profile.res_name,
@@ -6119,6 +6149,10 @@ class TerraformGenerator:
                 self._emit_lone_foster_parent_unions(
                     h, member_profiles, head_member.number, year, filename,
                     display_id)
+
+            self._route_household_unions(
+                h, member_profiles, head_member, filename=filename,
+                display_id=display_id, year=year)
 
             # Cat F: household document lands AFTER the member profiles
             # AND after the head+wife and sub-family unions, matching the

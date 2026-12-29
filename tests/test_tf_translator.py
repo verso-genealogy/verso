@@ -3799,9 +3799,8 @@ class TestMergeConsolidatedEvents(unittest.TestCase):
         from verso.ru.domain import person, page
         from verso.ru.targets.geni.translator import Consolidation, TerraformGenerator
 
-        # Consolidate the father so both sub-family wife-unions route to
-        # distinct partner-keyed buckets (the per-year path keys a sub-union
-        # on the father alone, so the 2nd wife would overwrite the 1st).
+        # The father is folded: both sub-family wife-unions route to distinct
+        # partner-keyed buckets (`tests/test_two_wives.py`: the per-year file).
         consol = Consolidation(
             profile_move_list={
                 "_1795_00_00_ioann_prohorovich_rs_1_3_family_member": "ioann_prohorovich",
