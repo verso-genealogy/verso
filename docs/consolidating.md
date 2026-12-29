@@ -159,7 +159,8 @@ verso candidates --sweep --village Степанчиково
 
 Two people a fold keeps apart, `different(…)` ([person folds](persons.md)), are proposed by none of these:
 an answer given once is not asked again. It holds for the whole fold — a mention kept apart from one
-mention of a person is kept apart from the person —, and `--all` shows such a pair as SAID_APART.
+mention of a person is kept apart from the person —, and `--all` shows such a pair as SAID_APART. A group of three or
+more that `verso split-couples` or `verso union-duplicates` finds stands for the others, and names the two kept apart.
 
 All but `verso candidates` and `verso alike` take `--json` and `--all` (where they set findings aside), and
 exit 1 on a CANDIDATE.

@@ -11,6 +11,7 @@ nothing: its reports are what they were.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
+from itertools import combinations
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,7 @@ from verso.core.folds.model import FoldErrors, Folds
 from verso.core.pipeline import records
 from verso.ru.facts.identity import IdentityKey
 from verso.ru.facts.model import AssertionSet
+from verso.ru.messages import t
 
 #: Whether the folds keep two people apart, each by a res_name or a person's id.
 Apart = Callable[[str, str], bool]
@@ -66,6 +68,13 @@ def said_apart(village: Path, personas: Callable[[], Mapping[str, Iterable[str]]
     if not folds.different:
         return nobody
     return apart_by(Identity(folds, IdIndex({})), personas())
+
+
+def some_apart(names: Iterable[str], apart: Apart) -> str:
+    """What a finding of three people or more, two of them kept apart, says of those two: the finding stands for the
+    others. Empty where no two are kept apart."""
+    told = [f"{a} ≠ {b}" for a, b in combinations(sorted(set(names)), 2) if apart(a, b)]
+    return str(t("consolidation.some_apart", pairs=", ".join(told))) if told else ""
 
 
 def apart_keys(apart: Apart) -> Callable[[IdentityKey, IdentityKey], bool]:

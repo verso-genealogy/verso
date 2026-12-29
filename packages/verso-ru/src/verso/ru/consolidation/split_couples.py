@@ -61,7 +61,7 @@ from typing import Any
 from collections.abc import Callable, Iterable
 
 from verso.core.records.ids import RecordIds
-from verso.ru.consolidation.apart import Apart, minted_personas, nobody, said_apart, says_apart
+from verso.ru.consolidation.apart import Apart, minted_personas, nobody, said_apart, says_apart, some_apart
 from verso.ru.consolidation.profile_reading import birth_year, display_name, partner_refs
 from verso.ru.gender import Gender
 from verso.ru.naming import father_name_for_patronymic, matching_base
@@ -257,6 +257,8 @@ def find_split_couples(
                 counts[p] += 1
         shared = tuple(sorted(p for p, n in counts.items() if n > 1))
         verdict, reason = _classify(halves, shared, generation_gap, apart)
+        if verdict == VERDICT_CANDIDATE:
+            reason += some_apart((p for h in halves for p in h.partners), apart)
         first = profiles[halves[0].partners[0]], profiles[halves[0].partners[1]]
         label = " × ".join(f"{p.first_name} {p.middle_name}".strip() for p in first)
         found.append(SplitCouple(couple, label, halves, shared, verdict, reason))

@@ -2306,6 +2306,7 @@ nothing_folded = "{res_name}: no appearance in the records is folded into this c
 person = "— {name} ({res_name}): {appearances} {in_records} —"
 
 [consolidation]
+some_apart = " (the folds say these of them are two people: {pairs})"
 leaf = ", f. {page}"
 no_candidates = "No candidates."
 
@@ -3440,13 +3441,16 @@ shared = "{id}: its profile is {others}'s too — fold it by hand"
 unread = "neither record is read yet: the fold is written once one of them is"
 different_many = "{site}: this different(…) names more than the two — correct it by hand"
 different_noted = "{site}: a comment stands on the different(…) of the two — correct it by hand"
-keeper = "{id}: {person} keeps this mention's profile on Geni — take it out by hand"
+keeper = "{id}: geni.py names this mention as {person}'s keeper= — take it out by hand"
 last = "{id}: the one mention of {person}"
 unwritten = "{id}: not found written in person(\"{person}\", …) — take it out by hand"
 mention_noted = "{id}: a comment stands on this mention of {person} — take it out by hand"
 no_one_person = "{ids}: not mentions of one person, so there is no disagreement to accept"
 accepted_by_hand = "{person}: accepted= is not written out as the writer writes it — correct it by hand"
 no_call = "{person}: no person(…) written out in {file}"
+no_entry = "{person}: no geni(…) written out in geni.py"
+different_unwritten = "{site}: this different(…) is not a call of its own in the file — correct it by hand"
+shared_line = "{file}:{line}: another call stands on the same line — correct it by hand"
 
 [folds.migrate]
 description = "Write a village's consolidation config as person folds: persons/*.py and geni.py."

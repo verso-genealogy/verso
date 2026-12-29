@@ -2101,6 +2101,7 @@ nothing_folded = "{res_name}: ни одно явление в записях н�
 person = "— {name} ({res_name}): {appearances} {in_records} —"
 
 [consolidation]
+some_apart = " (своды говорят, что из них разные люди: {pairs})"
 leaf = ", л. {page}"
 no_candidates = "Кандидатов нет."
 
@@ -3554,13 +3555,16 @@ shared = "{id}: его профиль общий с {others} — сведите 
 unread = "ни одна из двух записей ещё не вычитана: свод запишется, когда будет вычитана хотя бы одна"
 different_many = "{site}: этот different(…) называет не только этих двоих — исправьте вручную"
 different_noted = "{site}: у different(…) об этих двоих стоит комментарий — исправьте вручную"
-keeper = "{id}: {person} держит на Geni профиль этого упоминания — выньте вручную"
+keeper = "{id}: в geni.py это упоминание названо keeper= у {person} — выньте вручную"
 last = "{id}: единственное упоминание у {person}"
 unwritten = "{id}: не найдено в person(\"{person}\", …) — выньте вручную"
 mention_noted = "{id}: у этого упоминания в {person} стоит комментарий — выньте вручную"
 no_one_person = "{ids}: это упоминания не одного человека, принимать нечего"
 accepted_by_hand = "{person}: accepted= записан не так, как его пишет программа, — исправьте вручную"
 no_call = "{person}: в {file} нет вызова person(…) с этим именем"
+no_entry = "{person}: в geni.py нет вызова geni(…) с этим именем"
+different_unwritten = "{site}: этот different(…) — не отдельный вызов в файле, исправьте вручную"
+shared_line = "{file}:{line}: на той же строке стоит другой вызов — исправьте вручную"
 
 [folds.migrate]
 description = "Переписать сводный конфиг села в своды лиц: persons/*.py и geni.py."

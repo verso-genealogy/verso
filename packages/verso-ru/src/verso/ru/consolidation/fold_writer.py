@@ -693,7 +693,7 @@ class _Writer:
         rest = sorted(s for s in legacy if s not in own)
         moved = [m for o in sorted(take) for m in st.persons[o].mentions]
         keeper: str | None = None
-        if self.by_mentions:
+        if self.by_mentions and self.tree:              # with no Geni tree there is no profile to keep
             if survivor is not None:
                 candidates = [survivor]
             elif target in st.persons:
@@ -715,7 +715,7 @@ class _Writer:
         old = self.profiles(st.persons[target].mentions)
         after = self.profiles([*st.persons[target].mentions, *new, *(m for o in sorted(take)
                                                                      for m in st.persons[o].mentions)])
-        if e.keeper is not None or e.adopt_external or len(after) < 2:
+        if not self.tree or e.keeper is not None or e.adopt_external or len(after) < 2:
             return None
         if survivor is not None and survivor in old:
             return self.profile_key(survivor)

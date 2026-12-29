@@ -124,7 +124,6 @@ def test_an_answer_reaches_the_whole_fold(tmp_path: Path) -> None:
     said = f'\ndifferent(mention("{FOMA_52}", "foma_lukich_brjukvin"), mention("{FATHER}", "foma_lukich_brjukvin"))\n'
     with _zamanilovka(tmp_path, births=BIRTH_52, folds=FOLD + said) as v:
         assert _between(al.alike(v), FOMA_52, GROOM) is None
-        assert name_variants.main(["--village", str(v), "--json"]) in (0, 1)
 
 
 def test_name_variants_retires_the_pair_with_its_reason(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -299,5 +298,59 @@ def test_union_duplicates_and_split_couples_hear_it() -> None:
     one = _said(("a", "b"))
     every = _said(("a", "b"), ("a", "c"), ("b", "c"))
     # Two of three kept apart: the third may still be either.
-    assert union_duplicates.find_union_duplicates(children, family, same, apart=one)[0].is_candidate
+    some = union_duplicates.find_union_duplicates(children, family, same, apart=one)[0]
+    assert some.is_candidate and "a ≠ b" in some.reason and "a ≠ c" not in some.reason
     assert union_duplicates.find_union_duplicates(children, family, same, apart=every)[0].verdict == "SAID_APART"
+
+
+SAID = (f'different(mention("{GROOM}", "foma_lukich_brjukvin"),\n'
+        f'          mention("{FATHER}", "foma_lukich_brjukvin"))\n')
+GROOM_NAME = "_1849_01_20_foma_lukich_brjukvin_mk_marriages_3_groom"
+FATHER_NAME = "_1850_03_04_foma_lukich_brjukvin_mk_births_7_father"
+
+
+def test_split_couples_is_told_by_the_folds(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    for folds, verdict in (("", "CANDIDATE"), (SAID, "SAID_APART")):
+        with _zamanilovka(tmp_path / verdict, folds=folds) as v:
+            split_couples.main(["--village", str(v), "--json"])
+        found: list[dict[str, Any]] = json.loads(capsys.readouterr().out)
+        assert [c["verdict"] for c in found] == [verdict]
+
+
+def test_every_channel_and_the_snapshot_hand_the_folds_answer_on(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+                                                                 capsys: pytest.CaptureFixture[str]) -> None:
+    """Each command asks its search with what the folds say: by a profile's name, or by the facts' key of it."""
+    from verso.ru.cli import facts_snapshot
+    from verso.ru.consolidation import reconcile
+    told: dict[str, bool] = {}
+
+    def by_name(where: str, real: Any) -> Any:
+        def search(*args: Any, **kw: Any) -> Any:
+            told[where] = kw["apart"](GROOM_NAME, FATHER_NAME) and not kw["apart"](GROOM_NAME, GROOM_NAME)
+            return real(*args, **kw)
+        return search
+
+    def by_key(where: str, real: Any) -> Any:
+        def search(facts: Any, identity: Any, *args: Any, **kw: Any) -> Any:
+            keys = {a.subject.id: identity(record)(a.subject) for record in facts.records() for a in record.assertions}
+            apart = kw["apart"] if "apart" in kw else args[-1]
+            told[where] = apart(keys[GROOM], keys[FATHER]) and not apart(keys[GROOM], keys[BRIDE])
+            return real(facts, identity, *args, **kw)
+        return search
+
+    monkeypatch.setattr(union_duplicates, "find_union_duplicates",
+                        by_name("union-duplicates", union_duplicates.find_union_duplicates))
+    monkeypatch.setattr(reconcile, "match", by_key("reconcile", reconcile.match))
+    monkeypatch.setattr(name_variants, "match", by_key("name-variants", name_variants.match))
+    monkeypatch.setattr(facts_snapshot, "find_union_duplicates",
+                        by_name("snapshot: unions", facts_snapshot.find_union_duplicates))
+    monkeypatch.setattr(facts_snapshot, "reconcile", by_key("snapshot: reconcile", facts_snapshot.reconcile))
+    monkeypatch.setattr(facts_snapshot, "match", by_key("snapshot: names", facts_snapshot.match))
+    with _zamanilovka(tmp_path, folds=SAID) as v:
+        for channel in (union_duplicates, reconcile, name_variants):
+            channel.main(["--village", str(v)])
+        reconcile.main(["--village", str(v), "--parents"])
+        facts_snapshot.findings_snapshot(v)
+    capsys.readouterr()
+    assert told == dict.fromkeys(("union-duplicates", "reconcile", "name-variants", "snapshot: unions",
+                                  "snapshot: reconcile", "snapshot: names"), True)

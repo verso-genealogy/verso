@@ -73,7 +73,7 @@ from pathlib import Path
 from typing import Any
 from collections.abc import Callable, Iterable
 
-from verso.ru.consolidation.apart import Apart, canonical_personas, nobody, said_apart
+from verso.ru.consolidation.apart import Apart, canonical_personas, nobody, said_apart, some_apart
 from verso.ru.consolidation.profile_reading import (
     birth_is_approximate, birth_year, death_year, display_name, partner_refs)
 from verso.ru.facts.checks.lives import (
@@ -269,6 +269,8 @@ def find_union_duplicates(
             if len(unique) < 2:
                 continue
             verdict, reason = _classify(unique.values(), sibling_gap, apart)
+            if verdict == VERDICT_CANDIDATE:
+                reason += some_apart(unique, apart)
             found.append(UnionDuplicate(
                 union=union_name,
                 given_name=given,

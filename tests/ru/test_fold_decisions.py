@@ -13,7 +13,7 @@ from tests.ru.folds_fixture import village
 from verso.core.folds.codec import decode, encode
 from verso.core.folds.identity import Identity
 from verso.core.folds.load import read_folds
-from verso.core.pipeline.folds import village_identity
+from verso.core.pipeline.folds import village_identity, village_index
 from verso.ru.consolidation.fold_decisions import Accept, Answer, Decision, Outcome, Pair, Status, decide
 from verso.ru.folds.calls import options_of
 from verso.ru.folds.check import findings
@@ -44,6 +44,12 @@ zamanilovka_births_1851 = birth_records(
                        mother=person("Агафья", "Петрова"),
                        god_parent1=person("Савва", "Кузьминъ", "Чернилкинъ"))),
 )
+'''
+
+_CARD = '''from verso.ru.dsl import external_source_records, person, wwi_record
+
+zamanilovka_external_1915 = external_source_records(
+    "Заманиловка", wwi_record(person("Савва", "Кузьминъ", "Чернилкинъ"), source_url="https://example.org/card/111/"))
 '''
 
 
@@ -155,6 +161,41 @@ def test_what_is_no_mention_of_a_person_is_refused(tmp_path: Path) -> None:
         assert _refused(v, Pair(WITNESS, WITNESS, Answer.APART))
 
 
+def test_a_card_has_no_year_and_never_keeps_the_profile(tmp_path: Path) -> None:
+    with _village(tmp_path, tree=True) as v:
+        (v / "1915").mkdir()
+        (v / "1915" / "external_1915.py").write_text(_CARD, encoding="utf-8")
+        card = next(p for p, _ in village_index(v).items() if "/card/" in p)
+        _written(v, Pair(card, WITNESS, Answer.ONE))
+        assert f'keeper="{WITNESS}"' in _files(v)["geni.py"]
+
+
+def test_with_no_tree_a_person_of_an_unread_record_takes_a_read_one(tmp_path: Path) -> None:
+    """There is no profile to ask after: the entry says only that Geni's side of the fold is there."""
+    with _village(tmp_path) as v:
+        _add(v, f'person("savva", mention("{UNREAD}", "{_SAVVA}"))', imports="mention, person")
+        _written(v, Pair(UNREAD, WITNESS, Answer.ONE))
+        assert _identity(v).members("savva") == (UNREAD, WITNESS)
+        assert 'geni("savva")\n' in _files(v)["geni.py"]
+
+
+def test_what_is_not_written_out_is_refused_and_the_rest_go_on(tmp_path: Path) -> None:
+    """A call made in a loop, under another name, or beside another on its line: nothing the writer can edit."""
+    a, b = (f'mention("{x}", "{_SAVVA}")' for x in (WITNESS, GODPARENT))
+    anna = f'mention("{ANNA}", "anna_ivanovna_brjukvina")'
+    for case, imports, src in (
+            ("loop", "different, mention", f"for _ in range(1):\n    different({a}, {b})"),
+            ("one line", "different, mention", f"different({a}, {b}); different({a}, {anna})"),
+            ("other name", "mention, person as p", f'p("savva", {a}, {b})\n')):
+        with _village(tmp_path / case) as v:
+            _add(v, src, imports=imports)
+            before = _files(v)
+            pair = Pair(WITNESS, UNREAD if case == "other name" else GODPARENT, Answer.ONE)
+            first, second = decide(v, [pair, Pair(GROOM, ANNA, Answer.APART)])
+            assert (first.status, second.status) == (Status.REFUSED, Status.WRITTEN), case
+            assert first.why and _files(v)["persons/added.py"] == before["persons/added.py"], case
+
+
 # ── two people ──────────────────────────────────────────────────────────────────────────────────────────────────
 
 def test_two_people_are_said_and_taken_back(tmp_path: Path) -> None:
@@ -215,17 +256,18 @@ def test_what_someone_wrote_a_comment_on_stays(tmp_path: Path) -> None:
 
 
 def test_a_person_of_one_mention_stays_where_it_holds_something(tmp_path: Path) -> None:
-    """A comment above it, a fact of it, its id named elsewhere, its profile live under its id."""
+    """A comment above it or above its Geni side, a fact of it, its id named elsewhere, its profile live under its id."""
     pair = f'person("savva",\n       mention("{WITNESS}", "{_SAVVA}"),\n       mention("{GODPARENT}", "{_SAVVA}")%s)'
     said = {"comment": "# Кум Фомы.\n" + pair % "",
             "fact": pair % ',\n       name=Name(given="Савва")',
             "named": pair % "" + f'\n\ndifferent("savva", mention("{ANNA}", "anna_ivanovna_brjukvina"))',
-            "alone": pair % ""}
+            "alone": pair % "", "geni comment": pair % ""}
     for case, src in said.items():
         with _village(tmp_path / case) as v:
             _add(v, src, imports="Name, different, mention, person")
             geni = v / "geni.py"
-            geni.write_text(geni.read_text(encoding="utf-8") + '\ngeni("savva")\n', encoding="utf-8")
+            above = "\n# Профиль ведёт другой участник." if case == "geni comment" else ""
+            geni.write_text(geni.read_text(encoding="utf-8") + f'{above}\ngeni("savva")\n', encoding="utf-8")
             _written(v, Pair(WITNESS, GODPARENT, Answer.UNKNOWN))
             assert ("savva" in {p.id for p in _identity(v).persons()}) == (case != "alone"), case
             assert ('geni("savva")' in _files(v)["geni.py"]) == (case != "alone"), case

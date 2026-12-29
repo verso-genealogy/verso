@@ -19,7 +19,8 @@ the same decisions again change nothing. A decision that contradicts what someon
 why (`REFUSED`): a comment stands on the call that would go, the mention taken out is the one whose profile the fold
 keeps. One that only has to wait — neither record is read yet, so the translation gives neither a profile — is `WAITS`.
 
-**What a mention taken out leaves.** The fold's entry in `geni.py` as it is: a `moved=True` and a `keeper=` written when
+**What a mention taken out leaves.** Every `Accepted` it was found on goes with it: whether the others still disagree
+is the check's to ask again. The fold's entry in `geni.py` as it is: a `moved=True` and a `keeper=` written when
 the mention joined an applied fold move nothing without it, and `verso stale-moved --prune` retires them. A person of one mention goes too, unless it would take something with it: what
 `person(…)` or `geni(…)` say beside the mentions, a comment, a profile keyed by the person's id, a file that names the
 person. The village must be addressed by its records' ids and fold by its mentions (`[geni] addresses = "r1"`, no
@@ -129,11 +130,12 @@ class _Village:
         return Mention(persona, entry.slug)
 
     def earlier(self, persona: str) -> tuple[int, int]:
-        """Which of two records comes first: by the year its id says, then as the village's files are read."""
+        """Which of two records comes first: by the year its id says — a card and a book cited without one stand after
+        every record that has a year —, then as the village's files are read."""
         if not self.order:
             self.order = {pid: i for i, (pid, _) in enumerate(self.index.items())}
         year = persona.split("/")[2]
-        return (int(year) if year.isdigit() else 0, self.order[persona])
+        return (int(year) if year.isdigit() else 9999, self.order[persona])
 
 
 def decide(village: Path, decisions: Iterable[Decision], *, held: Collection[str] | None = None,
@@ -212,6 +214,9 @@ class _Deed:
         person = first or second
         if person is None and not minted:
             raise _Waits(str(t("folds.decisions.unread")))
+        if person is not None:              # what the writer extends must stand written out
+            self._person_call(self.state.persons[person].file, person)
+            self._entry_call(person)
         self._strike_different(a, b)
         if minted:
             person, _ = self.writer.fold(person or minted[0], minted)
@@ -271,10 +276,13 @@ class _Deed:
         for d in sorted(found, key=_line, reverse=True):      # from the end: the lines above hold
             assert d.site is not None
             text = self.files.get(d.site.path)
-            stmt = next(s for s in ast.parse(text).body if s.lineno == d.site.line)
+            stmt = next((s for s in ast.parse(text).body if s.lineno == d.site.line and isinstance(s, ast.Expr)
+                         and isinstance(s.value, ast.Call)), None)
+            if stmt is None:
+                raise Refused(str(t("folds.decisions.different_unwritten", site=d.site)))
             if _noted(text, stmt):
                 raise Refused(str(t("folds.decisions.different_noted", site=d.site)))
-            self.files.set(d.site.path, fw.remove_statement(text, stmt))
+            self._remove(d.site.path, stmt)
         return bool(found)
 
     # ── a mention out of its fold ───────────────────────────────────────────────────────────────────────────────
@@ -286,8 +294,10 @@ class _Deed:
         text = self.files.get(rel)
         stmt, call = self._person_call(rel, person)
         if len(rest) == 1 and isinstance(rest[0], Mention) and self._bare(person, stmt, persona):
-            self.files.set(rel, fw.remove_statement(text, stmt))
-            self._drop_entry(person)
+            self._remove(rel, stmt)
+            entry_call = self._entry_call(person)
+            if entry_call is not None:
+                self._remove(GENI_FILE, entry_call)
             return
         entry = self.state.entries.get(person)
         if entry is not None and entry.keeper == persona:
@@ -314,7 +324,9 @@ class _Deed:
             return False
         if entry is not None and (entry.options or (self.of.tree and person in self.writer.live)):
             return False
-        if _noted(self.files.get(self.state.persons[person].file), stmt):
+        geni = self._entry_call(person)
+        if (_noted(self.files.get(self.state.persons[person].file), stmt)
+                or (geni is not None and _noted(self.files.get(GENI_FILE), geni))):
             return False
         named = sum(len(person_literals(path, person, None)[0]) for path in self._fold_files())
         return named == (1 if entry is None else 2) and named_by_familio(village, person) is None
@@ -323,12 +335,23 @@ class _Deed:
         geni = self.of.path / GENI_FILE
         return [*sorted((self.of.path / fw.PERSONS_DIR).glob("*.py")), *([geni] if geni.is_file() else [])]
 
-    def _drop_entry(self, person: str) -> None:
+    def _entry_call(self, person: str) -> ast.stmt | None:
+        """The person's `geni(…)` statement, None for a person without one."""
         if person not in self.state.entries:
-            return
-        text = self.files.get(GENI_FILE)
-        stmt, _ = fw.calls(text, "geni")[person]
-        self.files.set(GENI_FILE, fw.remove_statement(text, stmt))
+            return None
+        found = fw.calls(self.files.get(GENI_FILE), "geni").get(person)
+        if found is None:
+            raise Refused(str(t("folds.decisions.no_entry", person=person)))
+        return found[0]
+
+    def _remove(self, rel: str, stmt: ast.stmt) -> None:
+        """A statement's lines out of its file; refused where another statement shares them."""
+        text = self.files.get(rel)
+        last = stmt.end_lineno or stmt.lineno
+        if any(s.lineno <= last and (s.end_lineno or s.lineno) >= stmt.lineno
+               for s in ast.parse(text).body if (s.lineno, s.col_offset) != (stmt.lineno, stmt.col_offset)):
+            raise Refused(str(t("folds.decisions.shared_line", file=rel, line=stmt.lineno)))
+        self.files.set(rel, fw.remove_statement(text, stmt))
 
     # ── a disagreement known ────────────────────────────────────────────────────────────────────────────────────
 
@@ -420,10 +443,11 @@ def _noted(text: str, stmt: ast.stmt) -> bool:
 
 
 def _commented(text: str, node: ast.expr) -> bool:
-    """Whether a comment stands on an argument's lines or on the line above them."""
+    """Whether a comment stands on an argument's lines or above them, blank lines aside."""
     lines = text.split("\n")
     first, last = node.lineno - 1, node.end_lineno or node.lineno
-    return any("#" in x for x in lines[first:last]) or (first > 0 and lines[first - 1].lstrip().startswith("#"))
+    above = next((x for x in reversed(lines[:first]) if x.strip()), "")
+    return any("#" in x for x in lines[first:last]) or above.lstrip().startswith("#")
 
 
 __all__ = ["Accept", "Answer", "Decision", "Outcome", "Pair", "Status", "decide"]

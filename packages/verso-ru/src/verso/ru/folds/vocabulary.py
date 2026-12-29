@@ -15,8 +15,8 @@ each `(date, place)` — `Death(after=1894)` and `Birth(before=…)` are a `Date
 `Occupation(text)`, `CauseOfDeath(text)`, `Sex(gender)`. A place is a corpus place by its name (`places.toml`).
 
 Beside the modes stands `accepted=[Accepted("born", "r1:…", "r1:…"), …]`: the person's records are known to disagree in
-that point, and it is one person all the same. It is no fact of the person, so no target reads it; the checks of the
-records do, and do not ask again. The point is a check's code (`CHECKS`), the ids the mentions it was found on.
+that point, and it is one person all the same. It is no fact of the person, so no target reads it: it is an answer to
+the check that finds the disagreement, kept for that check to hear — none of this version does yet. The point is a check's code (`CHECKS`), the ids the mentions it was found on.
 
 `READERS` says which target reads each (mode, field) pair: a fact no enabled target reads is a load error (D3), so a
 value cannot sit in a fold doing nothing — `fixed=[Sex(…)]` today, which no target reads.
