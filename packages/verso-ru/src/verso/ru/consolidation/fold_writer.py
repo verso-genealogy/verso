@@ -61,7 +61,8 @@ from pathlib import Path
 from typing import Any
 
 from verso.core.corpus_data import addresses_mode
-from verso.core.folds.model import FoldError, FoldErrors, Implied, Mention
+from verso.core.folds.index import IdIndex
+from verso.core.folds.model import FoldError, FoldErrors, Folds, Implied, Mention
 from verso.core import ratchet
 from verso.core.records.ids import ID_SCHEME, RecordIds
 from verso.core.targets.geni.layer import GENI_FILE
@@ -182,11 +183,20 @@ def set_keyword(text: str, call: ast.Call, name: str, value: str) -> str:
     return _splice(text, at, at, f", {name}={value}")
 
 
+def append_keyword(text: str, call: ast.Call, name: str, value: str) -> str:
+    """A keyword the call lacks, on a line of its own after its last argument, under its second."""
+    pad = " " * _column(text, call.args[1] if len(call.args) > 1 else call.args[0])
+    return _insert_after(text, _items(call)[-1], pad, [f"{name}={value}"])
+
+
 def drop_keyword(text: str, call: ast.Call, name: str) -> str:
     """The call without its keyword `name`. A comment after the argument before it stays."""
     kw = _keyword(call, name)
-    if kw is None:
-        return text
+    return text if kw is None else drop_item(text, call, kw)
+
+
+def drop_item(text: str, call: ast.Call, kw: ast.expr | ast.keyword) -> str:
+    """The call without one of its arguments, not the first. A comment after the argument before it stays."""
     items = _items(call)
     i = next(n for n, item in enumerate(items) if item is kw)
     start, end = _start(text, kw), _end(text, kw)
@@ -214,6 +224,23 @@ def remove_statement(text: str, stmt: ast.stmt) -> str:
     if 0 < a < len(lines) and not lines[a].strip() and not lines[a - 1].strip():
         del lines[a]
     return "".join(lines)
+
+
+def trim_import(text: str, module: str, before: str) -> str:
+    """The source without the names of its one-line `from module import …` that `before`, the same file before an edit,
+    called and `text` calls no more; without the statement where none is left."""
+    for stmt in ast.parse(text).body:
+        if not (isinstance(stmt, ast.ImportFrom) and stmt.module == module and not stmt.level
+                and stmt.end_lineno == stmt.lineno):
+            continue
+        gone = {a.name for a in stmt.names if a.asname is None and _used(before, [a.name]) and not _used(text, [a.name])}
+        kept = [f"{a.name} as {a.asname}" if a.asname else a.name for a in stmt.names if a.name not in gone]
+        if not gone:
+            return text
+        if not kept:
+            return remove_statement(text, stmt)
+        return _splice(text, _start(text, stmt), _end(text, stmt), f"from {module} import {', '.join(kept)}")
+    return text
 
 
 def append_statement(text: str, src: str) -> str:
@@ -336,6 +363,7 @@ class _State:
     persons: dict[str, _Person]
     entries: dict[str, _Entry]
     owner: dict[str, str]  # persona id, or `<record>#head`, → the person that mentions it
+    folds: Folds           # as read, before any edit
 
 
 def read_state(village: Path) -> _State:
@@ -361,7 +389,17 @@ def read_state(village: Path) -> _State:
             entries[e.person] = _Entry(list(e.legacy), e.keeper, e.moved, bool(
                 e.additional_info or e.override is not None or e.places or e.adopt_external
                 or e.lifecycle_ignore_changes), e.adopt_external)
-    return _State(persons, entries, owner)
+    return _State(persons, entries, owner, folds)
+
+
+def persons_header(village: Path) -> str:
+    """The first line of a persons file the writer makes."""
+    return f"# {village.name}: person folds.\n"
+
+
+def geni_header(village: Path) -> str:
+    """The first line of a `geni.py` the writer makes."""
+    return f"# {village.name}: the Geni side of the folds — never published.\n"
 
 
 def mention_src(m: Mention | Implied) -> str:
@@ -414,6 +452,9 @@ class _Files:
     def write(self) -> None:
         for rel in self.changed():
             path = self.village / rel
+            if not self.text[rel]:          # nothing left of it (`fold_decisions`)
+                path.unlink(missing_ok=True)
+                continue
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(self.text[rel], encoding="utf-8")
 
@@ -427,14 +468,14 @@ class _Files:
                 path.write_text(original, encoding="utf-8")
 
 
-def load_errors(village: Path) -> list[str]:
+def load_errors(village: Path, index: IdIndex | None = None) -> list[str]:
     """The folds and the Geni layer loaded as `verso folds-check` loads them without `--translate` (a keyed village's
-    as its translation reads them: neither by `legacy` and by mentions at once, no mention claimed twice)."""
+    as its translation reads them: neither by `legacy` and by mentions at once, no mention claimed twice). `index`: the village's, where the caller has it."""
     from verso.core.pipeline.folds import village_identity
     from verso.core.targets.geni.layer import load_geni_layer
     from verso.ru.targets.geni.legacy_config import build, fold_text
     try:
-        identity = village_identity(village)
+        identity = village_identity(village, index=index)
         if (village / GENI_FILE).is_file():
             layer = load_geni_layer(village, identity.folds)
             build(identity.folds, layer, fold_text(village, identity.folds, layer),
@@ -457,11 +498,11 @@ class Written:
     status: dict[str, str] = field(default_factory=dict[str, str])
 
 
-def _finish(village: Path, files: _Files, out: Written) -> Written:
+def _finish(village: Path, files: _Files, out: Written, index: IdIndex | None = None) -> Written:
     if not files.changed():
         return out
     files.write()
-    errors = load_errors(village)
+    errors = load_errors(village, index)
     if errors:
         files.undo()
         out.errors = errors
@@ -652,7 +693,7 @@ class _Writer:
         rest = sorted(s for s in legacy if s not in own)
         moved = [m for o in sorted(take) for m in st.persons[o].mentions]
         keeper: str | None = None
-        if self.by_mentions:
+        if self.by_mentions and self.tree:              # with no Geni tree there is no profile to keep
             if survivor is not None:
                 candidates = [survivor]
             elif target in st.persons:
@@ -674,7 +715,7 @@ class _Writer:
         old = self.profiles(st.persons[target].mentions)
         after = self.profiles([*st.persons[target].mentions, *new, *(m for o in sorted(take)
                                                                      for m in st.persons[o].mentions)])
-        if e.keeper is not None or e.adopt_external or len(after) < 2:
+        if not self.tree or e.keeper is not None or e.adopt_external or len(after) < 2:
             return None
         if survivor is not None and survivor in old:
             return self.profile_key(survivor)
@@ -746,7 +787,7 @@ class _Writer:
         rel = f"{PERSONS_DIR}/{file_of(surnames.most_common(1)[0][0] if surnames else '')}.py"
         text = self.files.get(rel)
         if not text.strip():
-            text = f"# {self.village.name}: person folds.\n"
+            text = persons_header(self.village)
         text = append_statement(text, person_src(key, mentions))
         self.files.set(rel, ensure_import(text, PERSONS_MODULE, _used(text, ("implied", "mention", "person"))))
         self.state.persons[key] = _Person(rel, list(mentions), False)
@@ -759,7 +800,7 @@ class _Writer:
         """A new `geni(…)` entry, `moved=True`: its `legacy`, or by mentions none and its `keeper`."""
         text = self.files.get(GENI_FILE)
         if not text.strip():
-            text = f"# {self.village.name}: the Geni side of the folds — never published.\n"
+            text = geni_header(self.village)
         if self.by_mentions:
             options = (f"keeper={q(keeper or '')}", "moved=True") if self.tree else ()
             text = append_statement(text, geni_src(key, None, options))

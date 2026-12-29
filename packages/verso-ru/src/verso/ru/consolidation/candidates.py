@@ -81,6 +81,7 @@ from verso.ru.facts.checks.stated_age import (
 from verso.core.corpus_data import addresses_mode
 from verso.core.records.ids import RecordIds
 from verso.core.targets.geni import address
+from verso.ru.consolidation.apart import Apart, nobody, said_apart, says_apart
 from verso.ru.consolidation.fold_writer import VillageMap, fold_drafts, minted_map
 from verso.ru.messages import t as text
 
@@ -893,6 +894,11 @@ def _date_proximity(t: Occurrence, c: Occurrence):
     return None
 
 
+def _kept_apart(t: Occurrence, c: Occurrence, apart: Apart) -> bool:
+    """Whether the folds already say these two are different people (`different(…)`)."""
+    return bool(t.stub and c.stub) and apart(t.stub or "", c.stub or "")
+
+
 def relative_keys(o: Occurrence) -> set[PersonKey]:
     """The person's family graph: everyone they are recorded next to."""
     return o.parents | o.spouses | o.children
@@ -902,7 +908,8 @@ def find_local_candidates(target: Occurrence, pool_by_key: dict[Any, list[Occurr
                           consolidated: set[str], top_n: int = 6, *,
                           rel_index: dict[PersonKey, list[Occurrence]] | None = None,
                           fanout_skipped: collections.Counter[PersonKey] | None = None,
-                          surname_aliases: dict[tuple[str, str], int] | None = None) -> list[Scored]:
+                          surname_aliases: dict[tuple[str, str], int] | None = None,
+                          apart: Apart = nobody) -> list[Scored]:
     """Exact-key candidates always; when `rel_index` is given, also pairs that
     share a relative (which is what lets a patronymic variant through).
 
@@ -930,6 +937,8 @@ def find_local_candidates(target: Occurrence, pool_by_key: dict[Any, list[Occurr
         if c is target:
             continue
         if c.stub and (c.stub in consolidated or c.stub.lstrip("_") in consolidated):
+            continue
+        if _kept_apart(target, c, apart):
             continue
         s = score_pair(target, c, allow_patronymic_variant=allow_variant,
                        surname_aliases=surname_aliases)
@@ -1173,7 +1182,7 @@ def score_infant_pair(t: Occurrence, c: Occurrence) -> Scored | None:
 
 def find_infant_candidates(target: Occurrence,
                            infant_pool: dict[tuple[str, str], list[Occurrence]],
-                           consolidated: set[str], top_n: int = 4) -> list[Scored]:
+                           consolidated: set[str], top_n: int = 4, *, apart: Apart = nobody) -> list[Scored]:
     tkeys = infant_keys(target) + infant_variant_keys(target)
     if not tkeys:
         return []
@@ -1187,6 +1196,8 @@ def find_infant_candidates(target: Occurrence,
                 continue
             seen.add(id(c))
             if c.stub and (c.stub in consolidated or c.stub.lstrip("_") in consolidated):
+                continue
+            if _kept_apart(target, c, apart):
                 continue
             cands.append(c)
     # Necronym guard: a parent who re-used a dead child's name yields >1 candidate
@@ -1207,6 +1218,82 @@ def find_infant_candidates(target: Occurrence,
         out.append(s)
     out.sort(key=lambda s: (-s.score, _cand_order(s.cand)))
     return out[:top_n]
+
+
+# --------------------------------------------------------------------------- #
+# The whole local matcher over one translated village
+# --------------------------------------------------------------------------- #
+
+@dataclass
+class Matcher:
+    """The local channels — a shared key, a shared relative (`whole`), an infant born and died — over a village's
+    occurrences; `verso candidates` and `verso alike` ask the same one."""
+    consolidated: set[str]
+    surname_aliases: dict[tuple[str, str], int]
+    pool_by_key: dict[Any, list[Occurrence]]
+    infant_pool: dict[tuple[str, str], list[Occurrence]]
+    rel_index_by_given: dict[str, dict[PersonKey, list[Occurrence]]]
+    whole: bool
+    infants: bool
+    apart: Apart
+    fanout_skipped: collections.Counter[PersonKey] | None = None
+
+    @classmethod
+    def of(cls, gen: Any, occs: list[Occurrence], clusters: dict[str, list[str]],
+           occ_by_stub: dict[str, Occurrence], *, whole: bool, infants: bool = True, apart: Apart = nobody,
+           fanout_skipped: collections.Counter[PersonKey] | None = None) -> Matcher:
+        # Folded is the translator's answer — the config spelling a stub was
+        # folded under may be one a rename has left behind.
+        consolidated = consolidated_stubs(clusters) | {
+            o.stub for o in occs if o.stub and gen.consolidation.config_name_for(o.stub)}
+        pool_by_key: dict[Any, list[Occurrence]] = collections.defaultdict(list)
+        for o in occs:
+            pool_by_key[o.key].append(o)
+        infant_pool: dict[tuple[str, str], list[Occurrence]] = collections.defaultdict(list)
+        if infants:
+            for o in occs:
+                for k in infant_keys(o) + infant_variant_keys(o):
+                    infant_pool[k].append(o)
+        # A whole-village sweep blocks on the family graph, scoped per given-name
+        # bucket so the pairwise comparison stays bounded.
+        rel_index_by_given: dict[str, dict[PersonKey, list[Occurrence]]] = {}
+        if whole:
+            by_given: dict[str, list[Occurrence]] = collections.defaultdict(list)
+            for o in occs:
+                by_given[o.key[0]].append(o)
+            for given, bucket in by_given.items():
+                idx: dict[PersonKey, list[Occurrence]] = collections.defaultdict(list)
+                for o in bucket:
+                    for r in relative_keys(o):
+                        idx[r].append(o)
+                rel_index_by_given[given] = idx
+        # Surname pairs the rules cannot derive, read back out of the clusters the
+        # curator already confirmed (two family names of one household). Corroboration only.
+        return cls(consolidated, learn_surname_variants(clusters, occ_by_stub), pool_by_key, infant_pool,
+                   rel_index_by_given, whole, infants, apart, fanout_skipped)
+
+    def folded(self, o: Occurrence) -> bool:
+        return bool(o.stub) and (o.stub in self.consolidated or (o.stub or "").lstrip("_") in self.consolidated)
+
+    def matches(self, t: Occurrence) -> list[Scored]:
+        """The occurrences `t` may be, best first."""
+        local = find_local_candidates(
+            t, self.pool_by_key, self.consolidated,
+            rel_index=self.rel_index_by_given.get(t.key[0]) if self.whole else None,
+            fanout_skipped=self.fanout_skipped if self.whole else None,
+            surname_aliases=self.surname_aliases, apart=self.apart)
+        if self.whole:
+            # Whole-village, a bare name+patronymic match is noise (~59k pairs
+            # on Горюхино) and is never drafted anyway. Corroborated pairs only.
+            local = [s for s in local if s.confidence != "low"]
+        if self.infants:
+            seen_stubs = {s.cand.stub for s in local if s.cand.stub}
+            for s in find_infant_candidates(t, self.infant_pool, self.consolidated, apart=self.apart):
+                if s.cand.stub and s.cand.stub in seen_stubs:
+                    continue
+                local.append(s)
+            local.sort(key=lambda s: (-s.score, _cand_order(s.cand)))
+        return local
 
 
 # --------------------------------------------------------------------------- #
@@ -1391,7 +1478,7 @@ def _is_clique(members: list[str], edges: set[tuple[str, str]]) -> bool:
 
 
 def append_conflict(prior: list[str], members: list[str],
-                    occ_by_stub: dict[str, Occurrence] | None) -> str | None:
+                    occ_by_stub: dict[str, Occurrence] | None, apart: Apart = nobody) -> str | None:
     """Why these records must NOT be appended to that existing cluster, or None.
 
     The scorer's timeline gates only see pairs it actually scores, and a stub
@@ -1399,6 +1486,9 @@ def append_conflict(prior: list[str], members: list[str],
     reaches the draft without either gate ever running on it. That is how a
     woman listed as married out to Брехаловка acquired a later bride and a
     later census wife. Re-run the same predicates across the merge boundary."""
+    kept = next(((p, m) for p in prior for m in members if p != m and apart(p, m)), None)
+    if kept is not None:
+        return f"the folds keep {kept[0]} and {kept[1]} apart (different)"
     if not occ_by_stub:
         return None
     for p in prior:
@@ -1420,7 +1510,7 @@ def append_conflict(prior: list[str], members: list[str],
 
 def existing_canonical_for(members: list[str],
                            existing_clusters: dict[str, list[str]],
-                           occ_by_stub: dict[str, Occurrence] | None) -> str | None:
+                           occ_by_stub: dict[str, Occurrence] | None, apart: Apart = nobody) -> str | None:
     """The existing cluster that is ALREADY this person, or None.
 
     A stub already folded into a cluster is skipped as a sweep candidate, so
@@ -1445,6 +1535,8 @@ def existing_canonical_for(members: list[str],
     for canonical, names in sorted(existing_clusters.items()):
         if set(names) & set(members):
             continue  # already this cluster's own records
+        if any(apart(n, m) for n in names for m in members):
+            continue  # the folds say it is somebody else
         theirs = [occ_by_stub[n] for n in names if n in occ_by_stub]
         if not theirs:
             continue
@@ -1458,7 +1550,7 @@ def draft_config(targets: list[dict[str, Any]],
                  existing_clusters: dict[str, list[str]] | None = None,
                  union_by_child: dict[str, str] | None = None,
                  occ_by_stub: dict[str, Occurrence] | None = None,
-                 fold: Callable[[str, Iterable[str]], str] | None = None) -> str:
+                 fold: Callable[[str, Iterable[str]], str] | None = None, apart: Apart = nobody) -> str:
     """Survivor-first profiles_to_consolidate stubs for HIGH-confidence local
     matches. Survivor (profile_names[0]) = the earliest-year occurrence.
 
@@ -1490,14 +1582,14 @@ def draft_config(targets: list[dict[str, Any]],
         # same-person: qualify it instead of appending.
         # This person may already HAVE a canonical under a different key — the
         # sweep cannot see it through the candidate pool, so ask directly.
-        same_person = existing_canonical_for(members, existing, occ_by_stub)
+        same_person = existing_canonical_for(members, existing, occ_by_stub, apart)
         if same_person:
             canonical = same_person
         if canonical in existing and not survivor.get("patr") and not surname:
             canonical = f"{canonical}_{survivor.get('year') or 'x'}"
         # Same treatment when the existing cluster's own records rule the
         # append out on the timeline (died, or married out of the parish).
-        why = append_conflict(existing.get(canonical, []), members, occ_by_stub)
+        why = append_conflict(existing.get(canonical, []), members, occ_by_stub, apart)
         split_from = canonical if why else None
         if why:
             canonical = f"{canonical}_{survivor.get('year') or 'x'}"
@@ -1569,6 +1661,9 @@ def draft_config(targets: list[dict[str, Any]],
             "    #   ⚠ chain-linked (A~B, B~C, no A~C edge) — verify this is one "
             "person, not two\n"
         ) if len(members) > 2 and not _is_clique(members, edges) else ""
+        kept = next((pair for pair in itertools.combinations(members, 2) if apart(*pair)), None)
+        if kept is not None:
+            chain_note += f"    #   ⚠ the folds keep {kept[0]} and {kept[1]} apart (different) — two people, not one\n"
         split_note = (
             f'    #   ⚠ NOT appended to the existing "{cl["split_from"]}" '
             f'cluster: {cl["split_reason"]}\n'
@@ -1724,9 +1819,11 @@ def main(argv=None) -> int:
 
     print(f"Translating {village_dir.name} …", file=sys.stderr)
     keyed = addresses_mode(village_dir) == "r1"
-    ids = RecordIds.for_village(village_dir) if keyed else None
+    ids = RecordIds.for_village(village_dir) if keyed or says_apart(village_dir) else None
     gen, _ = translate_village(village_dir, ids=ids)
-    minted = minted_map(gen, ids) if ids is not None else None
+    named = minted_map(gen, ids) if ids is not None else None
+    apart = nobody if named is None else said_apart(village_dir, lambda: named.personas)
+    minted = named if keyed else None
     union_by_child = union_child_index(gen.canonical_unions())
     all_occs = load_occurrences(gen)
     occ_by_stub = by_stub(all_occs, gen.consolidation)
@@ -1736,43 +1833,15 @@ def main(argv=None) -> int:
         verdicts = json.loads(Path(args.synthesize).read_text())
         results = apply_verdicts(results, verdicts)
         _emit_report(results, out_base, village_dir, existing_clusters, union_by_child, occ_by_stub,
-                     report_dir=out_path.parent if args.out else None, minted=minted)
+                     report_dir=out_path.parent if args.out else None, minted=minted, apart=apart)
         return 0
 
-    # Folded is the translator's answer — the config spelling a stub was
-    # folded under may be one a rename has left behind.
-    consolidated = consolidated_stubs(existing_clusters) | {
-        o.stub for o in all_occs
-        if o.stub and gen.consolidation.config_name_for(o.stub)}
-    # Surname pairs the rules cannot derive, read back out of the clusters the
-    # curator already confirmed (two family names of one household). Corroboration only.
-    surname_aliases = learn_surname_variants(existing_clusters, occ_by_stub)
-    if surname_aliases:
-        print(f"learned {len(surname_aliases)} surname variant pair(s) from "
-              f"the existing clusters", file=sys.stderr)
-    pool_by_key: dict[Any, list[Occurrence]] = collections.defaultdict(list)
-    for o in all_occs:
-        pool_by_key[o.key].append(o)
-    infant_pool: dict[tuple[str, str], list[Occurrence]] = collections.defaultdict(list)
-    if not args.no_infants:
-        for o in all_occs:
-            for k in infant_keys(o) + infant_variant_keys(o):
-                infant_pool[k].append(o)
-
-    # Whole-village sweep blocks on the family graph, scoped per given-name
-    # bucket so the pairwise comparison stays bounded.
-    rel_index_by_given: dict[str, dict[PersonKey, list[Occurrence]]] = {}
     fanout_skipped: collections.Counter[PersonKey] = collections.Counter()
-    if args.sweep:
-        by_given: dict[str, list[Occurrence]] = collections.defaultdict(list)
-        for o in all_occs:
-            by_given[o.key[0]].append(o)
-        for given, bucket in by_given.items():
-            idx: dict[PersonKey, list[Occurrence]] = collections.defaultdict(list)
-            for o in bucket:
-                for r in relative_keys(o):
-                    idx[r].append(o)
-            rel_index_by_given[given] = idx
+    matcher = Matcher.of(gen, all_occs, existing_clusters, occ_by_stub, whole=args.sweep,
+                         infants=not args.no_infants, apart=apart, fanout_skipped=fanout_skipped)
+    if matcher.surname_aliases:
+        print(f"learned {len(matcher.surname_aliases)} surname variant pair(s) from "
+              f"the existing clusters", file=sys.stderr)
 
     if args.sweep:
         targets = all_occs
@@ -1785,24 +1854,9 @@ def main(argv=None) -> int:
     state_guid_idx = build_state_guid_index(tf_dir) if args.geni_matches else {}
     results = []
     for t in targets:
-        if t.stub and (t.stub in consolidated or t.stub.lstrip("_") in consolidated):
+        if matcher.folded(t):
             continue
-        local = find_local_candidates(
-            t, pool_by_key, consolidated,
-            rel_index=rel_index_by_given.get(t.key[0]) if args.sweep else None,
-            fanout_skipped=fanout_skipped if args.sweep else None,
-            surname_aliases=surname_aliases)
-        if args.sweep:
-            # Whole-village, a bare name+patronymic match is noise (~59k pairs
-            # on Горюхино) and is never drafted anyway. Corroborated pairs only.
-            local = [s for s in local if s.confidence != "low"]
-        if not args.no_infants:
-            seen_stubs = {s.cand.stub for s in local if s.cand.stub}
-            for s in find_infant_candidates(t, infant_pool, consolidated):
-                if s.cand.stub and s.cand.stub in seen_stubs:
-                    continue
-                local.append(s)
-            local.sort(key=lambda s: (-s.score, _cand_order(s.cand)))
+        local = matcher.matches(t)
         geni = []
         if args.geni_matches and t.stub:
             guid = state_guid_idx.get(t.stub) or state_guid_idx.get(t.stub.lstrip("_"))
@@ -1831,21 +1885,22 @@ def main(argv=None) -> int:
     # Includes the ALREADY-consolidated people: they are excluded as candidates
     # but an append has to be checked against their records (append_conflict).
     _emit_report(results, out_base, village_dir, existing_clusters, union_by_child, occ_by_stub,
-                 report_dir=out_path.parent if args.out else None, minted=minted)
+                 report_dir=out_path.parent if args.out else None, minted=minted, apart=apart)
     return 0
 
 
 def _emit_report(results: list[dict[str, Any]], out_base: str, village_dir: Path,
                  existing_clusters: dict[str, list[str]], union_by_child: dict[str, str],
                  occ_by_stub: dict[str, Occurrence] | None = None, *,
-                 report_dir: Path | None = None, minted: VillageMap | None = None) -> None:
+                 report_dir: Path | None = None, minted: VillageMap | None = None,
+                 apart: Apart = nobody) -> None:
     """Print the report and write it to `report_dir` (with `--out`, the directory the
     candidates went to; else the village's): a corpus's output check runs the sweep on the checkout under
     test and must write nothing into it."""
     report = preliminary_report(results)
     fold = None if minted is None else fold_drafts(village_dir, minted,
                                                    tree=(village_dir / "terraform" / "geni").is_dir())
-    draft = draft_config(results, existing_clusters, union_by_child, occ_by_stub, fold)
+    draft = draft_config(results, existing_clusters, union_by_child, occ_by_stub, fold, apart)
     report_path = (report_dir or village_dir) / f"{out_base}_consolidation_report.md"
     report_path.write_text(report + "\n\n" + "=" * 70 + "\n\n" + draft)
     print(f"wrote {report_path}", file=sys.stderr)

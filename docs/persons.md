@@ -40,7 +40,8 @@ person("ignatij_brjukvin",
   guards the id: a shifted id or a changed reading is a load error, not a fold of the wrong person.
 - `implied(record, role, pin)` names a person a record implies but does not write, such as the unrecorded head of a
   census household; the pin is the slug of the person the implication hangs on (the household's first member).
-- `different(a, b, …)` says that mentions are different people, so no fold may join them.
+- `different(a, b, …)` says that mentions are different people, so no fold may join them, and no
+  [search for people to join](consolidating.md#finding-people-to-join) proposes them again.
 - The four modes say what the person is, beyond the records:
   - `name=` is the name to show: a `Name(given, patronymic, surname, maiden, aliases)`.
   - `reject=` lists readings to ignore: names and event dates.
@@ -49,6 +50,14 @@ person("ignatij_brjukvin",
   - `fixed=` lists what overrides the records.
 
   A place is one of the corpus's places, by key. A fact no enabled target reads is a load error.
+- `accepted=[Accepted(check, id, …)]` says that the person's records disagree, that this is known, and that they are
+  one person all the same: the check that finds the disagreement (`father`, `born`, `died`, `order`, `premarital`,
+  `posthumous`, `birth_day`) and the mentions of this person it is found on. It changes nothing a target shows, and
+  no check hears it yet. An error of the source itself is said in its record instead (`source_age_error=`).
+
+An answer about two mentions («one person», «two people», «not known») is written into the folds by
+`verso.ru.consolidation.fold_decisions.decide`, one at a time: a decision whose folds do not load leaves the files as
+they were.
 
 ## Load errors
 
@@ -57,7 +66,8 @@ person("ignatij_brjukvin",
 - an id that names no persona, with the nearest ids of the same book;
 - a slug that is not the record's: «stale slug», which `verso folds-repin` repairs;
 - a mention in two persons, a person id twice, or `different` naming one person twice;
-- an `implied` role the record does not imply, or a stale pin.
+- an `implied` role the record does not imply, or a stale pin;
+- an `Accepted` of a check there is not, or on a mention of another person.
 
 `verso folds-check --village V` loads and checks the folds and the Geni layer; `--translate` also holds
 `geni.py` to the translation: every legacy name and union name folds something, and a person with no `geni()`

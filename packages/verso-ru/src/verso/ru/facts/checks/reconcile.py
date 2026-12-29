@@ -31,6 +31,8 @@ record's father.
 
 A match is RETIRED, with its reason, when:
 
+- `SAID_APART` — the folds say the two are different people (`different(…)`):
+  the question is answered, and is not asked again;
 - `SAME_LIST` — the person already holds an entry of the same list: two
   entries of one list are two people;
 - `SAME_HOUSEHOLD` — both are counted into one household of one roll: the
@@ -113,6 +115,7 @@ VERDICT_CANDIDATE = "CANDIDATE"
 VERDICT_AMBIGUOUS = "AMBIGUOUS"
 VERDICT_NONE = "NONE"
 
+RETIRED_SAID_APART = "SAID_APART"
 RETIRED_BIRTH_APART = "BIRTH_APART"
 RETIRED_LIFE_APART = "LIFE_APART"
 RETIRED_SAME_LIST = "SAME_LIST"
@@ -128,6 +131,14 @@ PRESENT_SLOTS = ("child", "mother", "god_parent", "groom", "bride", "witness")
 #: Each entry as the days it can have been written on: (the earliest day any
 #: dated claim of it can mean, the latest).
 EntryDays = dict[tuple[object, ...], tuple[Day, Day]]
+
+#: Whether the village's folds keep two people apart (`different(…)`).
+Apart = Callable[[IdentityKey, IdentityKey], bool]
+
+
+def _nothing_said(_a: IdentityKey, _b: IdentityKey) -> bool:
+    return False
+
 
 #: Letters the corpus spells two ways, folded so a pre-reform spelling cannot
 #: split a key — the same fold `split-couples` compares partners with.
@@ -390,8 +401,10 @@ def entry_days(facts: AssertionSet) -> EntryDays:
 
 
 def _guard(target: Side, person: Side, lives: tuple[Lives, Lives],
-           entries: EntryDays) -> tuple[str | None, str, bool]:
+           entries: EntryDays, apart: Apart = _nothing_said) -> tuple[str | None, str, bool]:
     """(retired code or None, reason, whether a birth was checked)."""
+    if apart(target.key, person.key):
+        return RETIRED_SAID_APART, str(t("facts.reconcile.said_apart")), False
     if target.lists & person.lists:
         return (RETIRED_SAME_LIST,
                 str(t("facts.reconcile.same_list")), False)
@@ -427,10 +440,10 @@ def _guard(target: Side, person: Side, lives: tuple[Lives, Lives],
                         checked)
     for dead, alive, who in ((target_life, person_life, str(t("facts.reconcile.target"))),
                              (person_life, target_life, str(t("facts.reconcile.canonical")))):
-        apart = outlived(dead, alive)
-        if apart is not None:
+        told = outlived(dead, alive)
+        if told is not None:
             return (RETIRED_LIFE_APART,
-                    str(t("facts.reconcile.life_apart", who=who, first=apart[0], second=apart[1])),
+                    str(t("facts.reconcile.life_apart", who=who, first=told[0], second=told[1])),
                     checked)
     return None, "", checked
 
@@ -448,7 +461,7 @@ def _life(side: Side, entries: EntryDays) -> Lives:
 
 def _reconcile(target: Side, pool: Sequence[Side], aliases: Aliases,
                entries: EntryDays, life_of: Callable[[Side], Lives],
-               require_father: bool = False) -> Reconciliation:
+               require_father: bool = False, apart: Apart = _nothing_said) -> Reconciliation:
     matches: list[Match] = []
     target_life = _life(target, entries)
     for person in pool:
@@ -457,7 +470,7 @@ def _reconcile(target: Side, pool: Sequence[Side], aliases: Aliases,
         if not agree:
             continue
         retired, reason, checked = _guard(target, person,
-                                          (target_life, life_of(person)), entries)
+                                          (target_life, life_of(person)), entries, apart)
         matches.append(Match(person=person, retired=retired, reason=reason,
                              father=father, birth_checked=checked))
     return _verdict(target, matches)
@@ -500,7 +513,7 @@ class _Neighbours:
     def __init__(self, facts: AssertionSet, identity: Identity,
                  ordered_lists: frozenset[str], pool: Iterable[Side],
                  first_pass: Iterable[Reconciliation], aliases: Aliases,
-                 entries: EntryDays, life_of: Callable[[Side], Lives]) -> None:
+                 entries: EntryDays, life_of: Callable[[Side], Lives], apart: Apart = _nothing_said) -> None:
         def same_family(a: frozenset[str], b: frozenset[str]) -> bool:
             return any(_one_family(x, y, aliases) for x in a for y in b)
         self._hood = Neighbourhood(
@@ -520,6 +533,7 @@ class _Neighbours:
                            for r in found}
         self._entries = entries
         self._life_of = life_of
+        self._apart = apart
 
     def _may_be(self, entry: ListEntry) -> tuple[IdentityKey, ...]:
         if entry.key is None:
@@ -596,7 +610,7 @@ class _Neighbours:
         for k, backed in seen.items():
             person = self._people[k]
             retired, reason, checked = _guard(
-                target, person, (target_life, self._life_of(person)), self._entries)
+                target, person, (target_life, self._life_of(person)), self._entries, self._apart)
             father = True if target.names.fathers and person.names.fathers else None
             matches.append(Match(person, retired, reason, father, checked,
                                  tuple(backed) if retired is None else ()))
@@ -800,7 +814,7 @@ def _life_of(entries: EntryDays) -> Callable[[Side], Lives]:
 
 
 def _first_pass(facts: AssertionSet, channel: Channel,
-                sides: list[Side]) -> tuple[list[Reconciliation], list[Side], Aliases]:
+                sides: list[Side], apart: Apart = _nothing_said) -> tuple[list[Reconciliation], list[Side], Aliases]:
     entries = entry_days(facts)
     targets = [s for s in sides if channel.is_target(s)]
     pool = [s for s in sides if channel.in_pool(s)]
@@ -808,21 +822,22 @@ def _first_pass(facts: AssertionSet, channel: Channel,
     aliases = AliasBook(pool).aliases()
     life_of = _life_of(entries)
     found = [_reconcile(target, _candidates(target, index), aliases, entries, life_of,
-                        channel.require_father)
+                        channel.require_father, apart)
              for target in targets]
     return found, pool, aliases
 
 
 def match(facts: AssertionSet, identity: Identity, channel: Channel,
-          ordered_lists: frozenset[str] = frozenset()) -> list[Reconciliation]:
+          ordered_lists: frozenset[str] = frozenset(), apart: Apart = _nothing_said) -> list[Reconciliation]:
     """Every target of the channel, matched against its pool; candidates first.
-    `ordered_lists` names the list files that run household by household."""
+    `ordered_lists` names the list files that run household by household; `apart` is what
+    the folds say of two people (`different(…)`): a pair kept apart is retired."""
     sides = _sides(facts, identity)
-    found, pool, aliases = _first_pass(facts, channel, sides)
+    found, pool, aliases = _first_pass(facts, channel, sides, apart)
     if channel.by_neighbours and ordered_lists:
         entries = entry_days(facts)
         hood = _Neighbours(facts, identity, ordered_lists, pool, found, aliases,
-                           entries, _life_of(entries))
+                           entries, _life_of(entries), apart)
         found = [hood.back(r, r.target) for r in found]
     found = _contest(found)
     order = {VERDICT_CANDIDATE: 0, VERDICT_AMBIGUOUS: 1, VERDICT_NONE: 2}
@@ -831,10 +846,10 @@ def match(facts: AssertionSet, identity: Identity, channel: Channel,
 
 
 def reconcile(facts: AssertionSet, identity: Identity,
-              ordered_lists: frozenset[str] = frozenset()) -> list[Reconciliation]:
+              ordered_lists: frozenset[str] = frozenset(), apart: Apart = _nothing_said) -> list[Reconciliation]:
     """Every list entry and card standing alone, reconciled against the corpus
     proper; candidates first."""
-    return match(facts, identity, LISTS_AND_CARDS, ordered_lists)
+    return match(facts, identity, LISTS_AND_CARDS, ordered_lists, apart)
 
 
 @dataclass(frozen=True)

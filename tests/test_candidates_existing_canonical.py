@@ -52,6 +52,16 @@ class TestExistingCanonicalFor(unittest.TestCase):
             {"ilarion_platonovich": [CENSUS_1850]}, occ_map())
         self.assertEqual(got, "ilarion_platonovich")
 
+    def test_a_cluster_the_folds_keep_apart_is_somebody_else(self):
+        def apart(a, b):
+            return {a, b} == {CENSUS_1850, BIRTH_1855}
+        clusters = {"ilarion_platonovich": [CENSUS_1850]}
+        self.assertIsNone(f.existing_canonical_for([BIRTH_1849, BIRTH_1855], clusters, occ_map(), apart))
+        self.assertEqual(f.existing_canonical_for([BIRTH_1849], clusters, occ_map(), apart), "ilarion_platonovich")
+        why = f.append_conflict([CENSUS_1850], [BIRTH_1849, BIRTH_1855], occ_map(), apart)
+        self.assertIn(BIRTH_1855, why or "")
+        self.assertIsNone(f.append_conflict([CENSUS_1850], [BIRTH_1849], occ_map(), apart))
+
     def test_requires_a_shared_spouse_not_just_the_name(self):
         occs = occ_map()
         occs[CENSUS_1850].spouses = {("Марфа", "Петровна")}

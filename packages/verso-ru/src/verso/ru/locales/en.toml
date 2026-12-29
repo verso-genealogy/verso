@@ -2306,6 +2306,7 @@ nothing_folded = "{res_name}: no appearance in the records is folded into this c
 person = "— {name} ({res_name}): {appearances} {in_records} —"
 
 [consolidation]
+some_apart = " (the folds say these of them are two people: {pairs})"
 leaf = ", f. {page}"
 no_candidates = "No candidates."
 
@@ -2359,7 +2360,40 @@ reconstructed = " · reconstructed"
 finding = "{name} [{res_name}] — {estates} {in_records}:"
 hint = "  → the estate DIFFERS between the records. A signal, not a verdict: a scribe can be\n    unreliable, and a person known to be one passes through several landlords.\n    Test the hypothesis on someone whose identity is NOT in question before\n    splitting the cluster.\n"
 
+[consolidation.alike]
+head = "alike: {count} pair(s) of people who may be one person — {clear} with nothing against it, {differ} with something that differs"
+bare = "{count} more pair(s) the channels propose are left out: nothing in the records of the two agrees"
+signal = "A pair is a SIGNAL, not a verdict: read the records of both before folding them, and say `different(…)` of two people who are not one — the pair is not offered again."
+clear = "Nothing differs:"
+differing = "Something differs:"
+
+[consolidation.alike.agree]
+spouse = "one spouse: {name}"
+father = "one father: {name}"
+patronymic = "one patronymic: {name}"
+mother = "one mother: {name}"
+child = "the same children: {names}"
+surname = "one surname: {name}"
+born = "the births agree: {a} and {b}"
+
+[consolidation.alike.differ]
+sex = "a man and a woman"
+record = "one record names them both, apart: {record}"
+roll = "one roll of {year} counts them both: households {a} and {b}"
+list = "one list holds them both: entries {a} and {b}"
+given = "different given names: {a} and {b}"
+father = "different fathers: {a} and {b}"
+mother = "different mothers: {a} and {b}"
+born = "the births are {years} years apart: {a} and {b}"
+baptisms = "each has a christening record: births of {a} and {b}"
+died = "the deaths disagree: {a} and {b}"
+order = "one died by {died}, the other is alive on {alive}"
+posthumous = "a child, {child}, was born on {born}, and the parent died by {died}"
+parent_age = "a parent at the age of {age} (the child: {child})"
+children_span = "the children were born over {years} years, {since} to {until}"
+
 [consolidation.union_dups]
+said_apart = "the folds say they are different people (`different`)"
 same_household = "both are members of household {household} of one roll ({where}): the scribe listed them apart, so they are two people"
 reused_name = "{died} died in {death_year}, {born} was born in {birth_year} — the name was given again"
 drift = " ({spread} apart, but they cannot be read closer than {closest} — the approximate year is widened already)"
@@ -2378,6 +2412,7 @@ signal = "Candidates are a SIGNAL, not a verdict: check the household and the re
 retired = "Retired — the dates, the household or the records tell these people apart already:"
 
 [consolidation.split_couples]
+said_apart = "the folds say these are different couples (`different`)"
 generations = "the halves stand no closer than {closest} years apart — rather same-named couples of different generations"
 half_fold = "a shared profile {shared} — the other spouse is not folded (a half fold)"
 no_shared = "the halves share no profile — the couple is spread over the records (e.g. a roll's or a census's household beside the metric books)"
@@ -2726,6 +2761,7 @@ m = "By the roll, {name} was born {told}, but {record} is recorded {when}."
 f = "By the roll, {name} was born {told}, but {record} is recorded {when}."
 
 [facts.reconcile]
+said_apart = "the folds say they are different people (`different`)"
 born = "b. {date} [{cite}]"
 same_list = "the canonical holds an entry of this same list already — two entries of one list are two people"
 same_household = "both in a household of one roll — the scribe listed them apart"
@@ -3289,6 +3325,9 @@ not_a_fact = "{where}: {value} is no fact"
 mode = "{mode}= {value}: {expected}"
 twice = "{field} twice in one {where}"
 unread = "{mode}: {field} — no target reads it"
+check = "accepted: {check} is no check — one of {checks}"
+accepted_mentions = "accepted: {value}: the ids of the mentions the records disagree on"
+accepted_elsewhere = "accepted: {id} is no mention of {person}"
 
 [folds.adapter]
 unread_options = "{id}: options with no geni(…) — no target reads them"
@@ -3389,6 +3428,29 @@ no_survivor = "{person}: no mention of the fold gives a profile the state holds 
 two_survivors = "{person}: which profile survives is not said ({keys}) — name the survivor's key as the fold's, or write keeper= by hand"
 nameless = "{key}: the survivor names no one, and a person's id is made of its name — fold it by hand"
 absorbed_entry = "{person}: its profile is keyed by its id, which the fold would lose — fold it by hand, then verso r1-forget {person}"
+
+[folds.decisions]
+broken = "the village's folds do not load, so no decision is written: {errors}"
+by_names = "{village}: a decision is written into folds by their mentions alone ([geni] addresses = \"r1\", no legacy=)"
+no_mention = "{id}: the village's records have no such mention"
+nameless = "{id}: the record names no one there, and a mention carries the name — fold it by hand"
+no_person = "{id}: no person of a fold (an officiant, or a record no target reads)"
+one_mention = "{id}: one mention, not two"
+both_folded = "{a} and {b}: both are folded already, and two folds are joined by hand"
+shared = "{id}: its profile is {others}'s too — fold it by hand"
+unread = "neither record is read yet: the fold is written once one of them is"
+different_many = "{site}: this different(…) names more than the two — correct it by hand"
+different_noted = "{site}: a comment stands on the different(…) of the two — correct it by hand"
+keeper = "{id}: geni.py names this mention as {person}'s keeper= — take it out by hand"
+last = "{id}: the one mention of {person}"
+unwritten = "{id}: not found written in person(\"{person}\", …) — take it out by hand"
+mention_noted = "{id}: a comment stands on this mention of {person} — take it out by hand"
+no_one_person = "{ids}: not mentions of one person, so there is no disagreement to accept"
+accepted_by_hand = "{person}: accepted= is not written out as the writer writes it — correct it by hand"
+no_call = "{person}: no person(…) written out in {file}"
+no_entry = "{person}: no geni(…) written out in geni.py"
+different_unwritten = "{site}: this different(…) is not a call of its own in the file — correct it by hand"
+shared_line = "{file}:{line}: another call stands on the same line — correct it by hand"
 
 [folds.migrate]
 description = "Write a village's consolidation config as person folds: persons/*.py and geni.py."

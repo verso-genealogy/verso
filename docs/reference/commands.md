@@ -24,6 +24,7 @@
 | Command | Module | What it does |
 |---|---|---|
 | [`verso age-conflicts`](../consolidating.md#a-join-gone-too-far) | `verso.ru.consolidation.age_conflicts` | Flag a canonical parent whose age at a child's birth is implausible. |
+| [`verso alike`](../consolidating.md#finding-people-to-join) | `verso.ru.consolidation.alike` | Every pair of people the discovery channels think may be one person, in ONE form. |
 | [`verso all-persons`](../reference/village-db.md) | `verso.ru.cli.all_persons` | Aggregates all persons from year-record files under a village directory into village.db. |
 | [`verso apply-converge`](../geni.md#applying-until-nothing-is-left) | `verso.ru.consolidation.apply_converge` | Drive a village's terraform tree to convergence: plan → gate → apply → repeat. |
 | [`verso audit-matches`](../consolidating.md#from-a-plan) | `verso.ru.consolidation.batches.audit_matches` | Pre-apply audit: surface Geni-side pending tree/record/smart matches that touch profiles managed by this Terraform project. |

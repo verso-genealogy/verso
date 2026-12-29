@@ -22,6 +22,7 @@ from pathlib import Path
 
 from verso.core.pipeline.config import config_text
 from verso.ru.cli.facts import kin_error_notes, village_path
+from verso.ru.consolidation.apart import apart_keys, canonical_personas, said_apart
 from verso.ru.consolidation.death_age import find_death_age_conflicts, load_village_records
 from verso.ru.consolidation.estate_conflicts import estate_conflicts_of
 from verso.ru.consolidation.name_variants import loose_keys, name_variants_channel
@@ -86,22 +87,24 @@ def findings_snapshot(village_dir: Path) -> str:
     births = birth_claims_of(believed, identity)
     households = households_of_canonicals(believed, identity)
     lives = lives_of_canonicals(believed, identity)
+    apart = said_apart(village_dir, lambda: canonical_personas(facts, identity))
+    keyed = apart_keys(apart)
     groups = find_union_duplicates(
         gen.canonical_profiles(), gen.canonical_unions(), gen.resolve_canonical,
         households_of=lambda canon: households.get(canon, frozenset()),
-        lives_of=lambda canon: lives.get(canon, Lives()))
+        lives_of=lambda canon: lives.get(canon, Lives()), apart=apart)
     estates = [f for f in estate_conflicts_of(believed, identity,
                                               gen.canonical_profiles())
                if len(f.estates) >= 2]
     deaths = find_death_age_conflicts(*load_village_records(village_dir))
-    reconciled = [r for r in reconcile(believed, identity, household_ordered_lists(gen))
+    reconciled = [r for r in reconcile(believed, identity, household_ordered_lists(gen), keyed)
                   if r.is_candidate]
     fathers = father_findings(believed, identity, kin_error_notes(gen))
     fathers_across = [f for f in fathers if f.across]
     two_deaths = death_claims(believed, identity)
     loose = loose_keys(believed, identity, LooseIndex(gen, slots, config_text(village_dir)))
     variants = [r for r in match(believed, identity,
-                                 name_variants_channel(lambda key: key in loose))
+                                 name_variants_channel(lambda key: key in loose), apart=keyed)
                 if r.is_candidate]
     weddings = wedding_calendar_findings(believed)
     late_baptisms = baptism_lags(believed).findings

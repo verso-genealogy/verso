@@ -24,6 +24,7 @@
 | Команда | Модуль | Что делает |
 |---|---|---|
 | [`verso age-conflicts`](../consolidating.ru.md#свод-зашедший-слишком-далеко) | `verso.ru.consolidation.age_conflicts` | Отмечает сведённого родителя, чей возраст при рождении ребёнка неправдоподобен. |
+| [`verso alike`](../consolidating.ru.md#кого-соединить) | `verso.ru.consolidation.alike` | Все пары людей, которые поиски считают возможным одним человеком, в ОДНОЙ форме. |
 | [`verso all-persons`](../reference/village-db.ru.md) | `verso.ru.cli.all_persons` | Собирает всех людей из файлов записей по годам в каталоге села в village.db. |
 | [`verso apply-converge`](../geni.ru.md#apply-пока-ничего-не-останется) | `verso.ru.consolidation.apply_converge` | Доводит Terraform-дерево села до сходимости: план → гейт → apply → снова. |
 | [`verso audit-matches`](../consolidating.ru.md#по-плану) | `verso.ru.consolidation.batches.audit_matches` | Проверка перед apply: показывает ожидающие на Geni совпадения (по дереву, записям, умные), которые касаются профилей этого проекта Terraform. |

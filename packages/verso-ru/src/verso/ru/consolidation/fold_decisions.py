@@ -1,0 +1,453 @@
+"""A person's answers about people written into a village's folds: one person, two people, a disagreement known.
+
+The review page's «Люди» asks about two mentions of the records and keeps the answer; the corpus's sync hands the
+answers here. Each is one of
+
+- `Pair(a, b, ONE)` — one person: the mention that no fold names joins the other's `person(…)`, or the two make a new
+  one (`fold_writer`: in a village with a Geni tree the entry of `geni.py` keeps the earlier record's profile). Two
+  people folded already are never joined: that is a merge of two `person(…)`, written by hand;
+- `Pair(a, b, APART)` — two people: `different(mention(…), mention(…))`, and where one fold holds both, `b`'s mention
+  is taken out of it first;
+- `Pair(a, b, UNKNOWN)` — neither said: `b`'s mention taken out of the fold that holds both, or the `different(…)` of
+  the two struck;
+- `Accept(check, mentions)` — the records of one person disagree and the disagreement is known:
+  `accepted=[Accepted("born", "r1:…", …)]` in the `person(…)` of the mentions; `accepted=False` takes it back.
+
+**One at a time.** Each decision is written, the folds loaded, and what does not load is taken back before the next, so
+one that cannot be written leaves the files as the ones before it left them. What the folds say already is `ALREADY`:
+the same decisions again change nothing. A decision that contradicts what someone wrote by hand is not written and says
+why (`REFUSED`): a comment stands on the call that would go, the mention taken out is the one whose profile the fold
+keeps. One that only has to wait — neither record is read yet, so the translation gives neither a profile — is `WAITS`.
+
+**What a mention taken out leaves.** Every `Accepted` it was found on goes with it: whether the others still disagree
+is the check's to ask again. The fold's entry in `geni.py` as it is: a `moved=True` and a `keeper=` written when
+the mention joined an applied fold move nothing without it, and `verso stale-moved --prune` retires them. A person of one mention goes too, unless it would take something with it: what
+`person(…)` or `geni(…)` say beside the mentions, a comment, a profile keyed by the person's id, a file that names the
+person. The village must be addressed by its records' ids and fold by its mentions (`[geni] addresses = "r1"`, no
+`legacy=`): the ids are what a decision names.
+"""
+from __future__ import annotations
+
+import ast
+from collections.abc import Callable, Collection, Iterable, Sequence
+from dataclasses import dataclass, field
+from enum import StrEnum
+from pathlib import Path
+
+from verso.core.folds.codec import fold_notes
+from verso.core.folds.identity import Identity
+from verso.core.folds.index import IdIndex
+from verso.core.folds.model import Different, FoldErrors, Mention
+from verso.core.pipeline.folds import village_index
+from verso.core.targets.geni.layer import GENI_FILE
+from verso.ru.consolidation import fold_writer as fw
+from verso.ru.consolidation.fold_writer import Refused
+from verso.ru.folds.calls import options_of
+from verso.ru.folds.text import NO_SURNAME, file_of_slug, named_by_familio, person_literals, q
+from verso.ru.folds.vocabulary import CHECKS
+from verso.ru.messages import t
+
+
+class Answer(StrEnum):
+    ONE = "one"
+    APART = "apart"
+    UNKNOWN = "none"
+
+
+@dataclass(frozen=True, slots=True)
+class Pair:
+    """An answer about two mentions (`r1` ids). Where it parts them, `b` is the one that leaves the fold: to take back
+    an answer that joined a mention to a fold, `b` is that mention — the folds do not say which of the two came last."""
+    a: str
+    b: str
+    answer: Answer
+
+
+@dataclass(frozen=True, slots=True)
+class Accept:
+    """A disagreement of one person's records that is known: the check's code and the mentions it was found on;
+    `accepted=False` takes the answer back."""
+    check: str
+    mentions: tuple[str, ...]
+    accepted: bool = True
+
+
+Decision = Pair | Accept
+
+
+class Status(StrEnum):
+    WRITTEN = "written"
+    ALREADY = "already"
+    WAITS = "waits"
+    REFUSED = "refused"
+
+
+@dataclass(frozen=True, slots=True)
+class Outcome:
+    """What became of a decision: the files written, or why none was."""
+    decision: Decision
+    status: Status
+    why: str = ""
+    files: tuple[str, ...] = ()
+
+
+class _Already(Exception):
+    """The folds say so already."""
+
+
+class _Waits(Exception):
+    """Not yet: nothing is wrong with the decision, and a later run may write it."""
+
+
+@dataclass
+class _Village:
+    """What every decision of a run reads: the index of the village's personas, and its translation, made once and
+    only where two mentions are to be one person."""
+    path: Path
+    index: IdIndex
+    held: Collection[str] | None
+    vmap: fw.VillageMap | None = None
+    order: dict[str, int] = field(default_factory=dict[str, int])
+
+    @property
+    def tree(self) -> bool:
+        """Whether the village keeps a Geni tree, so that a fold has a profile to keep."""
+        return (self.path / "terraform" / "geni").is_dir()
+
+    def translated(self) -> fw.VillageMap:
+        if self.vmap is None:
+            self.vmap = fw.village_map(self.path)
+        return self.vmap
+
+    def mention(self, persona: str) -> Mention:
+        entry = self.index.get(persona)
+        if entry is None:
+            raise Refused(str(t("folds.decisions.no_mention", id=persona)))
+        if not entry.slug:
+            raise Refused(str(t("folds.decisions.nameless", id=persona)))
+        if not entry.person:
+            raise Refused(str(t("folds.decisions.no_person", id=persona)))
+        return Mention(persona, entry.slug)
+
+    def earlier(self, persona: str) -> tuple[int, int]:
+        """Which of two records comes first: by the year its id says — a card and a book cited without one stand after
+        every record that has a year —, then as the village's files are read."""
+        if not self.order:
+            self.order = {pid: i for i, (pid, _) in enumerate(self.index.items())}
+        year = persona.split("/")[2]
+        return (int(year) if year.isdigit() else 9999, self.order[persona])
+
+
+def decide(village: Path, decisions: Iterable[Decision], *, held: Collection[str] | None = None,
+           index: IdIndex | None = None, vmap: fw.VillageMap | None = None) -> list[Outcome]:
+    """Write each decision into the village's folds, in turn; what became of each, in their order. `held`: the keys of
+    the profiles the Geni state holds (None: those the tree on disk declares stand for them). `index`, `vmap`: the
+    village's, where the caller has them."""
+    wanted = list(decisions)
+    if not wanted:
+        return []
+    index = index if index is not None else village_index(village)
+    broken = fw.load_errors(village, index)
+    if broken:
+        why = str(t("folds.decisions.broken", errors="\n".join(broken)))
+        return [Outcome(d, Status.REFUSED, why) for d in wanted]
+    of = _Village(village, index, held, vmap)
+    return [_decided(of, d) for d in wanted]
+
+
+def _decided(of: _Village, decision: Decision) -> Outcome:
+    try:
+        written = _Deed(of, needs_map=isinstance(decision, Pair) and decision.answer is Answer.ONE).do(decision)
+    except _Already:
+        return Outcome(decision, Status.ALREADY)
+    except _Waits as why:
+        return Outcome(decision, Status.WAITS, str(why))
+    except (Refused, FoldErrors) as why:
+        return Outcome(decision, Status.REFUSED, str(why))
+    if written.errors:
+        return Outcome(decision, Status.REFUSED, "\n".join(written.errors))
+    return Outcome(decision, Status.WRITTEN, files=tuple(written.files))
+
+
+class _Deed:
+    """One decision over the folds as they stand."""
+
+    def __init__(self, of: _Village, *, needs_map: bool) -> None:
+        self.of = of
+        self.needs_map = needs_map
+        self.writer = fw._Writer(of.path, fw.VillageMap(), (), (), of.held)  # pyright: ignore[reportPrivateUsage]
+        self.writer.tree = of.tree
+        if not self.writer.by_mentions:
+            raise Refused(str(t("folds.decisions.by_names", village=of.path.name)))
+        self.files = self.writer.files
+        self.state = self.writer.state
+        self.identity = Identity(self.state.folds, IdIndex({}))
+
+    def do(self, decision: Decision) -> fw.Written:
+        if isinstance(decision, Accept):
+            self.accept(decision)
+        elif decision.a == decision.b:
+            raise Refused(str(t("folds.decisions.one_mention", id=decision.a)))
+        elif decision.answer is Answer.ONE:
+            self.one(decision.a, decision.b)
+        else:
+            self.apart(decision.a, decision.b, said=decision.answer is Answer.APART)
+        self._tidy()
+        return fw._finish(self.of.path, self.files, fw.Written(), self.of.index)  # pyright: ignore[reportPrivateUsage]
+
+    # ── one person ──────────────────────────────────────────────────────────────────────────────────────────────
+
+    def one(self, a: str, b: str) -> None:
+        mentions = {m.id: m for m in (self.of.mention(a), self.of.mention(b))}
+        first, second = self.state.owner.get(a), self.state.owner.get(b)
+        if first is not None and first == second:
+            raise _Already
+        if first is not None and second is not None:
+            raise Refused(str(t("folds.decisions.both_folded", a=first, b=second)))
+        self.writer.vm = self.of.translated()
+        loose = [p for p in (a, b) if self.state.owner.get(p) is None]
+        minted = sorted((p for p in loose if p in self.writer.vm.minted), key=self.of.earlier)
+        for p in minted:
+            shared = self.writer.vm.personas[self.writer.vm.minted[p]]
+            if len(shared) > 1:             # the profile's other mentions would come along unasked
+                raise Refused(str(t("folds.decisions.shared", id=p, others=", ".join(x for x in shared if x != p))))
+        person = first or second
+        if person is None and not minted:
+            raise _Waits(str(t("folds.decisions.unread")))
+        if person is not None:              # what the writer extends must stand written out
+            self._person_call(self.state.persons[person].file, person)
+            self._entry_call(person)
+        self._strike_different(a, b)
+        if minted:
+            person, _ = self.writer.fold(person or minted[0], minted)
+        assert person is not None
+        unread = [mentions[p] for p in loose if p not in minted]
+        if unread:                          # the translation has no profile of theirs: the mention is all there is
+            self.writer._mention_in(self.state.persons[person].file, person, unread)  # pyright: ignore[reportPrivateUsage]
+
+    # ── two people ──────────────────────────────────────────────────────────────────────────────────────────────
+
+    def apart(self, a: str, b: str, *, said: bool) -> None:
+        """`a` and `b` no more one person; with `said`, two people from now on."""
+        person = self.state.owner.get(a)
+        together = person is not None and person == self.state.owner.get(b)
+        if said:
+            here, there = self.of.mention(a), self.of.mention(b)
+            if together:
+                rel = self.state.persons[person or ""].file
+                self._take_out(person or "", b)
+            elif self.identity.apart(a, b):
+                raise _Already
+            else:
+                rel = self._file_for(here, there)
+            self._write_different(rel, here, there)
+        elif together:
+            self._take_out(person or "", b)
+        elif not self._strike_different(a, b):
+            raise _Already
+
+    def _file_for(self, *mentions: Mention) -> str:
+        """The persons file a `different(…)` of the two goes to: a fold's of either, else one by a surname of theirs."""
+        for m in mentions:
+            person = self.state.owner.get(m.id)
+            if person is not None:
+                return self.state.persons[person].file
+        stems = [file_of_slug(m.slug) for m in mentions]
+        return f"{fw.PERSONS_DIR}/{next((s for s in stems if s != NO_SURNAME), NO_SURNAME)}.py"
+
+    def _write_different(self, rel: str, a: Mention, b: Mention) -> None:
+        text = self.files.get(rel)
+        if not text.strip():
+            text = fw.persons_header(self.of.path)
+        pad = " " * len("different(")
+        text = fw.append_statement(text, f"different({fw.mention_src(a)},\n{pad}{fw.mention_src(b)})")
+        self.files.set(rel, fw.ensure_import(text, fw.PERSONS_MODULE, ["different", "mention"]))
+
+    def _strike_different(self, a: str, b: str) -> bool:
+        """Every `different(…)` that keeps the two apart struck; whether there was one."""
+        def owned(item: Mention | str) -> str:
+            id_ = item if isinstance(item, str) else item.id
+            return self.state.owner.get(id_, id_)
+        pair = {owned(a), owned(b)}
+        found = [d for d in self.state.folds.different if pair <= {owned(i) for i in d.items}] if len(pair) == 2 else []
+        for d in found:
+            if len(d.items) > 2:
+                raise Refused(str(t("folds.decisions.different_many", site=d.site)))
+        for d in sorted(found, key=_line, reverse=True):      # from the end: the lines above hold
+            assert d.site is not None
+            text = self.files.get(d.site.path)
+            stmt = next((s for s in ast.parse(text).body if s.lineno == d.site.line and isinstance(s, ast.Expr)
+                         and isinstance(s.value, ast.Call)), None)
+            if stmt is None:
+                raise Refused(str(t("folds.decisions.different_unwritten", site=d.site)))
+            if _noted(text, stmt):
+                raise Refused(str(t("folds.decisions.different_noted", site=d.site)))
+            self._remove(d.site.path, stmt)
+        return bool(found)
+
+    # ── a mention out of its fold ───────────────────────────────────────────────────────────────────────────────
+
+    def _take_out(self, person: str, persona: str) -> None:
+        held = self.state.persons[person]
+        rest = [m for m in held.mentions if not (isinstance(m, Mention) and m.id == persona)]
+        rel = held.file
+        text = self.files.get(rel)
+        stmt, call = self._person_call(rel, person)
+        if len(rest) == 1 and isinstance(rest[0], Mention) and self._bare(person, stmt, persona):
+            self._remove(rel, stmt)
+            entry_call = self._entry_call(person)
+            if entry_call is not None:
+                self._remove(GENI_FILE, entry_call)
+            return
+        entry = self.state.entries.get(person)
+        if entry is not None and entry.keeper == persona:
+            raise Refused(str(t("folds.decisions.keeper", id=persona, person=person)))
+        if not rest:
+            raise Refused(str(t("folds.decisions.last", id=persona, person=person)))
+        node = next((x for x in call.args[1:] if isinstance(x, ast.Call) and x.args and _literal(x.args[0]) == persona),
+                    None)
+        if node is None:
+            raise Refused(str(t("folds.decisions.unwritten", id=persona, person=person)))
+        if _commented(text, node):
+            raise Refused(str(t("folds.decisions.mention_noted", id=persona, person=person)))
+        self.files.set(rel, fw.drop_item(text, call, node))
+        self._keep_accepted(rel, person, lambda _, mentions: persona not in mentions)
+
+    def _bare(self, person: str, stmt: ast.stmt, leaving: str) -> bool:
+        """Whether the person says nothing but its mentions, so that with one mention left it can go (the module's
+        docstring)."""
+        village = self.of.path
+        p = next(p for p in self.state.folds.persons if p.id == person)
+        o = options_of(p)
+        entry = self.state.entries.get(person)
+        if o.name is not None or o.reject or o.known or o.fixed or any(leaving not in a.mentions for a in o.accepted):
+            return False
+        if entry is not None and (entry.options or (self.of.tree and person in self.writer.live)):
+            return False
+        geni = self._entry_call(person)
+        if (_noted(self.files.get(self.state.persons[person].file), stmt)
+                or (geni is not None and _noted(self.files.get(GENI_FILE), geni))):
+            return False
+        named = sum(len(person_literals(path, person, None)[0]) for path in self._fold_files())
+        return named == (1 if entry is None else 2) and named_by_familio(village, person) is None
+
+    def _fold_files(self) -> list[Path]:
+        geni = self.of.path / GENI_FILE
+        return [*sorted((self.of.path / fw.PERSONS_DIR).glob("*.py")), *([geni] if geni.is_file() else [])]
+
+    def _entry_call(self, person: str) -> ast.stmt | None:
+        """The person's `geni(…)` statement, None for a person without one."""
+        if person not in self.state.entries:
+            return None
+        found = fw.calls(self.files.get(GENI_FILE), "geni").get(person)
+        if found is None:
+            raise Refused(str(t("folds.decisions.no_entry", person=person)))
+        return found[0]
+
+    def _remove(self, rel: str, stmt: ast.stmt) -> None:
+        """A statement's lines out of its file; refused where another statement shares them."""
+        text = self.files.get(rel)
+        last = stmt.end_lineno or stmt.lineno
+        if any(s.lineno <= last and (s.end_lineno or s.lineno) >= stmt.lineno
+               for s in ast.parse(text).body if (s.lineno, s.col_offset) != (stmt.lineno, stmt.col_offset)):
+            raise Refused(str(t("folds.decisions.shared_line", file=rel, line=stmt.lineno)))
+        self.files.set(rel, fw.remove_statement(text, stmt))
+
+    # ── a disagreement known ────────────────────────────────────────────────────────────────────────────────────
+
+    def accept(self, decision: Accept) -> None:
+        if decision.check not in CHECKS:
+            raise Refused(str(t("folds.vocabulary.check", check=repr(decision.check), checks=", ".join(CHECKS))))
+        ids = tuple(dict.fromkeys(decision.mentions))
+        owners = {self.state.owner.get(m) for m in ids}
+        person = next(iter(owners), None) if len(owners) == 1 else None
+        wanted = (decision.check, frozenset(ids))
+        said = person is not None and any(
+            (a.check, frozenset(a.mentions)) == wanted
+            for p in self.state.folds.persons if p.id == person for a in options_of(p).accepted)
+        if said == decision.accepted:
+            raise _Already
+        if person is None:
+            if not decision.accepted:       # no one person holds them, so none accepts it
+                raise _Already
+            raise Refused(str(t("folds.decisions.no_one_person", ids=", ".join(ids))))
+        rel = self.state.persons[person].file
+        if not decision.accepted:
+            self._keep_accepted(rel, person, lambda check, mentions: (check, frozenset(mentions)) != wanted)
+            return
+        text = self.files.get(rel)
+        _, call = self._person_call(rel, person)
+        src = f"Accepted({', '.join(q(x) for x in (decision.check, *ids))})"
+        if any(k.arg == "accepted" for k in call.keywords):
+            text = fw.extend_list(text, call, "accepted", [src])
+        else:
+            text = fw.append_keyword(text, call, "accepted", f"[{src}]")
+        self.files.set(rel, fw.ensure_import(text, fw.PERSONS_MODULE, ["Accepted"]))
+
+    def _keep_accepted(self, rel: str, person: str, keep: Callable[[str, Sequence[str]], bool]) -> None:
+        """The person's `accepted=` with only the items `keep` says yes to; the keyword goes with the last of them."""
+        text = self.files.get(rel)
+        _, call = self._person_call(rel, person)
+        kw = next((k for k in call.keywords if k.arg == "accepted"), None)
+        if kw is None:
+            return
+        if not isinstance(kw.value, ast.List) or "#" in (ast.get_source_segment(text, kw.value) or ""):
+            raise Refused(str(t("folds.decisions.accepted_by_hand", person=person)))
+        kept: list[str] = []
+        for item in kw.value.elts:
+            said = [_literal(x) for x in item.args] if isinstance(item, ast.Call) else [None]
+            if None in said:
+                raise Refused(str(t("folds.decisions.accepted_by_hand", person=person)))
+            check, *mentions = (str(x) for x in said)
+            if keep(check, mentions):
+                kept.append(ast.get_source_segment(text, item) or "")
+        if len(kept) == len(kw.value.elts):
+            return
+        if not kept:
+            self.files.set(rel, fw.drop_keyword(text, call, "accepted"))
+            return
+        pad = ",\n" + " " * fw._column(text, kw.value.elts[0])  # pyright: ignore[reportPrivateUsage]
+        self.files.set(rel, fw.set_keyword(text, call, "accepted", f"[{pad.join(kept)}]"))
+
+    # ── the files ───────────────────────────────────────────────────────────────────────────────────────────────
+
+    def _person_call(self, rel: str, person: str) -> tuple[ast.stmt, ast.Call]:
+        found = fw.calls(self.files.get(rel), "person").get(person)
+        if found is None:
+            raise Refused(str(t("folds.decisions.no_call", person=person, file=rel)))
+        return found
+
+    def _tidy(self) -> None:
+        """What an edit leaves unused goes: blank lines at a file's end, a name no call uses any more from the import, and a file of the writer's
+        own with nothing in it but its first line."""
+        heads = {GENI_FILE: (fw.geni_header(self.of.path), (fw.LAYER_MODULE, fw.GENI_MODULE))}
+        for rel in self.files.changed():
+            head, modules = heads.get(rel, (fw.persons_header(self.of.path), (fw.PERSONS_MODULE,)))
+            text = self.files.get(rel)
+            for module in modules:
+                text = fw.trim_import(text, module, self.files.original[rel] or "")
+            self.files.set(rel, "" if text.strip() == head.strip() else text.rstrip("\n") + "\n")
+
+
+def _line(d: Different) -> int:
+    return d.site.line if d.site is not None else 0
+
+
+def _literal(node: ast.expr) -> str | None:
+    return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else None
+
+
+def _noted(text: str, stmt: ast.stmt) -> bool:
+    """Whether a comment is bound to the statement, as the folds' JSON binds it: inside it, or above it."""
+    return stmt.lineno in fold_notes(text, [stmt.lineno])[0]
+
+
+def _commented(text: str, node: ast.expr) -> bool:
+    """Whether a comment stands on an argument's lines or above them, blank lines aside."""
+    lines = text.split("\n")
+    first, last = node.lineno - 1, node.end_lineno or node.lineno
+    above = next((x for x in reversed(lines[:first]) if x.strip()), "")
+    return any("#" in x for x in lines[first:last]) or above.lstrip().startswith("#")
+
+
+__all__ = ["Accept", "Answer", "Decision", "Outcome", "Pair", "Status", "decide"]

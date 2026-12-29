@@ -26,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from verso.ru.ages import format_age
+from verso.ru.consolidation.apart import apart_keys, canonical_personas, said_apart
 from verso.ru.consolidation.profile_reading import display_name as profile_name
 from verso.ru.facts.checks.births import birth_span
 from verso.ru.facts.checks.reconcile import (
@@ -243,7 +244,8 @@ def main(argv: list[str] | None = None) -> int:
 
     from verso.ru.pipeline.facts import consolidated_facts
 
-    facts, gen, slots = consolidated_facts(Path(args.village))
+    village = Path(args.village)
+    facts, gen, slots = consolidated_facts(village)
     believed = facts.believed()
     identity = consolidated_identity(gen, slots.object_of)
     profiles = gen.canonical_profiles()
@@ -253,7 +255,8 @@ def main(argv: list[str] | None = None) -> int:
         print(format_audit(audits, profiles, channel=name,
                            folded=str(t("consolidation.reconcile.parents_folded")) if args.parents else None))
         return 1 if any(a.outcome != "FOUND" for a in audits) else 0
-    found = match(believed, identity, channel, ordered)
+    apart = said_apart(village, lambda: canonical_personas(facts, identity))
+    found = match(believed, identity, channel, ordered, apart=apart_keys(apart))
     print(findings_to_json(found) if args.json
           else format_report(found, profiles, all_targets=args.all_targets, channel=name,
                              targets=str(t("consolidation.reconcile.parents_targets")) if args.parents else None))

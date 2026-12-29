@@ -62,6 +62,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from verso.core.pipeline.config import config_text
+from verso.ru.consolidation.apart import apart_keys, canonical_personas, said_apart
 from verso.ru.consolidation.reconcile import findings_to_json, format_audit, format_report
 from verso.ru.facts.checks.reconcile import (
     Channel, Side, audit_folded, corpus_proper, lists_and_cards, match)
@@ -132,7 +133,8 @@ def main(argv: list[str] | None = None) -> int:
         audits = audit_folded(believed, identity, channel)
         print(format_audit(audits, profiles, channel=CHANNEL, folded=folded()))
         return 1 if any(a.outcome != "FOUND" for a in audits) else 0
-    found = match(believed, identity, channel)
+    apart = said_apart(village, lambda: canonical_personas(facts, identity))
+    found = match(believed, identity, channel, apart=apart_keys(apart))
     print(findings_to_json(found) if args.json
           else format_report(found, profiles, all_targets=args.all_targets,
                              channel=CHANNEL, targets=targets()))
