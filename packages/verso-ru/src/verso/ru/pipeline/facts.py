@@ -43,6 +43,13 @@ def consolidated_facts(village_dir: Path, *,
     walk too, beside the ones it was fed: their people have no profile, so the
     bridge places none of them, and what they assert is read all the same.
     """
+    facts, gen, slots, _ = identified_facts(village_dir, strict=strict, lists=lists)
+    return facts, gen, slots
+
+
+def identified_facts(village_dir: Path, *, strict: bool = False, lists: tuple[str, ...] = ("geni",)
+                     ) -> tuple[AssertionSet, Any, Any, RecordIds]:
+    """`consolidated_facts`, and the ids its walk counted the records by."""
     from verso.ru.pipeline.translate import translate_village
     from verso.ru.facts.extract.common import SlotIndex
 
@@ -51,7 +58,7 @@ def consolidated_facts(village_dir: Path, *,
     gen, _ = translate_village(village_dir, strict=strict, ids=ids, untranslated=beside, lists=lists)
     slots = SlotIndex()
     assertions = assertions_of([*gen.fed_sources, *beside], village=village_dir.name, slots=slots, ids=ids)
-    return AssertionSet(assertions), gen, slots
+    return AssertionSet(assertions), gen, slots, ids
 
 
 def unpublished_kinds() -> frozenset[str]:

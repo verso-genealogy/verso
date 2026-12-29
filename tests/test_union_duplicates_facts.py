@@ -16,6 +16,7 @@ from collections.abc import Callable
 
 from verso.ru.facts.checks.lives import households_of_canonicals, lives_of_canonicals
 from verso.ru.consolidation import union_duplicates as ud
+from verso.ru.consolidation.apart import nobody
 from verso.ru.facts.identity import IdentityKey
 from verso.ru.facts.model import (
     Assertion, AssertionSet, BaptizedOn, BornOn, Citation, DiedOn, EnumeratedIn, FactDate, Persona, Record, Stated, SurvivedUntil)
@@ -226,7 +227,7 @@ class TheOnlyReading(unittest.TestCase):
     def test_it_reads_the_rolls(self):
         from unittest import mock
         with mock.patch("verso.ru.consolidation.union_duplicates.union_evidence",
-                        return_value=(self._Gen(), {}, {})) as facts:
+                        return_value=(self._Gen(), {}, {}, nobody)) as facts:
             ud.main(["--village", "Тестовка"])
         facts.assert_called_once()
 

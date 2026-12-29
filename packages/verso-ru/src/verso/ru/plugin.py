@@ -86,6 +86,7 @@ VILLAGE_TABLES = {name: _village_table(name) for name in ("census", "timeline", 
 # `import-sheets`).
 COMMANDS: dict[str, str] = {
     "age-conflicts":                "verso.ru.consolidation.age_conflicts",
+    "alike":                        "verso.ru.consolidation.alike",
     "all-persons":                  "verso.ru.cli.all_persons",
     "apply-converge":               "verso.ru.consolidation.apply_converge",
     "audit-matches":                "verso.ru.consolidation.batches.audit_matches",

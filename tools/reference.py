@@ -140,6 +140,7 @@ def _module_source(module: str) -> str:
 #: name the command.
 GUIDES: dict[str, str] = {
     "age-conflicts": "consolidating.md#a-join-gone-too-far",
+    "alike": "consolidating.md#finding-people-to-join",
     "all-persons": "reference/village-db.md",
     "apply-converge": "geni.md#applying-until-nothing-is-left",
     "audit-matches": "consolidating.md#from-a-plan",

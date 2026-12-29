@@ -148,8 +148,21 @@ verso candidates --sweep --village Степанчиково
   when its neighbours on a list ordered by household back it), AMBIGUOUS (several, none backed), NONE.
   `--parents` asks the same of the parents a civil act names.
 
-All but `verso candidates` take `--json` and `--all` (where they set findings aside), and exit 1 on a
-CANDIDATE.
+- `verso alike --village Степанчиково` — every pair the channels above propose, once each, with what agrees
+  in the records of the two (a spouse, a father, a mother, children, a surname, a birth) and what differs
+  (sex, father, mother, birth, death, one roll that counts them both, children one person cannot have had).
+  Pairs with nothing against them stand first. `--json` gives the same as codes with their parameters: each
+  person by a mention (its `r1` id and slug) and, once folded, by the fold's id; a shared spouse who is not
+  folded either comes with its own two mentions (`pair`), since folding one half of a couple leaves two
+  marriages. `--out FILE` writes to a file. A pair in whose records nothing agrees is only counted. It
+  exits 0.
+
+Two people a fold keeps apart, `different(…)` ([person folds](persons.md)), are proposed by none of these:
+an answer given once is not asked again. It holds for the whole fold — a mention kept apart from one
+mention of a person is kept apart from the person —, and `--all` shows such a pair as SAID_APART.
+
+All but `verso candidates` and `verso alike` take `--json` and `--all` (where they set findings aside), and
+exit 1 on a CANDIDATE.
 `verso name-variants --audit-folded` and `verso reconcile --audit-folded` replay the joins already made and
 say whether the channel would have found each (exit 1 on any it would miss).
 

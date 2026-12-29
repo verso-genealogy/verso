@@ -2359,7 +2359,40 @@ reconstructed = " · reconstructed"
 finding = "{name} [{res_name}] — {estates} {in_records}:"
 hint = "  → the estate DIFFERS between the records. A signal, not a verdict: a scribe can be\n    unreliable, and a person known to be one passes through several landlords.\n    Test the hypothesis on someone whose identity is NOT in question before\n    splitting the cluster.\n"
 
+[consolidation.alike]
+head = "alike: {count} pair(s) of people who may be one person — {clear} with nothing against it, {differ} with something that differs"
+bare = "{count} more pair(s) the channels propose are left out: nothing in the records of the two agrees"
+signal = "A pair is a SIGNAL, not a verdict: read the records of both before folding them, and say `different(…)` of two people who are not one — the pair is not offered again."
+clear = "Nothing differs:"
+differing = "Something differs:"
+
+[consolidation.alike.agree]
+spouse = "one spouse: {name}"
+father = "one father: {name}"
+patronymic = "one patronymic: {name}"
+mother = "one mother: {name}"
+child = "the same children: {names}"
+surname = "one surname: {name}"
+born = "the births agree: {a} and {b}"
+
+[consolidation.alike.differ]
+sex = "a man and a woman"
+record = "one record names them both, apart: {record}"
+roll = "one roll of {year} counts them both: households {a} and {b}"
+list = "one list holds them both: entries {a} and {b}"
+given = "different given names: {a} and {b}"
+father = "different fathers: {a} and {b}"
+mother = "different mothers: {a} and {b}"
+born = "the births are {years} years apart: {a} and {b}"
+baptisms = "each has a christening record: births of {a} and {b}"
+died = "the deaths disagree: {a} and {b}"
+order = "one died by {died}, the other is alive on {alive}"
+posthumous = "a child, {child}, was born on {born}, and the parent died by {died}"
+parent_age = "a parent at the age of {age} (the child: {child})"
+children_span = "the children were born over {years} years, {since} to {until}"
+
 [consolidation.union_dups]
+said_apart = "the folds say they are different people (`different`)"
 same_household = "both are members of household {household} of one roll ({where}): the scribe listed them apart, so they are two people"
 reused_name = "{died} died in {death_year}, {born} was born in {birth_year} — the name was given again"
 drift = " ({spread} apart, but they cannot be read closer than {closest} — the approximate year is widened already)"
@@ -2378,6 +2411,7 @@ signal = "Candidates are a SIGNAL, not a verdict: check the household and the re
 retired = "Retired — the dates, the household or the records tell these people apart already:"
 
 [consolidation.split_couples]
+said_apart = "the folds say these are different couples (`different`)"
 generations = "the halves stand no closer than {closest} years apart — rather same-named couples of different generations"
 half_fold = "a shared profile {shared} — the other spouse is not folded (a half fold)"
 no_shared = "the halves share no profile — the couple is spread over the records (e.g. a roll's or a census's household beside the metric books)"
@@ -2726,6 +2760,7 @@ m = "By the roll, {name} was born {told}, but {record} is recorded {when}."
 f = "By the roll, {name} was born {told}, but {record} is recorded {when}."
 
 [facts.reconcile]
+said_apart = "the folds say they are different people (`different`)"
 born = "b. {date} [{cite}]"
 same_list = "the canonical holds an entry of this same list already — two entries of one list are two people"
 same_household = "both in a household of one roll — the scribe listed them apart"

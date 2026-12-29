@@ -73,6 +73,7 @@ from pathlib import Path
 from typing import Any
 from collections.abc import Callable, Iterable
 
+from verso.ru.consolidation.apart import Apart, canonical_personas, nobody, said_apart
 from verso.ru.consolidation.profile_reading import (
     birth_is_approximate, birth_year, death_year, display_name, partner_refs)
 from verso.ru.facts.checks.lives import (
@@ -98,6 +99,8 @@ VERDICT_SIBLINGS = "SIBLINGS"
 VERDICT_SAME_HOUSEHOLD = "SAME_HOUSEHOLD"
 VERDICT_TWO_BAPTISMS = "TWO_BAPTISMS"
 VERDICT_ALIVE_AFTER_DEATH = "ALIVE_AFTER_DEATH"
+VERDICT_SAID_APART = "SAID_APART"
+
 
 def _readable(iso: str) -> str:
     """`1850-10-01` → «01.10.1850»; a date the roll gives only in part keeps
@@ -150,9 +153,12 @@ class UnionDuplicate:
         return self.verdict == VERDICT_CANDIDATE
 
 
-def _classify(members: Iterable[Member], sibling_gap: int) -> tuple[str, str]:
-    """CANDIDATE unless the records already separate these people."""
+def _classify(members: Iterable[Member], sibling_gap: int, apart: Apart = nobody) -> tuple[str, str]:
+    """CANDIDATE unless the records — or the folds, `different(…)` of every two of them — already separate these
+    people."""
     members = list(members)
+    if all(apart(a.res_name, b.res_name) for i, a in enumerate(members) for b in members[i + 1:]):
+        return VERDICT_SAID_APART, str(t("consolidation.union_dups.said_apart"))
     households = [m.households for m in members]
     for i, a in enumerate(households):
         for b in households[i + 1:]:
@@ -201,11 +207,11 @@ def _classify(members: Iterable[Member], sibling_gap: int) -> tuple[str, str]:
         for b in members:
             if a is b:
                 continue
-            apart = outlived(a.lives, b.lives)
-            if apart is not None:
+            told = outlived(a.lives, b.lives)
+            if told is not None:
                 return (VERDICT_ALIVE_AFTER_DEATH,
-                        str(t("consolidation.union_dups.alive_after_death", first=a.name, first_said=apart[0],
-                              second=b.name, second_said=apart[1])))
+                        str(t("consolidation.union_dups.alive_after_death", first=a.name, first_said=told[0],
+                              second=b.name, second_said=told[1])))
     approx = [m.name for m in members if m.approximate and m.birth_year is not None]
     if approx:
         return (VERDICT_CANDIDATE,
@@ -221,6 +227,7 @@ def find_union_duplicates(
         sibling_gap: int = SIBLING_GAP_DEFAULT,
         households_of: Callable[[str], frozenset[Household]] | None = None,
         lives_of: Callable[[str], Lives] | None = None,
+        apart: Apart = nobody,
 ) -> list[UnionDuplicate]:
     """Groups of union children who share a given name.
 
@@ -261,7 +268,7 @@ def find_union_duplicates(
             unique = {m.res_name: m for m in members}
             if len(unique) < 2:
                 continue
-            verdict, reason = _classify(unique.values(), sibling_gap)
+            verdict, reason = _classify(unique.values(), sibling_gap, apart)
             found.append(UnionDuplicate(
                 union=union_name,
                 given_name=given,
@@ -350,11 +357,12 @@ def run(
         all_groups: bool,
         households_of: Callable[[str], frozenset[Household]] | None = None,
         lives_of: Callable[[str], Lives] | None = None,
+        apart: Apart = nobody,
 ) -> tuple[str, int]:
     found = find_union_duplicates(profiles, unions, resolve,
                                   sibling_gap=sibling_gap,
                                   households_of=households_of,
-                                  lives_of=lives_of)
+                                  lives_of=lives_of, apart=apart)
     # JSON is machine output and always carries every group; `all_groups` is
     # about what a human reads.
     text = findings_to_json(found) if as_json \
@@ -363,9 +371,9 @@ def run(
 
 
 def union_evidence(village_dir: Path) -> tuple[
-        Any, dict[str, frozenset[Household]], dict[str, Lives]]:
+        Any, dict[str, frozenset[Household]], dict[str, Lives], Apart]:
     """The translation, and what each canonical's records say that separates
-    namesakes: its households read off the rolls, and its lives.
+    namesakes: its households read off the rolls, and its lives; and what the folds say of two people.
 
     One discovery for all three, as everywhere the bridge is used: the
     translation `union-dups` reads its unions from is the one whose minting
@@ -377,7 +385,8 @@ def union_evidence(village_dir: Path) -> tuple[
     believed = facts.believed()
     identity = consolidated_identity(gen, slots.object_of)
     return (gen, households_of_canonicals(believed, identity),
-            lives_of_canonicals(believed, identity))
+            lives_of_canonicals(believed, identity),
+            said_apart(village_dir, lambda: canonical_personas(facts, identity)))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -394,13 +403,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--json", action="store_true", help="machine-readable output")
     args = ap.parse_args(argv)
 
-    gen, households, lives = union_evidence(Path(args.village))
+    gen, households, lives, apart = union_evidence(Path(args.village))
     text, code = run(gen.canonical_profiles(), gen.canonical_unions(),
                      gen.resolve_canonical,
                      sibling_gap=args.sibling_gap, as_json=args.json,
                      all_groups=args.all_groups,
                      households_of=lambda canon: households.get(canon, frozenset()),
-                     lives_of=lambda canon: lives.get(canon, Lives()))
+                     lives_of=lambda canon: lives.get(canon, Lives()), apart=apart)
     print(text)
     return code
 

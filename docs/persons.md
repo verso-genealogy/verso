@@ -40,7 +40,8 @@ person("ignatij_brjukvin",
   guards the id: a shifted id or a changed reading is a load error, not a fold of the wrong person.
 - `implied(record, role, pin)` names a person a record implies but does not write, such as the unrecorded head of a
   census household; the pin is the slug of the person the implication hangs on (the household's first member).
-- `different(a, b, …)` says that mentions are different people, so no fold may join them.
+- `different(a, b, …)` says that mentions are different people, so no fold may join them, and no
+  [search for people to join](consolidating.md#finding-people-to-join) proposes them again.
 - The four modes say what the person is, beyond the records:
   - `name=` is the name to show: a `Name(given, patronymic, surname, maiden, aliases)`.
   - `reject=` lists readings to ignore: names and event dates.

@@ -15,6 +15,7 @@
 "ui-schema" = { en = "ui-v1.json — the review page's schema, built from the vocabulary and a plugin's hints.", ru = "ui-v1.json — схема страницы вычитки, собранная из словаря и подсказок плагина." }
 "workspace" = { en = "Where the corpus is: the one place the library finds its data.", ru = "Где корпус: единственное место, где библиотека находит свои данные." }
 "age-conflicts" = { en = "Flag a canonical parent whose age at a child's birth is implausible.", ru = "Отмечает сведённого родителя, чей возраст при рождении ребёнка неправдоподобен." }
+"alike" = { en = "Every pair of people the discovery channels think may be one person, in ONE form.", ru = "Все пары людей, которые поиски считают возможным одним человеком, в ОДНОЙ форме." }
 "all-persons" = { en = "Aggregates all persons from year-record files under a village directory into village.db.", ru = "Собирает всех людей из файлов записей по годам в каталоге села в village.db." }
 "apply-converge" = { en = "Drive a village's terraform tree to convergence: plan → gate → apply → repeat.", ru = "Доводит Terraform-дерево села до сходимости: план → гейт → apply → снова." }
 "audit-matches" = { en = "Pre-apply audit: surface Geni-side pending tree/record/smart matches that touch profiles managed by this Terraform project.", ru = "Проверка перед apply: показывает ожидающие на Geni совпадения (по дереву, записям, умные), которые касаются профилей этого проекта Terraform." }

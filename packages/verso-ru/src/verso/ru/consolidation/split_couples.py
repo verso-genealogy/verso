@@ -60,6 +60,8 @@ from pathlib import Path
 from typing import Any
 from collections.abc import Callable, Iterable
 
+from verso.core.records.ids import RecordIds
+from verso.ru.consolidation.apart import Apart, minted_personas, nobody, said_apart, says_apart
 from verso.ru.consolidation.profile_reading import birth_year, display_name, partner_refs
 from verso.ru.gender import Gender
 from verso.ru.naming import father_name_for_patronymic, matching_base
@@ -75,6 +77,7 @@ GENERATION_GAP_DEFAULT = 25
 
 VERDICT_CANDIDATE = "CANDIDATE"
 VERDICT_GENERATIONS = "GENERATIONS"
+VERDICT_SAID_APART = "SAID_APART"
 
 # Letters the corpus spells two ways; folded so a pre-reform spelling that
 # survived into a canonical cannot split a key.
@@ -162,8 +165,11 @@ def _distance(a: tuple[int, int] | None, b: tuple[int, int] | None) -> int | Non
 
 
 def _classify(halves: Iterable[Half], shared: tuple[str, ...],
-              generation_gap: int) -> tuple[str, str]:
+              generation_gap: int, apart: Apart = nobody) -> tuple[str, str]:
     halves = list(halves)
+    if all(any(apart(p, q) for p, q in zip(a.partners, b.partners, strict=True))
+           for i, a in enumerate(halves) for b in halves[i + 1:]):
+        return VERDICT_SAID_APART, str(t("consolidation.split_couples.said_apart"))
     gaps = [_distance(a.span, b.span)
             for i, a in enumerate(halves) for b in halves[i + 1:]]
     if gaps and all(g is not None and g >= generation_gap for g in gaps):
@@ -188,13 +194,15 @@ def find_split_couples(
         resolve: Callable[[str], str],
         *,
         generation_gap: int = GENERATION_GAP_DEFAULT,
+        apart: Apart = nobody,
 ) -> list[SplitCouple]:
     """Couples whose two partners match on name keys across 2+ profile pairs.
 
     `resolve(ref)` normalises a union partner/child ref onto its canonical
     res_name; a resolved ref absent from `profiles` is external and its union
     skipped. Only two-partner unions are read — a one-parent union (a death
-    record's father) names no couple. Candidates first, then by label.
+    record's father) names no couple. Halves every two of which the folds keep apart
+    (`apart`: the husbands or the wives) are different couples. Candidates first, then by label.
     """
     # couple key → (partner pair) → accumulated unions / children / years
     groups: dict[tuple[PartnerKey, PartnerKey], dict[tuple[str, str], dict[str, Any]]] = \
@@ -248,7 +256,7 @@ def find_split_couples(
             for p in set(h.partners):
                 counts[p] += 1
         shared = tuple(sorted(p for p, n in counts.items() if n > 1))
-        verdict, reason = _classify(halves, shared, generation_gap)
+        verdict, reason = _classify(halves, shared, generation_gap, apart)
         first = profiles[halves[0].partners[0]], profiles[halves[0].partners[1]]
         label = " × ".join(f"{p.first_name} {p.middle_name}".strip() for p in first)
         found.append(SplitCouple(couple, label, halves, shared, verdict, reason))
@@ -327,9 +335,10 @@ def run(
         generation_gap: int = GENERATION_GAP_DEFAULT,
         as_json: bool = False,
         all_groups: bool = False,
+        apart: Apart = nobody,
 ) -> tuple[str, int]:
     found = find_split_couples(profiles, unions, resolve,
-                               generation_gap=generation_gap)
+                               generation_gap=generation_gap, apart=apart)
     # JSON is machine output and always carries every group; `all_groups` is
     # about what a human reads.
     text = findings_to_json(found) if as_json \
@@ -353,11 +362,14 @@ def main(argv: list[str] | None = None) -> int:
 
     from verso.ru.pipeline.translate import translate_village
 
-    gen, _ = translate_village(Path(args.village))
+    village = Path(args.village)
+    ids = RecordIds.for_village(village) if says_apart(village) else None
+    gen, _ = translate_village(village, ids=ids)
+    apart = nobody if ids is None else said_apart(village, lambda: minted_personas(gen, ids))
     text, code = run(gen.canonical_profiles(), gen.canonical_unions(),
                      gen.resolve_canonical,
                      generation_gap=args.generation_gap, as_json=args.json,
-                     all_groups=args.all_groups)
+                     all_groups=args.all_groups, apart=apart)
     print(text)
     return code
 

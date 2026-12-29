@@ -125,7 +125,7 @@ people, and find nothing until there is any:
 
 They look for a fold that went too far. The channels that look for one not yet made — `verso candidates`,
 `verso union-duplicates`, `verso name-variants`, `verso split-couples`, `verso reconcile` — propose people
-to join. All of them read and change nothing; a candidate is read on both records before anything is
+to join, and `verso alike` lists every pair of theirs with what agrees and what differs. All of them read and change nothing; a candidate is read on both records before anything is
 folded.
 
 ### The same, record by record
