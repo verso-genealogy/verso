@@ -2582,6 +2582,147 @@ death_before_alive = "The death {left} is before the day counted alive ({right})
 burial_before_alive = "The burial {left} is before the day counted alive ({right})."
 divorce_before_marriage = "The divorce {left} is before the marriage {right} the act names."
 
+[facts.across.why]
+fold = "The project's data says this is one person."
+names = "The child's name and the name of the father or mother are the same."
+
+[facts.across.whose]
+role = "the {role}"
+person = "this person"
+
+[facts.across.date]
+day = "{day} {month} {year}"
+month = "{month} {year}"
+year = "{year}"
+unknown = "an unknown year"
+
+[facts.across.when]
+day = "on {date}"
+month = "in {month} {year}"
+year = "in {year}"
+about = "about {date}"
+before = "before {date}"
+after = "after {date}"
+between = "between {start} and {end}"
+unknown = "with no year"
+
+[facts.across.record]
+short = "No. {number}, {year}"
+short_unnumbered = "the unnumbered record, {year}"
+
+[facts.across.record.birth]
+nom = "birth No. {number}, {year}"
+nom_unnumbered = "unnumbered birth, {year}"
+prep = "birth No. {number}, {year}"
+prep_unnumbered = "the unnumbered birth, {year}"
+bare = "birth No. {number}"
+bare_unnumbered = "the unnumbered birth"
+
+[facts.across.record.baptism]
+nom = "christening No. {number}, {year}"
+nom_unnumbered = "unnumbered christening, {year}"
+prep = "christening No. {number}, {year}"
+prep_unnumbered = "the unnumbered christening, {year}"
+bare = "christening No. {number}"
+bare_unnumbered = "the unnumbered christening"
+
+[facts.across.record.marriage]
+nom = "wedding No. {number}, {year}"
+nom_unnumbered = "unnumbered wedding, {year}"
+prep = "wedding No. {number}, {year}"
+prep_unnumbered = "the unnumbered wedding, {year}"
+
+[facts.across.record.death]
+nom = "death No. {number}, {year}"
+nom_unnumbered = "unnumbered death, {year}"
+prep = "death No. {number}, {year}"
+prep_unnumbered = "the unnumbered death, {year}"
+
+[facts.across.record.divorce]
+nom = "divorce No. {number}, {year}"
+nom_unnumbered = "unnumbered divorce, {year}"
+prep = "divorce No. {number}, {year}"
+prep_unnumbered = "the unnumbered divorce, {year}"
+
+[facts.across.record.census]
+nom = "roll of {year}, household {number}"
+nom_unnumbered = "roll of {year}, unnumbered household"
+prep = "the roll of {year} (household {number})"
+prep_unnumbered = "the roll of {year} (unnumbered household)"
+
+[facts.across.record.list]
+nom = "list of {year}, No. {number}"
+nom_unnumbered = "list of {year}, unnumbered"
+prep = "the list of {year} (No. {number})"
+prep_unnumbered = "the list of {year} (unnumbered)"
+
+[facts.across.record.external]
+nom = "card, {year}"
+nom_undated = "card"
+prep = "the card, {year}"
+prep_undated = "the card"
+
+[facts.across.value]
+patronymic = "patronymic «{name}»"
+father = "father «{name}»"
+about = "by the age, born about {date}"
+event = "{event} {when}"
+alive = "alive {when}"
+
+[facts.across.father]
+patronymic_in = "In {record}, the patronymic of {whose} is «{name}»."
+father_in = "In {record}, the father of {whose} is named «{name}»."
+patronymic_in_many = { one = "In {count} other record, the patronymic of {whose} is «{name}».", other = "In {count} other records, the patronymic of {whose} is «{name}»." }
+father_in_many = { one = "In {count} other record, the father of {whose} is named «{name}».", other = "In {count} other records, the father of {whose} is named «{name}»." }
+
+[facts.across.born]
+twice = "The birth of this person is also recorded in {record}."
+told = "The birth of this person is also given in {record}: {when}."
+
+[facts.across.born.by_age]
+m = "By the age, {name} was born about {date}, but {record} is recorded {when}."
+f = "By the age, {name} was born about {date}, but {record} is recorded {when}."
+
+[facts.across.born.by_age_told]
+m = "By the age, {name} was born about {date}, but {record} puts the birth {when}."
+f = "By the age, {name} was born about {date}, but {record} puts the birth {when}."
+
+[facts.across.born.by_other_age]
+m = "By the age in {record}, {name} was born about {date}."
+f = "By the age in {record}, {name} was born about {date}."
+
+[facts.across.born.two_ages]
+m = "By the age, {name} was born about {date}, but by the age in {record}, about {other}."
+f = "By the age, {name} was born about {date}, but by the age in {record}, about {other}."
+
+[facts.across.died]
+twice = "The death of this person is also recorded in {record}."
+told = "The death of this person is also given in {record}: {when}."
+
+[facts.across.order]
+earlier = "Another record puts the {event} earlier: {when}."
+later = "Another record puts the {event} later: {when}."
+alive = "Another record still has this person alive: {when}."
+
+[facts.across.premarital]
+child = "The parents' wedding is recorded later: {record}."
+wedding = "A child of this couple was born before the wedding: {record}."
+
+[facts.across.posthumous]
+child_father = "The father died more than nine months before the birth: {record}."
+child_mother = "The mother died before the child was born: {record}."
+death_father = "A child of this man was born more than nine months after his death: {record}."
+death_mother = "A child of this woman was born after her death: {record}."
+
+[facts.across.birth_day]
+other = "Another record gives another day of birth: {when}."
+new_style = "Another record gives the same day of birth in the new style: {when}."
+old_style = "Another record gives the same day of birth in the old style: {when}."
+
+[facts.across.birth_day.roll]
+m = "By the roll, {name} was born {told}, but {record} is recorded {when}."
+f = "By the roll, {name} was born {told}, but {record} is recorded {when}."
+
 [facts.reconcile]
 born = "b. {date} [{cite}]"
 same_list = "the canonical holds an entry of this same list already — two entries of one list are two people"

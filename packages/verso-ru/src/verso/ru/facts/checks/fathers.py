@@ -53,13 +53,15 @@ from verso.ru.messages import t
 @dataclass(frozen=True)
 class FatherClaim:
     """What one record says about someone's father, and on whose authority.
-    `stems` is set on a named father, `raw` on a patronymic."""
+    `stems` is set on a named father, `raw` on a patronymic; `written` is
+    the name in the record's own letters: the patronymic, or the father's."""
     said: str
     keys: frozenset[str]
     cite: Citation
     derived: bool
     stems: frozenset[str] = frozenset()
     raw: str = ""
+    written: str = ""
 
 
 def agree(a: FatherClaim, b: FatherClaim) -> bool:
@@ -159,7 +161,7 @@ def father_claims(facts: AssertionSet, identity: Identity) -> dict[str, list[Fat
             out.setdefault(who, []).append(FatherClaim(
                 said=f"«{patronymic}»", keys=patronymic_keys(patronymic, a.gender),
                 cite=a.cite, derived=isinstance(a.basis, Derived),
-                raw=fold(patronymic)))
+                raw=fold(patronymic), written=a.patronymic_written or patronymic))
         for edge in record.of(ParentOf):
             father = next((c for c in record.about(edge.subject)
                            if isinstance(c, NameClaim) and c.given
@@ -179,7 +181,7 @@ def father_claims(facts: AssertionSet, identity: Identity) -> dict[str, list[Fat
             out.setdefault(who, []).append(FatherClaim(
                 said=str(t("facts.fathers.father", name=father.given)), keys=keys, cite=edge.cite,
                 derived=isinstance(edge.basis, Derived),
-                stems=frozenset(name_stem(g) for g in known_as)))
+                stems=frozenset(name_stem(g) for g in known_as), written=father.given_written or father.given))
     return out
 
 

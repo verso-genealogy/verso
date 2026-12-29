@@ -67,6 +67,10 @@ _BUDGET: dict[str, tuple[str, ...]] = {
     # for one name: the error that says a workspace has no names table.
     # How a report names a record by its number («№7», «без номера»): the citation and the catalog's word.
     "labels.py": ("verso.ru.facts.model",),
+    # What two records of one person say against each other, record by record: the checks, asked by the folds it is
+    # handed, and how a finding is said. It reads no file and names no DSL class.
+    "across.py": ("verso.ru.facts.model", "verso.ru.facts.identity", "verso.ru.facts.checks", "verso.ru.church_calendar",
+                  "verso.ru.gender", "verso.ru.messages"),
     "signals.py": ("verso.ru.facts.model", "verso.ru.facts.extract", "verso.ru.facts.checks",
                    "verso.ru.church_calendar", "verso.ru.messages", "verso.core.workspace"),
 }
