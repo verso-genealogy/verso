@@ -387,6 +387,65 @@ def test_one_mans_unions_with_two_wives_are_two_keys(tmp_path: Path):
                       "ferapont_x_and_pelageja_x": f"{household}#family-5-8"}
 
 
+_BROTHER_OF_TWO_WIVES = '''\
+    from verso.ru.dsl import CensusRole as R, census_records, household, member, person
+
+    # An invented roll: the people, their ages, the numbers and the archive are made up.
+    sonlivka_census_1858 = census_records(
+        "ГА Глуповской области", "40", "3", "12", "Сонливка", 1858,
+        household("4",
+                  member(1, person("Савелий", "Карпов", "Небывалов"), R.HEAD, age=50, record_number=31),
+                  member(2, person("Мокей", "Карпов", "Небывалов"), R.BROTHER, ref_member=1, age=44, record_number=32),
+                  member(3, person("Фока"), R.SON, ref_member=2, age=20, record_number=33, secondary_role=R.SON,
+                         secondary_ref_member=6),
+                  member(4, person("Лука"), R.SON, ref_member=2, age=9, record_number=34, secondary_role=R.SON,
+                         secondary_ref_member=5),
+                  member(5, person("Арина", "Ильина"), R.WIFE, ref_member=2, age=40, record_number=35)%s),
+    )
+'''
+_FIRST_WIFE = ',\n                  member(6, person("Дарья", "Петрова"), R.WIFE, ref_member=2, hidden=True)'
+_BROTHERS_HOUSE = "r1:Сонливка/40-3-12/1858/household/4"
+
+
+def test_a_wife_other_than_the_first_listed_is_keyed_beside_her_husband(tmp_path: Path):
+    # The union of the wife the roll lists keeps its key once the first wife is restored; hers is keyed by both.
+    roll = "1858/sonlivka_census_1858.py"
+    with _village(tmp_path, {roll: _BROTHER_OF_TWO_WIVES % ""}) as v:
+        before = {key for _, t, _, key in _keys(v)[1].declared() if t == "geni_union"}
+        (v / roll).write_text(textwrap.dedent(_BROTHER_OF_TWO_WIVES % _FIRST_WIFE), encoding="utf-8")
+        after = {key for _, t, _, key in _keys(v)[1].declared() if t == "geni_union"}
+    assert f"{_BROTHERS_HOUSE}#family-2" in before
+    assert after == before | {f"{_BROTHERS_HOUSE}#family-2-6"}
+
+
+@pytest.mark.parametrize(("first", "second", "unions"), [
+    # The one key both wives' unions answered to gathers both still, as a fold written before said it did.
+    (None, "family-2", {"arina_x": {"Фока", "Лука"}}),
+    # Each named by her own: two folds.
+    ("family-2-6", "family-2", {"arina_x": {"Лука"}, "darja_x": {"Фока"}}),
+])
+def test_a_fold_names_either_wifes_union(tmp_path: Path, first, second, unions):
+    roll = "1858/sonlivka_census_1858.py"
+    folds = {"mokej_x": "member2", "arina_x": "member5", "darja_x": "member6"}
+    with _village(tmp_path, {roll: _BROTHER_OF_TWO_WIVES % _FIRST_WIFE,
+                             "village.toml": 'schema = 1\n[geni]\naddresses = "r1"\n'}) as v:
+        _, slugs = _minted(v)
+        (v / "persons").mkdir()
+        (v / "persons" / "x.py").write_text(
+            _persons(slugs, **{p: [f"{_BROTHERS_HOUSE}/{m}"] for p, m in folds.items()}), encoding="utf-8")
+        lines = ["from verso.core.targets.geni.layer import geni, geni_union", "", *(f"geni({p!r})" for p in folds)]
+        for wife, key in (("arina_x", second), ("darja_x", first)):
+            if key is not None:
+                lines.append(f'geni_union("mokej_x_and_{wife}", union_names=["{_BROTHERS_HOUSE}#{key}"])')
+        (v / "geni.py").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        gen, _ = _keys(v)
+        members = gen.fed_sources[0][1].households[0].members
+        names = {gen.profile_minted_for(m.person): m.person.name_modern for m in members}
+        found = {u.partner_2: {names[c] for c in u.children} for u in gen._consolidated_unions.values()
+                 if u.partner_1 == "mokej_x"}
+    assert found == unions
+
+
 _HEAD_AND_SON = '''\
     from verso.ru.dsl import CensusRole as R, census_records, household, member, person
 

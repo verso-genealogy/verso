@@ -1,0 +1,147 @@
+"""A man of two wives in a household's roll has two unions: each wife his, each child in its own mother's union. The
+people, their ages, the numbers and the archive are made up."""
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+
+from verso.ru.dsl import CensusRole as R, census_records, household, member, person
+from verso.ru.targets.geni.translator import Consolidation, TerraformGenerator
+from verso.ru.targets.geni.translator.provenance import UnionSource
+
+
+
+def _head():
+    return member(1, person("Савелий", "Карпов", "Небывалов"), R.HEAD, age=48, record_number=31)
+
+
+_HEADS_WIFE = member(9, person("Анна", "Лукина"), R.WIFE, ref_member=1, age=50, record_number=39)
+
+
+def _brother():
+    return member(2, person("Мокей", "Карпов", "Небывалов"), R.BROTHER, ref_member=1, age=36, record_number=32)
+
+
+def _kind(source: object) -> str | None:
+    assert isinstance(source, UnionSource)
+    return source.role
+
+
+def _kid(number: int, name: str, mother: int | None = None, **kw: Any):
+    named: dict[str, Any] = {"secondary_role": R.SON, "secondary_ref_member": mother} if mother is not None else {}
+    kw = {"ref_member": 2, **kw}
+    return member(number, person(name), kw.pop("role", R.SON), age=12, record_number=30 + number, **named, **kw)
+
+
+def _wife(number: int, name: str, patr: str, **kw: Any):
+    kw = {"ref_member": 2, **kw}
+    return member(number, person(name, patr), kw.pop("role", R.WIFE), **kw)
+
+
+def _translated(*members, folds: dict[str, str] | None = None) -> tuple[TerraformGenerator, dict[int, str]]:
+    """The translation of the household of these members, and each member's profile as minted, by number."""
+    roll = census_records("ГА Глуповской области", "40", "3", "12", "Сонливка", 1850, household("3", *members))
+    gen = TerraformGenerator(village_dir=None, consolidation=Consolidation(profile_move_list=folds or {}))
+    gen.add_census_records(roll)
+    return gen, {m.number: label for m in roll.households[0].members if (label := gen.profile_minted_for(m.person))}
+
+
+def _unions(*members, folds: dict[str, str] | None = None) -> dict[str, tuple[set[str], list[str | None]]]:
+    """Мокей's unions by his wife's first name (`-` where one names none): the first names of the children and the
+    kinds of the sources."""
+    gen, minted = _translated(*members, folds=folds)
+    names = {m.number: m.person.name_modern for m in members}
+    first = {gen.resolve_canonical(label): names[n] for n, label in minted.items()}
+    out: dict[str, tuple[set[str], list[str | None]]] = {}
+    held = list(gen._union_registry.values()) + list(gen._consolidated_unions.values())
+    for u in held:
+        if u.partner_1 not in first or first[u.partner_1] != "Мокей":
+            continue
+        wife = first[u.partner_2] if u.partner_2 else "-"
+        assert wife not in out, f"two unions of one couple: {wife}"
+        out[wife] = ({first[c] for c in u.children}, [_kind(s) for s in u.key_sources])
+    labels = [u.res_name for u in held]
+    assert len(labels) == len(set(labels))
+    return out
+
+
+@pytest.mark.parametrize("house", [[], [_HEADS_WIFE]], ids=["head alone", "head and wife"])
+@pytest.mark.parametrize("hidden", [True, False])
+def test_each_wife_of_the_heads_brother_has_her_union_and_her_children(house, hidden):
+    unions = _unions(_head(), *house, _brother(), _kid(3, "Фока", 6), _kid(4, "Лука", 5),
+                     _wife(5, "Арина", "Ильина", age=35), _wife(6, "Дарья", "Петрова", hidden=hidden))
+    assert unions == {"Арина": ({"Лука"}, ["family-2"]), "Дарья": ({"Фока"}, ["family-2-6"])}
+
+
+@pytest.mark.parametrize("house", [[], [_HEADS_WIFE]], ids=["head alone", "head and wife"])
+def test_a_child_who_names_no_mother_is_in_one_union(house):
+    unions = _unions(_head(), *house, _brother(), _kid(3, "Фока", 6), _kid(4, "Лука"),
+                     _wife(5, "Арина", "Ильина", age=35), _wife(6, "Дарья", "Петрова", age=30))
+    assert unions == {"Арина": ({"Лука"}, ["family-2"]), "Дарья": ({"Фока"}, ["family-2-6"])}
+
+
+def test_a_restored_first_wife_listed_before_the_living_one_leaves_her_the_mans_own_label():
+    # The union already on Geni keeps its key when a hidden row restores the first wife, wherever it is written.
+    before = _unions(_head(), _brother(), _kid(4, "Лука"), _wife(5, "Арина", "Ильина", age=35))
+    after = _unions(_head(), _brother(), _wife(3, "Дарья", "Петрова", hidden=True), _kid(4, "Лука"),
+                    _wife(5, "Арина", "Ильина", age=35))
+    assert before == {"Арина": ({"Лука"}, ["family-2"])}
+    assert after == {**before, "Дарья": (set(), ["family-2-3"])}
+
+
+@pytest.mark.parametrize("house", [[], [_HEADS_WIFE]], ids=["head alone", "head and wife"])
+def test_a_wife_another_document_names_beside_the_rolls_one(house):
+    # Дарья is the head's sister by the roll and Мокей's first wife by her marriage's record.
+    unions = _unions(_head(), *house, _brother(), _kid(3, "Фока", 6), _kid(4, "Лука", 5),
+                     _wife(5, "Арина", "Ильина", age=35),
+                     _wife(6, "Дарья", "Петрова", role=R.LODGER,
+                           ref_member=None, age=34, secondary_role=R.WIFE, secondary_ref_member=2))
+    assert unions == {"Арина": ({"Лука"}, ["family-2"]), "Дарья": ({"Фока"}, ["family-2-6"])}
+
+
+@pytest.mark.parametrize("house", [[], [_HEADS_WIFE]], ids=["head alone", "head and wife"])
+def test_two_wives_no_row_calls_his(house):
+    one, two = (_wife(n, name, patr, role=R.LODGER, ref_member=None, age=34, secondary_role=R.WIFE,
+                      secondary_ref_member=2) for n, name, patr in ((5, "Арина", "Ильина"), (6, "Дарья", "Петрова")))
+    unions = _unions(_head(), *house, _brother(), _kid(3, "Фока", 6), _kid(4, "Лука", 5), one, two)
+    assert {w: kids for w, (kids, _) in unions.items()} == {"Арина": {"Лука"}, "Дарья": {"Фока"}}
+    assert unions["Дарья"][1] == ["family-2-6"]
+
+
+def test_a_wifes_key_does_not_move_when_the_other_wife_is_folded():
+    members = (_head(), _brother(), _kid(3, "Фока", 6), _kid(4, "Лука", 5), _wife(5, "Арина", "Ильина", age=35),
+               _wife(6, "Дарья", "Петрова", age=30))
+    folded = _unions(*members, folds={_translated(*members)[1][5]: "arina_x"})
+    assert folded["Дарья"] == _unions(*members)["Дарья"] == ({"Фока"}, ["family-2-6"])
+
+
+def test_a_foster_child_and_a_step_child_stay_out_of_the_other_wifes_union():
+    gen, _ = _translated(_head(), _brother(), _wife(5, "Арина", "Ильина", age=35), _wife(6, "Дарья", "Петрова", age=30),
+                         _kid(7, "Нил", role=R.FOSTER_SON), _kid(8, "Клим", 6, role=R.STEPSON))
+    held = [(_kind(s), len(u.children), len(u.foster_children)) for u in gen._union_registry.values()
+            for s in u.key_sources]
+    assert ("family-2", 0, 1) in held
+    assert ("family-2-6", 0, 0) in held
+
+
+def test_the_dead_sons_widow_and_the_wife_another_document_names():
+    # Арина, a сноха of the head, is his one dead son's widow; Дарья's marriage names her his first wife.
+    son = member(2, person("Мокей"), R.SON, ref_member=1, previous_age=30, departure_reason="умер", departure_year=1848,
+                 record_number=32)
+    unions = _unions(_head(), _HEADS_WIFE, son, _kid(3, "Фока", 6), _kid(4, "Лука"),
+                     _wife(5, "Арина", "Ильина", role=R.DAUGHTER_IN_LAW, ref_member=1, age=35),
+                     _wife(6, "Дарья", "Петрова", role=R.LODGER, ref_member=None, age=34, secondary_role=R.WIFE,
+                           secondary_ref_member=2))
+    assert unions == {"Арина": ({"Лука"}, ["family-2"]), "Дарья": ({"Фока"}, ["family-2-6"])}
+
+
+@pytest.mark.parametrize("house", [[], [_HEADS_WIFE]], ids=["head alone", "head and wife"])
+def test_a_restored_husband_of_two_wives(house):
+    # Мокей is in no row: a hidden one restores him beside Арина (`ref_member`), Дарья's marriage names her his.
+    mokej = member(2, person("Мокей", "Карпов", "Небывалов"), None, ref_member=5, hidden=True)
+    unions = _unions(_head(), *house, mokej, _kid(3, "Фока", 6), _kid(4, "Лука"),
+                     _wife(5, "Арина", "Ильина", role=R.LODGER, ref_member=None, age=35),
+                     _wife(6, "Дарья", "Петрова", role=R.LODGER, ref_member=None, age=30, secondary_role=R.WIFE,
+                           secondary_ref_member=2))
+    assert {w: kids for w, (kids, _) in unions.items()} == {"Арина": {"Лука"}, "Дарья": {"Фока"}}

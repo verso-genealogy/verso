@@ -36,8 +36,9 @@ from verso.ru.targets.geni.translator.member_birth import member_birth as derive
 from verso.ru.targets.geni.translator.comments import _comment_for_unions, _mk_doc_name_line, _name_in_document, _names_in_mk, _shallow_person_without_patr
 from verso.ru.targets.geni.translator.consolidation import Consolidation
 from verso.ru.targets.geni.translator.provenance import Declaration, DocumentOf, HeadOf, UnionSource
-from verso.ru.targets.geni.translator.res_names import _build_subfamily_union_res_name, _location, generate_res_name_2, location_label
+from verso.ru.targets.geni.translator.res_names import _build_subfamily_union_res_name, _couple_union_res_name, _location, generate_res_name_2, location_label
 from verso.ru.targets.geni.translator.resources import CONSOLIDATED_PROFILES_CHUNK, GENDER_TF, _document_resource, _event
+from verso.ru.targets.geni.translator.wives import children_of_wife, widows_of_the_dead_son, wives_apart
 from verso.ru.targets.geni.translator.sorting import _chronological_key, _month_num
 
 
@@ -1084,13 +1085,37 @@ class TerraformGenerator:
             for rn in res_names
         )
 
+    def _apart_union(self, union: GeniUnion, h, husband, wife, profiles, head, *,
+                     display_id: str, year: int) -> GeniUnion:
+        """`union` of a man of several wives with a wife his own label is not kept for (`wives_apart`): labelled and
+        keyed by both spouses, holding the children whose rows name her their mother. A child who names no mother and
+        a foster child stay in the union his label is kept for: each belongs to one union."""
+        apart = copy.copy(union)
+        apart.res_name = _couple_union_res_name(husband, wife, display_id=display_id, year=year)
+        apart.key_sources = (UnionSource(h, f"family-{husband.number}-{wife.number}"),)
+        kids = (profiles.get(c.number) for c in children_of_wife(h.members, husband.number, wife.number, head))
+        apart.children = {self.consolidation.move_to_new_name(k.res_name) for k in kids if k is not None}
+        apart.foster_children = set()
+        return apart
+
     def _route_union(self, union: GeniUnion, *, filename: str,
-                     is_consolidated: bool) -> None:
+                     is_consolidated: bool, apart: GeniUnion | None = None) -> None:
         """Either emit `union` into the per-year `filename` or route it into
         the `consolidated_unions.tf` bucket. The caller decides: a union
         where any participant is in `profile_move_list` (or whose own
         res_name is overridden by `union_move_list_v2`) must be consolidated.
+
+        `apart` is the union as written where the husband's label is another
+        wife's (`_apart_union`): the per-year file takes it, since under one
+        label the two wives' unions would be one, the later wife lost and her
+        children the other's. A fold takes `union`, whose bucket is named by
+        its partners, unless the fold names `apart`'s own key.
         """
+        if apart is not None and (
+            self.consolidation.union_redirect(apart) is not None
+            or (not is_consolidated and self.consolidation.union_redirect(union) is None)
+        ):
+            union = apart
         # union_move_list_v2 override forces consolidation regardless of
         # whether the participants are individually in profile_move_list —
         # legacy explicitly routes those unions there (union_move_list_v2 is
@@ -4704,6 +4729,15 @@ class TerraformGenerator:
                 if wife_member is not None else None
             )
 
+            # The wives whose unions do not take their husband's own label, and
+            # the children who name one of them their mother: those are in her
+            # union, so no pass over the husband's children takes them.
+            apart_wives = wives_apart(h.members, member_profiles, head_member, wife_member)
+            of_apart_wife = {
+                c.number for husband, wives in apart_wives.items() for w in wives
+                for c in children_of_wife(h.members, husband, w, head_member)
+            }
+
             # Stub union: when `_emit_head_of_family_stub_if_needed`
             # fired, link the implied parent stub to its attested full
             # siblings — HEAD (always, since the trigger required
@@ -4952,10 +4986,10 @@ class TerraformGenerator:
                 if sm_profile is None or spouse_profile is None:
                     continue
                 if sec_role == CensusRole.HUSBAND:
-                    husband_m_sec, _wife_m_sec = sm, spouse_m
+                    husband_m_sec, wife_m_sec = sm, spouse_m
                     husband_p_sec, wife_p_sec = sm_profile, spouse_profile
                 else:
-                    husband_m_sec, _wife_m_sec = spouse_m, sm
+                    husband_m_sec, wife_m_sec = spouse_m, sm
                     husband_p_sec, wife_p_sec = spouse_profile, sm_profile
                 # Build res_name from the husband's identity so the
                 # union id is stable regardless of which side carries
@@ -4965,6 +4999,7 @@ class TerraformGenerator:
                 )
                 if sec_res is None:
                     continue
+                sec_apart = wife_m_sec.number in apart_wives.get(husband_m_sec.number, ())
                 sec_union = GeniUnion(
                     key_sources=(UnionSource(h, f"family-{husband_m_sec.number}"),),
                     origin=UnionOrigin.ROLL,
@@ -4975,6 +5010,11 @@ class TerraformGenerator:
                     partner_2=self.consolidation.move_to_new_name(
                         wife_p_sec.res_name,
                     ),
+                    children={
+                        self.consolidation.move_to_new_name(kp.res_name)
+                        for c in children_of_wife(h.members, husband_m_sec.number, wife_m_sec.number, head_member)
+                        if (kp := member_profiles.get(c.number)) is not None
+                    } if sec_apart else None,
                 )
                 self._route_union(
                     sec_union, filename=filename,
@@ -4982,6 +5022,8 @@ class TerraformGenerator:
                         husband_p_sec.res_name,
                         wife_p_sec.res_name,
                     ),
+                    apart=self._apart_union(sec_union, h, husband_m_sec, wife_m_sec, member_profiles, head_member,
+                                            display_id=display_id, year=year) if sec_apart else None,
                 )
 
             can_emit_unions = (
@@ -5030,7 +5072,7 @@ class TerraformGenerator:
                         )
                         for c in h.members:
                             assert head_member is not None  # the branch above asked
-                            if c.number == head_member.number:
+                            if c.number == head_member.number or c.number in of_apart_wife:
                                 continue
                             # Foster children are collected via
                             # `_foster_children_for` above (into ho_foster), not
@@ -5229,7 +5271,7 @@ class TerraformGenerator:
                 nowife_parent_to_children: dict[int, list[Any]] = {}
                 for c in h.members:
                     parent_ref = _resolve_parent_ref(c, hh_members_by_num)
-                    if parent_ref is None:
+                    if parent_ref is None or c.number in of_apart_wife:
                         continue
                     nowife_parent_to_children.setdefault(
                         parent_ref, []
@@ -5470,6 +5512,9 @@ class TerraformGenerator:
                             *sub_child_orig,
                             *sub_foster_orig,
                         ),
+                        apart=self._apart_union(sub_union, h, sub_head, sub_wife, member_profiles, head_member,
+                                                display_id=display_id, year=year)
+                        if sub_wife.number in apart_wives.get(sub_head.number, ()) else None,
                     )
 
                 # Foster parents without a couple/head union get a single-
@@ -5498,7 +5543,7 @@ class TerraformGenerator:
             hidden_parent_to_children: dict[int, list[Any]] = {}
             for c in h.members:
                 parent_ref = _resolve_parent_ref(c, hh_members_by_num)
-                if parent_ref is None:
+                if parent_ref is None or c.number in of_apart_wife:
                     continue
                 p = hh_members_by_num.get(parent_ref)
                 if p is None or not p.is_hidden():
@@ -5613,17 +5658,7 @@ class TerraformGenerator:
                 union_kind = f"family-{head_member.number}"
             else:
                 union_kind = f"family-{head_member.number}-{wife_member.number}"
-                assert head_member.person is not None  # a member always has its person
-                head_first = head_member.person.name_modern or ""
-                head_mid = head_member.person.patr_modern or ""
-                head_last = head_member.person.last_name_modern or ""
-                wife_first = wife_member.person.name_modern or ""
-                wife_mid = wife_member.person.patr_modern or ""
-                wife_last = wife_member.person.last_name_modern or ""
-                union_res_name = generate_res_name(
-                    f"{head_first} {head_mid} {head_last} and "
-                    f"{wife_first} {wife_mid} {wife_last} {display_id}_{year}"
-                )
+                union_res_name = _couple_union_res_name(head_member, wife_member, display_id=display_id, year=year)
 
             # Direct children of the HEAD are wired into the head+wife union.
             # An explicit `ref_member` normally names an INTERMEDIATE parent
@@ -5815,19 +5850,10 @@ class TerraformGenerator:
                 if not sec_kid_res:
                     continue
                 assert head_member is not None and head_member.person is not None  # refused above when missing
-                hf = head_member.person.name_modern or ""
-                hm = head_member.person.patr_modern or ""
-                hl = head_member.person.last_name_modern or ""
-                sw_f = sec_wife_member.person.name_modern or ""
-                sw_m = sec_wife_member.person.patr_modern or ""
-                sw_l = sec_wife_member.person.last_name_modern or ""
                 sec_union = GeniUnion(
                     key_sources=(UnionSource(h, f"family-{head_member.number}-{sec_wife_num}"),),
                     origin=UnionOrigin.ROLL,
-                    res_name=generate_res_name(
-                        f"{hf} {hm} {hl} and "
-                        f"{sw_f} {sw_m} {sw_l} {display_id}_{year}"
-                    ),
+                    res_name=_couple_union_res_name(head_member, sec_wife_member, display_id=display_id, year=year),
                     partner_1=self.consolidation.move_to_new_name(
                         head_profile.res_name,
                     ),
@@ -5944,6 +5970,9 @@ class TerraformGenerator:
                 self._route_union(
                     sub_union, filename=filename,
                     is_consolidated=sub_consolidated,
+                    apart=self._apart_union(sub_union, h, sub_head, sub_wife, member_profiles, head_member,
+                                            display_id=display_id, year=year)
+                    if sub_wife.number in apart_wives.get(sub_head.number, ()) else None,
                 )
                 seen_subhead_nums.add(sub_head.number)
 
@@ -5953,27 +5982,9 @@ class TerraformGenerator:
             # emit a sub-family union pairing them. Mirrors legacy's
             # CSV-driven inference where сноха role implied a son-of-head
             # husband and a single dead son disambiguated it.
-            for dil in h.members:
-                if dil.role != CensusRole.DAUGHTER_IN_LAW:
-                    continue
-                eff_ref = (
-                    dil.ref_member if dil.ref_member is not None
-                    else head_num
-                )
-                if head_num is None or eff_ref != head_num:
-                    continue
-                # Only count direct SONs of HEAD (no ref_member, or
-                # ref_member→HEAD). SONs with ref_member→another visible
-                # member are grandsons via that member's lineage.
-                dead_sons = [
-                    m for m in h.members
-                    if m.role == CensusRole.SON
-                    and m.departure_reason == "умер"
-                    and (m.ref_member is None or m.ref_member == head_num)
-                ]
-                if len(dead_sons) != 1:
-                    continue
-                sub_head = dead_sons[0]
+            # A SON whose ref_member names another visible member is a grandson
+            # via that member's lineage, no son of the head.
+            for dil, sub_head in widows_of_the_dead_son(h.members, head_num) if head_num is not None else ():
                 if sub_head.number in seen_subhead_nums:
                     continue
                 sub_head_profile = member_profiles.get(sub_head.number)
@@ -5986,6 +5997,8 @@ class TerraformGenerator:
                 sub_children = set()
                 sub_child_orig = []
                 for c in h.members:
+                    if c.number in of_apart_wife:
+                        continue
                     if getattr(c, "parent_member", None) == sub_head.number:
                         # Explicit typed upward link — honoured regardless
                         # of role (mirrors pass (a); see CPL001).
@@ -6032,6 +6045,9 @@ class TerraformGenerator:
                         dil_profile.res_name,
                         *sub_child_orig,
                     ),
+                    apart=self._apart_union(sub_union, h, sub_head, dil, member_profiles, head_member,
+                                            display_id=display_id, year=year)
+                    if dil.number in apart_wives.get(sub_head.number, ()) else None,
                 )
                 seen_subhead_nums.add(sub_head.number)
 
@@ -6050,7 +6066,7 @@ class TerraformGenerator:
             parent_to_children: dict[int, list[Any]] = {}
             for c in h.members:
                 parent_ref = _resolve_parent_ref(c, members_by_num)
-                if parent_ref is None:
+                if parent_ref is None or c.number in of_apart_wife:
                     continue
                 # Hidden-ancestor entries already emitted before the
                 # head+wife union above — skip here.
