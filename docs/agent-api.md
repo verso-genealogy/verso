@@ -143,6 +143,9 @@ verso agent propose corrections.json
 
 - A proposal is one question about one person of a record, or about the record's own fields. `id` is your name for it: small Latin letters,
   digits and hyphens, once in a file. Two proposals of one field in one file are both refused.
+- In a household and in a list of relatives a path counts the lines: `members/2` is the household's second line, whatever number the source gives
+  that member — a roll may go 1, 3, 4. Their number is the field `members/2/number`, and `ref_member` names a member by that number, not by the
+  line. A line put in or taken out moves those after it, so ask for the record again before you propose.
 - `was` is what stands in `fields` now, always as text (`"4"`, not `4`), and `""` where the record says nothing. For a field in `shown` it is `""`
   when the page derives the value, and the value itself when it is the book's default. When the record says something else by then, the proposal
   is `refused`, and the answer says what stands.
