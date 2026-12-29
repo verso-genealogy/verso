@@ -320,3 +320,18 @@ def test_a_restored_father_is_not_his_own_daughters_husband():
                      _wife(5, "Арина", "Ильина", role=R.LODGER, ref_member=None, age=60, secondary_role=R.WIFE,
                            secondary_ref_member=2))
     assert unions == {"Арина": ({"Зиновия"}, ["family-2"])}
+
+
+@pytest.mark.parametrize("folded", [(), (7,), (2, 7), (1, 2, 7)])
+def test_the_mothers_second_husband_of_two_wives_is_not_the_heads_father(folded):
+    # Арина, the head's mother, is married again, to Мокей, a lodger with another wife in the roll.
+    members = (_head(), member(7, person("Арина", "Ильина"), R.MOTHER, ref_member=1, age=70, record_number=37,
+                               secondary_role=R.WIFE, secondary_ref_member=2),
+               member(2, person("Мокей", "Нилов"), R.LODGER, ref_member=1, age=60, record_number=32),
+               _wife(6, "Дарья", "Петрова", age=40))
+    minted = _translated(*members)[1]
+    gen, _ = _translated(*members, folds={minted[n]: f"fold_{n}" for n in folded})
+    head, mokej = (gen.resolve_canonical(minted[n]) for n in (1, 2))
+    unions = [*gen._union_registry.values(), *gen._consolidated_unions.values()]
+    assert not [u for u in unions if u.partner_1 == mokej and head in u.children]
+    assert [u for u in unions if u.partner_1 == gen.resolve_canonical(minted[7]) and head in u.children]

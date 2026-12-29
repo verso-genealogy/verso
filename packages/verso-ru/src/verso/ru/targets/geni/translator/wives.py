@@ -34,7 +34,7 @@ class HouseholdUnion:
 def share_out(built: list[HouseholdUnion], household: Any, profiles: Mapping[int, Any], head: CensusMember | None, *,
               canonical: Callable[[str], str], folded: Callable[[str], bool],
               label: Callable[[CensusMember, CensusMember, str], str]) -> list[HouseholdUnion]:
-    """The household's unions in the order they were built, a man of two wives having one a wife.
+    """The household's unions as they were built, a man of two wives having one a wife.
 
     A child is in the union of the mother the row names (`secondary_role=SON/DAUGHTER`, `secondary_ref_member`), or of
     the wife a pass writes the child with alone, the head's `MOTHER`; one who names none, or names a woman no union is with, and a foster child are in the union that keeps the man's own
@@ -101,10 +101,12 @@ def share_out(built: list[HouseholdUnion], household: Any, profiles: Mapping[int
                 his.partner_2, his.key_sources = None, built[own[0]].union.key_sources
                 out[own[0]].append(HouseholdUnion(his, is_folded))
             out[own[0]].append(HouseholdUnion(union, is_folded))
-        for w in wives:                                 # and hers with no husband after theirs, for the same reason
+        # And hers with no husband after theirs, for the same reason, where he is her children's father: a fold would
+        # make a stepfather of them their father.
+        for w in wives:
             couple = own[0] if w is kept else at[w.number]
             for i in alone[w.number]:
-                if i < couple:
+                if i < couple and built[i].union.children & theirs[w.number]:
                     out[couple] += out[i]
                     out[i] = []
     shared = [b for at_one in out for b in at_one]
