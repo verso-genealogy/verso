@@ -175,13 +175,23 @@ def test_the_count_is_of_the_records_that_say_it():
     assert [str(o.value) for o in found[0].others] == ["отчество «Лукинъ»", "отчество «Лукичъ»", "отец «Лука»"]
 
 
+def test_fathers_are_counted_by_the_name_each_record_gives():
+    """The father is known as Петръ and as Павелъ, and each record says one of them."""
+    books = [births(1850, born(1, "Иванъ", person("Петръ", "Лукинъ"))),
+             deaths(1852, died(1, "Иванъ", relatives=[parent(person("Павелъ", "Лукинъ"))])),
+             weddings(1875, marriage(1, 9, Month.JANUARY, person("Иванъ", "Савинъ"), person("Анна", "Ильина")))]
+    found = told(books, folded(ivan=("1850/birth/m1/child", "1852/death/m1/deceased", "1875/marriage/1/groom"),
+                               petr=("1850/birth/m1/father", "1852/death/m1/relative1")))
+    assert lines(found)[("1875/marriage/1/groom", "father:check")] == "В рождении № 1, 1850 отец жениха назван «Петръ»."
+
+
 def test_a_godparent_and_a_witness_are_named_as_they_stand():
     books = [births(1849, born(1, "Карпъ", person("Фома", "Карповъ"))),
              births(1850, born(1, "Иванъ", person("Петръ", "Лукинъ"), god_parent1=person("Фома", "Савинъ")))]
     folds = folded(foma=("1849/birth/m1/father", "1850/birth/m1/godparent1"))
     assert lines(told(books, folds)) == {
         ("1850/birth/m1/godparent1", "father:check"): "В рождении № 1, 1849 отчество восприемника «Карповъ»."}
-    assert {str(_whose(slot, M)) for slot in ("witness1", "witness4")} == {"поручителя"}
+    assert [str(_whose("witness1", M, kind)) for kind in ("marriage", "death")] == ["поручителя", "свидетеля"]
 
 
 @pytest.mark.parametrize("number, segment, named", [
@@ -375,6 +385,16 @@ def test_two_rolls_that_give_two_days_are_told_as_any_two_records():
         ("1869/household/7/member1", "birth_day:check"): "По другой записи день рождения другой: 5 марта 1849."}
 
 
+@pytest.mark.parametrize("day", [5, 20])
+def test_two_rolls_that_differ_are_a_check_whatever_the_book_says(day: int):
+    books = [births(1849, born(3, "Иванъ", person("Петръ", "Лукинъ"), day)), _roll_day(1858, 9), _roll_day(1869, 12)]
+    found = told(books, folded(ivan=("1849/birth/m3/child", "1858/household/7/member1", "1869/household/7/member1")))
+    at = {c.record.split("/")[2]: c for c in found}
+    assert {(year, c.check, c.level, len(c.others)) for year, c in at.items()} == {
+        ("1858", "birth_day", "check", 2), ("1869", "birth_day", "check", 2)}
+    assert str(at["1858"].said) == "По другой записи день рождения другой: 12 марта 1849."
+
+
 def test_a_rolls_day_in_the_new_style_is_told_so():
     books = [births(1849, born(3, "Иванъ", person("Петръ", "Лукинъ"), 5)), _roll_day(1858, 17)]
     found = told(books, folded(ivan=("1849/birth/m3/child", "1858/household/7/member1")))
@@ -432,6 +452,31 @@ def test_what_the_fold_and_the_names_both_find_is_shown_once():
     assert shown["deceased"].answers == ("source_age_error", "namesake")
     unfolded = told(_anna(), {})
     assert told_once(unfolded) == unfolded
+
+
+def test_the_pair_is_shown_once_beside_a_third_record_too():
+    """The fold's line speaks of the widest gap, the names' of the birth that fits best: two sentences of one pair."""
+    third = births(1905, born(4, "Анна", person("Петръ", "Лукинъ"), 5, gender=F))
+    folds = folded(anna=("1917/birth/f1/child", "1918/death/f2/deceased", "1905/birth/f4/child"))
+    found = told([third, *_anna()], folds)
+    assert len([c for c in found if c.slot == "deceased"]) == 2
+    shown = told_once(found)
+    [dead] = [c for c in shown if c.slot == "deceased"]
+    assert (dead.check, dead.level, dead.confidence, {o.record.split("/")[2] for o in dead.others}) == (
+        "death_age", "check", "HIGH", {"1905", "1917"})
+    assert sorted(c.check for c in shown) == ["born", "born", "death_age"]
+
+
+def test_the_death_a_child_outlives_is_the_one_the_check_measured_from():
+    """A roll writes one man twice, dead in 1849 and in 1851: the child is measured from the later."""
+    def gone(line: int, year: int) -> Any:
+        return member(line, person("Петръ", "Лукинъ"), CensusRole.HEAD if line == 1 else CensusRole.BROTHER, previous_age=40,
+                      departure_year=year, departure_reason="умеръ")
+
+    books = [births(1857, born(5, "Иванъ", person("Петръ", "Лукинъ"))), roll(1858, household("7", gone(1, 1849), gone(2, 1851)))]
+    found = told(books, folded(petr=("1857/birth/m5/father", "1858/household/7/member1", "1858/household/7/member2")))
+    [dead] = [c for c in found if c.check == "posthumous" and c.slot != "father"]
+    assert (dead.slot, str(dead.value)) == ("member2", "смерть около 1851 года")
 
 
 # ------------------------------------------------------------------ a whole village
