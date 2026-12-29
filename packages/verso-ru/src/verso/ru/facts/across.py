@@ -28,6 +28,7 @@ anything one record says of itself (`verso.ru.facts.signals`).
 from __future__ import annotations
 
 from calendar import Month
+from collections import Counter
 from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import date
@@ -48,7 +49,7 @@ from verso.ru.facts.model import (
 from verso.ru.gender import Gender
 from verso.ru.messages import PACKAGE, Message, form
 
-__all__ = ["ANSWERS", "CHECKS", "LEVELS", "Contradiction", "Key", "Other", "Scope", "contradictions", "keys_of", "scope"]
+__all__ = ["ANSWERS", "CHECKS", "LEVELS", "Contradiction", "Key", "Other", "Scope", "contradictions", "keys_of", "scope", "told_once"]
 
 #: What a contradiction is about, in the order a card lists them. The names are stable: a decision is kept by them.
 CHECKS: tuple[str, ...] = ("father", "born", "died", "order", "premarital", "posthumous", "birth_day", "death_age")
@@ -155,10 +156,10 @@ def _label(cite: Citation, case: str = "nom", claim: Assertion | None = None) ->
     return _said(f"record.{kind}.{case}", year=year, number=cite.number(sign=False))
 
 
-def _short(cite: Citation) -> Message:
+def _short(cite: Citation, case: str = "nom") -> Message:
     """A record whose kind the sentence says already: «№ 7, 1847»."""
     if cite.record_num == UNNUMBERED:
-        return _said("record.short_unnumbered", year=cite.year or "????")
+        return _said(f"record.short_unnumbered.{case}", year=cite.year or "????")
     return _said("record.short", year=cite.year or "????", number=cite.number(sign=False))
 
 
@@ -166,7 +167,7 @@ def _short(cite: Citation) -> Message:
 _ROLES: dict[str, str | tuple[str, str]] = {
     "father": "father", "mother": "mother", "child": "child", "groom": "groom", "bride": "bride", "husband": "husband",
     "wife": "wife", "deceased": ("deceased_male", "deceased_female"), "godfather": "godfather", "godmother": "godmother",
-    "relative": ("relative", "relative_female"), "surety": "surety", "god_parent": ("godfather", "godmother")}
+    "relative": ("relative", "relative_female"), "witness": "surety", "godparent": ("godfather", "godmother")}
 
 
 def _whose(slot: str, gender: Gender | None) -> Message:
@@ -174,7 +175,9 @@ def _whose(slot: str, gender: Gender | None) -> Message:
     role = _ROLES.get(slot.rstrip("0123456789"))
     if isinstance(role, tuple):
         role = role[gender == Gender.FEMALE]
-    return _said("whose.person") if role is None else _said("whose.role", role=form("role", role, "gen"))
+    if role is None:
+        return _said("whose.person")
+    return _said("whose.deceased" if role.startswith("deceased") else "whose.role", role=form("role", role, "gen"))
 
 
 # --------------------------------------------------------------------------- #
@@ -189,6 +192,7 @@ class _Reading:
     personas: dict[_RecordId, dict[str, None]] = field(default_factory=dict[_RecordId, dict[str, None]])
     names: dict[str, NameClaim] = field(default_factory=dict[str, NameClaim])
     born: dict[tuple[_RecordId, str], BornOn] = field(default_factory=dict[tuple[_RecordId, str], BornOn])
+    dated: dict[_RecordId, list[Dated]] = field(default_factory=dict[_RecordId, list[Dated]])
 
     @classmethod
     def of(cls, facts: AssertionSet, folds: Mapping[str, str]) -> _Reading:
@@ -199,8 +203,10 @@ class _Reading:
             out.personas.setdefault(rid, {})[who] = None
             if isinstance(a, NameClaim):
                 out.names.setdefault(who, a)
-            elif isinstance(a, BornOn):
-                out.born.setdefault((rid, a.cite.locator), a)
+            elif isinstance(a, Dated):
+                out.dated.setdefault(rid, []).append(a)
+                if isinstance(a, BornOn):
+                    out.born.setdefault((rid, a.cite.locator), a)
         return out
 
     def identity(self) -> Identity:
@@ -220,9 +226,13 @@ class _Reading:
         held = self.mentions(person, cite)
         return next((who for who in held if who.endswith(f"/{cite.locator}")), held[0])
 
-    def given(self, who: str) -> str:
+    def named(self, who: str) -> tuple[Message | str, str]:
+        """The given name as the record writes it, and the sex a verb agrees with; «этот человек» of a name unread."""
         claim = self.names.get(who)
-        return ((claim.given_written or claim.given) if claim is not None else None) or "?"
+        given = (claim.given_written or claim.given) if claim is not None else None
+        if not given or given == "?":
+            return _said("whose.nobody"), "m"
+        return given, self.sex(who)
 
     def gender(self, who: str) -> Gender | None:
         claim = self.names.get(who)
@@ -249,24 +259,33 @@ class _Side:
 _EVENTS: dict[type[Dated], str] = {BornOn: "birth", BaptizedOn: "baptism", MarriedOn: "marriage", DiedOn: "death", BuriedOn: "burial"}
 
 
-def _about(claim: AgedYears) -> Message:
-    """The birth an age gives, as a reader counts it: the year it was told in less the years told; of a child under two
-    told of to the month or closer, the month too — by the year alone «11 месяцев» would contradict nothing."""
+def _year(claim: Any) -> int | None:
+    """The year a birth, or an age, puts the birth in."""
+    if isinstance(claim, AgedYears):
+        span = birth_span(claim)
+        return span.last_year if span is not None else None
+    return claim.date.year
+
+
+def _about(claim: AgedYears, against: Any = None) -> Message:
+    """The birth an age gives, as a reader counts it: the year it was told in less the years told. The month too, where
+    the age was told of to the month, of a child under two and where the birth it is held `against` is of that same
+    year: by the year alone the two would contradict nothing."""
     span = birth_span(claim)
     if span is None:
         return _said("date.unknown")
-    month = date.fromordinal(span.last).month if span.stated_years < _INFANT_YEARS and claim.as_of.month is not None else None
-    return _day(span.last_year, month, None)
+    close = span.stated_years < _INFANT_YEARS or (against is not None and _year(against) == span.last_year)
+    return _day(span.last_year, date.fromordinal(span.last).month if close and claim.as_of.month is not None else None, None)
 
 
 def _event_name(claim: Dated) -> Message:
     return Message(PACKAGE, f"facts.event.{_EVENTS[type(claim)]}", {})
 
 
-def _side(who: str, claim: Any) -> _Side:
+def _side(who: str, claim: Any, against: Any = None) -> _Side:
     """The side a dated claim, or an age, stands on."""
     if isinstance(claim, AgedYears):
-        return _Side(who, claim.cite, _said("value.about", date=_about(claim)), "age", claim)
+        return _Side(who, claim.cite, _said("value.about", date=_about(claim, against)), "age", claim)
     if isinstance(claim, SurvivedUntil):
         return _Side(who, claim.cite, _said("value.alive", when=_when(claim.date)), "", claim)
     event = _EVENTS[type(claim)]
@@ -317,41 +336,52 @@ def _fathers(found: _Found, facts: AssertionSet) -> None:
     for f in father_findings(facts, reading.identity()):
         if not f.across:
             continue
-        most = [side(f.canonical, c) for c in f.groups[0]]
-        for group in f.groups[1:]:
-            for claim in group:
-                mine = side(f.canonical, claim)
-                apart = [s for s in most if s.cite.record_id != claim.cite.record_id]
+        # A patronymic no record wrote was made of the father beside it: the record says him.
+        named = {c.cite.record_id: c for group in f.groups for c in group if c.stems}
+        groups = [[side(f.canonical, c if c.own else named.get(c.cite.record_id, c)) for c in group] for group in f.groups]
+        for group in groups[1:]:
+            for mine in group:
+                apart = [s for s in groups[0] if s.cite.record_id != mine.cite.record_id]
                 if not apart:           # the record is of both groups: what it says of itself is not said here
                     continue
-                # A patronymic says it in the words of the field; a father's name only where nobody writes one.
-                apart.sort(key=lambda s: s.at != "patronymic")
-                told, count = apart[0], len({s.cite.record_id for s in apart})
-                what = "patronymic" if told.at == "patronymic" else "father"
+                told, count = _most(apart)
+                apart.sort(key=lambda s: (s.at != told.at, s.claim.written != told.claim.written))
                 params = {"whose": _whose(_slot(mine.who), reading.gender(mine.who)), "name": told.claim.written}
-                said = (_said(f"father.{what}_in", record=_label(told.cite, "prep"), **params) if count == 1
-                        else _said(f"father.{what}_in_many", count=count, **params))
+                said = (_said(f"father.{told.at}_in", record=_label(told.cite, "prep"), **params) if count == 1
+                        else _said(f"father.{told.at}_in_many", count=count, **params))
                 found.add("father", f.canonical, mine, apart, said, confidence=f.confidence)
+
+
+def _most(sides: list[_Side]) -> tuple[_Side, int]:
+    """What the most of the records say, and how many say it: a patronymic is told in the words of the field, a father's
+    name only where nobody writes one. One name in two spellings is one, and is told in the commoner."""
+    words = [s for s in sides if s.at == "patronymic"] or sides
+    of: dict[object, list[_Side]] = {}
+    for s in words:
+        of.setdefault(s.claim.raw or s.claim.stems, []).append(s)
+    held = max(of.values(), key=lambda g: len({s.cite.record_id for s in g}))
+    spelt = Counter(s.claim.written for s in held)
+    return max(held, key=lambda s: spelt[s.claim.written]), len({s.cite.record_id for s in held})
 
 
 def _born_said(reading: _Reading, mine: _Side, other: _Side) -> Message:
     """Two births of one person, from the side of `mine`: each of the two is told by a date or by an age."""
-    name, sex = reading.given(mine.who), reading.sex(mine.who)
+    name, sex = reading.named(mine.who)
     if isinstance(mine.claim, AgedYears) and isinstance(other.claim, AgedYears):
-        return _said(f"born.two_ages.{sex}", name=name, date=_about(mine.claim), record=_label(other.cite, "prep"),
-                     other=_about(other.claim))
+        return _said(f"born.two_ages.{sex}", name=name, date=_about(mine.claim, other.claim), record=_label(other.cite, "prep"),
+                     other=_about(other.claim, mine.claim))
     if isinstance(mine.claim, AgedYears):
         return _born_by_age(reading, mine, other)
     if isinstance(other.claim, AgedYears):
-        return _said(f"born.by_other_age.{sex}", name=name, date=_about(other.claim), record=_label(other.cite, "prep"))
+        return _said(f"born.by_other_age.{sex}", name=name, date=_about(other.claim, mine.claim), record=_label(other.cite, "prep"))
     if other.cite.record_kind == "birth":
-        return _said("born.twice", record=_short(other.cite))
+        return _said("born.twice", record=_short(other.cite, "prep"))
     return _said("born.told", record=_label(other.cite, "prep"), when=_when(other.claim.date))
 
 
 def _born_by_age(reading: _Reading, mine: _Side, other: _Side) -> Message:
     """«По возрасту Анна родилась около 1914 года, а рождение № 1 записано 5 марта 1917.»"""
-    name, sex, about, when = reading.given(mine.who), reading.sex(mine.who), _about(mine.claim), _when(other.claim.date)
+    (name, sex), about, when = reading.named(mine.who), _about(mine.claim, other.claim), _when(other.claim.date)
     if other.cite.record_kind != "birth":
         return _said(f"born.by_age_told.{sex}", name=name, date=about, record=_label(other.cite, "prep"), when=when)
     return _said(f"born.by_age.{sex}", name=name, date=about, record=_label(other.cite, "bare", other.claim), when=when)
@@ -367,14 +397,15 @@ def _births(found: _Found, facts: AssertionSet) -> None:
             apart = [(gap.years, n, s) for n, s in enumerate(sides) if (gap := birth_gap(mine.claim, s.claim)) is not None]
             if not apart:
                 continue
-            others = [s for _, _, s in sorted(apart, key=lambda t: (-t[0], t[1]))]
+            others = [_side(s.who, s.claim, mine.claim) for _, _, s in sorted(apart, key=lambda t: (-t[0], t[1]))]
+            mine = _side(mine.who, mine.claim, others[0].claim)
             found.add("born", person, mine, others, _born_said(reading, mine, others[0]), confidence=f.confidence,
                       at=mine.at if mine.at == "age" else "")
 
 
 def _two_deaths(found: _Found, person: str, one: _Side, other: _Side, confidence: str = "HIGH") -> None:
     for mine, theirs in ((one, other), (other, one)):
-        said = (_said("died.twice", record=_short(theirs.cite)) if theirs.cite.record_kind == "death"
+        said = (_said("died.twice", record=_short(theirs.cite, "prep")) if theirs.cite.record_kind == "death"
                 else _said("died.told", record=_label(theirs.cite, "prep"), when=_when(theirs.claim.date)))
         found.add("died", person, mine, [theirs], said, confidence=confidence, at="")
 
@@ -419,22 +450,23 @@ def _told(found: _Found, person: str, one: _Side, other: _Side, *checks: str) ->
     return any(found.reading.record(other.cite) in {o.record for o in held.others} for held in lines if held is not None)
 
 
-def _roll_note(found: _Found, person: str, roll: _Side, other: _Side) -> None:
+def _roll_note(found: _Found, person: str, roll: _Side, other: _Side, *, confidence: str = "HIGH", style: str = "") -> None:
     """What a roll makes of the year a person was born, beside the book that dates it. Said at the roll alone, and not
     where the two are already two births no one life can hold."""
     reading = found.reading
     if roll.cite.record_kind != _ROLL:
         roll, other = other, roll
-    if other.cite.record_kind == _ROLL:
+    if other.cite.record_kind == _ROLL or _told(found, person, roll, other, "born", "birth_day"):
         return
-    if _told(found, person, roll, other, "born"):
-        return
-    if other.cite.record_kind == "birth":
-        said = _said(f"birth_day.roll.{reading.sex(roll.who)}", name=reading.given(roll.who), told=_when(roll.claim.date),
+    if style:
+        said = _said(f"birth_day.{style}", when=_when(other.claim.date))
+    elif other.cite.record_kind == "birth":
+        name, sex = reading.named(roll.who)
+        said = _said(f"birth_day.roll.{sex}", name=name, told=_when(roll.claim.date),
                      record=_label(other.cite, "bare", other.claim), when=_when(other.claim.date))
     else:
         said = _said("birth_day.other", when=_when(other.claim.date))
-    found.add("birth_day", person, roll, [other], said, level="note")
+    found.add("birth_day", person, roll, [other], said, level="note", confidence=confidence)
 
 
 def _birth_days(found: _Found, facts: AssertionSet) -> None:
@@ -446,41 +478,52 @@ def _birth_days(found: _Found, facts: AssertionSet) -> None:
                        date=_on(day))
         return _side(claim.subject.id, claim)
 
-    for f in birth_day_findings(facts, reading.identity()):
+    for f in birth_day_findings(facts, reading.identity(), every_record=True):
         first, second = side(f, f.first), side(f, f.second)
-        if _ROLL in (first.cite.record_kind, second.cite.record_kind):
-            _roll_note(found, f.person, first, second)
+        rolls = [s.cite.record_kind == _ROLL for s in (first, second)]
+        if any(rolls) and not all(rolls):
+            style = ("new_style" if rolls[0] else "old_style") if f.style else ""
+            _roll_note(found, f.person, first, second, confidence=f.confidence, style=style)
             continue
         for mine, other, style in ((first, second, "new_style"), (second, first, "old_style")):
             found.add("birth_day", f.person, mine, [other],
                       _said(f"birth_day.{style if f.style else 'other'}", when=_when(other.claim.date)), confidence=f.confidence)
 
 
-def _event(reading: _Reading, person: str, cite: Citation, day: JulianDate, event: str) -> _Side:
-    word = Message(PACKAGE, f"facts.event.{event}", {})
-    return _Side(reading.mention(person, cite), cite, _said("value.event", event=word, when=_when(_on(day))), "")
+def _claim(reading: _Reading, cite: Citation, people: Collection[str], *kinds: type[Dated], to_the_day: bool = False) -> Dated:
+    """The claim a finding about kin was read of: the first of `kinds` the cited record makes of one of `people` — of
+    anyone, where none are named. The finding holds the bound it reckoned with («31 декабря 1853» of «около 1851»)."""
+    return next(a for kind in kinds for a in reading.dated[cite.record_id] if isinstance(a, kind)
+                and (not people or reading.folds.get(a.subject.id) in people) and (a.date.day is not None or not to_the_day))
 
 
 def _kin(found: _Found, facts: AssertionSet) -> None:
     """A child before the parents' wedding, a child after a parent's death: each of the two records is told."""
     reading, identity = found.reading, found.reading.identity()
+
+    def side(person: str, claim: Dated) -> _Side:       # it stands at the parent, whosever the event is
+        return replace(_side(reading.mention(person, claim.cite), claim), at="")
+
+    def child_of(person: str, cite: Citation) -> _Side:
+        return side(person, _claim(reading, cite, (), BornOn, BaptizedOn, to_the_day=True))
+
     for f in premarital_births(facts, identity):
-        child, wedding = _event(reading, f.father, f.child_cite, f.born, "birth"), _event(
-            reading, f.father, f.wedding_cite, f.married, "marriage")
+        child = child_of(f.father, f.child_cite)
+        wedding = side(f.father, _claim(reading, f.wedding_cite, (f.father, f.mother), MarriedOn))
         mothers = [m for cite in (f.child_cite, f.wedding_cite) for m in reading.mentions(f.mother, cite)]
         married = f.wedding_cite.record_kind == "marriage"
         found.add("premarital", f.father, child, [wedding],
                   _said("premarital.child", record=_short(f.wedding_cite) if married else _label(f.wedding_cite)),
                   confidence=f.confidence, beside=mothers)
-        found.add("premarital", f.father, wedding, [child], _said("premarital.wedding", record=_label(f.child_cite)),
-                  confidence=f.confidence, beside=mothers)
+        found.add("premarital", f.father, wedding, [child],
+                  _said("premarital.wedding", record=_label(f.child_cite, claim=child.claim)), confidence=f.confidence, beside=mothers)
     for f in posthumous_births(facts, identity):
-        child, death = _event(reading, f.parent, f.child_cite, f.born, "birth"), _event(
-            reading, f.parent, f.death_cite, f.died, "death")
+        child, death = child_of(f.parent, f.child_cite), side(
+            f.parent, _claim(reading, f.death_cite, (f.parent,), DiedOn, BuriedOn))
         found.add("posthumous", f.parent, child, [death], _said(f"posthumous.child_{f.role}", record=_label(f.death_cite)),
                   confidence=f.confidence)
-        found.add("posthumous", f.parent, death, [child], _said(f"posthumous.death_{f.role}", record=_label(f.child_cite)),
-                  confidence=f.confidence)
+        found.add("posthumous", f.parent, death, [child],
+                  _said(f"posthumous.death_{f.role}", record=_label(f.child_cite, claim=child.claim)), confidence=f.confidence)
 
 
 def _for_ages(facts: Iterable[Assertion]) -> AssertionSet:
@@ -496,7 +539,7 @@ def _death_ages(found: _Found, facts: AssertionSet) -> None:
     ages = {(a.cite.record_id, a.subject.id): a for a in compared.of(AgedYears)}
     for f in stated_age_findings(compared):
         birth = reading.born[(f.origin.cite.record_id, f.origin.cite.locator)]
-        death, child = _side(f.subject.id, ages[(f.cite.record_id, f.subject.id)]), _side(birth.subject.id, birth)
+        death, child = _side(f.subject.id, ages[(f.cite.record_id, f.subject.id)], birth), _side(birth.subject.id, birth)
         person, child_person = (reading.folds.get(s.who, "") for s in (death, child))
         why = _said("why.fold") if person and person == child_person else _said("why.names")
         owner = f"death:{reading.record(f.cite)}"
@@ -518,9 +561,9 @@ def _by_record(facts: Iterable[Assertion]) -> AssertionSet:
         record = a.subject.id.rsplit("/", 1)[0]
         cite = cites.get((record, a.cite))
         if cite is None:
-            number = a.cite.record_num
-            if a.cite.record_kind == _ROLL:     # an unnumbered household is counted off its roll: its id keeps the count
-                number = record.rsplit("/", 1)[1].partition("~")[0].removeprefix("_")
+            # A household its roll leaves unnumbered is counted off it, and its id says so by «_»: no number to be told by.
+            uncounted = a.cite.record_kind == _ROLL and record.rsplit("/", 1)[1].startswith("_")
+            number = UNNUMBERED if uncounted else a.cite.record_num
             cite = cites[(record, a.cite)] = replace(
                 a.cite, village="", source_file=f"{a.cite.year or 0:04d} {record}", record_num=number, entry=0)
         of.setdefault(cite.source_file, []).append(replace(a, cite=cite))
@@ -538,6 +581,27 @@ def contradictions(facts: Iterable[Assertion], folds: Mapping[str, str]) -> list
         ask(found, believed)
     order = {check: n for n, check in enumerate(CHECKS)}
     return sorted(found.lines.values(), key=lambda c: (c.record, LEVELS.index(c.level), order[c.check], c.slot, c.owner))
+
+
+def told_once(lines: Iterable[Contradiction]) -> list[Contradiction]:
+    """The lines of one record, or of one person, as a reader is shown them. An age at death against a birth of the same
+    person is found twice, by the fold and by the names, and the two are said alike: they are one line here — at the
+    death the one that can be answered, at the birth the fold's.
+
+    `contradictions` keeps both. They are two owners' findings, and each is replaced by its own (`Scope`)."""
+    held = list(lines)
+    for age in [c for c in held if c.check == "death_age"]:
+        fold = next((c for c in held if c.check == "born" and (c.record, c.slot, str(c.said)) == (age.record, age.slot, str(age.said))), None)
+        if fold is None:
+            continue
+        kept, gone = (fold, age) if age.level == "note" else (age, fold)
+        others = {(o.record, o.slot): o for o in (*gone.others, *kept.others)}
+        held[held.index(kept)] = replace(
+            kept, level=min(kept.level, gone.level, key=LEVELS.index), why=fold.why, person=fold.person,
+            others=tuple(others.pop((o.record, o.slot)) for o in kept.others) + tuple(others.values()),
+            mentions=tuple(dict.fromkeys((*kept.mentions, *gone.mentions))))
+        held.remove(gone)
+    return held
 
 
 # --------------------------------------------------------------------------- #

@@ -2588,7 +2588,9 @@ names = "The child's name and the name of the father or mother are the same."
 
 [facts.across.whose]
 role = "the {role}"
+deceased = "{role}"
 person = "this person"
+nobody = "this person"
 
 [facts.across.date]
 day = "{day} {month} {year}"
@@ -2608,7 +2610,7 @@ unknown = "with no year"
 
 [facts.across.record]
 short = "No. {number}, {year}"
-short_unnumbered = "the unnumbered record, {year}"
+short_unnumbered = { nom = "an unnumbered record, {year}", prep = "the unnumbered record, {year}" }
 
 [facts.across.record.birth]
 nom = "birth No. {number}, {year}"

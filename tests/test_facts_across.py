@@ -24,7 +24,8 @@ from verso.ru.domain import EventDate
 from verso.ru.dsl import (
     CensusRole, Gender, Month, Relationship, birth, birth_records, census_records, death, death_records, household, marriage, marriage_records,
     member, page, person, relative)
-from verso.ru.facts.across import CHECKS, LEVELS, Contradiction, Key, contradictions, keys_of, scope
+from verso.ru.facts.across import CHECKS, LEVELS, Contradiction, Key, contradictions, keys_of, scope, told_once
+from verso.ru.facts.across import _whose  # pyright: ignore[reportPrivateUsage]
 from verso.ru.facts.checks.birth_days import birth_day_findings
 from verso.ru.facts.checks.births import birth_claims_of
 from verso.ru.facts.checks.dates import date_order_findings
@@ -154,6 +155,45 @@ def test_a_father_named_otherwise_is_told_at_his_name():
     assert (found[0].at, str(found[0].value)) == ("father", "отец «Петръ»")
 
 
+def test_a_patronymic_made_of_the_father_is_told_as_the_father_the_record_names():
+    """A child's death names its father and writes no patronymic: «Саввичъ» is not to be found there."""
+    books = [births(1850, born(1, "Иванъ", person("Лука", "Ильинъ"))),
+             deaths(1852, died(1, "Иванъ", relatives=[parent(person("Савва", "Ильинъ"))]))]
+    found = told(books, folded(ivan=("1850/birth/m1/child", "1852/death/m1/deceased")))
+    assert lines(found) == {("1852/death/m1/deceased", "father:check"): "В рождении № 1, 1850 отец умершего назван «Лука»."}
+    assert (found[0].at, str(found[0].value)) == ("father", "отец «Савва»")
+
+
+def test_the_count_is_of_the_records_that_say_it():
+    """Two write the patronymic, in two spellings; the third names the father, and is listed beside them."""
+    def wed(year: int, patronymic: str) -> Any:
+        return weddings(year, marriage(1, 9, Month.JANUARY, person("Иванъ", patronymic), person("Анна", "Ильина")))
+
+    books = [births(1850, born(1, "Иванъ", person("Лука", "Ильинъ"))), wed(1871, "Лукинъ"), wed(1872, "Лукичъ"), wed(1875, "Савинъ")]
+    found = told(books, folded(ivan=("1850/birth/m1/child", *(f"{year}/marriage/1/groom" for year in (1871, 1872, 1875)))))
+    assert lines(found) == {("1875/marriage/1/groom", "father:check"): "В 2 других записях отчество жениха «Лукинъ»."}
+    assert [str(o.value) for o in found[0].others] == ["отчество «Лукинъ»", "отчество «Лукичъ»", "отец «Лука»"]
+
+
+def test_a_godparent_and_a_witness_are_named_as_they_stand():
+    books = [births(1849, born(1, "Карпъ", person("Фома", "Карповъ"))),
+             births(1850, born(1, "Иванъ", person("Петръ", "Лукинъ"), god_parent1=person("Фома", "Савинъ")))]
+    folds = folded(foma=("1849/birth/m1/father", "1850/birth/m1/godparent1"))
+    assert lines(told(books, folds)) == {
+        ("1850/birth/m1/godparent1", "father:check"): "В рождении № 1, 1849 отчество восприемника «Карповъ»."}
+    assert {str(_whose(slot, M)) for slot in ("witness1", "witness4")} == {"поручителя"}
+
+
+@pytest.mark.parametrize("number, segment, named", [
+    ("7/8", "7%2F8", "В росписи 1840 (двор 7/8) отчество отца «Савинъ»."),
+    (None, "_1", "В росписи 1840 (двор без номера) отчество отца «Савинъ».")])
+def test_a_household_is_named_by_the_number_its_roll_writes(number: str | None, segment: str, named: str):
+    books = [roll(1840, household(number, member(1, person("Фома", "Савинъ"), CensusRole.HEAD, age=30))),
+             births(1849, born(1, "Иванъ", person("Фома", "Карповъ")))]
+    found = told(books, folded(foma=(f"1840/household/{segment}/member1", "1849/birth/m1/father")))
+    assert lines(found) == {("1849/birth/m1/father", "father:check"): named}
+
+
 def test_a_patronymic_the_records_agree_on_and_an_unfolded_one_are_not_told():
     books, folds = _petr()
     assert told(books, {}) == []
@@ -188,6 +228,14 @@ def test_two_ages_are_set_against_each_other():
     found = lines(told(books, folded(foma=("1880/marriage/1/groom", "1858/household/7/member1"))))
     assert found[("1880/marriage/1/groom", "born:check")] == (
         "По возрасту Фома родился около 1860 года, а по возрасту в росписи 1858 (двор 7) — около 1838 года.")
+
+
+def test_an_unread_name_is_told_without_it():
+    books = [births(1850, born(3, "?", person("Петръ", "Лукинъ"), gender=F)),
+             weddings(1880, marriage(1, 9, Month.JANUARY, person("Фома", "Саввинъ"), person("?", "Петрова"), bride_age=18))]
+    found = lines(told(books, folded(she=("1850/birth/f3/child", "1880/marriage/1/bride"))))
+    assert found[("1880/marriage/1/bride", "born:check")] == (
+        "По возрасту этот человек родился около 1862 года, а рождение № 3 записано 1 марта 1850.")
 
 
 def test_two_deaths_of_one_person_are_told_to_both():
@@ -246,6 +294,30 @@ def test_a_child_after_a_parents_death(parent: str, gender: Gender, child: str, 
                      (f"1850/death/{letter}1/deceased", "posthumous:check"): dead}
 
 
+def test_an_unnumbered_wedding_is_named_in_both_tongues():
+    couple = person("Петръ", "Лукинъ"), person("Анна", "Ильина")
+    books = [births(1850, born(5, "Иванъ", couple[0], mother=couple[1])), weddings(1853, marriage(None, 9, Month.JANUARY, *couple))]
+    found = told(books, folded(petr=("1850/birth/m5/father", "1853/marriage/_1/groom"),
+                               anna=("1850/birth/m5/mother", "1853/marriage/_1/bride")))
+    [child] = [c for c in found if c.slot == "father"]
+    assert str(child.said) == "Брак родителей записан позже: запись без номера, 1853."
+    with i18n.use("en"):
+        assert str(child.said) == "The parents' wedding is recorded later: an unnumbered record, 1853."
+
+
+def test_a_record_is_said_to_say_what_it_says_and_not_what_the_check_reckoned_with():
+    """The check gives a roll's «около 1851» two years more and measures from the last day of 1853; a child whose birth
+    has no day is dated by the christening."""
+    books = [birth_records(*_BOOK, "1", VILLAGE, "Церковь", 1855, birth(5, M, None, 12, None, Month.MARCH, child=person("Иванъ"),
+                                                                        father=person("Петръ", "Лукинъ"))),
+             roll(1858, household("7", member(1, person("Петръ", "Лукинъ"), CensusRole.HEAD, previous_age=40, departure_year=1851,
+                                              departure_reason="умеръ")))]
+    found = {c.slot: c for c in told(books, folded(petr=("1855/birth/m5/father", "1858/household/7/member1")))}
+    assert {slot: str(c.value) for slot, c in found.items()} == {"father": "крещение 12 марта 1855", "member1": "смерть около 1851 года"}
+    assert [str(o.value) for o in found["father"].others] == ["смерть около 1851 года"]
+    assert str(found["member1"].said).endswith("после смерти: крещение № 5, 1855.")
+
+
 # ------------------------------------------------------------------ the roll
 
 def test_a_rolls_year_of_birth_is_a_note_at_the_roll_alone():
@@ -280,6 +352,37 @@ def test_a_birth_dated_to_two_days():
         ("1925/marriage/1/groom", "birth_day:check"): "По другой записи тот же день рождения, но по старому стилю: 5 марта 1899."}
 
 
+def _roll_day(year: int, day: int) -> Any:
+    return roll(year, household("7", member(1, person("Иванъ", "Петровъ"), CensusRole.HEAD, birth_year=1849, birth_month=Month.MARCH,
+                                            birth_day=day)))
+
+
+def test_a_third_record_of_the_same_other_day_is_told_too():
+    def wed(year: int) -> Any:
+        return weddings(year, marriage(1, 9, Month.JANUARY, person("Иванъ", "Петровъ"), person("Анна", "Ильина"),
+                                       groom_birth_date=EventDate(1899, Month.MARCH, 9)))
+
+    books = [births(1899, born(3, "Иванъ", person("Петръ", "Лукинъ"), 5)), wed(1925), wed(1927)]
+    found = told(books, folded(ivan=("1899/birth/m3/child", "1925/marriage/1/groom", "1927/marriage/1/groom")))
+    assert {(c.record.split("/")[2], c.check) for c in found} == {(year, "birth_day") for year in ("1899", "1925", "1927")}
+    assert [len(c.others) for c in found] == [2, 1, 1]
+
+
+def test_two_rolls_that_give_two_days_are_told_as_any_two_records():
+    found = told([_roll_day(1858, 5), _roll_day(1869, 9)], folded(ivan=("1858/household/7/member1", "1869/household/7/member1")))
+    assert lines(found) == {
+        ("1858/household/7/member1", "birth_day:check"): "По другой записи день рождения другой: 9 марта 1849.",
+        ("1869/household/7/member1", "birth_day:check"): "По другой записи день рождения другой: 5 марта 1849."}
+
+
+def test_a_rolls_day_in_the_new_style_is_told_so():
+    books = [births(1849, born(3, "Иванъ", person("Петръ", "Лукинъ"), 5)), _roll_day(1858, 17)]
+    found = told(books, folded(ivan=("1849/birth/m3/child", "1858/household/7/member1")))
+    assert lines(found) == {("1858/household/7/member1", "birth_day:note"):
+                            "По другой записи тот же день рождения, но по старому стилю: 5 марта 1849."}
+    assert found[0].confidence == "LOW"
+
+
 # ------------------------------------------------------------------ the age at death
 
 def _anna(age: Any = 4, **more: Any) -> list[Any]:
@@ -309,6 +412,26 @@ def test_an_infants_birth_is_named_to_the_month():
     """«Около 1917 года» against 5 March 1917 would contradict nothing."""
     [dead] = [c for c in told(_anna("2 мес"), {}) if c.level != "note"]
     assert str(dead.said) == "По возрасту Анна родилась около декабря 1917 года, а рождение № 1 записано 5 марта 1917."
+
+
+def test_an_age_that_gives_the_year_of_the_birth_is_named_to_the_month_too():
+    books = [births(1917, born(1, "Анна", person("Петръ", "Лукинъ"), 5, Month.DECEMBER, gender=F)),
+             deaths(1919, died(2, "Анна", 10, Month.JANUARY, gender=F, age=2, relatives=[parent(person("Петръ", "Лукинъ"))]))]
+    [dead] = [c for c in told(books, {}) if c.level != "note"]
+    assert str(dead.said) == "По возрасту Анна родилась около января 1917 года, а рождение № 1 записано 5 декабря 1917."
+    assert str(dead.value) == "по возрасту рождение около января 1917 года"
+
+
+def test_what_the_fold_and_the_names_both_find_is_shown_once():
+    found = told(_anna(), folded(anna=("1917/birth/f1/child", "1918/death/f2/deceased")))
+    assert len(found) == 4
+    shown = {c.slot: c for c in told_once(found)}
+    assert {(slot, c.check, c.level, c.person) for slot, c in shown.items()} == {
+        ("child", "born", "check", "anna"), ("deceased", "death_age", "check", "anna")}
+    assert len(told_once(found)) == 2 and all(len(c.others) == 1 for c in shown.values())
+    assert shown["deceased"].answers == ("source_age_error", "namesake")
+    unfolded = told(_anna(), {})
+    assert told_once(unfolded) == unfolded
 
 
 # ------------------------------------------------------------------ a whole village
@@ -456,7 +579,7 @@ def test_the_catalogs_name_every_kind_of_record_in_every_way_it_is_named():
     named = {f"{kind}.{case}{end}" for kind in {*kinds, "baptism"} for case in ("nom", "prep")
              for end in ("", "_undated" if kind == "external" else "_unnumbered")}
     named |= {f"{kind}.bare{end}" for kind in ("birth", "baptism") for end in ("", "_unnumbered")}
-    assert held == named | {"short", "short_unnumbered"}
+    assert held == named | {"short", "short_unnumbered.nom", "short_unnumbered.prep"}
 
 
 def test_folds_are_read_off_the_exports_file():

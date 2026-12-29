@@ -152,6 +152,8 @@ for c in contradictions(facts_of_files(files), folds_of(persons)):   # a village
   gets a `note`. A roll's birth a year or two from the metric book's is a `note` at the roll alone.
 - **Unread records are asked too.** The commands read what is reviewed; a card is where a record gets reviewed.
 - **An age at death needs no fold**: the child is found by its name and its parent's, as `verso death-age` finds it.
+- **`told_once` is for the page.** An age at death against a birth folded with it is found by the fold and by the names;
+  of one record's lines, or one person's, `told_once` makes the two one.
 - **One record can be reckoned again.** Keep `keys_of` of each record; of a changed one, `scope` names the records to
   read (`facts_on_json` reads one) and the findings to replace, and what comes of them is what the whole village says.
 

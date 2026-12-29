@@ -2383,7 +2383,9 @@ names = "Совпали имя ребёнка и имя отца или мате
 
 [facts.across.whose]
 role = "{role}"
+deceased = "{role}"
 person = "этого человека"
+nobody = "этот человек"
 
 [facts.across.date]
 day = "{day} {month} {year}"
@@ -2398,12 +2400,12 @@ year = "в {year} году"
 about = "около {date}"
 before = "до {date}"
 after = "после {date}"
-between = "от {start} до {end}"
+between = "в промежутке от {start} до {end}"
 unknown = "без года"
 
 [facts.across.record]
 short = "№ {number}, {year}"
-short_unnumbered = "записи без номера, {year}"
+short_unnumbered = { nom = "запись без номера, {year}", prep = "записи без номера, {year}" }
 
 [facts.across.record.birth]
 nom = "рождение № {number}, {year}"
