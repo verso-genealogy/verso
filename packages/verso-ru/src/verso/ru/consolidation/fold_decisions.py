@@ -19,7 +19,8 @@ the same decisions again change nothing. A decision that contradicts what someon
 why (`REFUSED`): a comment stands on the call that would go, the mention taken out is the one whose profile the fold
 keeps. One that only has to wait — neither record is read yet, so the translation gives neither a profile — is `WAITS`.
 
-**What a mention taken out leaves.** A person of one mention goes too, unless it would take something with it: what
+**What a mention taken out leaves.** The fold's entry in `geni.py` as it is: a `moved=True` and a `keeper=` written when
+the mention joined an applied fold move nothing without it, and `verso stale-moved --prune` retires them. A person of one mention goes too, unless it would take something with it: what
 `person(…)` or `geni(…)` say beside the mentions, a comment, a profile keyed by the person's id, a file that names the
 person. The village must be addressed by its records' ids and fold by its mentions (`[geni] addresses = "r1"`, no
 `legacy=`): the ids are what a decision names.
@@ -54,7 +55,8 @@ class Answer(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class Pair:
-    """An answer about two mentions (`r1` ids). Where it parts them, `b` is the one that leaves the fold."""
+    """An answer about two mentions (`r1` ids). Where it parts them, `b` is the one that leaves the fold: to take back
+    an answer that joined a mention to a fold, `b` is that mention — the folds do not say which of the two came last."""
     a: str
     b: str
     answer: Answer
