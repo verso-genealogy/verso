@@ -3,10 +3,12 @@
 `Birth.__init__` gives a newborn without a written status the one
 `child_status_for` derives from a parent — the father's when he has a status,
 else the mother's — and `Death.__init__` does the same for the deceased from the
-first FATHER relative with a status, else the first MOTHER. Both run BEFORE
+first FATHER relative with a status, else the first MOTHER, and from a foster
+parent where neither is named (`relationship.status_parents`). Both run BEFORE
 `RecordDefaults` fills anything, so only a status WRITTEN on the parent feeds
-the derivation; a newborn whose parents are left to the defaults takes the
-book's `status_male` / `status_female` itself.
+that derivation, and it is the one read here; parents left to the defaults give
+the child its form later, from the book's own status (`RecordDefaults.apply_to_birth`,
+`apply_to_death`).
 
 So a parent's `status=` that repeats the book's default is not always
 redundant. In one birth record the mother's «законная жена казенного
@@ -30,6 +32,7 @@ from verso.ru.linters.checks.census_redundancy import _call_func_name, _person_a
 from verso.ru.linters.checks.census_status_redundancy import _STATUS_INDEX
 from verso.ru.linters.checks.file_bindings import string_constants
 from verso.ru.linters.checks.status_words import words_of
+from verso.ru.relationship import Relationship, status_parents
 
 # birth(record_num, gender, …) / death(record_num, gender, …)
 _GENDER_INDEX = 1
@@ -65,18 +68,18 @@ def _gender(record: ast.Call) -> Gender | None:
     return None
 
 
-def _relatives(record: ast.Call, relationship: str) -> list[ast.Call]:
+def _relatives(record: ast.Call) -> list[tuple[ast.Call, Relationship | None]]:
     listed = _kwarg(record, "relatives")
     if not isinstance(listed, (ast.List, ast.Tuple)):
         return []
-    found: list[ast.Call] = []
+    found: list[tuple[ast.Call, Relationship | None]] = []
     for element in listed.elts:
         if not (isinstance(element, ast.Call) and _call_func_name(element) == "relative"):
             continue
         person = _person(element.args[0] if element.args else _kwarg(element, "person"))
         rel = element.args[1] if len(element.args) > 1 else _kwarg(element, "relationship")
-        if person is not None and isinstance(rel, ast.Attribute) and rel.attr == relationship:
-            found.append(person)
+        if person is not None and isinstance(rel, ast.Attribute):
+            found.append((person, Relationship.__members__.get(rel.attr)))
     return found
 
 
@@ -88,8 +91,7 @@ def _chain(record: ast.Call) -> tuple[ast.Call | None, list[ast.Call]]:
         parents = [_person(_kwarg(record, "father")), _person(_kwarg(record, "mother"))]
         return _person(_kwarg(record, "child")), [p for p in parents if p is not None]
     if verb == "death":
-        return (_person(_kwarg(record, "deceased")),
-                _relatives(record, "FATHER") + _relatives(record, "MOTHER"))
+        return _person(_kwarg(record, "deceased")), status_parents(_relatives(record))
     return None, []
 
 

@@ -30,7 +30,8 @@ What goes into each field, where a doubt goes, ages and dates, and when a file i
   book's form («Петровъ»). The modern form and the derivations are the library's.
 - **What a record implies is derived**: a newborn's patronymic and surname from the father (with
   no father named, the surname from the mother, a son's in its masculine form), a mother's surname
-  from her husband, a child's сословие from a parent's status, an unstated
+  from her husband, a child's сословие from a parent's status (a deceased's from a foster
+  parent's too, where neither parent is named; never from a stepparent's), an unstated
   status from the book's `RecordDefaults`. A value typed equal to its derivation is flagged by
   the linters as redundant.
 - **Ages, dates and places are the record's**: a burial age is an interval («1 год» is [1, 2)

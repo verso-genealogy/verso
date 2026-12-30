@@ -6,7 +6,7 @@ from verso.ru.domain.cause_of_death import NOT_IN_DOCUMENT
 from verso.ru.domain.person import Person
 from verso.ru.domain.status import Status
 from verso.ru.gender import Gender
-from verso.ru.relationship import Relationship
+from verso.ru.relationship import status_parents
 
 if TYPE_CHECKING:
     from verso.ru.dsl.records.births import Birth
@@ -155,11 +155,9 @@ class RecordDefaults:
             self.apply_to_person(rel.person)
         # The relatives first: a dead child of a father (else a mother) on the
         # book's default is the household's child, as in Death.__init__ — the
-        # first FATHER with a status, else the first MOTHER; a HUSBAND never.
-        father, mother = (next((rel.person for rel in d.relatives
-                                if rel.person.status and rel.relationship == kin), None)
-                          for kin in (Relationship.FATHER, Relationship.MOTHER))
-        _derive_child_status(d.deceased, father or mother)
+        # first of `status_parents` with a status; a HUSBAND never.
+        _derive_child_status(d.deceased, next(
+            (p for p in status_parents((rel.person, rel.relationship) for rel in d.relatives) if p.status), None))
         self.apply_to_person(d.deceased)
         self.apply_to_person(d.witness1)
         self.apply_to_person(d.witness2)

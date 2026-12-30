@@ -11,7 +11,7 @@ from verso.ru.dsl.records.reviewed import resolve_reviewed
 from verso.ru.domain.statuses import child_status_for
 from verso.ru.naming import (
     derive_old_patronymic, derive_patronymic, feminize_surname, get_gender_from_name, masculinize_surname)
-from verso.ru.relationship import Relationship, Relative, gender_from_relationship
+from verso.ru.relationship import Relationship, Relative, gender_from_relationship, status_parents
 from verso.core.records.ids import check_tag
 from verso.core.written import captures_written, shadow
 
@@ -269,21 +269,15 @@ class Death:
         # Like births, the first FATHER with a status is consulted exclusively
         # (a clergy/merchant father's child must not fall through to the
         # mother's estate); the first MOTHER with a status only when no such
-        # father exists. HUSBAND is deliberately out of scope: a wife's form
+        # father exists; the foster parents where neither a father nor a mother is
+        # named (`status_parents`). HUSBAND is deliberately out of scope: a wife's form
         # (жена / законная жена) is a vocabulary choice the source makes, not
         # a derivation. A parent left to the book's default has no status yet;
         # `RecordDefaults.apply_to_death` styles the relatives first and derives
         # the deceased from them the same way (2026-10-09).
         if self.deceased is not None and self.deceased.status is None:
-            parent = next(
-                (rel.person for rel in self.relatives
-                 if rel.person and rel.person.status
-                 and rel.relationship == Relationship.FATHER), None)
-            if parent is None:
-                parent = next(
-                    (rel.person for rel in self.relatives
-                     if rel.person and rel.person.status
-                     and rel.relationship == Relationship.MOTHER), None)
+            parent = next((p for p in status_parents((rel.person, rel.relationship) for rel in self.relatives)
+                           if p and p.status), None)
             if parent is not None and parent.status:
                 derived = child_status_for(str(parent.status), self.deceased.gender)
                 if derived is not None:

@@ -172,6 +172,14 @@ def test_the_newborns_parent_keeps_the_status_the_child_rests_on():
     assert _agree(grown.format(DEFAULTS), "SLC005") == 1
 
 
+def test_a_deceased_beside_a_foster_father_rests_on_his_status_and_beside_a_stepfather_does_not():
+    base = (f'b = death_records({HEAD}, 1857, death(1, Gender.MALE, 3, 4, '
+            'deceased=person("Иван", status=YASAK_PEASANT_MALE), '
+            f'relatives=[relative(person("Петр", status=SOLDIER), Relationship.%s)]), {DEFAULTS})')
+    assert _agree(base % "FOSTER_FATHER", "SLC005") == 0             # unwritten it would be «солдатский сын»
+    assert _agree(base % "STEP_FATHER", "SLC005") == 1
+
+
 def test_no_names_table_is_no_crash(tmp_path: Path):
     """The gender of a witness comes from the names table; a workspace without one reads it as unknown, as the
     check does when it cannot read the table."""

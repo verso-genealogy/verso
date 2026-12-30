@@ -23,7 +23,8 @@ explicit status there yields the derived value, not the default.
 
 **Nor the parent that derivation reads** (`checks/newborn_status.py`, shared
 with `single_line_calls`). Only a WRITTEN parent status feeds it — the father's, else the
-mother's; a death's first FATHER relative, else MOTHER — so when it is the one written
+mother's; a death's first FATHER relative, else MOTHER, a foster parent where neither is
+named (`relationship.status_parents`) — so when it is the one written
 status the newborn's rests on, it is not redundant even though it equals the default:
 without it the child takes the book's `status_male`/`status_female` («казенная
 крестьянка») instead of the derived form («казенная крестьянская дочь»). Every repeated

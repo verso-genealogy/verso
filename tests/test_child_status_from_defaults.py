@@ -13,7 +13,8 @@ import unittest
 from corpus.statuses import GOLOVLEV_PEASANT, GOLOVLEV_PEASANT_FEMALE, GOLOVLEV_PEASANT_SON
 from verso.ru.domain import Gender, RecordDefaults, person
 from verso.ru.domain.statuses import (
-    PEASANT_DAUGHTER, PEASANT_FEMALE, PEASANT_MALE, PEASANT_SON, PEASANT_WIFE, PRIEST)
+    ECON_PEASANT_DAUGHTER, ECON_PEASANT_FEMALE, ECON_PEASANT_MALE, PEASANT_DAUGHTER, PEASANT_FEMALE, PEASANT_MALE,
+    PEASANT_SON, PEASANT_WIFE, PRIEST, SOLDIER, SOLDIER_SON)
 from verso.ru.dsl.records.births import birth, birth_records
 from verso.ru.dsl.records.deaths import death, death_records
 from verso.ru.relationship import Relationship, relative
@@ -80,6 +81,45 @@ class Deaths(unittest.TestCase):
                                  relatives=[relative(person("Петръ"), Relationship.HUSBAND)]))
         assert wife is not None
         self.assertEqual(PEASANT_FEMALE, wife.status)
+
+
+class FosterAndStepParents(unittest.TestCase):
+    """«У крестьянина пріемышъ Анна»: a foster parent's estate gives the child's form, a stepparent's never."""
+
+    def _status(self, gender, name, *relatives):
+        [deceased] = _deceased(death(1, gender, 1, 2, deceased=person(name), age=2, relatives=list(relatives)))
+        assert deceased is not None
+        return deceased.status
+
+    def test_a_foster_father_on_the_default(self):
+        foster = relative(person("Петръ"), Relationship.FOSTER_FATHER)
+        self.assertEqual(PEASANT_DAUGHTER, self._status(Gender.FEMALE, "Анна", foster))
+        self.assertEqual(PEASANT_SON, self._status(Gender.MALE, "Иванъ", foster))
+
+    def test_a_foster_mother_on_the_default(self):
+        self.assertEqual(PEASANT_SON, self._status(
+            Gender.MALE, "Иванъ", relative(person("Марія"), Relationship.FOSTER_MOTHER)))
+
+    def test_a_foster_parents_written_status(self):
+        self.assertEqual(ECON_PEASANT_DAUGHTER, self._status(
+            Gender.FEMALE, "Анна", relative(person("Петръ", status=ECON_PEASANT_MALE), Relationship.FOSTER_FATHER)))
+        self.assertEqual(ECON_PEASANT_DAUGHTER, self._status(
+            Gender.FEMALE, "Анна", relative(person("Марія", status=ECON_PEASANT_FEMALE), Relationship.FOSTER_MOTHER)))
+
+    def test_a_parent_named_beside_a_foster_parent_is_asked_alone(self):
+        # The mother stands on the book's default, the foster father's status is written: hers all the same.
+        self.assertEqual(PEASANT_SON, self._status(
+            Gender.MALE, "Иванъ",
+            relative(person("Петръ", status=SOLDIER), Relationship.FOSTER_FATHER),
+            relative(person("Марія"), Relationship.MOTHER)))
+        self.assertEqual(SOLDIER_SON, self._status(
+            Gender.MALE, "Иванъ", relative(person("Петръ", status=SOLDIER), Relationship.FOSTER_FATHER)))
+
+    def test_a_stepparent_gives_nothing(self):
+        for relationship, name in ((Relationship.STEP_FATHER, "Петръ"), (Relationship.STEP_MOTHER, "Марія")):
+            with self.subTest(relationship=relationship.name):
+                self.assertEqual(PEASANT_FEMALE, self._status(
+                    Gender.FEMALE, "Анна", relative(person(name), relationship)))
 
 
 if __name__ == "__main__":
