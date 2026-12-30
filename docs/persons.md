@@ -50,10 +50,15 @@ person("ignatij_brjukvin",
   - `fixed=` lists what overrides the records.
 
   A place is one of the corpus's places, by key. A fact no enabled target reads is a load error.
-- `accepted=[Accepted(check, id, …)]` says that the person's records disagree, that this is known, and that they are
-  one person all the same: the check that finds the disagreement (`father`, `born`, `died`, `order`, `premarital`,
-  `posthumous`, `birth_day`) and the mentions of this person it is found on. It changes nothing a target shows, and
-  no check hears it yet. An error of the source itself is said in its record instead (`source_age_error=`).
+- `accepted=[Accepted(check, id, …, why="…")]` says that the person's records disagree, that this is known, and that
+  they are one person all the same: the check that finds the disagreement (`father`, `born`, `died`, `order`,
+  `premarital`, `posthumous`, `birth_day`), the mentions of this person it is found on and, if you like, the reason.
+  It changes nothing a target shows. `verso facts --check` no longer reports the disagreement of those records; a third
+  record that disagrees with them is reported. Two fathers' names each answered
+  against a third record are known to differ from each other too, and so on along the answers. The
+  answer to a child born before the wedding is of the earliest wedding, to one born after a parent's death of the
+  latest death: another record that dates the wedding later still, or the death earlier, adds nothing. An error of the source itself is said in its record instead
+  (`source_age_error=`).
 
 An answer about two mentions («one person», «two people», «not known») is written into the folds by
 `verso.ru.consolidation.fold_decisions.decide`, one at a time: a decision whose folds do not load leaves the files as

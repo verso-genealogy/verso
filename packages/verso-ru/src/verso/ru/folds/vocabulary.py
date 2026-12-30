@@ -14,9 +14,10 @@ The facts: `Name(given, patronymic, surname, maiden, aliases)`; the events `Birt
 each `(date, place)` — `Death(after=1894)` and `Birth(before=…)` are a `Date` with its range —; `Residence(place)`,
 `Occupation(text)`, `CauseOfDeath(text)`, `Sex(gender)`. A place is a corpus place by its name (`places.toml`).
 
-Beside the modes stands `accepted=[Accepted("born", "r1:…", "r1:…"), …]`: the person's records are known to disagree in
-that point, and it is one person all the same. It is no fact of the person, so no target reads it: it is an answer to
-the check that finds the disagreement, kept for that check to hear — none of this version does yet. The point is a check's code (`CHECKS`), the ids the mentions it was found on.
+Beside the modes stands `accepted=[Accepted("born", "r1:…", "r1:…", why="…"), …]`: the person's records are known to
+disagree in that point, and it is one person all the same. It is no fact of the person, so no target reads it: it is an
+answer to the check that finds the disagreement, which hears it (`verso.ru.facts.known`). The point is a check's code
+(`CHECKS`), the ids the mentions it was found on, `why` the reason, where one was given.
 
 `READERS` says which target reads each (mode, field) pair: a fact no enabled target reads is a load error (D3), so a
 value cannot sit in a fold doing nothing — `fixed=[Sex(…)]` today, which no target reads.
@@ -208,18 +209,22 @@ CHECKS: tuple[str, ...] = ("father", "born", "died", "order", "premarital", "pos
 
 @dataclass(frozen=True, slots=True, init=False)
 class Accepted:
-    """A disagreement of a person's records that is known and leaves them one person: the check's code, and the ids of
-    the mentions it was found on."""
+    """A disagreement of a person's records that is known and leaves them one person: the check's code, the ids of the
+    mentions it was found on, and why the records disagree, in a line of words."""
     check: str
     mentions: tuple[str, ...]
+    why: str | None = None
 
-    def __init__(self, check: str, *mentions: str) -> None:
+    def __init__(self, check: str, *mentions: str, why: str | None = None) -> None:
         if check not in CHECKS:
             raise _refuse(t("folds.vocabulary.check", check=repr(check), checks=", ".join(CHECKS)))
         if not mentions or not all(isinstance(m, str) and m for m in mentions):  # pyright: ignore[reportUnnecessaryIsInstance] — as written
             raise _refuse(t("folds.vocabulary.accepted_mentions", value=repr(mentions)))
+        if why is not None and not (isinstance(why, str) and why.strip() and why.isprintable()):  # pyright: ignore[reportUnnecessaryIsInstance] — as written
+            raise _refuse(t("folds.vocabulary.accepted_why", value=repr(why)))
         object.__setattr__(self, "check", check)
         object.__setattr__(self, "mentions", tuple(mentions))
+        object.__setattr__(self, "why", why)
 
 
 # --- what a fact sets: (fact, field) pairs, in a fixed order

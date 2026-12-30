@@ -183,6 +183,11 @@ def set_keyword(text: str, call: ast.Call, name: str, value: str) -> str:
     return _splice(text, at, at, f", {name}={value}")
 
 
+def replace_node(text: str, node: ast.AST, new: str) -> str:
+    """The source with one node written as `new`, where it stands."""
+    return _splice(text, _start(text, node), _end(text, node), new)
+
+
 def append_keyword(text: str, call: ast.Call, name: str, value: str) -> str:
     """A keyword the call lacks, on a line of its own after its last argument, under its second."""
     pad = " " * _column(text, call.args[1] if len(call.args) > 1 else call.args[0])

@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from verso.ru.facts.identity import Identity, self_identity
+from verso.ru.facts.known import Known, nothing_known
 from verso.ru.facts.model import (
     AssertionSet, BaptizedOn, BornOn, Bound, BuriedOn, Dated, DiedOn, DivorcedOn, FactDate, MarriedOn, SurvivedUntil)
 from verso.ru.facts.projection import canonical_name
@@ -121,8 +122,13 @@ HINTS = {
 OrderFindings = dict[str, list[tuple[str, str, str, Any, Any]]]
 
 
+#: Two of the orderings a reader is told of as another disagreement (`verso.ru.facts.across`): answered as that, they
+#: are answered here.
+_TOLD_AS: dict[str, tuple[str, ...]] = {"burial_before_death": ("died",), "baptism_before_birth": ("born", "birth_day")}
+
+
 def date_order_findings(facts: AssertionSet,
-                        identity: Identity) -> tuple[OrderFindings, OrderFindings]:
+                        identity: Identity, known: Known = nothing_known) -> tuple[OrderFindings, OrderFindings]:
     """Events dated before an earlier event of the same life, on assertions:
     (inside one entry, across entries).
 
@@ -152,7 +158,8 @@ def date_order_findings(facts: AssertionSet,
     christening that precedes a birth year asserted by a DIFFERENT record.
     That is not a misdated christening — it is a consolidation signal, two
     records that may not be one person, and it is labelled as one rather than
-    being printed under the oracle's birth-date advice.
+    being printed under the oracle's birth-date advice. One the folds say is
+    `known` is left out.
     """
     believed = facts.believed()
     dated_death = held(believed, kind=DiedOn, identity=identity)
@@ -173,6 +180,8 @@ def date_order_findings(facts: AssertionSet,
                 continue
             bucket = (within if c.left.cite.record_id == c.right.cite.record_id
                       else across)
+            if bucket is across and known(c.who, c.left.cite, c.right.cite, "order", *_TOLD_AS.get(kind, ())) is not None:
+                continue
             bucket.setdefault(canonical_name(c.who) or "", []).append(
                 (kind, event, reference, c.left, c.right))
     for left, right, kind, event, reference in within_orderings():

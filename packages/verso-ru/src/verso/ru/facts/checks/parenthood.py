@@ -35,6 +35,7 @@ from dataclasses import dataclass
 from verso.ru.church_calendar.julian import JulianDate, day_number, from_jdn
 from verso.ru.facts.checks.dates import as_read
 from verso.ru.facts.identity import Identity, IdentityKey
+from verso.ru.facts.known import Known, nothing_known
 from verso.ru.facts.model import (
     AssertionSet, BaptizedOn, BornOn, BuriedOn, Citation, DiedOn, MarriedOn, ParentOf, SpouseOf)
 from verso.ru.facts.projection import canonical_name
@@ -144,7 +145,7 @@ def _last_death(key: IdentityKey, deaths: dict[IdentityKey, tuple[DiedOn, ...]],
     return max(ends, key=lambda t: t[0]) if ends else None
 
 
-def posthumous_births(facts: AssertionSet, identity: Identity) -> list[PosthumousFinding]:
+def posthumous_births(facts: AssertionSet, identity: Identity, known: Known = nothing_known) -> list[PosthumousFinding]:
     deaths = held(facts, kind=DiedOn, identity=identity)
     burials = held(facts, kind=BuriedOn, identity=identity)
     found: list[PosthumousFinding] = []
@@ -155,7 +156,7 @@ def posthumous_births(facts: AssertionSet, identity: Identity) -> list[Posthumou
         allowed = FATHER_DAYS if role == "father" else 0
         for child_day, cite in children.values():
             days = child_day - end[0]
-            if days > allowed:
+            if days > allowed and known(key, cite, end[1], "posthumous") is None:
                 found.append(PosthumousFinding(
                     parent=canonical_name(key) or "", role=role, child_cite=cite,
                     born=from_jdn(child_day), died=from_jdn(end[0]), death_cite=end[1],
@@ -188,7 +189,7 @@ def _weddings(facts: AssertionSet, identity: Identity
     return out
 
 
-def premarital_births(facts: AssertionSet, identity: Identity) -> list[PremaritalFinding]:
+def premarital_births(facts: AssertionSet, identity: Identity, known: Known = nothing_known) -> list[PremaritalFinding]:
     weddings = _weddings(facts, identity)
     found: list[PremaritalFinding] = []
     for record in facts.records():
@@ -203,7 +204,7 @@ def premarital_births(facts: AssertionSet, identity: Identity) -> list[Premarita
         if father is None or mother is None or (wedding := weddings.get(frozenset((father, mother)))) is None:
             continue
         days = wedding[0] - child[0]
-        if days > 0:
+        if days > 0 and all(known(who, child[1], wedding[1], "premarital") is None for who in (father, mother)):
             found.append(PremaritalFinding(
                 father=canonical_name(father) or "", mother=canonical_name(mother) or "", child_cite=child[1],
                 born=from_jdn(child[0]), married=from_jdn(wedding[0]), wedding_cite=wedding[1], days=days))

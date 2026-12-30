@@ -3470,6 +3470,7 @@ twice = "{field} дважды в одном {where}"
 unread = "{mode}: {field} — его не читает ни одна цель"
 check = "accepted: нет такой проверки {check} — одна из {checks}"
 accepted_mentions = "accepted: {value}: нужны id упоминаний, на которых записи расходятся"
+accepted_why = "accepted: why={value}: нужна причина словами, одной строкой"
 accepted_elsewhere = "accepted: {id} — не упоминание человека {person}"
 
 [folds.adapter]

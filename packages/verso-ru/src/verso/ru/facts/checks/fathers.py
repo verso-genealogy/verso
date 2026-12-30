@@ -43,8 +43,9 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 
 from verso.ru.facts.identity import Identity
+from verso.ru.facts.known import Known, nothing_known
 from verso.ru.facts.model import PATRONYMIC_FROM_FATHER, AssertionSet, Citation, Derived, NameClaim, ParentOf
-from verso.ru.facts.projection import canonical_name
+from verso.ru.facts.projection import canonical_key, canonical_name
 from verso.ru.gender import Gender
 from verso.ru.naming.fathers import father_keys, fold, name_stem, patronymic_keys
 from verso.ru.messages import t
@@ -190,12 +191,13 @@ def father_claims(facts: AssertionSet, identity: Identity) -> dict[str, list[Fat
 
 def father_findings(facts: AssertionSet, identity: Identity,
                     acknowledged: Callable[[Citation], str | None] | None = None,
-                    ) -> list[FatherFinding]:
+                    known: Known = nothing_known) -> list[FatherFinding]:
     """People whose father claims disagree: fold signals first, HIGH first,
     then the most records standing apart.
 
     `acknowledged` returns the entry's own note that its kin names disagree
-    (`source_kin_error=`), which stands a within-record pair down."""
+    (`source_kin_error=`), which stands a within-record pair down; a pair of two
+    records the folds say is `known` is no finding."""
     found: list[FatherFinding] = []
     for canonical, claims in father_claims(facts, identity).items():
         joined = groups(tuple(claims))
@@ -210,11 +212,14 @@ def father_findings(facts: AssertionSet, identity: Identity,
                 if group_of[id(a)] == group_of[id(b)]:
                     continue
                 if a.cite.record_id != b.cite.record_id:
-                    across.append((a, b))
+                    if known(canonical_key(canonical), a.cite, b.cite, "father") is None:
+                        across.append((a, b))
                 elif acknowledged is not None and (note := acknowledged(a.cite)):
                     noted.append((a, b, note))
                 else:
                     within.append((a, b))
+        if not (across or within or noted):
+            continue
         found.append(FatherFinding(canonical=canonical, groups=tuple(joined),
                                    across=tuple(across), within=tuple(within),
                                    acknowledged=tuple(noted)))
