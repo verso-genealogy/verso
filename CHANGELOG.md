@@ -5,6 +5,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.102 — 2026-12-30
+
+The checks of the facts hear what the person folds say is known (`accepted=[Accepted(…)]`). A corpus that has such
+answers finds fewer findings in `verso facts --check` and lower counts in its `facts_findings.tsv`, which
+`verso facts-snapshot` writes anew. Nothing a target writes moves.
+
+### Added
+
+- `Accepted(check, id, …, why="…")`: why the records of one person disagree, in words. `persons.json` carries it, and
+  `fold_decisions.Accept(why=…)` writes it.
+- `verso.ru.facts.known`: `answers_to` says which `Accepted` cover a line of `verso.ru.facts.across`.
+
+### Changed
+
+- `verso facts --check` and `verso facts-snapshot` hear `accepted=[Accepted(…)]` of the person folds: `father-claims`,
+  `birth-claims`, `death-claims`, `date-order`, `premarital-birth`, `posthumous-birth` and `birth-days` leave out the
+  disagreement of the records it names. A corpus with no `Accepted` in its folds reads the same reports.
+
 ## 0.1.101 — 2026-12-30
 
 A dead foster child's status moves where it is not written: «казенная крестьянка» of two years becomes «казенная
