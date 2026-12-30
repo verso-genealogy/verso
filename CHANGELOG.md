@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.103 — 2026-12-31
+
+No output of a corpus moves. The new commands need Verso App 0.54.0 on the server.
+
+### Added
+
+- `verso agent` reads the leaf numbers of an album: `frames` gives its frames, `frame` one of them as it was shot (`--box` for a part of it),
+  `task --kind numbers` what the server asks its model with, and `mark` sends the numbers (`agent-marks-v1`; `AgentClient.mark`). They wait on
+  the album's page for its person, who ticks «send leaf numbers» on connecting the agent; `status` and `withdraw` take such an upload too. A server
+  of an earlier Verso App has none of it and refuses them.
+
 ## 0.1.102 — 2026-12-30
 
 The checks of the facts hear what the person folds say is known (`accepted=[Accepted(…)]`). A corpus that has such
