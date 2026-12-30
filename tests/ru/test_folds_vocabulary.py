@@ -13,6 +13,7 @@ from verso.core.folds.load import collecting, run_file
 from verso.ru.domain import person as record_person
 from verso.ru.dsl.persons import (Baptism, Birth, Burial, CauseOfDeath, Date, Death, Gender, Known, Name,
                                   Occupation, Reject, Residence, Sex, implied, person)
+from verso.ru.dsl.persons import Accepted
 from verso.ru.dsl.records.census import CensusRole, household, member
 from verso.ru.folds.calls import options_of
 from verso.ru.folds.rules import implies, is_person, name_part, slug_of
@@ -184,3 +185,10 @@ def test_every_a1_row_has_a_home(row: str, mode: Mode, name: str):
 def test_inert_rows_have_none(row: str, mode: Mode, name: str):
     assert not read_by(mode, name), row
     assert set(READERS) == {"geni"}
+
+
+@pytest.mark.parametrize("why", ["", "  ", "две\nстроки", 5])
+def test_a_reason_is_words_on_one_line(why: object):
+    with pytest.raises(FoldError):
+        Accepted("born", M, why=why)  # pyright: ignore[reportArgumentType]
+    assert Accepted("born", M, why="описка").why == "описка"

@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from verso.core.pipeline.config import config_text
 from verso.core import workspace
+from verso.ru.consolidation.apart import said_known
 from verso.ru.facts.extract.births import facts_from_births
 from verso.ru.facts.extract.census import facts_from_census
 from verso.ru.facts.extract.deaths import facts_from_deaths
@@ -341,7 +342,7 @@ def date_order(village_dir: Path) -> tuple[str, int]:
     """`verso facts --check date-order` — see `date_order_findings`."""
     facts, gen, slots = consolidated_facts(village_dir)
     identity = consolidated_identity(gen, slots.object_of)
-    return date_order_report(*date_order_findings(facts, identity), gen,
+    return date_order_report(*date_order_findings(facts, identity, said_known(village_dir, facts, identity)), gen,
                              alone=entries_alone(facts, unplaced_within(facts, identity)))
 
 
@@ -580,9 +581,9 @@ def birth_claims(village_dir: Path, *, min_gap_years: float = 0.0) -> tuple[str,
     from verso.ru.facts.projection import consolidated_identity
 
     facts, gen, slots = consolidated_facts(village_dir)
-    found = birth_claims_of(facts.believed(),
-                            consolidated_identity(gen, slots.object_of),
-                            min_gap_years=min_gap_years)
+    identity = consolidated_identity(gen, slots.object_of)
+    found = birth_claims_of(facts.believed(), identity, min_gap_years=min_gap_years,
+                            known=said_known(village_dir, facts, identity))
     profiles = gen.canonical_profiles()
 
     def name_of(res_name: str) -> str:
@@ -702,7 +703,8 @@ def death_claims_report(village_dir: Path) -> tuple[str, int]:
     from verso.ru.consolidation.profile_reading import display_name
 
     facts, gen, slots = consolidated_facts(village_dir)
-    found = death_claims(facts.believed(), consolidated_identity(gen, slots.object_of))
+    identity = consolidated_identity(gen, slots.object_of)
+    found = death_claims(facts.believed(), identity, said_known(village_dir, facts, identity))
     profiles = gen.canonical_profiles()
 
     def name_of(res_name: str) -> str:
@@ -870,6 +872,7 @@ def parenthood_report(village_dir: Path, check: str) -> tuple[str, int]:
     facts, gen, slots = consolidated_facts(village_dir)
     believed = facts.believed()
     identity = consolidated_identity(gen, slots.object_of)
+    known = said_known(village_dir, facts, identity)
     profiles = gen.canonical_profiles()
 
     def name_of(res_name: str) -> str:
@@ -877,13 +880,13 @@ def parenthood_report(village_dir: Path, check: str) -> tuple[str, int]:
         return display_name(profile) if profile is not None else res_name
 
     if check == "posthumous-birth":
-        posthumous = posthumous_births(believed, identity)
+        posthumous = posthumous_births(believed, identity, known)
         return format_posthumous(posthumous, name_of), (1 if posthumous else 0)
     if check == "premarital-birth":
-        premarital = premarital_births(believed, identity)
+        premarital = premarital_births(believed, identity, known)
         return format_premarital(premarital, name_of), (1 if premarital else 0)
     if check == "birth-days":
-        days = birth_day_findings(believed, identity)
+        days = birth_day_findings(believed, identity, known=known)
         return format_birth_days(days, name_of), (1 if days else 0)
     spans = children_spans(believed, identity)
     return format_children_span(spans, name_of), (1 if spans else 0)
@@ -1006,8 +1009,8 @@ def father_claims_report(village_dir: Path) -> tuple[str, int]:
     from verso.ru.consolidation.profile_reading import display_name
 
     facts, gen, slots = consolidated_facts(village_dir)
-    found = father_findings(facts.believed(), consolidated_identity(gen, slots.object_of),
-                            kin_error_notes(gen))
+    identity = consolidated_identity(gen, slots.object_of)
+    found = father_findings(facts.believed(), identity, kin_error_notes(gen), said_known(village_dir, facts, identity))
     profiles = gen.canonical_profiles()
 
     def name_of(res_name: str) -> str:

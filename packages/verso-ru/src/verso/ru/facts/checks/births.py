@@ -14,6 +14,7 @@ from typing import Any, cast
 
 from verso.ru.ages import DAYS_PER_YEAR, age_bounds
 from verso.ru.facts.identity import IdentityKey
+from verso.ru.facts.known import Known, nothing_known
 from verso.ru.facts.model import AgedYears, Assertion, AssertionSet, BornOn
 from verso.ru.facts.rules.disagreement import contradictions, held
 
@@ -165,7 +166,7 @@ class BirthFinding:
 
 
 def birth_claims_of(facts: AssertionSet, identity: Any, *,
-                    min_gap_years: float = 0.0) -> list[BirthFinding]:
+                    min_gap_years: float = 0.0, known: Known = nothing_known) -> list[BirthFinding]:
     """People holding two birth claims that cannot both be true, widest first.
 
     WHO is the disagreement rule's to say, over the three pairings of
@@ -173,13 +174,14 @@ def birth_claims_of(facts: AssertionSet, identity: Any, *,
     when every gap they hold rests on an old age made older by no more than
     the books make one — the way a parish errs, not the way two people differ.
     WHAT is printed is every birth claim they hold, which is the question
-    `held` answers.
+    `held` answers. Two records whose disagreement is `known` make no gap.
     """
     gaps: dict[IdentityKey, list[BirthGap]] = {}
     for left, right in birth_pairs():
         for c in contradictions(facts, left=left, right=right,
                                 identity=identity, incompatible=birth_gap):
-            gaps.setdefault(c.who, []).append(cast(BirthGap, c.verdict))
+            if known(c.who, c.left.cite, c.right.cite, "born") is None:
+                gaps.setdefault(c.who, []).append(cast(BirthGap, c.verdict))
 
     claims: dict[IdentityKey, list[Assertion]] = {}
     for kind in dict.fromkeys(k for pair in birth_pairs() for k in pair):

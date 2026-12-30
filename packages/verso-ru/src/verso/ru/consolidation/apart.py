@@ -1,4 +1,4 @@
-"""What the folds say is NOT one person, as every discovery channel hears it.
+"""What the folds say of two people, or of one, as the discovery channels and the checks hear it.
 
 `different(…)` in a village's `persons/*.py` records an answer already given: these mentions, or persons, are two
 people. A channel that proposes them again asks the same question for ever, so each one asks here first
@@ -6,7 +6,8 @@ people. A channel that proposes them again asks the same question for ever, so e
 
 An answer reaches the whole fold: a mention kept apart from another keeps the persons they are folded into apart
 (`verso.core.folds.identity.Identity.apart`). A village whose folds say no `different(…)` costs nothing and hears
-nothing: its reports are what they were.
+nothing: its reports are what they were. The other answer, that the records of one person are known to disagree, is
+heard by the checks of the facts (`said_known`).
 """
 from __future__ import annotations
 
@@ -21,7 +22,9 @@ from verso.core.folds.load import fold_files, read_folds
 from verso.core.folds.model import FoldErrors, Folds
 from verso.core.pipeline import records
 from verso.ru.facts.identity import IdentityKey
+from verso.ru.facts.known import Known, known_of
 from verso.ru.facts.model import AssertionSet
+from verso.ru.folds.calls import options_of
 from verso.ru.messages import t
 
 #: Whether the folds keep two people apart, each by a res_name or a person's id.
@@ -68,6 +71,13 @@ def said_apart(village: Path, personas: Callable[[], Mapping[str, Iterable[str]]
     if not folds.different:
         return nobody
     return apart_by(Identity(folds, IdIndex({})), personas())
+
+
+def said_known(village: Path, facts: AssertionSet, identity: Any) -> Known:
+    """The disagreements between records that the village's folds say are known (`accepted=[Accepted(…)]`), as the
+    checks asked of `facts` hear them."""
+    return known_of(((a.check, a.mentions, a.why) for p in village_folds(village).persons for a in options_of(p).accepted),
+                    facts, identity)
 
 
 def some_apart(names: Iterable[str], apart: Apart) -> str:

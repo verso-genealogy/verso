@@ -307,6 +307,93 @@ def test_a_disagreement_is_accepted_and_taken_back(tmp_path: Path) -> None:
         assert _files(v) == before
 
 
+def _accepted(v: Path) -> tuple[Accepted, ...]:
+    person = _identity(v).person(_FOMA)
+    assert person is not None
+    return options_of(person).accepted
+
+
+def test_the_reason_is_written_with_it_and_another_replaces_it(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        _written(v, Accept("order", (GROOM, FATHER)))
+        kept = _files(v)
+        _written(v, Accept("father", (GROOM, FATHER), why="описка: \"Лукин\"\n  вместо Ильин"))
+        assert _accepted(v) == (Accepted("order", GROOM, FATHER), Accepted("father", GROOM, FATHER, why="описка: \"Лукин\" вместо Ильин"))
+        _written(v, Accept("father", (FATHER, GROOM), why="жена та же"))
+        assert [(a.check, a.why) for a in _accepted(v)] == [("order", None), ("father", "жена та же")]
+        assert _decide(v, Accept("father", (GROOM, FATHER))).status is Status.ALREADY, "a reason not named stays"
+        _written(v, Accept("father", (GROOM, FATHER), why=""))
+        assert [(a.check, a.why) for a in _accepted(v)] == [("order", None), ("father", None)]
+        _written(v, Accept("father", (GROOM, FATHER), why="жена та же"))
+        _written(v, Accept("father", (GROOM, FATHER), accepted=False))
+        assert _files(v) == kept
+
+
+def test_a_reason_may_hold_a_hash_and_the_answer_is_still_the_programs(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        _written(v, Pair(GROOM, FOMA_RS, Answer.ONE))
+        _written(v, Accept("father", (GROOM, FATHER), why="запись #5, https://example.org/#a"))
+        _written(v, Accept("father", (GROOM, FATHER), why="то же # снова"))
+        _written(v, Accept("born", (GROOM, FOMA_RS), why="лист #2"))
+        _written(v, Pair(GROOM, FOMA_RS, Answer.APART))
+        assert [a.check for a in _accepted(v)] == ["father"]
+        _written(v, Accept("father", (GROOM, FATHER), accepted=False))
+        assert _accepted(v) == ()
+
+
+def test_another_reason_stands_where_the_first_stood(tmp_path: Path) -> None:
+    """The comments beside `accepted=` stay with it, and what a person wrote inside it is not the program's to change."""
+    with _village(tmp_path) as v:
+        _written(v, Accept("father", (GROOM, FATHER), why="описка"))
+        _written(v, Accept("born", (GROOM, FATHER)))
+        rel, = (p for p in (v / "persons").glob("*.py") if "Accepted(" in p.read_text(encoding="utf-8"))
+        text, end = rel.read_text(encoding="utf-8"), f'"{FATHER}")])'
+        assert text.count(end) == 1
+        noted = text.replace(end, end.removesuffix(")") + ",  # помета\n       )")
+        rel.write_text(noted, encoding="utf-8")
+        outcome = _decide(v, Accept("father", (GROOM, FATHER), why="жена та же"))
+        assert outcome.status is Status.WRITTEN, outcome.why
+        assert rel.read_text(encoding="utf-8") == noted.replace('why="описка"', 'why="жена та же"')
+
+
+def test_an_answer_written_twice_is_one_after_another_reason(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        _written(v, Accept("father", (GROOM, FATHER)))
+        rel, = (p for p in (v / "persons").glob("*.py") if "Accepted(" in p.read_text(encoding="utf-8"))
+        text, one = rel.read_text(encoding="utf-8"), f'Accepted("father", "{GROOM}", "{FATHER}")'
+        rel.write_text(text.replace(one, f"{one}, {one}"), encoding="utf-8")
+        _written(v, Accept("father", (GROOM, FATHER), why="описка"))
+        assert _accepted(v) == (Accepted("father", GROOM, FATHER, why="описка"),)
+
+
+def test_a_reason_the_program_cannot_read_is_left_alone(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        _written(v, Accept("father", (GROOM, FATHER), why="описка"))
+        rel, = (p for p in (v / "persons").glob("*.py") if "Accepted(" in p.read_text(encoding="utf-8"))
+        rel.write_text(rel.read_text(encoding="utf-8").replace('why="описка"', 'why=str("описка")'), encoding="utf-8")
+        _refused(v, Accept("father", (GROOM, FATHER), why="другая"))
+        _refused(v, Accept("father", (GROOM, FATHER), accepted=False))
+
+
+def test_the_reports_hear_what_was_accepted(tmp_path: Path) -> None:
+    """Through the village's files: the folds, the translation and the report of `verso facts --check birth-claims`."""
+    from verso.ru.cli.facts import birth_claims
+    from verso.ru.cli.facts_snapshot import findings_snapshot
+
+    def counted() -> str:
+        return next(line for line in findings_snapshot(v).splitlines() if line.split()[:1] == ["birth-claims"])
+    with _village(tmp_path) as v:
+        births = v / "1850" / "zamanilovka_births_1850.py"      # the groom is 22 in 1849
+        text, father = births.read_text(encoding="utf-8"), 'father=person("Фома", "Лукинъ", "Брюквинъ")'
+        assert text.count(father) == 1
+        births.write_text(text.replace(father, f"{father}, father_age=60"), encoding="utf-8")
+        report, code = birth_claims(v)
+        assert code == 1 and "Фома" in report
+        before = counted()
+        assert _decide(v, Accept("born", (GROOM, FATHER), why="описка")).status is Status.WRITTEN
+        assert birth_claims(v)[1] == 0 and counted() != before
+
+
 def test_what_was_accepted_of_a_mention_goes_with_it(tmp_path: Path) -> None:
     with _village(tmp_path) as v:
         _written(v, Pair(GROOM, FOMA_RS, Answer.ONE))
@@ -337,13 +424,15 @@ def test_accepted_survives_the_folds_json_and_moves_nothing_translated(tmp_path:
     with _village(tmp_path) as v:
         config = structure(legacy_config(v).profiles_to_consolidate)
         _written(v, Accept("father", (GROOM, FATHER)))
+        _written(v, Accept("born", (GROOM, FATHER), why="описка"))
         folds, _ = read_folds(v)
         doc = encode(folds, v, {})
         person = next(p for p in doc["persons"] if p["id"] == _FOMA)  # pyright: ignore
         assert person["written"]["accepted"] == [  # pyright: ignore
-            {"kind": "Accepted", "check": "father", "mentions": [GROOM, FATHER]}]
+            {"kind": "Accepted", "check": "father", "mentions": [GROOM, FATHER]},
+            {"kind": "Accepted", "check": "born", "mentions": [GROOM, FATHER], "why": "описка"}]
         back = next(p for p in decode(doc).persons if p.id == _FOMA)
-        assert options_of(back).accepted == (Accepted("father", GROOM, FATHER),)
+        assert options_of(back).accepted == (Accepted("father", GROOM, FATHER), Accepted("born", GROOM, FATHER, why="описка"))
         assert structure(legacy_config(v).profiles_to_consolidate) == config
 
 

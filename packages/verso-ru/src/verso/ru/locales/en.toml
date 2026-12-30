@@ -3356,6 +3356,7 @@ twice = "{field} twice in one {where}"
 unread = "{mode}: {field} — no target reads it"
 check = "accepted: {check} is no check — one of {checks}"
 accepted_mentions = "accepted: {value}: the ids of the mentions the records disagree on"
+accepted_why = "accepted: why={value}: a reason in words, on one line"
 accepted_elsewhere = "accepted: {id} is no mention of {person}"
 
 [folds.adapter]

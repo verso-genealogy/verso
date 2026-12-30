@@ -11,7 +11,8 @@ answers here. Each is one of
 - `Pair(a, b, UNKNOWN)` — neither said: `b`'s mention taken out of the fold that holds both, or the `different(…)` of
   the two struck;
 - `Accept(check, mentions)` — the records of one person disagree and the disagreement is known:
-  `accepted=[Accepted("born", "r1:…", …)]` in the `person(…)` of the mentions; `accepted=False` takes it back.
+  `accepted=[Accepted("born", "r1:…", …, why="…")]` in the `person(…)` of the mentions; another reason replaces the one
+  written, `accepted=False` takes it back.
 
 **One at a time.** Each decision is written, the folds loaded, and what does not load is taken back before the next, so
 one that cannot be written leaves the files as the ones before it left them. What the folds say already is `ALREADY`:
@@ -29,6 +30,8 @@ person. The village must be addressed by its records' ids and fold by its mentio
 from __future__ import annotations
 
 import ast
+import io
+import tokenize
 from collections.abc import Callable, Collection, Iterable, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -65,11 +68,13 @@ class Pair:
 
 @dataclass(frozen=True, slots=True)
 class Accept:
-    """A disagreement of one person's records that is known: the check's code and the mentions it was found on;
-    `accepted=False` takes the answer back."""
+    """A disagreement of one person's records that is known: the check's code, the mentions it was found on and why
+    they disagree; `accepted=False` takes the answer back. `why=None` leaves the reason as the folds have it, an empty
+    one takes it out."""
     check: str
     mentions: tuple[str, ...]
     accepted: bool = True
+    why: str | None = None
 
 
 Decision = Pair | Accept
@@ -362,46 +367,58 @@ class _Deed:
         owners = {self.state.owner.get(m) for m in ids}
         person = next(iter(owners), None) if len(owners) == 1 else None
         wanted = (decision.check, frozenset(ids))
-        said = person is not None and any(
-            (a.check, frozenset(a.mentions)) == wanted
-            for p in self.state.folds.persons if p.id == person for a in options_of(p).accepted)
-        if said == decision.accepted:
+        why = None if decision.why is None else " ".join(decision.why.split())
+        said = next((a for p in self.state.folds.persons if p.id == person for a in options_of(p).accepted
+                     if (a.check, frozenset(a.mentions)) == wanted), None)
+        if (said is not None and why in (None, said.why or "")) if decision.accepted else said is None:
             raise _Already
         if person is None:
             if not decision.accepted:       # no one person holds them, so none accepts it
                 raise _Already
             raise Refused(str(t("folds.decisions.no_one_person", ids=", ".join(ids))))
         rel = self.state.persons[person].file
-        if not decision.accepted:
-            self._keep_accepted(rel, person, lambda check, mentions: (check, frozenset(mentions)) != wanted)
+        reason = [f"why={q(why)}"] if why else []
+        src = f"Accepted({', '.join([*(q(x) for x in (decision.check, *(said.mentions if said else ids))), *reason])})"
+        if said is not None:        # taken back, or said again with another reason
+            self._keep_accepted(rel, person, lambda check, mentions: (check, frozenset(mentions)) != wanted,
+                                src if decision.accepted else None)
             return
         text = self.files.get(rel)
         _, call = self._person_call(rel, person)
-        src = f"Accepted({', '.join(q(x) for x in (decision.check, *ids))})"
         if any(k.arg == "accepted" for k in call.keywords):
             text = fw.extend_list(text, call, "accepted", [src])
         else:
             text = fw.append_keyword(text, call, "accepted", f"[{src}]")
         self.files.set(rel, fw.ensure_import(text, fw.PERSONS_MODULE, ["Accepted"]))
 
-    def _keep_accepted(self, rel: str, person: str, keep: Callable[[str, Sequence[str]], bool]) -> None:
-        """The person's `accepted=` with only the items `keep` says yes to; the keyword goes with the last of them."""
+    def _keep_accepted(self, rel: str, person: str, keep: Callable[[str, Sequence[str]], bool], instead: str | None = None
+                       ) -> None:
+        """The person's `accepted=` with only the items `keep` says yes to, and `instead` in the place of the others;
+        the keyword goes with the last of them."""
         text = self.files.get(rel)
         _, call = self._person_call(rel, person)
         kw = next((k for k in call.keywords if k.arg == "accepted"), None)
         if kw is None:
             return
-        if not isinstance(kw.value, ast.List) or "#" in (ast.get_source_segment(text, kw.value) or ""):
+        if not isinstance(kw.value, ast.List) or _has_comment(ast.get_source_segment(text, kw.value) or ""):
             raise Refused(str(t("folds.decisions.accepted_by_hand", person=person)))
         kept: list[str] = []
+        gone: list[ast.expr] = []
         for item in kw.value.elts:
             said = [_literal(x) for x in item.args] if isinstance(item, ast.Call) else [None]
-            if None in said:
+            if None in said or any(k.arg != "why" or _literal(k.value) is None for k in getattr(item, "keywords", ())):
                 raise Refused(str(t("folds.decisions.accepted_by_hand", person=person)))
             check, *mentions = (str(x) for x in said)
             if keep(check, mentions):
                 kept.append(ast.get_source_segment(text, item) or "")
-        if len(kept) == len(kw.value.elts):
+            else:
+                if instead is not None and not gone:
+                    kept.append(instead)
+                gone.append(item)
+        if not gone:
+            return
+        if instead is not None and len(gone) == 1:
+            self.files.set(rel, fw.replace_node(text, gone[0], instead))
             return
         if not kept:
             self.files.set(rel, fw.drop_keyword(text, call, "accepted"))
@@ -442,12 +459,18 @@ def _noted(text: str, stmt: ast.stmt) -> bool:
     return stmt.lineno in fold_notes(text, [stmt.lineno])[0]
 
 
+def _has_comment(src: str) -> bool:
+    """Whether an expression's source holds a comment; a `#` inside a string is none."""
+    return any(x.type == tokenize.COMMENT for x in tokenize.generate_tokens(io.StringIO(f"({src}\n)").readline))
+
+
 def _commented(text: str, node: ast.expr) -> bool:
     """Whether a comment stands on an argument's lines or above them, blank lines aside."""
     lines = text.split("\n")
-    first, last = node.lineno - 1, node.end_lineno or node.lineno
-    above = next((x for x in reversed(lines[:first]) if x.strip()), "")
-    return any("#" in x for x in lines[first:last]) or above.lstrip().startswith("#")
+    first, last = node.lineno, node.end_lineno or node.lineno
+    above = next((x for x in reversed(lines[:first - 1]) if x.strip()), "")
+    return any(x.type == tokenize.COMMENT and first <= x.start[0] <= last
+               for x in tokenize.generate_tokens(io.StringIO(text).readline)) or above.lstrip().startswith("#")
 
 
 __all__ = ["Accept", "Answer", "Decision", "Outcome", "Pair", "Status", "decide"]

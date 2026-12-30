@@ -33,6 +33,7 @@ from dataclasses import dataclass
 from verso.ru.church_calendar.julian import day_number
 from verso.ru.facts.checks.dates import as_read, definitely_before
 from verso.ru.facts.identity import Identity, IdentityKey
+from verso.ru.facts.known import Known, nothing_known
 from verso.ru.facts.model import AssertionSet, BuriedOn, DiedOn, FactDate
 from verso.ru.facts.projection import canonical_name
 from verso.ru.facts.rules.disagreement import contradictions, held
@@ -90,9 +91,10 @@ def _date_orders(facts: AssertionSet, identity: Identity) -> set[frozenset[objec
             if c.left.cite.record_id != c.right.cite.record_id}
 
 
-def death_claims(facts: AssertionSet, identity: Identity) -> list[DeathFinding]:
+def death_claims(facts: AssertionSet, identity: Identity, known: Known = nothing_known) -> list[DeathFinding]:
     """People whose records date two deaths (or two burials); widest gap
-    first, HIGH first. `facts` should be the believed assertions."""
+    first, HIGH first. `facts` should be the believed assertions; two records
+    whose disagreement is `known` make no pair."""
     theirs = _date_orders(facts, identity)
 
     def apart(a: Ended, b: Ended) -> int | None:
@@ -110,7 +112,8 @@ def death_claims(facts: AssertionSet, identity: Identity) -> list[DeathFinding]:
             assert isinstance(c.verdict, int)
             assert isinstance(c.left, (DiedOn, BuriedOn))
             assert isinstance(c.right, (DiedOn, BuriedOn))
-            pairs.setdefault(c.who, []).append((c.left, c.right, c.verdict))
+            if known(c.who, c.left.cite, c.right.cite, "died") is None:
+                pairs.setdefault(c.who, []).append((c.left, c.right, c.verdict))
     deaths = held(facts, kind=DiedOn, identity=identity)
     burials = held(facts, kind=BuriedOn, identity=identity)
     found: list[DeathFinding] = []

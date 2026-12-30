@@ -55,7 +55,7 @@ _BUDGET: dict[str, tuple[str, ...]] = {
     # святцы TABLE is loaded by the CLI and handed in, never read here.
     "checks/*.py": ("verso.ru.facts.model", "verso.ru.facts.identity", "verso.ru.facts.rules",
                     "verso.ru.facts.projection", "verso.ru.facts.checks", "verso.ru.facts.labels",
-                    "verso.ru.facts.extract.common", "verso.ru.ages", "verso.ru.domain.estates",
+                    "verso.ru.facts.known", "verso.ru.facts.extract.common", "verso.ru.ages", "verso.ru.domain.estates",
                     "verso.ru.naming", "verso.ru.gender", "verso.ru.church_calendar",
                     # A check's reasons and hints are words a person reads — the catalog's,
                     # rendered when read (`verso.ru.messages`, a leaf: no file, no record).
@@ -67,6 +67,8 @@ _BUDGET: dict[str, tuple[str, ...]] = {
     # for one name: the error that says a workspace has no names table.
     # How a report names a record by its number («№7», «без номера»): the citation and the catalog's word.
     "labels.py": ("verso.ru.facts.model",),
+    # What the folds say is known of a disagreement, handed in as plain answers: it reads no fold.
+    "known.py": ("verso.ru.facts.model", "verso.ru.facts.identity"),
     # What two records of one person say against each other, record by record: the checks, asked by the folds it is
     # handed, and how a finding is said. It reads no file and names no DSL class.
     "across.py": ("verso.ru.facts.model", "verso.ru.facts.identity", "verso.ru.facts.checks", "verso.ru.church_calendar",

@@ -154,6 +154,8 @@ for c in contradictions(facts_of_files(files), folds_of(persons)):   # a village
 - **An age at death needs no fold**: the child is found by its name and its parent's, as `verso death-age` finds it.
 - **`told_once` is for the page.** An age at death against a birth folded with it is found by the fold and by the names;
   of one record's lines, or one person's, `told_once` makes the two one.
+- **An answer is heard by the caller.** Every line is told, the known ones too; `answers_to` of `verso.ru.facts.known`
+  says which `Accepted` of the [person folds](persons.md) covers a line. Ask it before `told_once`.
 - **One record can be reckoned again.** Keep `keys_of` of each record; of a changed one, `scope` names the records to
   read (`facts_on_json` reads one) and the findings to replace, and what comes of them is what the whole village says.
 
