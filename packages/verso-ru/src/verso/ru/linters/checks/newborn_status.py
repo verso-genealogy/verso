@@ -6,8 +6,9 @@ else the mother's — and `Death.__init__` does the same for the deceased from t
 first FATHER relative with a status, else the first MOTHER, and from a foster
 parent where neither is named (`relationship.status_parents`). Both run BEFORE
 `RecordDefaults` fills anything, so only a status WRITTEN on the parent feeds
-the derivation; a newborn whose parents are left to the defaults takes the
-book's `status_male` / `status_female` itself.
+that derivation, and it is the one read here; parents left to the defaults give
+the child its form later, from the book's own status (`RecordDefaults.apply_to_birth`,
+`apply_to_death`).
 
 So a parent's `status=` that repeats the book's default is not always
 redundant. In one birth record the mother's «законная жена казенного
