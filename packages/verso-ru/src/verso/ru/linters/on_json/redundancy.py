@@ -148,7 +148,7 @@ from verso.ru.messages import t
 from verso.ru.linters import words
 from verso.ru.naming import (
     derive_old_patronymic, derive_patronymic, feminize_surname, masculinize_surname, modernize_orthography)
-from verso.ru.relationship import Relationship, gender_from_relationship
+from verso.ru.relationship import Relationship, gender_from_relationship, status_parents
 
 __all__ = ["RULES"]
 
@@ -300,11 +300,9 @@ def _chain(view: FileView, record: Node) -> tuple[Node | None, list[Node]]:
         parents = [first for role in ("father", "mother") if (first := next(iter(personas(record, role)), None))]
         return next(iter(personas(record, "child")), None), parents
     if record["kind"] == "death":
-        relatives = personas(record, "relative")
-
-        def kin(name: str) -> list[Node]:
-            return [r for r in relatives if str(view.written("relative", r["link"]).get("relationship")).upper() == name]
-        return next(iter(personas(record, "deceased")), None), kin("FATHER") + kin("MOTHER")
+        relatives = [(r, Relationship.__members__.get(str(view.written("relative", r["link"]).get("relationship")).upper()))
+                     for r in personas(record, "relative")]
+        return next(iter(personas(record, "deceased")), None), status_parents(relatives)
     return None, []
 
 

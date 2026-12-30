@@ -867,6 +867,26 @@ death_records("A", "F", "I", "C", "К", "Ц", 1862,
 ''')
         self.assertEqual(violations, [])
 
+    def _death_of(self, relationship: str, status: str) -> list[tuple[int, str, str, int]]:
+        return self.check_code(f'''
+death_records("A", "F", "I", "C", "К", "Ц", 1862,
+    *death_month(Month.JANUARY,
+        death(1, Gender.MALE, 1, 2,
+            deceased=person("Иван", status=KAZENNYJ_PEASANT_MALE),
+            relatives=[relative(person("Петр", "Иванов", status={status}), Relationship.{relationship})]),
+    ),
+    defaults=RecordDefaults(status_male=KAZENNYJ_PEASANT_MALE, status_female=KAZENNYJ_PEASANT_FEMALE),
+)
+''')
+
+    def test_deceased_child_of_a_foster_father_with_a_status_is_not_flagged(self):
+        self.assertEqual(self._death_of("FOSTER_FATHER", "SOLDIER"), [])
+
+    def test_deceased_child_of_a_stepfather_is_flagged(self):
+        # A stepchild takes nothing from the stepfather: the written status is the book's own.
+        [violation] = self._death_of("STEP_FATHER", "SOLDIER")
+        self.assertIn("KAZENNYJ_PEASANT_MALE", violation[2])
+
 
 @unittest.skipUnless(KNOWN_CAUSES, "causes_of_death.py not available")
 class TestCauseOfDeathConstantCheck(unittest.TestCase):

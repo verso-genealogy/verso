@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Iterable
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
@@ -47,6 +48,23 @@ def gender_from_relationship(relationship: Relationship | None) -> Gender | None
                         Relationship.MOTHER_IN_LAW, Relationship.DAUGHTER_IN_LAW):
         return Gender.FEMALE
     return None
+
+
+def status_parents[P](relatives: Iterable[tuple[P, Relationship | None]]) -> list[P]:
+    """Those of a deceased's `relatives` whose сословие a status not written is derived from, in the order they are
+    asked: the fathers, then the mothers; where the record names neither, the foster fathers, then the foster
+    mothers — «пріемышъ» of a крестьянин is «крестьянская дочь» as his own daughter is. The first with a status
+    answers alone, whether or not his estate has a child's form.
+
+    A stepfather and a stepmother are never asked: a stepchild's estate is that of the parent who died (a soldier's
+    «падчерица» stays «крестьянская дочь»)."""
+    named = list(relatives)
+
+    def kin(*relationships: Relationship) -> list[P]:
+        return [person for wanted in relationships for person, relationship in named if relationship == wanted]
+
+    return (kin(Relationship.FATHER, Relationship.MOTHER)
+            or kin(Relationship.FOSTER_FATHER, Relationship.FOSTER_MOTHER))
 
 
 class Relative:
