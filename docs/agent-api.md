@@ -7,12 +7,13 @@ Code, Codex, any program that can run a command and look at a picture. It reads 
 model's maker, and what it read comes to the server through `verso agent`. The result is the same either way: new records,
 each with its window on the scan, its «?» where the reading is doubtful, and its other readings, all waiting for your proofreading.
 
-An agent can do two things in one project:
+An agent can do three things in one project:
 
 - **upload a leaf it read**: new records, unread;
-- **propose corrections** to the records there are: each waits in its record's card until you accept it or keep what stands.
+- **propose corrections** to the records there are: each waits in its record's card until you accept it or keep what stands;
+- **read the leaf numbers** of an album whose frames have no pages yet: they wait on the album's page until you take them.
 
-It cannot change a record, mark one as read or delete one: the server has no way to ask for that.
+It cannot change a record, mark one as read or delete one, nor mark an album itself: the server has no way to ask for that.
 
 The first section is for you, the others are for the agent. It is enough to give it this page and say what to read:
 
@@ -34,7 +35,7 @@ verso agent login --server https://verso.example.org --name "Claude Code"
 
 1. The agent shows you a code such as `ACD-347`, good for ten minutes, and the address of the page «Agents».
 2. You open that page yourself, signed in, and type the code. The page says who asks and what it may do; you choose the
-   project, whether the agent sees the history of records, and how long: 8 or 24 hours, 7, 30 or 90 days. Allow it only if you started it
+   project, whether the agent may send leaf numbers and whether it sees the history of records, and how long: 8 or 24 hours, 7, 30 or 90 days. Allow it only if you started it
    yourself.
 3. The agent runs `verso agent login` again and has its key.
 
@@ -50,7 +51,45 @@ and whether a person or a program edited it — no names and no dates. What was 
 trust with them.
 
 **What it uploaded** stands on the same page: how many records you have read, how many wait. «Remove what I did not touch…» takes out
-the records of an upload you have not touched, or the corrections you have not decided.
+the records of an upload you have not touched, the corrections you have not decided or the leaf numbers you have not taken.
+
+## The numbers of the leaves
+
+A record is uploaded to a leaf by its number, so the server must know which frame of an album holds which leaves. Where nobody has said it yet
+(`leaves` calls them «кадр1», «кадр2» … and not by a number), read the numbers yourself, if your person ticked «send leaf numbers» on connecting
+you (`marks` is then among the `scopes` of `verso agent hello`; another key is refused with `agent.no_marks`):
+
+```sh
+verso agent frames --book REF                                        # the frames of its album, in order
+verso agent task --kind numbers                                      # how to read the number of one
+verso agent frame --book REF --file 0007.jpg -o frame.jpg            # the whole frame, as it was shot
+verso agent frame --book REF --file 0007.jpg --box 0,700,200,1000 -o corner.jpg
+verso agent mark numbers.json --dry-run
+verso agent mark numbers.json
+```
+
+```json
+{"book": "REF", "album": "Маниловка 1901", "reader": "the model's name",
+ "frames": [
+  {"file": "0001.jpg", "kind": "none"},
+  {"file": "0002.jpg", "number": "2", "sure": true},
+  {"file": "0003.jpg", "number": "3", "sure": false},
+  {"file": "0004.jpg", "number": "4", "sure": true, "turn": 90}]}
+```
+
+- `number` is the leaf's number as it is written on the frame: on a spread, the one on its right page. Read it off every frame anew. Never count on
+  from the frame before: a leaf shot twice or left out shows only where the number and the count differ, and the server counts by itself.
+- `sure` is true when every digit is clear. A frame whose number is not written or cannot be made out is left out of the file.
+- `kind` is `spread` (two pages), `page` (one), or `none` for a frame that holds no leaf: a cover, a target, a blank. It is needed only where
+  `frames` says it otherwise, and `none` takes no `number`.
+- `turn` is by how many degrees the frame must be turned clockwise to stand upright: 0, 90, 180 or 270. `frame` gives it unturned, as it was shot.
+- A frame with `decided` true was marked by your person: what you send of it is refused. An album whose marking they checked takes none.
+- At most 1000 frames in an upload. A later upload takes the place of the earlier one, frame by frame.
+
+Nothing is marked by this. The numbers stand under the frames on the album's page, those that fit the count of their neighbours apart from those that do
+not, and your person takes them, mends the doubtful ones and writes the marking. Tell them it waits there. `verso agent status SUBMISSION` counts
+(`counts`) what became of the frames: `waiting`, `taken`, `changed` when they marked the frame themselves otherwise, `kept` when the album was finished without yours;
+or `replaced`, `withdrawn`, `removed`: asked to send those last two again, run `mark` with the same file. Once the album is marked, `leaves` gives its leaves by their numbers.
 
 ## Reading a leaf
 
@@ -82,7 +121,7 @@ verso agent send leaf-12.json
    person cannot see.
 5. **Send** the leaf, with `--dry-run` first.
 
-**A box** is `[top, left, bottom, right]` in thousandths of the leaf, as `leaf.jpg` gives it, everywhere. It is of the record alone, all its
+**A box** is `[top, left, bottom, right]` in thousandths of the leaf, as `leaf.jpg` gives it, everywhere but in `frame --box`, which is of the whole frame. It is of the record alone, all its
 columns and lines: `crop` adds the margin itself.
 
 ## A leaf uploaded
@@ -163,7 +202,7 @@ verso agent propose corrections.json
 - At most 200 proposals in an upload.
 
 A new proposal of a field takes the place of your earlier one that still waits. `verso agent withdraw SUBMISSION` takes back those of an
-upload nobody decided yet, and `verso agent status SUBMISSION` says what became of each: `waiting`, `taken`, `kept` when the person left the field as it
+upload nobody decided yet, or the leaf numbers nobody took, and `verso agent status SUBMISSION` says what became of each: `waiting`, `taken`, `kept` when the person left the field as it
 was, `changed` when they wrote a third thing, `absent` when the record is gone; or `replaced`, `withdrawn`, `removed`.
 
 ## What a field held before

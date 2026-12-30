@@ -52,6 +52,7 @@
      "read",
      "records",
      "propose",
+     "marks",
      "history"
     ],
     "expires_at": "2026-12-27T12:00:00+00:00"
@@ -72,6 +73,7 @@
      "read",
      "records",
      "propose",
+     "marks",
      "history"
     ],
     "expires_at": "2026-12-27T12:00:00+00:00",
@@ -1483,6 +1485,177 @@
       ]
      }
     ]
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/frames?book=YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgAw",
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgAw",
+    "album": "Хлестаковка 1900",
+    "checked": false,
+    "frames": [
+     {
+      "file": "IMG_0006.jpg",
+      "size": [
+       300,
+       200
+      ],
+      "kind": "spread",
+      "pages": null,
+      "turn": 0,
+      "decided": false,
+      "sent": null
+     },
+     {
+      "file": "IMG_0007.jpg",
+      "size": [
+       300,
+       200
+      ],
+      "kind": "spread",
+      "pages": null,
+      "turn": 0,
+      "decided": false,
+      "sent": null
+     }
+    ]
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/frame.jpg?book=YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgAw&file=IMG_0002.jpg",
+   "status": 200,
+   "type": "image/jpeg"
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/frame.jpg?book=YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgAw&file=IMG_0002.jpg&box=0%2C700%2C200%2C1000",
+   "status": 200,
+   "type": "image/jpeg"
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/task?kind=numbers",
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "kind": "numbers",
+    "prompt": "…",
+    "line": "Прочитай номер листа на кадре и верни его в JSON по схеме.",
+    "schema": {}
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/marks",
+   "body": {
+    "schema": "agent-marks-v1",
+    "submission": "marks-6a31e6c342145b4d5a2e048fefaf0b57",
+    "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgAw",
+    "frames": [
+     {
+      "file": "IMG_0001.jpg",
+      "kind": "none"
+     },
+     {
+      "file": "IMG_0002.jpg",
+      "number": "2",
+      "sure": true
+     },
+     {
+      "file": "IMG_0003.jpg",
+      "number": "3",
+      "sure": false,
+      "turn": 90
+     }
+    ],
+    "dry_run": true
+   },
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "dry_run": true,
+    "submission": "marks-6a31e6c342145b4d5a2e048fefaf0b57",
+    "sort": "marks",
+    "state": "trial",
+    "counts": {
+     "would_wait": 3
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/marks",
+   "body": {
+    "schema": "agent-marks-v1",
+    "submission": "marks-6a31e6c342145b4d5a2e048fefaf0b57",
+    "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgAw",
+    "frames": [
+     {
+      "file": "IMG_0001.jpg",
+      "kind": "none"
+     },
+     {
+      "file": "IMG_0002.jpg",
+      "number": "2",
+      "sure": true
+     },
+     {
+      "file": "IMG_0003.jpg",
+      "number": "3",
+      "sure": false,
+      "turn": 90
+     }
+    ]
+   },
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "submission": "marks-6a31e6c342145b4d5a2e048fefaf0b57",
+    "sort": "marks",
+    "state": "done",
+    "received_at": "2026-12-27T12:00:00Z",
+    "finished_at": "2026-12-27T12:00:00Z",
+    "counts": {
+     "waiting": 3
+    }
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/submissions/marks-6a31e6c342145b4d5a2e048fefaf0b57?wait=0",
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "submission": "marks-6a31e6c342145b4d5a2e048fefaf0b57",
+    "sort": "marks",
+    "state": "done",
+    "received_at": "2026-12-27T12:00:00Z",
+    "finished_at": "2026-12-27T12:00:00Z",
+    "counts": {
+     "waiting": 3
+    }
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/submissions/marks-6a31e6c342145b4d5a2e048fefaf0b57/withdraw",
+   "body": {},
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "withdrawn": 3,
+    "submission": "marks-6a31e6c342145b4d5a2e048fefaf0b57",
+    "sort": "marks",
+    "state": "done",
+    "received_at": "2026-12-27T12:00:00Z",
+    "finished_at": "2026-12-27T12:00:00Z",
+    "counts": {
+     "withdrawn": 3
+    }
    }
   },
   {

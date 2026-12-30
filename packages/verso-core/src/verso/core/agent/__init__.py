@@ -2,8 +2,8 @@
 
 An agent is a program its person runs, reading scans with a model of its own. It asks the server for the books, the leaves,
 the records on them, the pictures and the task the server's own reading gives its model, and sends back a leaf it read — new
-unread records — and what it reads otherwise in the records there are, for its person to decide. It cannot change, mark read or
-delete a record: the door has no such path.
+unread records —, what it reads otherwise in the records there are, and the leaf numbers written on an album's frames, both for its
+person to decide. It cannot change, mark read or delete a record, nor mark an album: the door has no such path.
 
     client = AgentClient("https://verso.example.org", token)
     client.get("leaves", book=ref)
@@ -17,7 +17,13 @@ delete a record: the door has no such path.
 taken or refused alone; a later one about the same field takes the earlier one's place. One about somebody at a numbered place
 (`members/3`, `godparent/2`) says the `version` of the record `records` gave too: a line put in since makes the place another's.
 
-**A box** is `[top, left, bottom, right]` in thousandths of the leaf as `leaf.jpg` gives it, everywhere.
+**The numbers of the leaves**: an album whose frames nobody told the pages of yet is read frame by frame (`frames`, `frame.jpg`), and the
+number written on each is sent (`mark`), sure or not. They wait on the album's page: its person takes them, and the marking is theirs.
+
+    client.image("frame.jpg", book=ref, album=album, file="0007.jpg")
+    client.mark({"book": ref, "album": album, "frames": [{"file": "0007.jpg", "number": "12", "sure": True}]})
+
+**A box** is `[top, left, bottom, right]` in thousandths of the leaf as `leaf.jpg` gives it, everywhere; of `frame.jpg` — of the whole frame.
 
 A refusal is `AgentError`: the server's problems, each a constant `code` with its `params` and a `text` in the language asked
 (`Accept-Language`: the interface's), the HTTP status, and how long to wait where the server says it. A question cut on the way is
@@ -44,6 +50,8 @@ PREFIX = "/api/agent/v1/"
 LEAF = "agent-leaf-v1"
 #: The schema of what it proposes of the records there are.
 PROPOSALS = "agent-proposals-v1"
+#: The schema of the leaf numbers it read on an album's frames.
+MARKS = "agent-marks-v1"
 #: The longest the server holds a question of how an upload stands, in seconds.
 POLL = 25
 #: How often a question cut on the way is asked, and the longest `Retry-After` waited for, in seconds.
@@ -118,9 +126,10 @@ def _said(message: Message) -> dict[str, object]:
 
 
 def submission_of(upload: Mapping[str, Any]) -> str:
-    """The name of an upload nobody named, a leaf or proposals, made of what is in it: the same sent again is the same upload."""
+    """The name of an upload nobody named, a leaf, proposals or marks, made of what is in it: the same sent again is the same upload."""
     kept = {k: v for k, v in upload.items() if k not in ("schema", "submission", "dry_run")}
-    return ("proposals-" if "proposals" in kept else "leaf-") + hashlib.sha256(json.dumps(kept, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:32]
+    sort = "proposals-" if "proposals" in kept else "marks-" if "frames" in kept else "leaf-"
+    return sort + hashlib.sha256(json.dumps(kept, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:32]
 
 
 @dataclass
@@ -162,13 +171,18 @@ class AgentClient:
         """Proposals (`{"proposals": […]}`), uploaded: what became of each. As `send` else."""
         return self._upload("proposals", PROPOSALS, proposals, dry_run)
 
+    def mark(self, marks: Mapping[str, Any], *, dry_run: bool = False) -> dict[str, Any]:
+        """The leaf numbers read on an album's frames (`{"book", "album", "frames": [{file, number, sure, …}]}`), uploaded: they wait for
+        the album's person. As `send` else."""
+        return self._upload("marks", MARKS, marks, dry_run)
+
     def _upload(self, path: str, schema: str, upload: Mapping[str, Any], dry_run: bool) -> dict[str, Any]:
         body = {"schema": schema, "submission": submission_of(upload), **upload}
         body.pop("dry_run", None)
         return self.post(path, {**body, "dry_run": True} if dry_run else body, again=True)
 
     def withdraw(self, submission: str) -> dict[str, Any]:
-        """The proposals of the upload `submission` nobody decided yet, taken back: how many (`withdrawn`), and how it stands then."""
+        """The proposals of the upload `submission` nobody decided yet, or its leaf numbers nobody took, taken back: how many (`withdrawn`), and how it stands then."""
         return self.post(f"submissions/{urllib.parse.quote(submission, safe='')}/withdraw", {}, again=True)
 
     def status(self, submission: str, *, wait: float = 0) -> dict[str, Any]:
@@ -238,4 +252,4 @@ def _refused(reply: Reply, server: str) -> AgentError:
     return AgentError(problems, status=reply.status, retry_after=float(after) if after.isdigit() else None)
 
 
-__all__ = ["LEAF", "PROPOSALS", "AgentClient", "AgentError", "Reply", "Transport", "server_of", "submission_of", "urllib_transport"]
+__all__ = ["LEAF", "MARKS", "PROPOSALS", "AgentClient", "AgentError", "Reply", "Transport", "server_of", "submission_of", "urllib_transport"]

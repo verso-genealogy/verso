@@ -3,7 +3,7 @@
 # when the code says otherwise, the translation is stale and `make reference check=1` names it.
 
 [commands]
-"agent" = { en = "Read a Verso server's scans with a model of your own and send back what it read: unread records, and corrections of the records there are, for their person to decide (`verso agent <subcommand>`).", ru = "Прочитать сканы сервера Verso своей моделью и отправить прочитанное обратно: невычитанные записи и правки к уже внесённым, которые решает человек (`verso agent <subcommand>`)." }
+"agent" = { en = "Read a Verso server's scans with a model of your own and send back what it read: unread records, corrections of the records there are and the leaf numbers of an album nobody marked yet, for their person to decide (`verso agent <subcommand>`).", ru = "Прочитать сканы сервера Verso своей моделью и отправить прочитанное обратно: невычитанные записи, правки к уже внесённым и номера листов ещё не размеченного альбома, которые решает человек (`verso agent <subcommand>`)." }
 "folds-check" = { en = "folds-check: a village's folds loaded and checked — what a corpus's CI runs.", ru = "folds-check: своды села загружены и проверены — то, что запускает CI корпуса." }
 "folds-index" = { en = "folds-index: write a village's index of personas to its cache, for the editor's fold rule (PRS001).", ru = "folds-index: пишет индекс персон села в кэш, для правила сводов в редакторе (PRS001)." }
 "folds-migrate" = { en = "folds-migrate: a village's `generate_config_names.py` written as person folds — `persons/*.py` and `geni.py`.", ru = "folds-migrate: `generate_config_names.py` села, переписанный сводами лиц — `persons/*.py` и `geni.py`." }

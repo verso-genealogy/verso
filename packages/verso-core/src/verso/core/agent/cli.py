@@ -1,5 +1,5 @@
-"""Read a Verso server's scans with a model of your own and send back what it read: unread records, and corrections of the records there
-are, for their person to decide (`verso agent <subcommand>`).
+"""Read a Verso server's scans with a model of your own and send back what it read: unread records, corrections of the records there are
+and the leaf numbers of an album nobody marked yet, for their person to decide (`verso agent <subcommand>`).
 
     verso agent login --server https://verso.example.org --name "Claude Code"   # the code its person types on the server's page
     verso agent login                                                           # again, once they allowed it
@@ -13,6 +13,9 @@ are, for their person to decide (`verso agent <subcommand>`).
     verso agent send leaf-12.json
     verso agent propose corrections.json                                        # {"proposals": [{"id", "ref", "version", "why", "set": [{"path", "was", "value"}]}]}
     verso agent withdraw SUBMISSION                                             # those nobody decided yet
+    verso agent frames --book REF                                               # the frames of an album that waits for its leaf numbers
+    verso agent frame --book REF --file 0007.jpg -o frame.jpg
+    verso agent mark numbers.json                                               # {"book", "album", "frames": [{"file", "number", "sure"}]}
 
 Every answer is JSON on stdout; a refusal is a line for each problem on stderr, its code first. Exit 0 — done; 1 — refused, or a
 record of the upload failed or a proposal of it was refused (a record that is there already, or of a kind the project has no book for, is
@@ -39,6 +42,8 @@ DONE, REFUSED, USAGE, WAITING = 0, 1, 2, 3
 ALLOWED, WRITTEN = 60.0, 120.0
 #: What a file of proposals holds.
 OFFERED = '{"proposals": [{"id", "ref", "version", "why", "set": [{"path", "was", "value"}]}]}'
+#: What a file of leaf numbers holds.
+NUMBERED = '{"book", "album", "frames": [{"file", "number", "sure"}]}'
 
 
 class _Usage(Exception):
@@ -152,6 +157,9 @@ class Command:
     def leaves(self) -> int:
         return self._shown("leaves", book=self.args.book, album=self.args.album)
 
+    def frames(self) -> int:
+        return self._shown("frames", book=self.args.book, album=self.args.album)
+
     def records(self) -> int:
         args = self.args
         if args.ref is None and (args.book is None or args.label is None):
@@ -175,9 +183,14 @@ class Command:
     def crop(self) -> int:
         return self._picture("crop.jpg", box=self.args.box, angle=self.args.angle)
 
+    def frame(self) -> int:
+        return self._picture("frame.jpg", file=self.args.file, box=self.args.box)
+
     def _picture(self, path: str, **asked: object) -> int:
         args = self.args
-        data = self.client().image(path, album=args.album, label=args.label, book=args.book, **asked)
+        if "file" not in asked:
+            asked["label"] = args.label
+        data = self.client().image(path, album=args.album, book=args.book, **asked)
         args.out.write_bytes(data)
         _print({"file": str(args.out), "bytes": len(data)})
         return DONE
@@ -207,6 +220,10 @@ class Command:
     def propose(self) -> int:
         proposals = self._file(lambda file, why: t("agent.no_proposals", file=file, why=why), '{"proposals": […]}')
         return self._stands(self.client().propose(proposals, dry_run=self.args.dry_run))
+
+    def mark(self) -> int:
+        marks = self._file(lambda file, why: t("agent.no_marks", file=file, why=why), NUMBERED)
+        return self._stands(self.client().mark(marks, dry_run=self.args.dry_run))
 
     def withdraw(self) -> int:
         _print(self.client().withdraw(self.args.submission))
@@ -281,6 +298,16 @@ def build_parser() -> argparse.ArgumentParser:
     propose = command("propose", t("agent.help_propose"))
     propose.add_argument("file", metavar="FILE", help=str(t("agent.arg_proposals", shape=OFFERED)))
     propose.add_argument("--dry-run", action="store_true", help=str(t("agent.arg_dry_run")))
+    frames, frame = command("frames", t("agent.help_frames")), command("frame", t("agent.help_frame"))
+    for of in (frames, frame):
+        book(of, required=True)
+        album(of)
+    frame.add_argument("--file", metavar="FILE", required=True, help=str(t("agent.arg_frame")))
+    frame.add_argument("--box", metavar="T,L,B,R", help=str(t("agent.arg_frame_box")))
+    frame.add_argument("-o", "--out", type=Path, metavar="FILE", required=True, help=str(t("agent.arg_out")))
+    mark = command("mark", t("agent.help_mark"))
+    mark.add_argument("file", metavar="FILE", help=str(t("agent.arg_marks", shape=NUMBERED)))
+    mark.add_argument("--dry-run", action="store_true", help=str(t("agent.arg_dry_run")))
     withdraw = command("withdraw", t("agent.help_withdraw"))
     withdraw.add_argument("submission", metavar="SUBMISSION", help=str(t("agent.arg_submission")))
     status = command("status", t("agent.help_status"))

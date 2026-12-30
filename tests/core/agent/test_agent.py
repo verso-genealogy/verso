@@ -23,6 +23,7 @@ SERVER = "https://verso.example.org"
 CONTRACT: list[dict[str, Any]] = json.loads(Path(__file__).with_name("contract.json").read_text(encoding="utf-8"))["asked"]
 TOKEN = "verso_agent_0000000000000000_invented"
 OFFERS = next(s["body"] for s in CONTRACT if s["path"].endswith("/proposals") and "dry_run" not in s["body"])
+NUMBERS = next(s["body"] for s in CONTRACT if s["path"].endswith("/marks") and "dry_run" not in s["body"])
 LEAF = next(s["body"] for s in CONTRACT if s["path"].endswith("/leaves") and s["status"] == 202)
 
 
@@ -217,6 +218,7 @@ def test_what_it_reads(server: Server, run: Ran, tmp_path: Path):
                        (("records", "--book", book, "--label", label), _of("records")),
                        (("records", "--book", book, "--label", label, "--blind"), _of("records", 1)),
                        (("task", "--book", book, "--label", label), _of("task")), (("task", "--kind", "marking"), _of("task", 1)),
+                       (("task", "--kind", "numbers"), _of("task", 2)), (("frames", "--book", book), _of("frames")),
                        (("people", "--book", book), _of("people")), (("history", "--ref", OFFERS["proposals"][0]["ref"]), _of("history")), (("records", "--ref", OFFERS["proposals"][0]["ref"]), _of("records", 2))):
         code, said, err = run(*argv)
         assert (code, err) == (0, "") and said == {k: v for k, v in step["answer"].items() if k != "ok"}, argv
@@ -224,6 +226,9 @@ def test_what_it_reads(server: Server, run: Ran, tmp_path: Path):
     code, said, _ = run("leaf", "--album", album, "--label", label, "-o", str(out))
     assert (code, said) == (0, {"file": str(out), "bytes": out.stat().st_size}) and out.read_bytes()[:2] == b"\xff\xd8"
     assert run("crop", "--album", album, "--label", label, "--box", "100,50,300,900", "--angle", "-1.5", "-o", str(out))[0] == 0
+    frame = NUMBERS["frames"][1]["file"]
+    assert run("frame", "--book", book, "--file", frame, "-o", str(out))[0] == 0
+    assert run("frame", "--book", book, "--file", frame, "--box", "0,700,200,1000", "-o", str(out))[0] == 0
     assert all(headers["Authorization"] == f"Bearer {TOKEN}" and TOKEN not in path for _, path, headers, _ in server.asked)
     assert run("records", "--book", book)[0] == 2 and run("task")[0] == 2
     with pytest.raises(SystemExit):
@@ -280,6 +285,23 @@ def test_proposals_are_sent_asked_after_and_taken_back(server: Server, run: Ran,
 
 
 @pytest.mark.usefixtures("connected")
+def test_leaf_numbers_are_sent_asked_after_and_taken_back(server: Server, run: Ran, tmp_path: Path):
+    """The schema and the name are given them: the same numbers sent again are the same upload."""
+    file = tmp_path / "numbers.json"
+    file.write_text(json.dumps({"book": NUMBERS["book"], "frames": NUMBERS["frames"]}, ensure_ascii=False), encoding="utf-8")
+    code, said, _ = run("mark", str(file), "--dry-run")
+    assert (code, said["state"], said["counts"]) == (0, "trial", {"would_wait": 3})
+    code, said, _ = run("mark", str(file))
+    assert (code, said["counts"], server.asked[-1][3]) == (0, {"waiting": 3}, NUMBERS)
+    assert submission_of({**NUMBERS, "dry_run": True}) == NUMBERS["submission"] == said["submission"]
+    assert run("status", NUMBERS["submission"])[0] == 0
+    code, said, _ = run("withdraw", NUMBERS["submission"])
+    assert (code, said["withdrawn"], said["counts"]) == (0, 3, {"withdrawn": 3})
+    server.replies = [ConnectionError("reset")]
+    assert _client(server, []).mark(NUMBERS)["submission"] == NUMBERS["submission"]
+
+
+@pytest.mark.usefixtures("connected")
 def test_offered_whole_is_exit_code_0(server: Server, run: Ran):
     server.replies = [_json(200, {"ok": True, "submission": "offers-0001", "state": "done", "proposals": [{"n": 0, "state": "waiting"}, {"n": 1, "state": "replaced"}]})]
     assert run("status", "offers-0001")[0] == 0
@@ -304,7 +326,7 @@ def test_an_answer_of_another_shape_is_shown_as_it_came(server: Server, run: Ran
 def test_a_file_that_is_no_leaf_goes_nowhere(server: Server, run: Ran, tmp_path: Path, said: str):
     file = tmp_path / "leaf.json"
     file.write_text(said, encoding="utf-8")
-    for what in ("send", "propose"):
+    for what in ("send", "propose", "mark"):
         assert run(what, str(file))[0] == 2 and run(what, str(tmp_path / "none.json"))[0] == 2 and server.asked == []
 
 
