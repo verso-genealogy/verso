@@ -11,7 +11,7 @@
 
 | Команда | Модуль | Что делает |
 |---|---|---|
-| `verso agent` | `verso.core.agent.cli` | Прочитать сканы сервера Verso своей моделью и отправить прочитанное обратно: невычитанные записи и правки к уже внесённым, которые решает человек (`verso agent <subcommand>`). |
+| `verso agent` | `verso.core.agent.cli` | Прочитать сканы сервера Verso своей моделью и отправить прочитанное обратно: невычитанные записи, правки к уже внесённым и номера листов ещё не размеченного альбома, которые решает человек (`verso agent <subcommand>`). |
 | `verso persons-schema` | `verso.core.folds.codec` | persons-v1 — своды персон села в JSON, рядом с JSON его записей: `<root>/<village>/persons.json`. |
 | [`verso records-schema`](../records-json.ru.md) | `verso.core.records.schema` | records-v1.json — JSON Schema для JSON записей, собранная из таблицы полей. |
 | [`verso scans`](../scans.ru.md) | `verso.core.scans.cli` | Инструменты для кадров, уже лежащих на диске каталогом изображений альбома (`verso scans <subcommand>`). |
