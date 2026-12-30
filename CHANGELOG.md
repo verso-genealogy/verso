@@ -5,6 +5,56 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.101 — 2026-12-30
+
+A dead foster child's status moves where it is not written: «казенная крестьянка» of two years becomes «казенная
+крестьянская дочь», in every output that says it. The rest of a corpus's output does not move.
+
+### Added
+
+- `verso agent history --ref REF`: what the fields of a record held before, for an agent whose person ticked «history» when connecting it. It needs
+  a server that shows it; the guide tells of the longer terms of a key too, up to 90 days ([your own agent](docs/agent-api.md)).
+- `verso.ru.facts.across`: what two records of one person say against each other, told record by record — the findings
+  of `father-claims`, `birth-claims`, `death-claims`, `date-order`, `premarital-birth`, `posthumous-birth`, `birth-days`
+  and `verso death-age`, each at the record and the field that can answer it, in one sentence of the catalogs
+  (`facts.across.*`). `keys_of` and `scope` name what to read to reckon one changed record again,
+  `told_once` makes one line of what the fold and the names both find;
+  `verso.ru.pipeline.across` reads the assertions off the records JSON, a village's files or one record. No report and
+  no output of a corpus moves ([the checks](docs/checks.md#the-same-record-by-record)).
+- `verso familio-spravochnik VILLAGE YEAR --kind rs` makes the справочник of a revision roll by Familio's РС template: one
+  case of one year, a row for each person, the workbook built by the library or Familio's own file filled (`--template`).
+  It reads `location_rs.csv` (the places with the years their province and district held) and `about_rs.json` of
+  `familio_submissions/`, and says what is worth a look before sending: ages that do not fit, places with no link, women
+  Familio would take for born in the village. `--kind mk`, the metric books, is the default ([Familio](docs/familio.md)).
+- A corpus's `familio.toml` names the archives as Familio's list has them (`[archives]`) and the landlords in the
+  nominative (`[landlords]`).
+- `verso alike --village X [--json] [--out FILE]`: every pair of people the discovery channels think may be one
+  person, once each, with what agrees in the records of the two and what differs, as codes with parameters.
+- `accepted=[Accepted("born", "r1:…", …)]` in `person(…)` (`verso.ru.dsl.persons`): a disagreement of the person's
+  records that is known and leaves them one person. No target reads it; `persons.json` holds it in `written`.
+- `verso.ru.consolidation.fold_decisions.decide` writes answers about two mentions into a village's folds — one
+  person, two people (`different(…)`), neither said, a disagreement accepted —, one at a time: one that does not load
+  is taken back and the rest are written.
+
+### Changed
+
+- `verso familio-spravochnik` writes the archive by the corpus's `familio.toml`, for the metric books too («ГАЭО (Энск)» for
+  «ГАЭО»), and says which archives the table does not name. Nothing changes for a corpus without the file.
+- `different(…)` is heard by every channel that looks for people to join (`verso candidates`,
+  `verso union-duplicates`, `verso split-couples`, `verso name-variants`, `verso reconcile`, and the counts of
+  `verso facts-snapshot`): two people a fold keeps apart are not proposed again, and a group of three or more names
+  the two of it that are kept apart. A corpus without such a pair
+  among its candidates sees the same reports, byte for byte.
+- The deceased of a burial that names a foster father or a foster mother, and neither a father nor a mother, takes the
+  child's form of the foster parent's сословие («крестьянская дочь», «крестьянский сын»), as a dead child of a father
+  does, not the book's default of an adult. A stepfather and a stepmother still give none. VSR001 keeps the written
+  status of a foster parent the deceased's rests on, and SLC005 the deceased's own beside one, as they do beside a father.
+
+### Fixed
+
+- A year typed as an age («1918») no longer stops the checks of a whole village (`birth-claims` and what is built on it raised `ValueError`): a birth
+  such an age would put before the first year there is has no span, so it is compared with nothing.
+
 ## 0.1.100 — 2026-12-29
 
 A roll's man of two wives who is not the head gets a second union on Geni: where a village has one whose unions are not folded,
