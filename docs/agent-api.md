@@ -7,13 +7,14 @@ Code, Codex, any program that can run a command and look at a picture. It reads 
 model's maker, and what it read comes to the server through `verso agent`. The result is the same either way: new records,
 each with its window on the scan, its «?» where the reading is doubtful, and its other readings, all waiting for your proofreading.
 
-An agent can do three things in one project:
+An agent can do four things in one project:
 
 - **upload a leaf it read**: new records, unread;
 - **propose corrections** to the records there are: each waits in its record's card until you accept it or keep what stands;
-- **read the leaf numbers** of an album whose frames have no pages yet: they wait on the album's page until you take them.
+- **read the leaf numbers** of an album whose frames have no pages yet: they wait on the album's page until you take them;
+- **go through the people alike** and say of a pair whether they are one person or two, and why: it stands beside the pair until you answer.
 
-It cannot change a record, mark one as read or delete one, nor mark an album itself: the server has no way to ask for that.
+It cannot change a record, mark one as read or delete one, nor mark an album itself or join two people: the server has no way to ask for that.
 
 The first section is for you, the others are for the agent. It is enough to give it this page and say what to read:
 
@@ -26,7 +27,7 @@ from my Verso server, https://verso.example.org, and upload it.
 
 The server must let agents in, which its operator decides; anyone it invited can then connect one, to a project they own, and from a computer,
 once they have accepted the server's terms of use. When the terms change, the agent is refused (`agent.terms`) until you have accepted them on the server's page: the same key
-then goes on. A server that has no terms yet lets in its operators' agents alone. The agent needs Python 3.14 and `verso-core` alone, with no workspace; corrections need a version later than 0.1.97:
+then goes on. A server that has no terms yet lets in its operators' agents alone. The agent needs Python 3.14 and `verso-core` alone, with no workspace; corrections need a version later than 0.1.97, people alike one later than 0.1.103:
 
 ```sh
 pip install verso-core
@@ -51,7 +52,7 @@ and whether a person or a program edited it — no names and no dates. What was 
 trust with them.
 
 **What it uploaded** stands on the same page: how many records you have read, how many wait. «Remove what I did not touch…» takes out
-the records of an upload you have not touched, the corrections you have not decided or the leaf numbers you have not taken.
+the records of an upload you have not touched, the corrections you have not decided, the leaf numbers you have not taken or the answers about people alike you have not answered yourself.
 
 ## The numbers of the leaves
 
@@ -202,8 +203,43 @@ verso agent propose corrections.json
 - At most 200 proposals in an upload.
 
 A new proposal of a field takes the place of your earlier one that still waits. `verso agent withdraw SUBMISSION` takes back those of an
-upload nobody decided yet, or the leaf numbers nobody took, and `verso agent status SUBMISSION` says what became of each: `waiting`, `taken`, `kept` when the person left the field as it
+upload nobody decided yet, the leaf numbers nobody took or the answers about people alike nobody answered about, and `verso agent status SUBMISSION` says what became of each: `waiting`, `taken`, `kept` when the person left the field as it
 was, `changed` when they wrote a third thing, `absent` when the record is gone; or `replaced`, `withdrawn`, `removed`.
+
+## People alike
+
+The server looks for people who may be one person written in several records, and its page «People» lists them in pairs under «Alike» for your person to answer.
+Go through the pairs and say what you think of each. You need the right to propose corrections (`propose`, among the `scopes` of `verso agent hello`), and a server with
+Verso App later than 0.54.0.
+
+```sh
+verso agent alike --limit 20                    # the pairs nobody answered about, the clearest first
+verso agent alike --differ --limit 20           # those something speaks against
+verso agent pair A B                            # two of them side by side, by the ids `alike` gives
+verso agent propose answers.json --dry-run
+verso agent propose answers.json
+```
+
+```json
+{"reader": "the model's name", "pairs": [
+  {"a": "A", "b": "B", "answer": "one", "why": "The same husband and the same village, and her age fits both records."},
+  {"a": "A", "b": "C", "answer": "apart", "why": "One is married to Ѳедоръ, the other is the wife of Павелъ in the same year."}]}
+```
+
+- `alike` says of each pair who the two are, what agrees (`agree`) and what does not (`differ`), and `sent`: the answer an agent gave already. `total` is how many
+  pairs the list has, `next` the `--offset` of the next portion. `--words` and `--place` narrow it.
+- `pair` gives every mention of each: the record, the day, the role, the name as the record writes it, the age, the place, and whose they are (`whose`). `derived` names
+  what the record does not say itself. Then what the mentions add up to: the name, `born`, `died`, the `family`. `same`, `sexes`, `one_record`, `against` say what stands in the way
+  of their being one.
+- Look at the family, the days, the ages and the places, and remember that namesakes are common in a village: a name alone proves nothing. Where a reading decides it, look
+  at the scan: `records --ref REF` gives the record's leaf and its box, `crop` the picture.
+- `answer` is `one` or `apart`. Where you cannot tell, send nothing about the pair and tell your person.
+- `why` is one to three sentences for the person who will answer: what in the records speaks for it. It is shown beside the pair.
+- At most 200 pairs in an upload. A pair that was answered already, or is not in the list, is `refused` alone, with the reason.
+
+Your answer joins nobody and parts nobody. A new answer about a pair takes the place of the one that still waits; `verso agent withdraw SUBMISSION` ends the whole upload. `verso agent status SUBMISSION` says what became of each:
+`waiting`, `taken` when the person answered the same, `changed` when they answered otherwise, `absent` when the pair is there no more; or `replaced`, `withdrawn`, `removed`. Right after a
+change of the records the server reads its books again, and asks to come back in a few seconds: the command waits a little, and if it is refused with `agent.people_building` all the same, run it again.
 
 ## What a field held before
 
@@ -227,10 +263,10 @@ is then among the `scopes` of `verso agent hello`; another key is refused with `
 
 Every upload has a name, `submission`; `verso agent` makes it from the content. The same file sent again is therefore the same upload, and
 a connection cut on the way writes nothing twice: just send it again. For the same reason it tries nothing again: to retry a `failed` record or a
-`refused` proposal, send a file with a change in it; the records already written are `skipped`. If you name an upload yourself (8 to 64 Latin
+`refused` proposal or pair, or to send again what was taken back, send a file with a change in it; the records already written are `skipped`. If you name an upload yourself (8 to 64 Latin
 letters, digits, `.`, `_`, `-`), put no village, year or person into the name: it is part of an address.
 
-A server limits how many records a project takes in a day and how many corrections may wait in it and how many pictures and
+A server limits how many records a project takes in a day and how many corrections and answers about people alike may wait in it and how many pictures and
 uploads your agents have in an hour, all together. `verso agent hello`
 gives the numbers (`limits`), the project and the end of the key. A refusal that says when to try again is waited out by the command while
 the wait is short.
@@ -238,7 +274,7 @@ the wait is short.
 | Exit | What it means |
 |---|---|
 | 0 | done |
-| 1 | refused, by an ended key too; or a record of the leaf failed, or a proposal was refused |
+| 1 | refused, by an ended key too; or a record of the leaf failed, or a proposal or a pair was refused |
 | 2 | the command line, a file that is no JSON, or no connection yet: `verso agent login` |
 | 3 | not over yet: the code waits for its person, or the leaf is still being written |
 

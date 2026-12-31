@@ -11,7 +11,7 @@
 
 | Command | Module | What it does |
 |---|---|---|
-| `verso agent` | `verso.core.agent.cli` | Read a Verso server's scans with a model of your own and send back what it read: unread records, corrections of the records there are and the leaf numbers of an album nobody marked yet, for their person to decide (`verso agent <subcommand>`). |
+| `verso agent` | `verso.core.agent.cli` | Read a Verso server's scans with a model of your own and send back what it read: unread records, corrections of the records there are, the leaf numbers of an album nobody marked yet and whether people alike are one, for their person to decide (`verso agent <subcommand>`). |
 | `verso persons-schema` | `verso.core.folds.codec` | persons-v1 — a village's folds as JSON, beside its records JSON: `<root>/<village>/persons.json`. |
 | [`verso records-schema`](../records-json.md) | `verso.core.records.schema` | records-v1.json — the JSON Schema of the records JSON, built from the field table. |
 | [`verso scans`](../scans.md) | `verso.core.scans.cli` | The scan tools on frames already on disk, a directory of an album's images (`verso scans <subcommand>`). |

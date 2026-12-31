@@ -1659,6 +1659,305 @@
    }
   },
   {
+   "method": "GET",
+   "path": "/api/agent/v1/alike",
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "searched": true,
+    "decides": true,
+    "total": 1,
+    "clear": 1,
+    "differ": 0,
+    "next": null,
+    "pairs": [
+     {
+      "a": {
+       "id": "@cgDQnNCw0L3QuNC70L7QstC60LAvMTg5OS9tYW5pbG92a2FfbWFycmlhZ2VzXzE4OTkuanNvbgA0ZjZlYzZhNTdiNWQ1OGY2OWZkMjYyYTliZjUwYzQ4Ng/bride",
+       "who": "Анна Петрова Черновикова",
+       "sex": "female",
+       "ref": "cgDQnNCw0L3QuNC70L7QstC60LAvMTg5OS9tYW5pbG92a2FfbWFycmlhZ2VzXzE4OTkuanNvbgA0ZjZlYzZhNTdiNWQ1OGY2OWZkMjYyYTliZjUwYzQ4Ng",
+       "slot": "bride",
+       "kind": "marriages",
+       "number": "9",
+       "year": 1899,
+       "read": false,
+       "mentions": 1
+      },
+      "b": {
+       "id": "@cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgA5NmRlMWZkYzk2Nzg1YzVkOTliMzYwYzIxMzBmODcwZg/mother",
+       "who": "Анна Петрова",
+       "sex": "female",
+       "ref": "cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgA5NmRlMWZkYzk2Nzg1YzVkOTliMzYwYzIxMzBmODcwZg",
+       "slot": "mother",
+       "kind": "births",
+       "number": "5",
+       "year": 1900,
+       "read": true,
+       "mentions": 1
+      },
+      "agree": [
+       {
+        "code": "patronymic",
+        "name": "Петрова"
+       }
+      ],
+      "differ": [],
+      "sent": null
+     }
+    ]
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/pair?a=%40cgDQnNCw0L3QuNC70L7QstC60LAvMTg5OS9tYW5pbG92a2FfbWFycmlhZ2VzXzE4OTkuanNvbgA0ZjZlYzZhNTdiNWQ1OGY2OWZkMjYyYTliZjUwYzQ4Ng%2Fbride&b=%40cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgA5NmRlMWZkYzk2Nzg1YzVkOTliMzYwYzIxMzBmODcwZg%2Fmother",
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "a": {
+     "id": "@cgDQnNCw0L3QuNC70L7QstC60LAvMTg5OS9tYW5pbG92a2FfbWFycmlhZ2VzXzE4OTkuanNvbgA0ZjZlYzZhNTdiNWQ1OGY2OWZkMjYyYTliZjUwYzQ4Ng/bride",
+     "sex": "female",
+     "mentions": [
+      {
+       "ref": "cgDQnNCw0L3QuNC70L7QstC60LAvMTg5OS9tYW5pbG92a2FfbWFycmlhZ2VzXzE4OTkuanNvbgA0ZjZlYzZhNTdiNWQ1OGY2OWZkMjYyYTliZjUwYzQ4Ng",
+       "slot": "bride",
+       "kind": "marriages",
+       "number": "9",
+       "gender": null,
+       "page": null,
+       "date": "1899-01-27",
+       "read": false,
+       "role": "bride",
+       "given": "Анна",
+       "patronymic": "Петрова",
+       "surname": "Черновикова",
+       "age": null,
+       "place": "Маниловка",
+       "status": "крестьянская дочь девица",
+       "derived": [
+        "place",
+        "status"
+       ],
+       "whose": {
+        "role": "groom",
+        "name": "Ѳеодоръ Семеновъ Списковъ"
+       }
+      }
+     ],
+     "hidden": 0,
+     "given": "Анна",
+     "patronymic": "Петровна",
+     "surname": "Черновикова",
+     "born": null,
+     "died": null,
+     "family": [
+      {
+       "tie": "husband",
+       "people": [
+        {
+         "given": "Феодор",
+         "patronymic": "Семенович",
+         "surname": "Списков",
+         "born": "~1877"
+        }
+       ]
+      }
+     ]
+    },
+    "b": {
+     "id": "@cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgA5NmRlMWZkYzk2Nzg1YzVkOTliMzYwYzIxMzBmODcwZg/mother",
+     "sex": "female",
+     "mentions": [
+      {
+       "ref": "cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgA5NmRlMWZkYzk2Nzg1YzVkOTliMzYwYzIxMzBmODcwZg",
+       "slot": "mother",
+       "kind": "births",
+       "number": "5",
+       "gender": "female",
+       "page": null,
+       "date": "1900-02-05",
+       "read": true,
+       "role": "mother",
+       "given": "Анна",
+       "patronymic": "Петрова",
+       "surname": "Пробина",
+       "age": null,
+       "place": "Маниловка",
+       "status": "законная жена крестьянина",
+       "derived": [
+        "surname",
+        "place",
+        "status"
+       ],
+       "whose": {
+        "role": "child",
+        "name": "Агафья"
+       }
+      }
+     ],
+     "hidden": 0,
+     "given": "Анна",
+     "patronymic": "Петровна",
+     "surname": "Пробина",
+     "born": null,
+     "died": null,
+     "family": [
+      {
+       "tie": "husband",
+       "people": [
+        {
+         "given": "Павел",
+         "patronymic": "Николаевич",
+         "surname": "Пробин",
+         "years": [
+          1900,
+          1900
+         ]
+        }
+       ],
+       "children": [
+        {
+         "given": "Агафья",
+         "patronymic": "Павловна",
+         "surname": "Пробина",
+         "born": "1900"
+        }
+       ]
+      }
+     ]
+    },
+    "same": false,
+    "sexes": false,
+    "one_record": false,
+    "against": false,
+    "answered": null,
+    "alike": {
+     "agree": [
+      {
+       "code": "patronymic",
+       "name": "Петрова"
+      }
+     ],
+     "differ": []
+    },
+    "sent": null
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/alike",
+   "body": {
+    "schema": "agent-alike-v1",
+    "submission": "alike-5fdfef1c67e68dd3452f1993bbcb3405",
+    "pairs": [
+     {
+      "a": "@cgDQnNCw0L3QuNC70L7QstC60LAvMTg5OS9tYW5pbG92a2FfbWFycmlhZ2VzXzE4OTkuanNvbgA0ZjZlYzZhNTdiNWQ1OGY2OWZkMjYyYTliZjUwYzQ4Ng/bride",
+      "b": "@cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgA5NmRlMWZkYzk2Nzg1YzVkOTliMzYwYzIxMzBmODcwZg/mother",
+      "answer": "apart",
+      "why": "One is married to Ѳеодоръ Списковъ, the other is the wife of Павел Пробин."
+     }
+    ],
+    "dry_run": true
+   },
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "dry_run": true,
+    "submission": "alike-5fdfef1c67e68dd3452f1993bbcb3405",
+    "sort": "alike",
+    "state": "trial",
+    "counts": {
+     "would_offer": 1
+    },
+    "pairs": [
+     {
+      "n": 0,
+      "state": "would_offer"
+     }
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/alike",
+   "body": {
+    "schema": "agent-alike-v1",
+    "submission": "alike-5fdfef1c67e68dd3452f1993bbcb3405",
+    "pairs": [
+     {
+      "a": "@cgDQnNCw0L3QuNC70L7QstC60LAvMTg5OS9tYW5pbG92a2FfbWFycmlhZ2VzXzE4OTkuanNvbgA0ZjZlYzZhNTdiNWQ1OGY2OWZkMjYyYTliZjUwYzQ4Ng/bride",
+      "b": "@cgDQnNCw0L3QuNC70L7QstC60LAvMTkwMC9tYW5pbG92a2FfYmlydGhzXzE5MDAuanNvbgA5NmRlMWZkYzk2Nzg1YzVkOTliMzYwYzIxMzBmODcwZg/mother",
+      "answer": "apart",
+      "why": "One is married to Ѳеодоръ Списковъ, the other is the wife of Павел Пробин."
+     }
+    ]
+   },
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "submission": "alike-5fdfef1c67e68dd3452f1993bbcb3405",
+    "sort": "alike",
+    "state": "done",
+    "received_at": "2026-12-27T12:00:00Z",
+    "finished_at": "2026-12-27T12:00:00Z",
+    "counts": {
+     "waiting": 1
+    },
+    "pairs": [
+     {
+      "n": 0,
+      "state": "waiting"
+     }
+    ]
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/submissions/alike-5fdfef1c67e68dd3452f1993bbcb3405?wait=0",
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "submission": "alike-5fdfef1c67e68dd3452f1993bbcb3405",
+    "sort": "alike",
+    "state": "done",
+    "received_at": "2026-12-27T12:00:00Z",
+    "finished_at": "2026-12-27T12:00:00Z",
+    "counts": {
+     "waiting": 1
+    },
+    "pairs": [
+     {
+      "n": 0,
+      "state": "waiting"
+     }
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/submissions/alike-5fdfef1c67e68dd3452f1993bbcb3405/withdraw",
+   "body": {},
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "withdrawn": 1,
+    "submission": "alike-5fdfef1c67e68dd3452f1993bbcb3405",
+    "sort": "alike",
+    "state": "done",
+    "received_at": "2026-12-27T12:00:00Z",
+    "finished_at": "2026-12-27T12:00:00Z",
+    "counts": {
+     "withdrawn": 1
+    },
+    "pairs": [
+     {
+      "n": 0,
+      "state": "withdrawn"
+     }
+    ]
+   }
+  },
+  {
    "method": "POST",
    "path": "/api/agent/v1/logout",
    "body": {},

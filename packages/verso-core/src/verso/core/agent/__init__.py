@@ -2,8 +2,9 @@
 
 An agent is a program its person runs, reading scans with a model of its own. It asks the server for the books, the leaves,
 the records on them, the pictures and the task the server's own reading gives its model, and sends back a leaf it read — new
-unread records —, what it reads otherwise in the records there are, and the leaf numbers written on an album's frames, both for its
-person to decide. It cannot change, mark read or delete a record, nor mark an album: the door has no such path.
+unread records —, what it reads otherwise in the records there are, the leaf numbers written on an album's frames, and whether two
+people alike are one, all three for its person to decide. It cannot change, mark read or delete a record, mark an album, nor join two
+people: the door has no such path.
 
     client = AgentClient("https://verso.example.org", token)
     client.get("leaves", book=ref)
@@ -22,6 +23,13 @@ number written on each is sent (`mark`), sure or not. They wait on the album's p
 
     client.image("frame.jpg", book=ref, album=album, file="0007.jpg")
     client.mark({"book": ref, "album": album, "frames": [{"file": "0007.jpg", "number": "12", "sure": True}]})
+
+**People alike**: the pairs the data's searches take for one person and nobody answered about (`alike`), two of them side by side (`pair`),
+and what the agent says of a pair, `one` or `apart`, and why (`answer`). It stands beside the pair until the person answers.
+
+    client.get("alike", limit=20)
+    client.get("pair", a=a, b=b)
+    client.answer({"pairs": [{"a": a, "b": b, "answer": "apart", "why": "the husbands are two men"}]})
 
 **A box** is `[top, left, bottom, right]` in thousandths of the leaf as `leaf.jpg` gives it, everywhere; of `frame.jpg` — of the whole frame.
 
@@ -52,6 +60,8 @@ LEAF = "agent-leaf-v1"
 PROPOSALS = "agent-proposals-v1"
 #: The schema of the leaf numbers it read on an album's frames.
 MARKS = "agent-marks-v1"
+#: The schema of what it says of people alike.
+ALIKE = "agent-alike-v1"
 #: The longest the server holds a question of how an upload stands, in seconds.
 POLL = 25
 #: How often a question cut on the way is asked, and the longest `Retry-After` waited for, in seconds.
@@ -126,9 +136,9 @@ def _said(message: Message) -> dict[str, object]:
 
 
 def submission_of(upload: Mapping[str, Any]) -> str:
-    """The name of an upload nobody named, a leaf, proposals or marks, made of what is in it: the same sent again is the same upload."""
+    """The name of an upload nobody named, a leaf, proposals, marks or answers about people alike, made of what is in it: the same sent again is the same upload."""
     kept = {k: v for k, v in upload.items() if k not in ("schema", "submission", "dry_run")}
-    sort = "proposals-" if "proposals" in kept else "marks-" if "frames" in kept else "leaf-"
+    sort = "proposals-" if "proposals" in kept else "marks-" if "frames" in kept else "alike-" if "pairs" in kept else "leaf-"
     return sort + hashlib.sha256(json.dumps(kept, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:32]
 
 
@@ -176,13 +186,19 @@ class AgentClient:
         the album's person. As `send` else."""
         return self._upload("marks", MARKS, marks, dry_run)
 
+    def answer(self, pairs: Mapping[str, Any], *, dry_run: bool = False) -> dict[str, Any]:
+        """What is said of people alike (`{"pairs": [{"a", "b", "answer": "one" | "apart", "why"}]}`), uploaded: what became of each. As
+        `send` else."""
+        return self._upload("alike", ALIKE, pairs, dry_run)
+
     def _upload(self, path: str, schema: str, upload: Mapping[str, Any], dry_run: bool) -> dict[str, Any]:
         body = {"schema": schema, "submission": submission_of(upload), **upload}
         body.pop("dry_run", None)
         return self.post(path, {**body, "dry_run": True} if dry_run else body, again=True)
 
     def withdraw(self, submission: str) -> dict[str, Any]:
-        """The proposals of the upload `submission` nobody decided yet, or its leaf numbers nobody took, taken back: how many (`withdrawn`), and how it stands then."""
+        """The proposals of the upload `submission` nobody decided yet, its leaf numbers nobody took, or its answers about
+        people alike nobody answered about, taken back: how many (`withdrawn`), and how it stands then."""
         return self.post(f"submissions/{urllib.parse.quote(submission, safe='')}/withdraw", {}, again=True)
 
     def status(self, submission: str, *, wait: float = 0) -> dict[str, Any]:
@@ -252,4 +268,4 @@ def _refused(reply: Reply, server: str) -> AgentError:
     return AgentError(problems, status=reply.status, retry_after=float(after) if after.isdigit() else None)
 
 
-__all__ = ["LEAF", "MARKS", "PROPOSALS", "AgentClient", "AgentError", "Reply", "Transport", "server_of", "submission_of", "urllib_transport"]
+__all__ = ["ALIKE", "LEAF", "MARKS", "PROPOSALS", "AgentClient", "AgentError", "Reply", "Transport", "server_of", "submission_of", "urllib_transport"]
