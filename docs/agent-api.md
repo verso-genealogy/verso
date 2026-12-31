@@ -237,9 +237,9 @@ verso agent propose answers.json
 - `why` is one to three sentences for the person who will answer: what in the records speaks for it. It is shown beside the pair.
 - At most 200 pairs in an upload. A pair that was answered already, or is not in the list, is `refused` alone, with the reason.
 
-Your answer joins nobody and parts nobody. A new answer about a pair takes the place of the one that still waits. `verso agent status SUBMISSION` says what became of each:
+Your answer joins nobody and parts nobody. A new answer about a pair takes the place of the one that still waits; `verso agent withdraw SUBMISSION` ends the whole upload. `verso agent status SUBMISSION` says what became of each:
 `waiting`, `taken` when the person answered the same, `changed` when they answered otherwise, `absent` when the pair is there no more; or `replaced`, `withdrawn`, `removed`. Right after a
-change of the records the server reads its books again, and asks to come back in a few seconds: the command waits.
+change of the records the server reads its books again, and asks to come back in a few seconds: the command waits a little, and if it is refused with `agent.people_building` all the same, run it again.
 
 ## What a field held before
 
@@ -263,7 +263,7 @@ is then among the `scopes` of `verso agent hello`; another key is refused with `
 
 Every upload has a name, `submission`; `verso agent` makes it from the content. The same file sent again is therefore the same upload, and
 a connection cut on the way writes nothing twice: just send it again. For the same reason it tries nothing again: to retry a `failed` record or a
-`refused` proposal or pair, send a file with a change in it; the records already written are `skipped`. If you name an upload yourself (8 to 64 Latin
+`refused` proposal or pair, or to send again what was taken back, send a file with a change in it; the records already written are `skipped`. If you name an upload yourself (8 to 64 Latin
 letters, digits, `.`, `_`, `-`), put no village, year or person into the name: it is part of an address.
 
 A server limits how many records a project takes in a day and how many corrections and answers about people alike may wait in it and how many pictures and
