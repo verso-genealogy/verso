@@ -63,11 +63,14 @@ def _whole(value: object) -> int | None:
 
 def ref_hint(members: Sequence[Member], index: int, *, path: str, children: Collection[str],
              parents: Collection[str], spouse: str, min_gap: int, min_husband_age: int, max_wife_older: int,
-             role: str, number: str, age: str) -> int | None:
+             spouse_above: bool, role: str, number: str, age: str) -> int | None:
     """The number of the man whose the row `index` is, where the roll leaves it unwritten (`path`, the field it fills).
 
     A child (a role of `children`) is the nearest man above (a role of `parents`) who has a wife in the household
-    and is at least `min_gap` years older. A wife (`spouse`) is the nearest of them without one who is at least
+    and is at least `min_gap` years older. With `spouse_above` his wife too stands above the child: a confession
+    list writes a man's children after his wife, so a child between the two is another's, and the search goes on up. A
+    roll that lays its men first writes a grandson above his mother too: such a child is offered nobody there, as the
+    order cannot tell him from the head's own. A wife (`spouse`) is the nearest of them without one who is at least
     `min_husband_age` and not more than `max_wife_older` years younger than she is. Both ages written, or no hint. The
     head is never offered; nothing is offered where `path` is already written or the man has no number. `role`,
     `number` and `age` are the item fields a member's role, number and age are read from."""
@@ -77,9 +80,9 @@ def ref_hint(members: Sequence[Member], index: int, *, path: str, children: Coll
     def age_of(member: Member) -> int | None:
         return json_age_years(_field(member, age))
 
-    def married(man: Member) -> bool:
+    def married(man: Member, among: Sequence[Member]) -> bool:
         own = number_of(man)
-        return own is not None and any(_field(m, role) == spouse and _field(m, path) == own for m in members)
+        return own is not None and any(_field(m, role) == spouse and _field(m, path) == own for m in among)
 
     row = members[index]
     if _field(row, path) is not None:
@@ -88,11 +91,13 @@ def ref_hint(members: Sequence[Member], index: int, *, path: str, children: Coll
     if years is None:
         return None
     if _field(row, role) in children:
+        wives = members[:index] if spouse_above else members
+
         def fits(man: Member, older: int) -> bool:
-            return married(man) and older - years >= min_gap
+            return married(man, wives) and older - years >= min_gap
     elif _field(row, role) == spouse:
         def fits(man: Member, older: int) -> bool:
-            return not married(man) and older >= min_husband_age and years - older <= max_wife_older
+            return not married(man, members) and older >= min_husband_age and years - older <= max_wife_older
     else:
         return None
     for man in reversed(members[:index]):
