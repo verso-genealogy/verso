@@ -181,6 +181,7 @@ no_scans = "the folder {dir} holds no scans: the folders inside it are not looke
 no_folder = "the folder {dir} does not open: {why}"
 heic_made = "HEIC written as JPEG: {n} of {of}"
 frames_up = "uploaded: {n} of {of}"
+upload_lost = "the Disk did not take a frame ({why}). If that address is closed to your program, tell your person; if it is not, run the same command again, and it goes on"
 upload_again = "not everything is up yet: run the same command again, and it goes on"
 disk_full = "the person's Yandex Disk is full"
 no_file = "{file} cannot be written: {why}"

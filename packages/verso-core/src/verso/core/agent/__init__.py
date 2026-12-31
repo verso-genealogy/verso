@@ -219,11 +219,14 @@ class AgentClient:
         parts = urllib.parse.urlsplit(href)
         if parts.scheme != "https" and parts.hostname not in LOCAL:
             raise AgentError([_said(t("agent.not_verso", server=self.server))])
-        reply = self.transport("PUT", href, {"Content-Type": "application/octet-stream", "User-Agent": "verso-agent"}, data, 600.0)
+        try:
+            reply = self.transport("PUT", href, {"Content-Type": "application/octet-stream", "User-Agent": "verso-agent"}, data, 600.0)
+        except ConnectionError as error:                 # by its host: a program may be let to the server and not to the Disk
+            raise ConnectionError(f"{parts.hostname}: {error}") from None
         if reply.status in (413, 507):
             raise AgentError([_said(t("agent.disk_full"))], status=reply.status)
         if reply.status >= 300:
-            raise ConnectionError(f"HTTP {reply.status}")
+            raise ConnectionError(f"{parts.hostname}: HTTP {reply.status}")
         return True
 
     def _upload(self, path: str, schema: str, upload: Mapping[str, Any], dry_run: bool) -> dict[str, Any]:

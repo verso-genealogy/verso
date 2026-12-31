@@ -92,10 +92,12 @@ verso agent upload --book REF ~/scans/1903
 - The folder's own files go up, not those of the folders inside it: JPEG and PNG, up to 50 MB each and 2000 at once. A phone's HEIC is written as JPEG on the way, if
   `pip install "verso-core[heic]"` was run. Nothing in the folder is changed. Say the folder and the number of files to your person before you begin.
 - The frames go straight to the Disk, into the folder «Verso» of its applications, by an address good for one file; you never have a key of the Disk. No file there is
-  written over, renamed or deleted.
-- One run takes up to eight minutes (`--wait`) and exits with 3 while not all of it is up: run the same command again, and it goes on where it stopped.
+  written over, renamed or deleted. The address is Yandex's, not the server's: if your program is let to named hosts alone, it must be let there too, and `next` names the host.
+- One run begins no new frame after eight minutes (`--wait`) and exits with 3 while not all of it is up: run the same command again, and it goes on where it stopped.
 - `left_out` names what was not taken: `why` is `kind`, `size`, `empty` or `name`; without it, the album holds another file of that name.
-- `agent.no_disk` says the folder is not connected. Only your person can connect it: ask them to open the page «Scans» of the server and press «Connect the folder», then go on.
+- `agent.no_disk` says the folder is not connected. Only your person can connect it: give them the link of the answer, where they press «Connect the folder», then go on.
+- `agent.album_in_use` says the album has windows of records already or its marking is checked. New frames would move them: only your person adds frames there.
+- The answer's `page` is the address of the album: give it to your person.
 
 Once the scans are up, read the numbers of their leaves.
 

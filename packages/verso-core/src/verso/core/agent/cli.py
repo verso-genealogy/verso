@@ -271,9 +271,10 @@ class Command:
         if said is None:
             _print({"state": "running", "next": str(t("agent.upload_again"))})
             return WAITING
-        frames = [f for f in said.pop("frames", None) or () if isinstance(f, dict)]
+        frames, lost = [f for f in said.pop("frames", None) or () if isinstance(f, dict)], said.pop("lost", None)
+        again = t("agent.upload_lost", why=lost) if lost else t("agent.upload_again")
         out = [{k: f[k] for k in ("name", "why") if k in f} for f in frames if f.get("state") in ("refused", "taken")]
-        _print({**said, **({"left_out": out} if out else {}), **({"next": str(t("agent.upload_again"))} if said.get("state") == "running" else {})})
+        _print({**said, **({"left_out": out} if out else {}), **({"next": str(again)} if said.get("state") == "running" else {})})
         return WAITING if said.get("state") == "running" else REFUSED if out else DONE
 
     def withdraw(self) -> int:

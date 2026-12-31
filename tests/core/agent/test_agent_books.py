@@ -165,6 +165,7 @@ def test_the_way_to_the_disk_closed_ends_it(server: Disk, run: Ran, shot: Path):
     code, said, _ = run("upload", "--book", REF, str(shot))
     assert (code, said["state"]) == (3, "running")
     assert len(server.puts) <= (scans.LOST + scans.AT_ONCE) * scans.TRIES
+    assert "uploader.disk.verso.test" in said["next"] and "lost" not in said                        # which address to ask to be let to
 
 
 @pytest.mark.usefixtures("connected")
@@ -212,10 +213,12 @@ def written(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 def test_a_phones_heic_goes_up_as_jpeg(server: Disk, run: Ran, shot: Path, written: list[str], tmp_path: Path):  # noqa: F811
     (shot / "IMG_7.HEIC").write_bytes(b"seven")
     (shot / "кадр 1.heic").write_bytes(b"one")                                       # a JPEG of the name lies beside it
+    (shot / "IMG_7.heif").write_bytes(b"seven too")                                  # and two of one name
     before = sorted(p.name for p in shot.iterdir())
     code, _, err = run("upload", "--book", REF, str(shot))
-    assert code == 0 and "2" in err and len(written) == 2
+    assert code == 0 and "3" in err and len(written) == 3
     assert server.there["IMG_7.jpg"] == b"jpeg of seven" and server.there["кадр 1.heic.jpg"] == b"jpeg of one"
+    assert server.there["IMG_7.heif.jpg"] == b"jpeg of seven too"
     assert server.there["кадр 1.jpg"] == b"an invented frame 1"
     assert sorted(p.name for p in shot.iterdir()) == before
     assert not list((tmp_path / "cache").rglob("*.jpg"))                            # all of it is up: nothing is kept

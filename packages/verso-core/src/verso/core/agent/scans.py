@@ -70,8 +70,9 @@ def frames_of(files: Sequence[Path], cache: Path, over: Callable[[], bool], told
             told(done, len(heic))
             if made is not None:
                 path, name = made, f"{Path(name).stem}.jpg"
-                if name.lower() in names:                # a JPEG of the name lies beside it: another picture, as far as anyone knows
+                if name.lower() in names:                # a JPEG of the name lies beside it, or another HEIC's: another picture, as far as anyone knows
                     name = f"{_name(file.name)}.jpg"
+                names.add(name.lower())
         out.append(Frame(name, path, path.stat().st_size))
     return out
 
@@ -101,7 +102,7 @@ def _jpeg(file: Path, cache: Path) -> Path | None:
 def upload(client: AgentClient, book: str, directory: Path, *, wait: float, dry_run: bool = False,
            told: Callable[[str, int, int], None] = lambda what, n, of: None, clock: Callable[[], float] = time.monotonic) -> dict[str, Any] | None:
     """The scans of `directory` put into the album of `book`: how the upload stands, `state` «running» where the time — `wait` seconds — was
-    over before it. None where not all HEIC were written as JPEG by then: nothing was asked of the server. `told` hears how far it is:
+    over before it, with `lost` — why the Disk took no frame — where that ended it. None where not all HEIC were written as JPEG by then: nothing was asked of the server. `told` hears how far it is:
     (`heic` or `frames`, done, of how many)."""
     until = clock() + wait
     cache = cache_of(directory)
@@ -113,8 +114,9 @@ def upload(client: AgentClient, book: str, directory: Path, *, wait: float, dry_
     if dry_run:
         return said
     left = _waiting(said, frames)
+    lost: str | None = None
     if left:
-        _send(client, str(said["submission"]), left, lambda: clock() >= until, told)
+        lost = _send(client, str(said["submission"]), left, lambda: clock() >= until, told)
         for n in range(SEEN):                            # a frame the Disk took is in its listing a moment later
             said = client.scans(book, asked)
             if not _waiting(said, frames) or clock() >= until:
@@ -123,7 +125,8 @@ def upload(client: AgentClient, book: str, directory: Path, *, wait: float, dry_
                 client.sleep(PAUSE)
     if said.get("state") == "done":
         shutil.rmtree(cache, ignore_errors=True)
-    return said
+        return said
+    return {**said, "lost": lost} if lost else said
 
 
 def _waiting(said: Mapping[str, Any], frames: Sequence[Frame]) -> list[Frame]:
@@ -132,20 +135,23 @@ def _waiting(said: Mapping[str, Any], frames: Sequence[Frame]) -> list[Frame]:
 
 
 def _send(client: AgentClient, submission: str, frames: Sequence[Frame], over: Callable[[], bool],
-          told: Callable[[str, int, int], None]) -> None:
+          told: Callable[[str, int, int], None]) -> str | None:
     """`frames` sent, `AT_ONCE` at a time: none is begun once the time is `over`, a refusal ends the rest and is raised, and so does the
-    way to the Disk closed (`LOST` in a row) — quietly: how the frames stand is asked of the server."""
+    way to the Disk closed (`LOST` in a row) — quietly: how the frames stand is asked of the server. Why the last one was not taken, where any was lost."""
     lock, stop = threading.Lock(), threading.Event()
     done = lost = 0
+    why: str | None = None
 
     def one(frame: Frame) -> None:
-        nonlocal done, lost
+        nonlocal done, lost, why
+        failed = ""
         for n in range(TRIES):
             if stop.is_set() or over():
                 return
             try:
                 client.put_frame(submission, frame.name, frame.path.read_bytes())
-            except ConnectionError:
+            except ConnectionError as error:
+                failed = str(error) or type(error).__name__
                 client.sleep(2.0 * (n + 1))
                 continue
             except BaseException:
@@ -156,7 +162,7 @@ def _send(client: AgentClient, submission: str, frames: Sequence[Frame], over: C
                 told("frames", done, len(frames))
             return
         with lock:
-            lost += 1
+            lost, why = lost + 1, failed
             if lost >= LOST:
                 stop.set()
 
@@ -165,6 +171,7 @@ def _send(client: AgentClient, submission: str, frames: Sequence[Frame], over: C
         refused = [e for run in runs if (e := run.exception()) is not None]
     if refused:
         raise next((e for e in refused if isinstance(e, AgentError)), refused[0])
+    return why
 
 
 __all__ = ["Frame", "cache_of", "frames_of", "pictures", "upload"]

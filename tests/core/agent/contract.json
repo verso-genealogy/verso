@@ -1624,7 +1624,7 @@
     "counts": {
      "waiting": 3
     },
-    "page": "https://verso.test/#albums/%D0%A5%D0%BB%D0%B5%D1%81%D1%82%D0%B0%D0%BA%D0%BE%D0%B2%D0%BA%D0%B0%201900"
+    "page": "https://verso.test/projects?p=manilovka&open=albums%2F%D0%A5%D0%BB%D0%B5%D1%81%D1%82%D0%B0%D0%BA%D0%BE%D0%B2%D0%BA%D0%B0%201900"
    }
   },
   {
@@ -1642,7 +1642,7 @@
     "counts": {
      "waiting": 3
     },
-    "page": "https://verso.test/#albums/%D0%A5%D0%BB%D0%B5%D1%81%D1%82%D0%B0%D0%BA%D0%BE%D0%B2%D0%BA%D0%B0%201900"
+    "page": "https://verso.test/projects?p=manilovka&open=albums%2F%D0%A5%D0%BB%D0%B5%D1%81%D1%82%D0%B0%D0%BA%D0%BE%D0%B2%D0%BA%D0%B0%201900"
    }
   },
   {
@@ -1662,7 +1662,7 @@
     "counts": {
      "withdrawn": 3
     },
-    "page": "https://verso.test/#albums/%D0%A5%D0%BB%D0%B5%D1%81%D1%82%D0%B0%D0%BA%D0%BE%D0%B2%D0%BA%D0%B0%201900"
+    "page": "https://verso.test/projects?p=manilovka&open=albums%2F%D0%A5%D0%BB%D0%B5%D1%81%D1%82%D0%B0%D0%BA%D0%BE%D0%B2%D0%BA%D0%B0%201900"
    }
   },
   {
@@ -1839,7 +1839,8 @@
       "state": "refused",
       "why": "kind"
      }
-    ]
+    ],
+    "page": "https://verso.test/projects?p=manilovka&open=albums%2F%D0%A5%D0%BB%D0%B5%D1%81%D1%82%D0%B0%D0%BA%D0%BE%D0%B2%D0%BA%D0%B0%201903%20%28%D0%B4%D0%B5%D0%BB%D0%BE%20556-14-77%29"
    }
   },
   {
@@ -1931,7 +1932,8 @@
       "state": "refused",
       "why": "kind"
      }
-    ]
+    ],
+    "page": "https://verso.test/projects?p=manilovka&open=albums%2F%D0%A5%D0%BB%D0%B5%D1%81%D1%82%D0%B0%D0%BA%D0%BE%D0%B2%D0%BA%D0%B0%201903%20%28%D0%B4%D0%B5%D0%BB%D0%BE%20556-14-77%29"
    }
   },
   {
@@ -1965,7 +1967,8 @@
       "state": "refused",
       "why": "kind"
      }
-    ]
+    ],
+    "page": "https://verso.test/projects?p=manilovka&open=albums%2F%D0%A5%D0%BB%D0%B5%D1%81%D1%82%D0%B0%D0%BA%D0%BE%D0%B2%D0%BA%D0%B0%201903%20%28%D0%B4%D0%B5%D0%BB%D0%BE%20556-14-77%29"
    }
   },
   {
