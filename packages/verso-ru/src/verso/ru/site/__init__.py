@@ -27,8 +27,8 @@ from verso.ru.site.shell import RESERVED, Context
 # The library's own files, under assets/: the stylesheet, the search, the theme, Verso's icon (the tab's and the footer's), the fonts
 # the stylesheet draws with, each beside its licence (SIL OFL 1.1), and the licence of GitHub's mark in the footer
 # (Octicons, MIT); NOTICE names the fonts and GitHub's mark (the icon is the App's own drawing).
-FONTS = ("onest.woff2", "cormorant-garamond-italic.woff2", "jetbrains-mono.woff2", "noto-sans-old.woff2",
-         "OFL-Onest.txt", "OFL-CormorantGaramond.txt", "OFL-JetBrainsMono.txt", "OFL-NotoSans.txt")
+FONTS = ("onest.woff2", "cormorant-garamond-italic.woff2", "jetbrains-mono.woff2", "noto-sans-old.woff2", "verso-headings.woff2",
+         "OFL-Onest.txt", "OFL-CormorantGaramond.txt", "OFL-JetBrainsMono.txt", "OFL-NotoSans.txt", "OFL-PTSansNarrow.txt")
 ASSETS = ("site.css", "search.js", "theme.js", "icon.svg", "LICENSE.octicons.txt", *(f"fonts/{name}" for name in FONTS))
 # What a site with pages of persons takes besides: one without them is the bytes it was before there were any.
 PERSONS_ASSETS = ("persons.css",)

@@ -144,7 +144,7 @@ class Drawing:
                          f'{E(pages.counted(t("site.unreviewed_count", count=unread), unread))}</span>')
         written = dict.fromkeys(mention.as_written for mention in mentions if mention.as_written)
         forms = ", ".join(f'<span class="w">{E(form)}</span>' for form in written)
-        return (f'<p class="crumbs"><a href="../">{_say(t("site.nav.persons"))}</a></p><h1>{E(self.name(key))}</h1>'
+        return (f'<p class="crumbs"><a href="../">{_say(t("site.nav.persons"))}</a></p><h1 class="who">{E(self.name(key))}</h1>'
                 f'<ul class="facts">{"".join(f"<li>{chip}</li>" for chip in chips if chip)}</ul>'
                 + (f'<p class="forms"><span class="k">{_say(t("site.persons.forms"))}:</span> {forms}</p>' if forms
                    else "")
@@ -474,7 +474,8 @@ def index(people: People, ui: Ui, ctx: Context) -> str:
             f'<li><a class="person-link" href="{E(urls.person_path(key).removeprefix(path))}">{E(drawing.name(key))}</a>'
             f'<span class="k n">{E(drawing.span(key))}</span>'
             f'<span class="k n">{_mentions(len(people.mentions(key)))}</span></li>' for key in found)
-        blocks.append(f'<h2 id="{E(anchor)}">{E(title(group))}</h2><ul class="plist">{items}</ul>')
+        who = ' class="who"' if group else ""               # a surname; «no surname» is a heading of ours
+        blocks.append(f'<h2 id="{E(anchor)}"{who}>{E(title(group))}</h2><ul class="plist">{items}</ul>')
     jump = " ".join(f'<a href="#{urls.fragment(anchor)}">{E(letter)}</a>' for letter, anchor in letters.items())
     names = f'<a href="../{pages.NAMES}/">{_say(t("site.persons.index.names"))}</a>'
     what = _say(t("site.persons.index.what", count=pages.grouped(len(people.pages)), names="\0")).replace("\0", names)

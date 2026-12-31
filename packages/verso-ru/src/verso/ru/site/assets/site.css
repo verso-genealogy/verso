@@ -1,15 +1,17 @@
 /* verso site — one sheet, no build, nothing fetched from another host. The look of a paper page under glass:
-   the page a tile on warm paper with a soft glow behind it, a record a card, its name in a brass display italic,
+   the page a tile on warm paper with a soft glow behind it, a record a card, its name in a brass italic,
    the labels of its parts in small spaced mono capitals. What a record writes reads as text (.w); what the library
    derived reads muted, after an arrow (.d). The fonts are the site's own files (assets/fonts/, SIL OFL 1.1, each
-   beside its licence; NOTICE names them): Onest for the text, Cormorant Garamond italic for the headings and a
-   record's name (it draws ѣ ѳ ѵ itself), JetBrains Mono for the labels, and a subset of Noto Sans for the
+   beside its licence; NOTICE names them): Onest for the text, PT Sans Narrow Bold for the headings (cut under a
+   name of ours, Verso Headings: its own is reserved), Cormorant Garamond italic for a person's name — a record's, a page's (both draw ѣ ѳ ѵ themselves), JetBrains Mono for the labels, and a subset of Noto Sans for the
    pre-reform letters, which Onest and JetBrains Mono do not draw, at the end of every stack. */
 
 @font-face { font-family: "Onest"; font-style: normal; font-weight: 400 700; font-display: swap;
   src: url("fonts/onest.woff2") format("woff2"); }
 @font-face { font-family: "Cormorant Garamond"; font-style: italic; font-weight: 500 700; font-display: swap;
   src: url("fonts/cormorant-garamond-italic.woff2") format("woff2"); }
+@font-face { font-family: "Verso Headings"; font-style: normal; font-weight: 700; font-display: swap;
+  src: url("fonts/verso-headings.woff2") format("woff2"); }
 @font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 400 600; font-display: swap;
   src: url("fonts/jetbrains-mono.woff2") format("woff2"); }
 @font-face { font-family: "Old Letters"; font-style: normal; font-weight: 400 700; font-display: swap;
@@ -18,7 +20,8 @@
 :root {
   --font-body: "Onest", "Old Letters", -apple-system, "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "Old Letters", ui-monospace, Menlo, monospace;
-  --font-display: "Cormorant Garamond", "Old Letters", Georgia, serif;
+  --font-display: "Verso Headings", "Onest", "Old Letters", system-ui, sans-serif;
+  --font-name: "Cormorant Garamond", "Old Letters", Georgia, serif;
   --bg: #f4f3ef; --tile: rgb(255 255 255 / 78%); --panel: #fff; --chip: #e8ecf4;
   --text: #121520; --muted: #575c6b; --faint: #626879; --line: rgb(18 21 32 / 11%);
   --field-line: #8a877f; --accent: #2a55e0; --accent-text: #fff; --accent-soft: rgb(42 85 224 / 12%);
@@ -59,8 +62,11 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: 70vh; z-in
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 3px; }
 h1, h2, h3 { line-height: 1.15; text-wrap: balance; }
-h1 { font: italic 600 2.35rem/1.1 var(--font-display); margin: .2rem 0 .7rem; letter-spacing: -.005em; }
-h2 { font: italic 600 1.6rem/1.15 var(--font-display); margin: 2rem 0 .6rem; }
+h1 { font: 700 2.2rem/1.15 var(--font-display); margin: .2rem 0 .7rem; }
+h2 { font: 700 1.5rem/1.2 var(--font-display); margin: 2rem 0 .6rem; }
+/* a heading that is a person's name, a surname or a patronymic */
+h1.who { font: italic 600 2.35rem/1.1 var(--font-name); letter-spacing: -.005em; }
+h2.who { font: italic 600 1.6rem/1.15 var(--font-name); }
 h3 { font: 650 1rem/1.3 var(--font-body); margin: 1.3rem 0 .4rem; }
 code { font: .76rem var(--font-mono); color: var(--faint); overflow-wrap: anywhere; }
 .k { color: var(--muted); }
@@ -144,7 +150,7 @@ main { width: min(62rem, calc(100% - 2rem)); margin: 1.4rem auto 0; padding: 1.6
 .rec > header { display: flex; flex-wrap: wrap; gap: .3rem .6rem; align-items: center; margin-bottom: .35rem; }
 .rec h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: .55rem; margin: 0; font: 650 1rem/1.3 var(--font-body); }
 .rec h2 a { color: var(--text); }
-.rec .label { font: italic 600 1.55rem/1 var(--font-display); color: var(--brass); }
+.rec .label { font: italic 600 1.55rem/1 var(--font-name); color: var(--brass); }
 .sex { color: var(--muted); font: 400 .85rem var(--font-body); }
 .leaf { margin-left: auto; color: var(--faint); font: .72rem var(--font-mono); }
 .badge { display: inline-block; padding: .05rem .5rem; border-radius: var(--r-pill); background: var(--warn-bg); color: var(--warn);
@@ -217,7 +223,7 @@ td a { font-weight: 500; }
   transition: border-color .15s, box-shadow .15s; }   /* the tile is the link */
 .ways a:hover, .ways a:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); text-decoration: none; }
 .ways a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.ways .way { font: italic 600 1.45rem/1.2 var(--font-display); color: var(--text); }
+.ways .way { font: 700 1.4rem/1.2 var(--font-display); color: var(--text); }
 .books li { padding: .45rem 0; border-bottom: 1px solid var(--line); }
 .letters { display: flex; flex-wrap: wrap; gap: .3rem; }
 .letters a { display: inline-grid; place-items: center; min-width: 2rem; height: 2rem; border: 1px solid var(--line);
@@ -247,7 +253,7 @@ td a { font-weight: 500; }
   .ment td { grid-column: 2; padding: .05rem 0; border: 0; }
   .ment td:first-child { grid-column: 1; grid-row: 1 / span 4; font-weight: 600; }
   .ment td:empty { display: none; }
-  h1 { font-size: 1.9rem; }
+  h1, h1.who { font-size: 1.9rem; }
   body::before { display: none; }
 }
 @media print {
