@@ -1,5 +1,5 @@
-"""Read a Verso server's scans with a model of your own and send back what it read: unread records, corrections of the records there are
-and the leaf numbers of an album nobody marked yet, for their person to decide (`verso agent <subcommand>`).
+"""Read a Verso server's scans with a model of your own and send back what it read: unread records, corrections of the records there are,
+the leaf numbers of an album nobody marked yet and whether people alike are one, for their person to decide (`verso agent <subcommand>`).
 
     verso agent login --server https://verso.example.org --name "Claude Code"   # the code its person types on the server's page
     verso agent login                                                           # again, once they allowed it
@@ -12,13 +12,16 @@ and the leaf numbers of an album nobody marked yet, for their person to decide (
     verso agent send leaf-12.json --dry-run
     verso agent send leaf-12.json
     verso agent propose corrections.json                                        # {"proposals": [{"id", "ref", "version", "why", "set": [{"path", "was", "value"}]}]}
+    verso agent alike --limit 20                                                # the pairs of people alike nobody answered about
+    verso agent pair A B                                                        # two of them side by side, by the ids of `alike`
+    verso agent propose answers.json                                            # {"pairs": [{"a", "b", "answer": "one" | "apart", "why"}]}
     verso agent withdraw SUBMISSION                                             # those nobody decided yet
     verso agent frames --book REF                                               # the frames of an album that waits for its leaf numbers
     verso agent frame --book REF --file 0007.jpg -o frame.jpg
     verso agent mark numbers.json                                               # {"book", "album", "frames": [{"file", "number", "sure"}]}
 
 Every answer is JSON on stdout; a refusal is a line for each problem on stderr, its code first. Exit 0 — done; 1 — refused, or a
-record of the upload failed or a proposal of it was refused (a record that is there already, or of a kind the project has no book for, is
+record of the upload failed or a proposal or a pair of it was refused (a record that is there already, or of a kind the project has no book for, is
 told in the answer alone); 2 — the command line; 3 — not over yet: the connection waits for its person, the upload is still being written.
 """
 from __future__ import annotations
@@ -42,6 +45,8 @@ DONE, REFUSED, USAGE, WAITING = 0, 1, 2, 3
 ALLOWED, WRITTEN = 60.0, 120.0
 #: What a file of proposals holds.
 OFFERED = '{"proposals": [{"id", "ref", "version", "why", "set": [{"path", "was", "value"}]}]}'
+#: What a file of answers about people alike holds.
+ANSWERED = '{"pairs": [{"a", "b", "answer": "one" | "apart", "why"}]}'
 #: What a file of leaf numbers holds.
 NUMBERED = '{"book", "album", "frames": [{"file", "number", "sure"}]}'
 
@@ -177,6 +182,13 @@ class Command:
     def people(self) -> int:
         return self._shown("people", book=self.args.book)
 
+    def alike(self) -> int:
+        args = self.args
+        return self._shown("alike", differ="yes" if args.differ else None, q=args.words, place=args.place, offset=args.offset, limit=args.limit)
+
+    def pair(self) -> int:
+        return self._shown("pair", a=self.args.a, b=self.args.b)
+
     def leaf(self) -> int:
         return self._picture("leaf.jpg")
 
@@ -218,8 +230,9 @@ class Command:
         return self._stands(said)
 
     def propose(self) -> int:
-        proposals = self._file(lambda file, why: t("agent.no_proposals", file=file, why=why), '{"proposals": […]}')
-        return self._stands(self.client().propose(proposals, dry_run=self.args.dry_run))
+        proposals = self._file(lambda file, why: t("agent.no_proposals", file=file, why=why), '{"proposals": […]} / {"pairs": […]}')
+        client = self.client()
+        return self._stands((client.answer if "pairs" in proposals else client.propose)(proposals, dry_run=self.args.dry_run))
 
     def mark(self) -> int:
         marks = self._file(lambda file, why: t("agent.no_marks", file=file, why=why), NUMBERED)
@@ -237,7 +250,7 @@ class Command:
         _print(said)
         if said.get("state") == "running":
             return WAITING
-        bad = [r for sort, state in (("records", "failed"), ("proposals", "refused")) for r in said.get(sort) or ()
+        bad = [r for sort, state in (("records", "failed"), ("proposals", "refused"), ("pairs", "refused")) for r in said.get(sort) or ()
                if isinstance(r, dict) and r.get("state") == state]
         return REFUSED if bad else DONE
 
@@ -291,12 +304,20 @@ def build_parser() -> argparse.ArgumentParser:
     book(task)
     label(task)
     book(command("people", t("agent.help_people")), required=True)
+    alike, pair = command("alike", t("agent.help_alike")), command("pair", t("agent.help_pair"))
+    alike.add_argument("--differ", action="store_true", help=str(t("agent.arg_differ")))
+    alike.add_argument("--words", metavar="WORDS", help=str(t("agent.arg_words")))
+    alike.add_argument("--place", metavar="PLACE", help=str(t("agent.arg_place")))
+    alike.add_argument("--offset", type=int, metavar="N", help=str(t("agent.arg_offset")))
+    alike.add_argument("--limit", type=int, metavar="N", help=str(t("agent.arg_limit")))
+    for side in ("a", "b"):
+        pair.add_argument(side, metavar=side.upper(), help=str(t("agent.arg_side")))
     send = command("send", t("agent.help_send"))
     send.add_argument("file", metavar="FILE", help=str(t("agent.arg_file")))
     send.add_argument("--dry-run", action="store_true", help=str(t("agent.arg_dry_run")))
     send.add_argument("--wait", type=float, default=WRITTEN, metavar="SECONDS", help=str(t("agent.arg_wait")))
     propose = command("propose", t("agent.help_propose"))
-    propose.add_argument("file", metavar="FILE", help=str(t("agent.arg_proposals", shape=OFFERED)))
+    propose.add_argument("file", metavar="FILE", help=str(t("agent.arg_proposals", shape=OFFERED, pairs=ANSWERED)))
     propose.add_argument("--dry-run", action="store_true", help=str(t("agent.arg_dry_run")))
     frames, frame = command("frames", t("agent.help_frames")), command("frame", t("agent.help_frame"))
     for of in (frames, frame):

@@ -24,6 +24,7 @@ CONTRACT: list[dict[str, Any]] = json.loads(Path(__file__).with_name("contract.j
 TOKEN = "verso_agent_0000000000000000_invented"
 OFFERS = next(s["body"] for s in CONTRACT if s["path"].endswith("/proposals") and "dry_run" not in s["body"])
 NUMBERS = next(s["body"] for s in CONTRACT if s["path"].endswith("/marks") and "dry_run" not in s["body"])
+ANSWERS = next(s["body"] for s in CONTRACT if s["path"].endswith("/alike") and s["method"] == "POST" and "dry_run" not in s["body"])
 LEAF = next(s["body"] for s in CONTRACT if s["path"].endswith("/leaves") and s["status"] == 202)
 
 
@@ -299,6 +300,42 @@ def test_leaf_numbers_are_sent_asked_after_and_taken_back(server: Server, run: R
     assert (code, said["withdrawn"], said["counts"]) == (0, 3, {"withdrawn": 3})
     server.replies = [ConnectionError("reset")]
     assert _client(server, []).mark(NUMBERS)["submission"] == NUMBERS["submission"]
+
+
+@pytest.mark.usefixtures("connected")
+def test_people_alike_are_listed_and_compared(server: Server, run: Ran):
+    """The ids go in the address whole, whatever stands in them; a filter that is not asked for is not sent."""
+    code, said, _ = run("alike")
+    [found] = said["pairs"]
+    assert (code, said["total"], server.asked[-1][1]) == (0, 1, "/api/agent/v1/alike")
+    code, said, _ = run("pair", found["a"]["id"], found["b"]["id"])
+    assert (code, said["a"]["id"], said["b"]["id"]) == (0, found["a"]["id"], found["b"]["id"])
+    server.replies = [_json(200, {"ok": True, "pairs": []})]
+    run("alike", "--differ", "--words", "Анна Петрова", "--place", "Маниловка", "--offset", "20", "--limit", "5")
+    assert parse_qs(urlsplit(server.asked[-1][1]).query) == {"differ": ["yes"], "q": ["Анна Петрова"], "place": ["Маниловка"], "offset": ["20"], "limit": ["5"]}
+
+
+@pytest.mark.usefixtures("connected")
+def test_answers_about_people_alike_are_sent_asked_after_and_taken_back(server: Server, run: Ran, tmp_path: Path):
+    """`propose` tells them from proposals by what the file holds; the same answers sent again are the same upload."""
+    file = tmp_path / "answers.json"
+    file.write_text(json.dumps({"pairs": ANSWERS["pairs"]}, ensure_ascii=False), encoding="utf-8")
+    code, said, _ = run("propose", str(file), "--dry-run")
+    assert (code, said["state"], said["counts"]) == (0, "trial", {"would_offer": 1})
+    code, said, _ = run("propose", str(file))
+    assert (code, said["counts"], server.asked[-1][3]) == (0, {"waiting": 1}, ANSWERS)
+    assert submission_of({**ANSWERS, "dry_run": True}) == ANSWERS["submission"] == said["submission"]
+    assert run("status", ANSWERS["submission"])[0] == 0
+    code, said, _ = run("withdraw", ANSWERS["submission"])
+    assert (code, said["withdrawn"], said["counts"]) == (0, 1, {"withdrawn": 1})
+    server.replies = [ConnectionError("reset")]
+    assert _client(server, []).answer(ANSWERS)["submission"] == ANSWERS["submission"]
+
+
+@pytest.mark.usefixtures("connected")
+def test_a_pair_refused_is_exit_code_1(server: Server, run: Ran):
+    server.replies = [_json(200, {"ok": True, "submission": "alike-0001", "state": "done", "pairs": [{"n": 0, "state": "waiting"}, {"n": 1, "state": "refused"}]})]
+    assert run("status", "alike-0001")[0] == 1
 
 
 @pytest.mark.usefixtures("connected")
