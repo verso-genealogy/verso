@@ -187,6 +187,8 @@ class Vocabulary:
     # The record classes whose objects hold their place in the set (`Positional`): what a record
     # built alone is given by its `Position`.
     positional: Mapping[type, Positional] = dataclass_field(default_factory=dict)
+    # The value class that is a date: a field of it is a page's `date` (`verso.core.records.ui`).
+    date: type | None = None
 
     def __post_init__(self) -> None:
         for cls, spec in self.specs.items():

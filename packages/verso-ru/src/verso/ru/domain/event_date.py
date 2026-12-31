@@ -150,6 +150,91 @@ def read_written_date(text: object) -> EventDate | None:
     return _a_day(year, month, int(day_text))
 
 
+# --------------------------------------------------------------------------- #
+# A date as a page writes it in one field, and reads it back
+# --------------------------------------------------------------------------- #
+
+_GOVERNED = re.compile(rf"({_CIRCA}|{_BEFORE}|{_AFTER})\s+(.+)")
+_DASH = re.compile(r"\s*[–—-]\s*")
+_DAY_ONLY = re.compile(r"[0-9]{1,2}")
+_DAY_MONTH = re.compile(r"(?:([0-9]{1,2})\s+)?([а-яёіѣ]+)")  # i18n: content — «21 марта», «март»: a start without its year
+
+
+def short_date(date: EventDate) -> str:
+    """`date` in one field of a page: `written_date`, but a range that says once what its two ends share — «21–23 марта
+    1915», «21 марта – 3 апреля 1915», «март–апрель 1915», «1914–1915». `read_short_date` reads it back."""
+    if date.year is None or not date.has_range or date.date_range in ("before", "after") or date.month is None:
+        return written_date(date)
+    year_end = date.year_end if date.year_end is not None else date.year
+    month_end = date.month_end if date.month_end is not None else date.month if date.day_end else None
+    if year_end != date.year or month_end is None:
+        return written_date(date)
+    end = _point(year_end, month_end, date.day_end)
+    if date.day is None or date.day_end is None:
+        return written_date(date) if date.day or date.day_end else f"{_NOMINATIVE[int(date.month) - 1]}–{end}"
+    if month_end == date.month:
+        return f"{date.day}–{end}"
+    return f"{date.day} {_GENITIVE[int(date.month) - 1]} – {end}"
+
+
+def read_short_date(text: object) -> EventDate | None:
+    """A date typed into one field of a page, as an `EventDate` — or None where the text is not one: a point
+    (`read_written_date`); «около», «до», «после» with a point; a range of two points, whose start may leave out what
+    its end says («21–23 марта 1915», «21 марта – 3 апреля 1915», «март–апрель 1915»). A range must end after it
+    starts. What `short_date` writes is read back as the date it was, a range's end written out whole."""
+    if not isinstance(text, str):
+        return None
+    written = text.strip().lower()
+    governed = _GOVERNED.fullmatch(written)
+    if governed:
+        word, rest = governed.groups()
+        point = read_written_date(rest)
+        if point is None:
+            return None
+        return EventDate(point.year, point.month, point.day, circa=word == _CIRCA,
+                         date_range={_BEFORE: "before", _AFTER: "after"}.get(word))
+    point = read_written_date(written)
+    if point is not None:
+        return point
+    ends = _DASH.split(written)
+    if len(ends) != 2:
+        return None
+    end = read_written_date(ends[1])
+    if end is None:
+        return None
+    start = _start_of(ends[0], end)
+    if start is None or not _before(start, end):
+        return None
+    return EventDate(start.year, start.month, start.day, year_end=end.year, month_end=end.month, day_end=end.day)
+
+
+def _start_of(text: str, end: EventDate) -> EventDate | None:
+    """The start of a range, what it leaves out taken from its `end`."""
+    whole = read_written_date(text)
+    if whole is not None:
+        return whole
+    assert end.year is not None
+    if _DAY_ONLY.fullmatch(text):
+        return None if end.month is None or end.day is None else _a_day(end.year, int(end.month), int(text))
+    words = _DAY_MONTH.fullmatch(text)
+    if not words or end.month is None:
+        return None
+    day, month = words[1], _MONTH_WORDS.get(words[2])
+    if month is None:
+        return None
+    return EventDate(end.year, Month(month)) if day is None else _a_day(end.year, month, int(day))
+
+
+def _before(start: EventDate, end: EventDate) -> bool:
+    """Whether `start` is before `end`, told by what both name."""
+    for a, b in ((start.year, end.year), (start.month, end.month), (start.day, end.day)):
+        if a is None or b is None:
+            return False
+        if a != b:
+            return int(a) < int(b)
+    return False
+
+
 def _a_day(year: int, month: int, day: int) -> EventDate | None:
     if year == 0 or not 1 <= month <= 12 or not 1 <= day <= _julian_month_end(year, month):
         return None

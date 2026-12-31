@@ -265,4 +265,4 @@ VOCABULARY = Vocabulary(specs=SPECS, value_classes=VALUE_CLASSES, param_to_attr=
                         written_only=WRITTEN_ONLY, item_roles=ITEM_ROLES, person=Person,
                         scalars={"status": STATUS, "cause": CAUSE}, schema_package="verso.ru.records",
                         json_names=JSON_NAMES, context=CONTEXT, verbs=VERBS, shadowed=SHADOWED, inherited=INHERITED,
-                        positional=POSITIONAL)
+                        positional=POSITIONAL, date=EventDate)

@@ -3,6 +3,7 @@ vocabulary and a plugin's hints, and knows no record kind of its own."""
 from __future__ import annotations
 
 import copy
+import dataclasses
 import json
 from importlib.resources import files
 from pathlib import Path
@@ -13,6 +14,7 @@ import pytest
 from tests.core.toy import TOY, TOY_VOCABULARY
 from verso.core import plugins
 from verso.core.records import ui
+from verso.core.records.fields import ClassSpec, Field, OneOf, Vocabulary
 from verso.core.records.ui import UI_FILE, UiError, build_ui
 
 pytestmark = pytest.mark.usefixtures("toy_workspace")
@@ -167,9 +169,78 @@ def test_a_shorter_label_out_of_a_person_s_row_is_refused():
     assert _refused(hints, "row_label_not_here")["path"] == "year"
 
 
-def _refused(hints: dict[str, Any], key: str) -> dict[str, object]:
+def test_a_kind_s_own_fields_may_stand_under_a_rule_of_their_own():
+    hints = _hints()
+    note = hints["kinds"]["note"]
+    assert "sections" not in build_ui(TOY_VOCABULARY, hints)["kinds"]["note"]           # none given: no key
+    note["sections"] = [{"label": "ui.kind.notes", "fields": ["page"]}]
+    _field(note["fields"], "page")["row_label"] = "ui.note.number"                       # its title says the rest
+    built = build_ui(TOY_VOCABULARY, hints)["kinds"]["note"]
+    assert built["sections"] == [{"label": "ui.kind.notes", "fields": ["page"]}]
+    assert _field(built["fields"], "page")["row_label"] == "ui.note.number"
+    note["sections"].append({"label": "ui.kind.notes", "fields": ["page"]})
+    assert _refused(hints, "repeated")["path"] == "page"
+    del _field(note["fields"], "page")["row_label"]
+    for path in ("reviewed", "nowhere"):                                                  # hidden, or no field at all
+        note["sections"] = [{"label": "ui.kind.notes", "fields": [path]}]
+        assert _refused(hints, "unknown_path")["path"] == path
+    note["slots"][0]["row"] = ["number"]
+    note["sections"] = [{"label": "ui.kind.notes", "fields": ["number"]}]                # a person's row holds it
+    assert _refused(hints, "unknown_path")["path"] == "number"
+
+
+def _with_verbs() -> Vocabulary:
+    """The toy whose note has two calls — one of them takes no leaf — and an argument its object holds nowhere."""
+    def slip(number: int, person: object, *, url: str | None = None, reviewed: bool | None = None) -> object: ...
+
+    def leaf(number: int, person: object, *, page: str | None = None, url: str | None = None) -> object: ...
+
+    note = TOY_VOCABULARY.by_code["note"]
+    return dataclasses.replace(TOY_VOCABULARY, written_only={(note, "url"): "str"},
+                               verbs={note: {"slip": slip, "leaf": leaf}})
+
+
+def test_a_kind_says_where_each_record_is_kept_and_which_calls_make_it():
+    voc, hints = _with_verbs(), _hints()
+    note = hints["kinds"]["note"]
+    assert "url" not in {f["path"] for f in build_ui(voc, hints)["kinds"]["note"]["fields"]}   # may be placed, need not
+    note["fields"].append({"path": "url", "label": "ui.book.fund"})
+    note["source"] = {"fields": ["page"], "link": "url"}
+    note["verbs"] = {"slip": {"label": "ui.kind.note"}, "leaf": {"label": "ui.kind.notes"}}
+    built = build_ui(voc, hints)["kinds"]["note"]
+    assert _field(built["fields"], "url") == {"path": "url", "type": "text", "label": "ui.book.fund"}
+    assert built["source"] == {"fields": ["page"], "link": "url"}
+    assert built["verbs"] == {"slip": {"label": "ui.kind.note", "without": ["page"]},
+                              "leaf": {"label": "ui.kind.notes", "without": []}}
+    note["sections"] = [{"label": "ui.kind.notes", "fields": ["page"]}]                  # a field stands in one place
+    assert _refused(hints, "repeated", voc)["path"] == "page"
+    del note["sections"], note["verbs"]["leaf"]
+    assert _refused(hints, "unknown_path", voc)["path"] == "leaf"
+    note["verbs"] = {**note["verbs"], "leaf": {"label": "ui.kind.notes"}, "scrap": {"label": "ui.kind.notes"}}
+    assert _refused(hints, "unknown_path", voc)["path"] == "scrap"
+    note["verbs"] = {"slip": {"label": "ui.kind.note", "enums": {"page": "sex"}}, "leaf": {"label": "ui.kind.notes"}}
+    assert _refused(hints, "unknown_path", voc)["path"] == "page"                         # no enum's field
+
+
+def test_the_vocabulary_s_date_is_a_type():
+    class Day:
+        pass
+
+    note = TOY_VOCABULARY.by_code["note"]
+    spec = TOY_VOCABULARY.specs[note]
+    fields = (*spec.fields, Field("seen", Day), Field("told", OneOf((Day, "str"))))
+    voc = dataclasses.replace(TOY_VOCABULARY, date=Day, value_classes=(Day,), specs={
+        **TOY_VOCABULARY.specs, note: dataclasses.replace(spec, fields=fields), Day: ClassSpec(Day, "day", ())})
+    hints = _hints()
+    hints["kinds"]["note"]["fields"] += [{"path": "seen", "label": "ui.note.page"}, {"path": "told", "label": "ui.note.page"}]
+    built = build_ui(voc, hints)["kinds"]["note"]["fields"]
+    assert [_field(built, path)["type"] for path in ("seen", "told")] == ["date", "date"]
+    assert _refused(hints, "no_type", dataclasses.replace(voc, date=None))["path"] == "seen"
+
+
+def _refused(hints: dict[str, Any], key: str, voc: Vocabulary = TOY_VOCABULARY) -> dict[str, object]:
     with pytest.raises(UiError) as caught:
-        build_ui(TOY_VOCABULARY, hints)
+        build_ui(voc, hints)
     assert caught.value.key == f"records.ui.{key}"
     return dict(caught.value.params)
 

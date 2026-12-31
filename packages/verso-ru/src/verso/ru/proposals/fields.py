@@ -26,7 +26,7 @@ _OF_RECORD = frozenset({"number", "family_id", "gender", "page", "case", "invent
 _OF_PERSON = frozenset({"gender"})
 _OF_ITEM = frozenset({"number", "role", "secondary_role", "ref_member", "secondary_ref_member", "parent_member",
                       "spouse_member", "father_ref", "relationship", "relationship_ref"})
-_NO_READING = frozenset({"boolean", "ref"})
+_NO_READING = frozenset({"boolean", "date", "ref"})
 _PERSON = "person/"
 _INTEGER = re.compile(r"0|[1-9][0-9]{0,5}")
 

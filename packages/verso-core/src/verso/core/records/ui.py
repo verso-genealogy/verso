@@ -7,19 +7,28 @@ the plugin's hints (`Plugin.ui`, a TOML file of its package; the Russian books' 
 `verso/ru/records/ui-hints.toml`), and this module joins the two into one schema, `ui-v1`:
 
     {"schema": "ui-v1", "records": "records-v1", "package": <the catalog the labels are keys of>,
-     "kinds":  {<record kind>: {"label", "fields", "slots", "groups", "events", "draft", "rules"}},
+     "kinds":  {<record kind>: {"label", "fields", "slots", "groups", "events", "draft", "rules",
+                                "sections"?, "source"?, "verbs"?}},
      "persona": {"fields"},  # a person's fields, wherever a person stands
      "enums":  {<enum>: [{"code", "label", "gender", "single"?}]},
      "books":  {<record set>: {"label", "fields", "fills", "flags", "presets", "queue"}}}
 
 A field's `type` is the vocabulary's, never the hints': `str` → `text`, `int` → `integer`, `bool`
 → `boolean`, `age` and `intstr` → `age` (a number or a scribe's «17 л 2 мес»), an enum class →
-`enum`, a scalar of the vocabulary → `catalog`; a field the hints give a `ref` is a `ref`. Its
+`enum`, a scalar of the vocabulary → `catalog`, the vocabulary's date class (alone or beside a text an
+older file wrote) → `date`; a field the hints give a `ref` is a `ref`. Its
 `path` is its JSON key (records v1). A label is a key of the plugin's catalog, checked against its
 English one. The hints place every field of every kind they name — in `fields`, or `hidden` — and
 the build refuses rather than guesses: a path the vocabulary lacks, a field left unplaced, a label
 the catalog lacks, a path placed twice, a rule of no known kind or a key its kind does not read
 (`UiError`, `records.ui.*`).
+
+Three keys a kind has only where its hints give them. `sections`: its own fields a page draws under a
+rule of their own after its people, each `{"label", "fields"}`. `source`: where one record is kept, for a
+kind whose every record has a source of its own — `{"fields", "link"?}`, the fields of its shelfmark and the
+one that holds its address on the web. `verbs`: the calls that make a record of the kind
+(`Vocabulary.verbs`), `{<verb>: {"label", "without", "enums"?}}` — what the page calls it, the fields the call
+does not take, and which class of a field's several enums its members are.
 
 The schema is generated, not written, and committed beside `records-v1.json`
 (`Vocabulary.schema_package`):
@@ -45,7 +54,8 @@ from verso.core import i18n
 from verso.core.i18n import Message
 from verso.core.messages import t
 from verso.core.records import SCHEMA_ID
-from verso.core.records.fields import PERSON, ListOf, TypeSpec, Vocabulary, code, enum_code, role_of
+from verso.core.records.fields import (
+    PERSON, ListOf, OneOf, TypeSpec, Vocabulary, code, enum_code, param_names, role_of)
 
 UI_FILE = "ui-v1.json"
 UI_ID = "ui-v1"
@@ -127,7 +137,8 @@ FORMAT = (
     "group", "days", "when", "stand_down", "stand_down_before", "day_from", "day_to", "book", "women", "gender_of",
     "offer", "not_in",                                               # whom a «+» offers a field
     "single",                                                        # a relation one person has one of
-    "text", "integer", "boolean", "age", *FLAGS,
+    "sections", "source", "link", "verbs", "without",                # what a kind has where its hints give it
+    "text", "integer", "boolean", "age", "date", *FLAGS,
 )
 
 _SCALAR = {"str": "text", "strs": "text", "int": "integer", "bool": "boolean", "age": "age", "intstr": "age"}
@@ -188,6 +199,8 @@ class _Build:
             if spec in self.voc.scalars:
                 return {"type": "catalog", "catalog": spec}
             return None
+        if self.voc.date is not None and self.voc.date in (spec.types if isinstance(spec, OneOf) else (spec,)):
+            return {"type": "date"}
         if isinstance(spec, tuple):
             name = "|".join(enum_code(e) for e in spec)
             self.enums.setdefault(name, spec)
@@ -219,12 +232,16 @@ class _Build:
                quick: bool = False) -> list[dict[str, Any]]:
         """The fields of `cls` as `hint` places them, in its order, then its hidden ones; every data
         field of `cls` but those of `skip` must be placed once. `quick`: a field may name its one-click
-        adder, and the shorter label it has in a slot's row (`row_label`) — a record's own field alone, never a
-        person's, an item's or a book's."""
+        adder, and the shorter label it has in a slot's row or a section (`row_label`) — a record's own field alone,
+        never a person's, an item's or a book's."""
         spec = self.voc.specs[cls]
         keys = self.voc.json_keys[cls]
-        data = {keys[f.name]: f for f in spec.fields
+        data = {keys[f.name]: f.type for f in spec.fields
                 if f.type != PERSON and _entity_list(self.voc, f.type) is None}
+        # What the call takes and the object holds elsewhere (`written_only`) is a field the hints may place, not must.
+        spare = {param: kind for (owner, param), kind in self.voc.written_only.items()
+                 if owner is cls and param not in data and self.typed(kind) is not None}
+        data |= spare
         taken = set() if taken is None else taken
         out: list[dict[str, Any]] = []
 
@@ -238,7 +255,7 @@ class _Build:
 
         for item in hint.get("fields", ()):
             path = take(item.get("path"))
-            typed = self.typed(data[path].type)
+            typed = self.typed(data[path])
             if typed is None:
                 raise UiError(t("records.ui.no_type", kind=where, path=path))
             field: dict[str, Any] = {"path": path, "type": typed["type"], "label": self.label(item.get("label"))}
@@ -277,14 +294,14 @@ class _Build:
             out.append(field)
         for path in hint.get("hidden", ()):
             path = take(path)
-            typed = self.typed(data[path].type)
+            typed = self.typed(data[path])
             hidden: dict[str, Any] = {"path": path}
             if typed is not None:
                 hidden["type"] = typed["type"]
             hidden["hidden"] = True
             out.append(hidden)
         for path in data:
-            if path not in taken and path not in skip:
+            if path not in taken and path not in skip and path not in spare:
                 raise UiError(t("records.ui.unplaced", kind=where, path=path))
         return out
 
@@ -354,10 +371,11 @@ class _Build:
         for role in roles:
             if role not in seen:
                 raise UiError(t("records.ui.unplaced", kind=code_, path=role))
-        # A field's shorter label stands in its person's block, whose title says whose it is: nowhere else.
+        # A field's shorter label stands under a title that says the rest: its person's block, its section. Nowhere else.
         beside = {p for slot in slots for p in slot.get("row", ())}
+        titled = beside | {p for item in hint.get("sections", ()) for p in item.get("fields", ())}
         for f in fields:
-            if "row_label" in f and f["path"] not in beside:
+            if "row_label" in f and f["path"] not in titled:
                 raise UiError(t("records.ui.row_label_not_here", kind=code_, path=f["path"]))
 
         # The lists of entities: a group each, its items' fields placed as a class's are.
@@ -424,8 +442,56 @@ class _Build:
                 raise UiError(t("records.ui.unknown_rule", kind=code_, rule=rule.get("rule")))
             self.check_rule(code_, rule, known, groups, events)
             rules.append(dict(rule))
-        return {"label": self.label(hint.get("label")), "fields": fields, "slots": slots, "groups": groups,
-                "events": events, "draft": draft, "rules": rules}
+        out: dict[str, Any] = {"label": self.label(hint.get("label")), "fields": fields, "slots": slots, "groups": groups,
+                               "events": events, "draft": draft, "rules": rules}
+        shown = {f["path"]: f for f in fields if not f.get("hidden")}
+        dated = {e[part] for e in events for part in ("day", "month", "year") if part in e}
+        self.apart(code_, hint, out, {p: f for p, f in shown.items() if p not in beside and p not in dated})
+        if "verbs" in hint:
+            out["verbs"] = self.verbs(code_, cls, hint["verbs"], shown)
+        return out
+
+    def apart(self, code_: str, hint: Mapping[str, Any], out: dict[str, Any], free: Mapping[str, Any]) -> None:
+        """The kind's `sections` and its `source`: each names fields shown (`free`: beside no person, part of no event),
+        and a field stands in one of them."""
+        taken: set[str] = set()
+
+        def take(path: object) -> str:
+            if not isinstance(path, str) or path not in free:
+                raise UiError(t("records.ui.unknown_path", kind=code_, path=path))
+            if path in taken:
+                raise UiError(t("records.ui.repeated", kind=code_, path=path))
+            taken.add(path)
+            return path
+
+        if "sections" in hint:
+            out["sections"] = [{"label": self.label(item.get("label")), "fields": [take(p) for p in item.get("fields", ())]}
+                               for item in hint["sections"]]
+        if "source" in hint:
+            source: dict[str, Any] = {"fields": [take(p) for p in hint["source"].get("fields", ())]}
+            if "link" in hint["source"]:
+                source["link"] = take(hint["source"]["link"])
+            out["source"] = source
+
+    def verbs(self, code_: str, cls: type, hint: Mapping[str, Any],
+              shown: Mapping[str, Mapping[str, Any]]) -> dict[str, Any]:
+        """The calls that make a record of the kind, every one of the vocabulary's and no other."""
+        factories = self.voc.verbs.get(cls, {})
+        for verb in (*hint, *factories):
+            if verb not in factories or verb not in hint:
+                raise UiError(t("records.ui.unknown_path", kind=code_, path=verb))
+        params = self.voc.params_of_keys.get(cls, {})
+        out: dict[str, Any] = {}
+        for verb, item in hint.items():
+            takes = param_names(factories[verb])
+            made: dict[str, Any] = {"label": self.label(item.get("label")),
+                                    "without": [p for p in shown if params.get(p, p) not in takes]}
+            for path, name in item.get("enums", {}).items():
+                if path not in shown or name not in str(shown[path].get("enum", "")).split("|"):
+                    raise UiError(t("records.ui.unknown_path", kind=code_, path=path))
+                made.setdefault("enums", {})[path] = name
+            out[verb] = made
+        return out
 
     def person_path(self, where: str, path: object, persons: Sequence[str]) -> str:
         """`<person field>.<the person's own path>`: a path of a person an item holds, as the persona's fields name it."""

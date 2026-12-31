@@ -788,13 +788,13 @@ wife_age = "wife's age"
 marriage_date = "date of the marriage"
 children = "children"
 initiator = "initiator"
-rank = "rank"
+rank = "military rank"
 military_unit = "military unit"
-casualty_reason = "reason of departure"
+casualty_reason = "what happened"
 document_type = "kind of document"
 award = "award"
 award_number = "award no."
-place_of_casualty = "place of departure"
+place_of_casualty = "where it happened"
 draft_board = "draft board"
 archive = "archive"
 fund = "fond"
@@ -808,6 +808,15 @@ household_label = "the word for a household"
 household_number_label = "the word for a household's number"
 record_type = "record type"
 source_url = "source URL"
+date = "date"
+page_printed = "page"
+birth_date = "date of birth"
+draft_date = "date of the draft"
+casualty_date = "when it happened"
+feat_date = "date of the feat"
+original_text = "the text of the source"
+archive_location = "place in the archive"
+bibliography = "publication"
 
 [ui.ref]
 groom = "the groom's"
@@ -835,8 +844,18 @@ groom_marriage_number = "marriage no."
 bride_marriage_number = "marriage no."
 age = "age"
 cause_of_death = "cause of death"
+husband_age = "age"
+wife_age = "age"
+birth_year = "year of birth"
+birth_date = "born"
+marital_status = "marital status"
+draft_date = "drafted"
+casualty_date = "when"
+place_of_casualty = "where"
+award_number = "number"
 
 # A field's label on a card, in the block of the person it is of, where it is not `ui.row`'s.
+
 [ui.card]
 groom_marriage_number = "which marriage"
 bride_marriage_number = "which marriage"
@@ -854,7 +873,17 @@ death = "Death"
 household = "Household"
 listed_person = "List"
 divorce = "Divorce"
-external_record = "Card"
+external_record = "Catalogue entry"
+criminal_record = "Conviction"
+wwi_record = "First World War"
+wwii_record = "Second World War"
+
+# A rule in a card over fields of the record that are of one thing.
+[ui.section]
+divorce_reason = "Reason and children"
+service = "Service"
+casualty = "Casualty"
+award = "Award"
 
 [ui.slot]
 child = "Infant"
@@ -1052,9 +1081,9 @@ word = "divorce"
 plural = "divorces"
 
 [ui.set.external_sources]
-title = "Card"
-word = "card"
-plural = "cards"
+title = "Catalogue"
+word = "catalogue"
+plural = "catalogues"
 
 [ui.place]
 city = "name — with its kind: village, hamlet…"
@@ -1326,7 +1355,7 @@ empty = "Without it nothing proves the record of the conviction."
 award = "This is a document of an award, and it states a casualty."
 
 [ui.advice.ESC003]
-award = "Clear «reason of departure»."
+award = "Clear «what happened»."
 
 [ui.finding.ESC004]
 award_typed = "«Award» is filled in, and the document is not of an award."

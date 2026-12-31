@@ -416,7 +416,7 @@ def _more(entry: Entry, kind: Mapping[str, Any], ui: Ui, used: set[str]) -> str:
         label = ui.label(field.get("label")) or str(_site_label(path))
         rows.append(f"<dt>{E(label)}</dt><dd>{_span(text(found[0], field, ui), found[1])}</dd>")
     for path in _CARD_DATES:
-        if (found := value(entry.node, path)) is not None and isinstance(found[0], Mapping):
+        if path not in used and (found := value(entry.node, path)) is not None and isinstance(found[0], Mapping):
             rows.append(f"<dt>{E(str(_site_label(path)))}</dt><dd>{_span(date_object_text(found[0], ui), found[1])}</dd>")
     return f'<dl class="more">{"".join(rows)}</dl>' if rows else ""
 
