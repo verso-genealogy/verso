@@ -88,13 +88,14 @@ class Spares(unittest.TestCase):
         self.assertEqual([], t.dead())
 
     def test_a_dispatched_handler_is_exempt(self):
-        """libcst calls `leave_Call`, http.server calls `do_GET` and
-        `log_message` — each by a name built from a string."""
+        """libcst calls `leave_Call`, http.server calls `do_GET` and `log_message`, socketserver
+        `handle_error` — each by a name this scan cannot see."""
         t = _Tree(self)
         t.package("a.py", "class H:\n"
                           "    def leave_Call(self, original, updated):\n        return updated\n\n"
                           "    def do_GET(self):\n        pass\n\n"
-                          "    def log_message(self, format, *args):\n        pass\n")
+                          "    def log_message(self, format, *args):\n        pass\n\n"
+                          "class S:\n    def handle_error(self, request, client_address):\n        pass\n")
         self.assertEqual([], t.dead())
 
     def test_a_dunder_is_exempt(self):
