@@ -515,14 +515,14 @@ class _Deed:
         return options_of(next(p for p in self.state.folds.persons if p.id == person))
 
     def _option(self, person: str, option: str) -> tuple[str, ast.keyword | None]:
-        """The text of the person's file, and the option of its `person(…)`; refused where a comment stands in it."""
+        """The text of the person's file, and the option of its `person(…)`; refused where a comment stands in it or at the end of its line."""
         rel = self.state.persons[person].file
         text = self.files.get(rel)
         _, call = self._person_call(rel, person)
         if any(k.arg is None for k in call.keywords):
             raise Refused(str(t("folds.decisions.option_by_hand", person=person, option=option)))
         kw = next((k for k in call.keywords if k.arg == option), None)
-        if kw is not None and _has_comment(ast.get_source_segment(text, kw.value) or ""):
+        if kw is not None and (_has_comment(ast.get_source_segment(text, kw.value) or "") or _noted_after(text, kw.value)):
             raise Refused(str(t("folds.decisions.option_noted", person=person, option=option)))
         return text, kw
 
@@ -564,6 +564,12 @@ def _line(d: Different) -> int:
 
 def _literal(node: ast.expr) -> str | None:
     return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else None
+
+
+def _noted_after(text: str, node: ast.expr) -> bool:
+    """Whether nothing but a comment follows the value to the end of its line."""
+    line = text.splitlines()[(node.end_lineno or 1) - 1].encode()
+    return line[node.end_col_offset or 0:].decode().lstrip(" \t,)]").startswith("#")
 
 
 def _called(node: ast.expr) -> str | None:

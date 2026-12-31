@@ -552,6 +552,17 @@ def test_options_a_helper_builds_are_a_hand_s(tmp_path: Path) -> None:
         assert "fixed=" in _refused(v, Choose(GROOM, "birth", (Birth(Date(1829)),)))
 
 
+def test_a_note_beside_an_option_is_not_parted_from_it(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        option = 'name=Name(surname="Брюквин", aliases=["Брюквинъ"])'
+        text = _files(v)[_BRJUKVIN]
+        end = text.index(option) + len(option)
+        tail = text[end:end + 1]
+        (v / _BRJUKVIN).write_text(f"{text[:end]}{tail if tail == ',' else ','}  # по метрике\n       {text[end + (tail == ','):].lstrip()}", encoding="utf-8")
+        assert "name=" in _refused(v, Choose(GROOM, "surname", None))
+        assert "name=" in _refused(v, Choose(GROOM, "given", "Фома"))
+
+
 def test_the_translation_takes_the_chosen_reading(tmp_path: Path) -> None:
     """The profile the village's translation gives the person says it, whichever record says another."""
     from verso.ru.pipeline.translate import translate_village
