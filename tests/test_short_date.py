@@ -74,3 +74,19 @@ def test_a_text_an_older_file_wrote_stands_as_it_is():
 def test_the_tables_write_a_range_as_they_did():
     """The CSV and the people's database write `written_date`, whose bytes do not move."""
     assert written_date(EventDate(1915, MARCH, 21, day_end=23)) == "21 марта 1915 – 23 марта 1915"
+
+
+@pytest.mark.parametrize("held", [
+    {"year": 1915, "month": "march", "day": 21}, {"month": "march", "day": 21}, {"year": 1915, "circa": True},
+    {"year": 1915, "year_end": 1916, "circa": True, "circa_end": True, "date_range": "between"},
+])
+def test_an_object_of_a_date_is_itself(held: dict[str, object]):
+    assert date_node(held) == held
+
+
+@pytest.mark.parametrize("held", [
+    {}, {"circa": True}, {"day": 40}, {"year": 1915, "day_end": 0}, {"year": 1915, "date_range": "foo"},
+    {"year": 1915, "month": "мартобрь"}, {"year": 1915, "season": "spring"},
+])
+def test_an_object_that_is_no_date_is_none(held: dict[str, object]):
+    assert date_node(held) is None

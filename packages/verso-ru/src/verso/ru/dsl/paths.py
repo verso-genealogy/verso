@@ -25,6 +25,7 @@ knows a parameter of the DSL. `path_of` reads a DSL path back as the page's.
 from __future__ import annotations
 
 import re
+from calendar import Month
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
@@ -199,8 +200,11 @@ def _date(value: Any, path: str) -> dict[str, Any]:
         held = getattr(date, param)
         if held in (None, False) or (param == "date_range" and closed):
             continue
-        kind = "const" if param.startswith("month") else "bool" if held is True else "str" if isinstance(held, str) else "int"
-        args.append({"param": param, "value": {"kind": kind, "value": f"Month.{held.name}" if kind == "const" else held}})
+        if param.startswith("month"):
+            args.append({"param": param, "value": {"kind": "const", "value": f"Month.{Month(held).name}"}})
+            continue
+        kind = "bool" if held is True else "str" if isinstance(held, str) else "int"
+        args.append({"param": param, "value": {"kind": kind, "value": held}})
     if not args:
         raise PathError(t("paths.type", path=path, expected="date"))
     return {"kind": "date", "args": args}
