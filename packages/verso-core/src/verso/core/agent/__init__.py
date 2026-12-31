@@ -3,8 +3,9 @@
 An agent is a program its person runs, reading scans with a model of its own. It asks the server for the books, the leaves,
 the records on them, the pictures and the task the server's own reading gives its model, and sends back a leaf it read — new
 unread records —, what it reads otherwise in the records there are, the leaf numbers written on an album's frames, and whether two
-people alike are one, all three for its person to decide. It cannot change, mark read or delete a record, mark an album, nor join two
-people: the door has no such path.
+people alike are one, all three for its person to decide. Where its person allowed it, it makes a book and puts its scans on their Disk
+(`new_book`, `verso.core.agent.scans`). It cannot change, mark read or delete a record, mark an album, join two people, nor change or
+delete a book or a scan: the door has no such path.
 
     client = AgentClient("https://verso.example.org", token)
     client.get("leaves", book=ref)
@@ -58,6 +59,8 @@ PREFIX = "/api/agent/v1/"
 LEAF = "agent-leaf-v1"
 #: The schema of what it proposes of the records there are.
 PROPOSALS = "agent-proposals-v1"
+#: The schemas of a new book and of a folder of scans.
+BOOK, SCANS = "agent-book-v1", "agent-scans-v1"
 #: The schema of the leaf numbers it read on an album's frames.
 MARKS = "agent-marks-v1"
 #: The schema of what it says of people alike.
@@ -136,9 +139,14 @@ def _said(message: Message) -> dict[str, object]:
 
 
 def submission_of(upload: Mapping[str, Any]) -> str:
-    """The name of an upload nobody named, a leaf, proposals, marks or answers about people alike, made of what is in it: the same sent again is the same upload."""
+    """The name of an upload nobody named — a leaf, proposals, marks, answers about people alike, a book, scans —, made of what is in it: the same sent again is the same upload."""
     kept = {k: v for k, v in upload.items() if k not in ("schema", "submission", "dry_run")}
-    sort = "proposals-" if "proposals" in kept else "marks-" if "frames" in kept else "alike-" if "pairs" in kept else "leaf-"
+    if isinstance(kept.get("book"), Mapping):
+        sort = "book-"
+    elif "frames" in kept:
+        sort = "scans-" if any(isinstance(f, Mapping) and "size" in f for f in kept["frames"]) else "marks-"
+    else:
+        sort = "proposals-" if "proposals" in kept else "alike-" if "pairs" in kept else "leaf-"
     return sort + hashlib.sha256(json.dumps(kept, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()[:32]
 
 
@@ -190,6 +198,33 @@ class AgentClient:
         """What is said of people alike (`{"pairs": [{"a", "b", "answer": "one" | "apart", "why"}]}`), uploaded: what became of each. As
         `send` else."""
         return self._upload("alike", ALIKE, pairs, dry_run)
+
+    def new_book(self, book: Mapping[str, Any], *, dry_run: bool = False) -> dict[str, Any]:
+        """A book made (`{"kind", "year", "archive", "fund", "inventory", "case", "parish", …}`): its `book`, the ref the others are asked with.
+        As `send` else."""
+        return self._upload("books", BOOK, {"book": dict(book)}, dry_run)
+
+    def scans(self, book: str, frames: Sequence[tuple[str, int]], *, dry_run: bool = False) -> dict[str, Any]:
+        """The frames of a book, by name and size: the `album` they go to, and how each stands there. Asked again, it is the same upload as it
+        stands by now. The frames themselves go one by one (`put_frame`)."""
+        return self._upload("scans", SCANS, {"book": book, "frames": [{"name": name, "size": size} for name, size in frames]}, dry_run)
+
+    def put_frame(self, submission: str, name: str, data: bytes) -> bool:
+        """One frame of the upload `submission` put on the person's Disk, by the address the server is given for it alone: no key goes there.
+        Whether it is there; `AgentError` where the server refuses or the Disk is full, `ConnectionError` where the Disk did not take it."""
+        said = self.post("scans/frame", {"submission": submission, "name": name}, again=True)
+        if "href" not in said:
+            return bool(said.get("there"))
+        href = str(said["href"])
+        parts = urllib.parse.urlsplit(href)
+        if parts.scheme != "https" and parts.hostname not in LOCAL:
+            raise AgentError([_said(t("agent.not_verso", server=self.server))])
+        reply = self.transport("PUT", href, {"Content-Type": "application/octet-stream", "User-Agent": "verso-agent"}, data, 600.0)
+        if reply.status in (413, 507):
+            raise AgentError([_said(t("agent.disk_full"))], status=reply.status)
+        if reply.status >= 300:
+            raise ConnectionError(f"HTTP {reply.status}")
+        return True
 
     def _upload(self, path: str, schema: str, upload: Mapping[str, Any], dry_run: bool) -> dict[str, Any]:
         body = {"schema": schema, "submission": submission_of(upload), **upload}
@@ -268,4 +303,4 @@ def _refused(reply: Reply, server: str) -> AgentError:
     return AgentError(problems, status=reply.status, retry_after=float(after) if after.isdigit() else None)
 
 
-__all__ = ["ALIKE", "LEAF", "MARKS", "PROPOSALS", "AgentClient", "AgentError", "Reply", "Transport", "server_of", "submission_of", "urllib_transport"]
+__all__ = ["ALIKE", "BOOK", "LEAF", "MARKS", "PROPOSALS", "SCANS", "AgentClient", "AgentError", "Reply", "Transport", "server_of", "submission_of", "urllib_transport"]
