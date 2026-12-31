@@ -265,12 +265,13 @@ make sync-reference base=REV   # the set only grew since REV
 
 **A new case** is a file with `about`, `village`, `roles_by_sex`, `files` and `steps`, each step with an empty `expected`;
 `write=1` fills them. Read what it wrote: it is what the library does, not yet what it should. A rule of the ids or of the
-nodes that no case holds gets one.
+nodes that no case holds gets one. If the change that adds the case also changes the rule, write the `sync` fragment by hand:
+no `expected` moved, and nothing asks for it.
 
 **A case is never rewritten**: a new input is a new case, a new step goes last. An `expected` that moves is a change of
-the rules, and `base=REV` asks for a fragment `changelog.d/<name>.sync.md` that says what changed: «Sync rules changed: …».
+the rules, and `base=REV` asks for a fragment `changelog.d/<name>.sync.md` of its own that says what changed: «Sync rules changed: …».
 The release writes it into the version's entry; an entry of a version without one says «Sync rules: unchanged.»
-(from 0.1.105). A changed line means: take this version into Verso first, or the villages whose records it moves wait for
+(from 0.1.105): nothing the set holds moved, and nobody said otherwise. A changed line means: take this version into Verso first, or the villages whose records it moves wait for
 the server's update.
 
 ## Reading the export in the DSL's place

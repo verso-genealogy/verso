@@ -11,6 +11,7 @@
 | фасад DSL — `verso.ru.dsl` и три его каталога | `packages/verso-ru/src/verso/ru/dsl/api-v1.json`, `DSL_API` ([справочник](reference/dsl-api.ru.md)) |
 | статусы корпуса как `<the corpus directory>.statuses` | [рабочее пространство](workspace.ru.md) |
 | схема JSON записей и её правило идентификаторов `r1` | `records-v1.json` ([JSON записей](records-json.ru.md)) |
+| эталон синхронизации: его место в `verso-ru` и строение случая (сам набор растёт) | `verso/ru/records/sync_reference/*.json` ([JSON записей](records-json.ru.md#эталон-синхронизации)) |
 | схема страницы вычитки и ключи её подписей (`ui.*` в каталогах `verso.ru`) | `ui-v1.json` ([JSON записей](records-json.ru.md#схема-интерфейса)) |
 | команды `verso`, их флаги и коды выхода | [справочник](reference/commands.ru.md) |
 | ключи `verso.toml` и `village.toml` | [справочник](reference/workspace-keys.ru.md) |

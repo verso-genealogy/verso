@@ -11,6 +11,7 @@ The library promises, to a corpus that is not its author's, what a corpus is wri
 | the DSL's facade — `verso.ru.dsl` and its three catalogs | `packages/verso-ru/src/verso/ru/dsl/api-v1.json`, `DSL_API` ([reference](reference/dsl-api.md)) |
 | the corpus's statuses as `<the corpus directory>.statuses` | [the workspace](workspace.md) |
 | the records JSON's schema and its id rule `r1` | `records-v1.json` ([records JSON](records-json.md)) |
+| the sync reference: its place in `verso-ru` and the shape of a case (its set grows) | `verso/ru/records/sync_reference/*.json` ([records JSON](records-json.md#the-sync-reference)) |
 | the review page's schema and its labels' keys (`ui.*` of `verso.ru`'s catalogs) | `ui-v1.json` ([records JSON](records-json.md#the-interfaces-schema)) |
 | the commands of `verso`, their flags and exit codes | [reference](reference/commands.md) |
 | the keys of `verso.toml` and `village.toml` | [reference](reference/workspace-keys.md) |

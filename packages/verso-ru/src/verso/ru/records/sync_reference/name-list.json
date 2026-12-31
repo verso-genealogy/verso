@@ -1,5 +1,5 @@
 {
- "about": "A list whose entries share one document, held with its set (`reviewed=False`): an entry put in moves the places of those after it and no id.",
+ "about": "A list whose entries share one document, held with its set (`reviewed=False`): an entry put in moves no other id.",
  "village": "Маниловка",
  "roles_by_sex": false,
  "files": {

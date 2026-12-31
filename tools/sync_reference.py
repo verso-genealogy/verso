@@ -12,8 +12,9 @@ what they write (`projected`). Its `steps` go on from there, each one act of a r
 the `files` it leaves changed (null: gone) and the `expected` after it. All but `expected` is written by hand.
 
 Moving `expected` is a change of the rules two versions of the library sync by. With `--base` such a move is
-refused until a fragment `changelog.d/<name>.sync.md` says what changed (`tools/release.py` writes the line of a
-release that has none: «Sync rules: unchanged.»); a case or a step taken away is refused always.
+refused until a fragment `changelog.d/<name>.sync.md`, written since that revision, says what changed
+(`tools/release.py` writes the line of a release that has none: «Sync rules: unchanged.»); a case or a step taken away
+is refused always. A rule no case held until now moves no `expected`: its fragment is the author's to remember.
 """
 from __future__ import annotations
 
@@ -22,6 +23,7 @@ import json
 import subprocess
 import sys
 import tempfile
+from collections import Counter
 from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import Any
@@ -133,6 +135,22 @@ def text(case: Mapping[str, Any]) -> str:
     return json.dumps(case, ensure_ascii=False, indent=1) + "\n"
 
 
+def _bare(node: Any) -> Any:
+    """A node without its ids and its leaf: what a step leaves alone in every record it does not name."""
+    if isinstance(node, Mapping):
+        return {k: _bare(v) for k, v in node.items() if k not in ("id", "page")}
+    return [_bare(v) for v in node] if isinstance(node, list) else node
+
+
+def _bodies(books: Mapping[str, Any]) -> Counter[str]:
+    return Counter(json.dumps(_bare(r), ensure_ascii=False, sort_keys=True)
+                   for documents in books.values() for d in documents for r in d.get("records", []))
+
+
+#: How many records a step takes away and how many it brings, by what they write.
+_CHANGES = {"insert": (0, 1), "create": (0, 1), "edit": (1, 1), "move": (0, 0), "remove": (1, 0), "rename": (0, 0)}
+
+
 def wrong(name: str, case: Mapping[str, Any]) -> list[str]:
     """What is wrong with a remade case: a key it does not know, a step that names a record or a book not there, or
     does another thing than it says."""
@@ -147,15 +165,16 @@ def wrong(name: str, case: Mapping[str, Any]) -> list[str]:
             continue
         after = step["expected"]
         had, has = ids_of(before), ids_of(after)
+        was, are = _bodies(before), _bodies(after)
+        changed = ((was - are).total(), (are - was).total())
         if op == "rename":
             fine = step["book"] in before and step["becomes"] in after and step["book"] not in after \
-                and step["becomes"] not in before and len(has) == len(had)
+                and step["becomes"] not in before
         else:
             source, target = op in ("edit", "move", "remove"), op in ("insert", "create")
             fine = (not source or step["record"] in had) and (not target or step["record"] in has) \
-                and ("becomes" not in step or step["becomes"] in has) \
-                and len(has) - len(had) == (1 if target else -1 if op == "remove" else 0)
-        if not fine:
+                and ("becomes" not in step or step["becomes"] in has)
+        if not fine or changed != _CHANGES[op]:
             out.append(f"{where}: {op} — записи до и после шага с ним не сходятся")
         before = after
     return out
@@ -163,15 +182,21 @@ def wrong(name: str, case: Mapping[str, Any]) -> list[str]:
 
 # -- the set against a revision
 
-def _at(rev: str) -> dict[str, dict[str, Any]]:
-    """The cases of the revision `rev`, by name."""
-    rel = CASES.relative_to(REPO).as_posix()
+def _at(rev: str, directory: Path, suffix: str) -> dict[str, str]:
+    """The files of a directory of the repository at the revision `rev` whose names end in `suffix`: their texts by name."""
+    rel = directory.relative_to(REPO).as_posix()
 
     def git(*args: str) -> str:
         return subprocess.run(["git", "-C", str(REPO), *args], check=True, capture_output=True, encoding="utf-8").stdout
 
     names = git("-c", "core.quotepath=off", "ls-tree", "--name-only", rev, f"{rel}/").splitlines()
-    return {Path(n).stem: json.loads(git("show", f"{rev}:{n}")) for n in names if n.endswith(".json")}
+    return {Path(n).name: git("show", f"{rev}:{n}") for n in names if n.endswith(suffix)}
+
+
+def said_since(before: Mapping[str, str], found: Sequence[release.Fragment]) -> bool:
+    """Whether a `sync` fragment was written or changed since the revision whose fragments are `before` (texts by name): one
+    that waited there already says another change."""
+    return any(f.section == release.SYNC and f.path.read_text(encoding="utf-8") != before.get(f.path.name) for f in found)
 
 
 def _said(state: Mapping[str, Any]) -> dict[str, Any]:
@@ -219,9 +244,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     else:
         said += [f"{name}: библиотека делает другое — make sync-reference write=1 и посмотреть diff" for name in stale]
     if args.base:
-        lost, moved = against(_at(args.base), now)
+        held = {Path(n).stem: json.loads(body) for n, body in _at(args.base, CASES, ".json").items()}
+        lost, moved = against(held, now)
         said += lost
-        if moved and not any(f.section == release.SYNC for f in release.fragments()[0]):
+        waiting = _at(args.base, REPO / release.FRAGMENTS, f".{release.SYNC}.md") if moved else {}
+        if moved and not said_since(waiting, release.fragments()[0]):
             said.append(f"правила синхронизации сдвинулись ({', '.join(moved)}): напишите, что изменилось, "
                         f"во фрагмент {release.FRAGMENTS}/<имя>.{release.SYNC}.md")
     print("\n".join(said) or f"эталон синхронизации: случаев {len(now)}, всё сходится")

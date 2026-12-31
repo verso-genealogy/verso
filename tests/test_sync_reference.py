@@ -45,6 +45,10 @@ def test_a_step_that_does_another_thing_than_it_says_is_named():
     case = _case()
     case["steps"][0]["record"] = "r1:Маниловка/47-9-755/1900/birth/m_7"
     assert reference.wrong("x", case) == ["x, шаг 1: remove — записи до и после шага с ним не сходятся"]
+    case = _case()
+    left = case["steps"][0]["expected"]["1900/births.py"][0]["records"][0]
+    left["written"]["birth_day"] = {"another": "day"}       # the step rewrites a record it does not name
+    assert reference.wrong("x", case) == ["x, шаг 1: remove — записи до и после шага с ним не сходятся"]
     case["steps"][0] = {**case["steps"][0], "op": "drop"}
     assert [line.split(" — ")[0] for line in reference.wrong("x", case)] == ["x, шаг 1: op drop с ключами record"]
 
@@ -63,16 +67,28 @@ def test_the_set_only_grows_and_a_moved_case_is_named():
     assert reference.against({"a": longer}, {"a": old})[0]
 
 
-@pytest.mark.parametrize("said", [False, True])
-def test_a_moved_case_asks_for_its_line_of_the_changelog(said: bool, monkeypatch: pytest.MonkeyPatch,
-                                                         capsys: pytest.CaptureFixture[str]):
+@pytest.mark.parametrize("fragment, waited, said", [
+    (None, None, False), ("Sync rules changed: b.", None, True), ("Sync rules changed: a, b.", "Sync rules changed: a.", True),
+    ("Sync rules changed: a.", "Sync rules changed: a.", False)], ids=["none", "new", "changed", "of-another-change"])
+def test_a_moved_case_asks_for_its_line_of_the_changelog(
+        fragment: str | None, waited: str | None, said: bool, tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str]):
+    """A line of its own: one that waited there at the base already says another change."""
     name = "repeats-tagged-numberless"
     before = _case()
     before["expected"]["1900/births.py"][0]["records"][0]["id"] += "x"
-    fragment = release.Fragment(Path("x.sync.md"), "x", release.SYNC)
+    found: list[release.Fragment] = []
+    if fragment is not None:
+        (tmp_path / "x.sync.md").write_text(fragment, encoding="utf-8")
+        found.append(release.Fragment(tmp_path / "x.sync.md", "x", release.SYNC))
+
+    def at(_rev: str, directory: Path, _suffix: str) -> dict[str, str]:
+        if directory == reference.CASES:
+            return {f"{name}.json": reference.text(before)}
+        return {} if waited is None else {"x.sync.md": waited}
     monkeypatch.setattr(reference, "committed", lambda: {name: _case()})
-    monkeypatch.setattr(reference, "_at", lambda _rev: {name: before})  # pyright: ignore[reportUnknownLambdaType]
-    waiting = ([fragment] if said else [], list[str]())
+    monkeypatch.setattr(reference, "_at", at)
+    waiting = (found, list[str]())
     monkeypatch.setattr(release, "fragments", lambda: waiting)
     assert reference.main(["--base", "main"]) == (0 if said else 1)
     assert ("changelog.d/<имя>.sync.md" in capsys.readouterr().out) is not said
