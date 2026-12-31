@@ -60,7 +60,8 @@ person("ignatij_brjukvin",
   latest death: another record that dates the wedding later still, or the death earlier, adds nothing. An error of the source itself is said in its record instead
   (`source_age_error=`).
 
-An answer about two mentions («one person», «two people», «not known») is written into the folds by
+An answer about two mentions («one person», «two people», «not known»), a disagreement known and the right reading chosen
+among the records (a part of the name into `name=`, a day into `fixed=`) are written into the folds by
 `verso.ru.consolidation.fold_decisions.decide`, one at a time: a decision whose folds do not load leaves the files as
 they were.
 
