@@ -7,12 +7,12 @@ Code, Codex, any program that can run a command and look at a picture. It reads 
 model's maker, and what it read comes to the server through `verso agent`. The result is the same either way: new records,
 each with its window on the scan, its «?» where the reading is doubtful, and its other readings, all waiting for your proofreading.
 
-An agent can do four things in one project:
+An agent can do five things in one project:
 
 - **upload a leaf it read**: new records, unread;
 - **propose corrections** to the records there are: each waits in its record's card until you accept it or keep what stands;
 - **read the leaf numbers** of an album whose frames have no pages yet: they wait on the album's page until you take them;
-- **go through the people alike** and say of a pair whether they are one person or two, and why: it stands beside the pair until you answer.
+- **go through the people alike** and say of a pair whether they are one person or two, and why: it stands beside the pair until you answer;
 - **make a book and upload its scans** to your Yandex Disk, if you allowed it.
 
 It cannot change a record, mark one as read or delete one, nor mark an album itself or join two people, nor change or delete a book or a scan: the server has no way to ask for that.
