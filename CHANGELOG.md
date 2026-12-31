@@ -5,6 +5,40 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.104 — 2026-12-31
+
+A village site moves: its headings change their face, and with them its stylesheet, its fonts and the HTML of the pages of people
+and names. No other output of a corpus moves. The new commands of `verso agent` need Verso App 0.55.0 on the server.
+
+### Added
+
+- `verso agent` goes through the people alike: `alike` lists the pairs the server's searches take for one person and nobody answered about, `pair` puts two of them side
+  by side, and `propose` takes a file of answers too (`{"pairs": [{"a", "b", "answer", "why"}]}`, `agent-alike-v1`; `AgentClient.answer`). An answer joins nobody: it stands beside
+  the pair on the page «People» until the person answers. `status` and `withdraw` take such an upload. A server of Verso App 0.54.0 or earlier has none of it and refuses it.
+- **An agent of your own makes a book and uploads its scans**, where its person ticked it on connecting and the server allows it:
+  `verso agent new-book FILE` makes the book by the page's own rules, `verso agent upload --book REF DIR` puts a folder of scans into the
+  book's album on the person's Yandex Disk. The frames go straight to the Disk, by an address for one file; nothing there is written over,
+  and an upload broken off goes on when the command is run again. A phone's HEIC is written as JPEG, by the extra `verso-core[heic]`.
+- **`verso agent books --year YEAR --kind KIND`** lists the books of a year or a kind alone.
+
+### Changed
+
+- **`verso agent` says when a sandbox is in its way**: a server that does not answer, and a kept key that does not open, are told with
+  that reason too, the network or the keychain shut to the program. The guide for agents says what to do where an album's leaves are
+  known by the files' names, where a frame shows two numbers, and where a window across a spread's fold keeps an album from being marked.
+- `verso agent login` opens the server's page «Agents» in the browser with the window where the agent is allowed, and waits for the answer: no code is typed and
+  the command is not run twice. What is allowed there comes back to 127.0.0.1 with a proof, so a foreign link gives its sender nothing. Where no window can be
+  opened — a cloud, a sandbox, SSH, a server that does not know it — and with `--no-browser` the code is typed as before.
+- **A village site's headings are PT Sans Narrow, upright**, where they were Cormorant Garamond italic; the name of a person, a
+  surname and a patronymic keep the italic — in a record's head, over their own page (`<h1 class="who">`) and over a surname's
+  group of the people's index (`<h2 class="who">`). The site ships one font more, 19 KB, called «Verso Headings»: PT Sans is
+  a reserved name (NOTICE). Only the site moves: its
+  stylesheet, its fonts, and the HTML of the pages of persons, surnames and patronymics and of the people's index.
+
+### Fixed
+
+- `verso.ru.linters.dead_code` no longer calls `handle_error` of a server dead: `socketserver` calls it (DEAD001).
+
 ## 0.1.103 — 2026-12-31
 
 No output of a corpus moves. The new commands need Verso App 0.54.0 on the server.

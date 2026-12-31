@@ -66,8 +66,9 @@ SKIP_PARTS = {".venv", "__pycache__", ".git", "node_modules", ".claude",
 #: name at runtime, so a visitor method is called by a string this scan cannot
 #: see. The same is true of any dispatcher keyed on a method name: libcst's
 #: `leave_*` (the other half of its visitor), and `http.server`'s `do_<METHOD>`
-#: and `log_message`, which `BaseHTTPRequestHandler` calls by name.
-EXEMPT_NAMES = {"main", "generic_visit", "log_message"}
+#: and `log_message`, which `BaseHTTPRequestHandler` calls by name, and
+#: `handle_error`, which `socketserver.BaseServer` does.
+EXEMPT_NAMES = {"main", "generic_visit", "log_message", "handle_error"}
 EXEMPT_PREFIXES = ("visit_", "leave_", "do_", "test_", "__")
 
 
