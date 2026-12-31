@@ -1298,6 +1298,7 @@
      "min_gap": 15,
      "min_husband_age": 15,
      "max_wife_older": 2,
+     "spouse_above": true,
      "role": "role",
      "number": "number",
      "age": "age"

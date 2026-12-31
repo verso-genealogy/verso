@@ -421,7 +421,9 @@ typed, which never write into a record:
 
 - `ref_hint` — whose a son, a daughter or a wife is (`path`, the field it fills: `ref_member`): a child of the
   `children` roles, the nearest man above of the `parents` roles with a wife in the household and at least `min_gap`
-  years older; a wife (`spouse`), the nearest of them without one, at least `min_husband_age` and not more than
+  years older, his wife above the child too where `spouse_above` is true (in a confession list a man's children follow his wife; a roll that
+  lays its men first loses the hint of a grandson written above his mother); a wife
+  (`spouse`), the nearest of them without one, at least `min_husband_age` and not more than
   `max_wife_older` years her junior. Both ages written, or no hint.
 - `patronymic_hint` — a member of `of_role` (a brother) written with no patronymic (`path`, a person's field) takes the
   patronymic of the member his reference names, of the `from_role` member (the head) where none is written.

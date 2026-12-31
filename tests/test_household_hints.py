@@ -181,6 +181,32 @@ def test_a_married_man_too_young_to_be_father_does_not_stand_between():
     assert ref_hint(dvor, 5, **PARAMS) == 2
 
 
+def test_a_child_between_a_man_and_his_wife_is_not_his():
+    """A confession list writes the head's children, then the wife of each: the sister of twelve is the head's."""
+    dvor = [m(1, "Иванъ", "Петровъ", "head", age=61), m(2, "Ѳедоръ", None, "son", age=38),
+            m(3, "Ульяна", None, "daughter", age=12), m(4, "Марья", "Ильина", "wife", ref=2, age=33),
+            m(5, "Яковъ", None, "son", age=3)]
+    assert ref_hint(dvor, 2, **PARAMS) is None
+    assert ref_hint(dvor, 4, **PARAMS) == 2
+    anywhere: dict[str, Any] = {**PARAMS, "spouse_above": False}
+    assert ref_hint(dvor, 2, **anywhere) == 2
+
+
+def test_a_wife_s_hint_reads_the_wives_below_her_too():
+    """`spouse_above` is a child's: a man whose wife stands further down is offered no other."""
+    dvor = [DVOR[0], m(2, "Ѳедоръ", None, "son", age=30), m(3, "Анна", None, "wife", age=28),
+            m(4, "Марья", None, "wife", ref=2, age=25)]
+    assert ref_hint(dvor, 2, **PARAMS) is None
+
+
+def test_the_search_goes_past_a_man_whose_wife_stands_below():
+    """A child after the elder son's wife and before the grandson's: the elder son's, not the grandson's."""
+    dvor = [DVOR[0], m(2, "Ѳедоръ", None, "son", age=40), m(3, "Анна", None, "wife", ref=2, age=38),
+            m(4, "Ѳома", None, "son", ref=2, age=20), m(5, "Яковъ", None, "son", age=4),
+            m(6, "Марья", None, "wife", ref=4, age=19)]
+    assert ref_hint(dvor, 4, **PARAMS) == 2
+
+
 def test_no_hint_to_a_row_that_is_neither_a_child_nor_a_wife():
     assert ref_hint(DVOR, 4, **PARAMS) is None
 

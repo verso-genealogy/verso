@@ -62,7 +62,7 @@ RULE_KEYS: dict[str, frozenset[str]] = {
     # head (`path`: the person's field), the age gap a revision implies (`gaps`: year → the previous revision's year).
     # Each names the item fields it reads besides (`HINT_FIELDS`): a page reads a member through them alone.
     "ref_hint": frozenset({"rule", "group", "path", "children", "parents", "spouse", "min_gap", "min_husband_age",
-                           "max_wife_older", "role", "number", "age"}),
+                           "max_wife_older", "spouse_above", "role", "number", "age"}),
     "patronymic_hint": frozenset({"rule", "group", "path", "of_role", "from_role", "role", "number", "ref"}),
     "age_gap": frozenset({"rule", "group", "gaps", "prior_comment", "age", "previous", "departure_year",
                           "departure_reason", "hidden", "comment"}),
@@ -79,10 +79,10 @@ HINT_FIELDS: dict[str, tuple[str, ...]] = {
     "number_series": ("path", "role", "hidden"),
 }
 #: The household hints' other keys, by the kind of value each holds: a list of codes, a code (or a pattern), a whole
-#: number.
+#: number, a flag (true or false).
 HINT_VALUES: dict[str, dict[str, str]] = {
     "ref_hint": {"children": "codes", "parents": "codes", "spouse": "code", "min_gap": "whole",
-                 "min_husband_age": "whole", "max_wife_older": "whole"},
+                 "min_husband_age": "whole", "max_wife_older": "whole", "spouse_above": "flag"},
     "patronymic_hint": {"of_role": "code", "from_role": "code"},
     "age_gap": {"prior_comment": "code"},
     "number_series": {"without": "code"},
@@ -123,7 +123,7 @@ FORMAT = (
     "fills", "flags", "presets", "field", "fallback", "package", "of", "queue",
     "from", "advance", "after", "event", "number", "refs",          # the rules' keys
     "children", "parents", "spouse", "min_gap", "gaps", "from_role", "prior_comment", "view", "columns",
-    "min_husband_age", "max_wife_older", "of_role", "previous", "departure_year", "departure_reason", "comment",
+    "min_husband_age", "max_wife_older", "spouse_above", "of_role", "previous", "departure_year", "departure_reason", "comment",
     "group", "days", "when", "stand_down", "stand_down_before", "day_from", "day_to", "book", "women", "gender_of",
     "offer", "not_in",                                               # whom a «+» offers a field
     "single",                                                        # a relation one person has one of
@@ -534,6 +534,8 @@ class _Build:
                 fits = isinstance(value, list) and bool(value) and all(isinstance(v, str) and v for v in value)
             elif kind == "code":
                 fits = isinstance(value, str) and bool(value)
+            elif kind == "flag":
+                fits = isinstance(value, bool)
             else:
                 fits = isinstance(value, int) and not isinstance(value, bool)
             if not fits:

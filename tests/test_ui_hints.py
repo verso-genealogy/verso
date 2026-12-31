@@ -341,7 +341,7 @@ def test_a_column_the_group_lacks_is_refused():
     ("age_gap", {"prior_comment": 5}), ("ref_hint", {"spouse": ["wife"]}), ("ref_hint", {"children": "son"}),
     ("ref_hint", {"parents": [1]}), ("ref_hint", {"min_husband_age": 15.5}), ("ref_hint", {"max_wife_older": True}),
     ("ref_hint", {"min_gap": None}), ("ref_hint", {"role": ["role"]}), ("ref_hint", {"role": {"role": 1}}),
-    ("ref_hint", {"path": ["ref"]}),
+    ("ref_hint", {"path": ["ref"]}), ("ref_hint", {"spouse_above": 1}), ("ref_hint", {"spouse_above": None}),
 ])
 def test_a_hint_s_parameter_of_the_wrong_kind_is_refused(rule: str, edit: dict[str, Any]):
     """A role, a number, a pattern of the wrong kind is a wrong value — not «must be a table»."""
