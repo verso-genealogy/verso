@@ -1,0 +1,337 @@
+{
+ "about": "Cards of three catalogs, each by its address: the last segment, then the query; a card met twice takes `~2`.",
+ "village": "Маниловка",
+ "roles_by_sex": false,
+ "files": {
+  "1915/cards.py": [
+   "from verso.ru.dsl import (EventDate, Month, WwiDocumentType, WwiiDocumentType, criminal_record, external_source_records,",
+   "                          person, wwi_record, wwii_record)",
+   "",
+   "cards = external_source_records(",
+   "    \"Маниловка\",",
+   "    wwi_record(person(\"Иванъ\", \"Петровъ\"), source_url=\"https://example.org/heroes/kartochka_plen/\",",
+   "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+   "    wwii_record(person(\"Петръ\", \"Ивановъ\"), source_url=\"https://example.org/heroes/memorial-kartochka/\",",
+   "                document_type=WwiiDocumentType.POW_CARD, date=EventDate(1943, date_range=\"after\")),",
+   "    criminal_record(person(\"Василій\", \"Петровъ\"), original_text=\"судим\",",
+   "                    source_url=\"https://example.org/ru/rsl01001?page=12\", bibliography=\"Ведомости, вып. 1\"),",
+   "    wwi_record(person(\"Андрей\", \"Петровъ\"), source_url=\"https://example.org/heroes/kartochka_plen/\",",
+   "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+   ")"
+  ]
+ },
+ "expected": {
+  "1915/cards.py": [
+   {
+    "id": "r1:Маниловка/card/1915/cards",
+    "variable": "cards",
+    "kind": "external_sources",
+    "written": {
+     "village": "Маниловка"
+    },
+    "records": [
+     {
+      "page": null,
+      "id": "r1:Маниловка/card/wwi/kartochka_plen",
+      "kind": "external_record",
+      "review": "reviewed",
+      "written": {
+       "verb": "wwi_record",
+       "source_url": "https://example.org/heroes/kartochka_plen/",
+       "document_type": "wwi_document_type.pow_card",
+       "date": {
+        "year": 1915,
+        "month": "may",
+        "day": 3
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/card/wwi/kartochka_plen/person",
+        "role": "person",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": null,
+      "id": "r1:Маниловка/card/wwii/memorial-kartochka",
+      "kind": "external_record",
+      "review": "reviewed",
+      "written": {
+       "verb": "wwii_record",
+       "source_url": "https://example.org/heroes/memorial-kartochka/",
+       "document_type": "wwii_document_type.pow_card",
+       "date": {
+        "year": 1943,
+        "date_range": "after"
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/card/wwii/memorial-kartochka/person",
+        "role": "person",
+        "written": {
+         "given": {
+          "original": "Петръ"
+         },
+         "patronymic": {
+          "original": "Ивановъ"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": null,
+      "id": "r1:Маниловка/card/criminal/rsl01001-page-12",
+      "kind": "external_record",
+      "review": "reviewed",
+      "written": {
+       "verb": "criminal_record",
+       "original_text": "судим",
+       "source_url": "https://example.org/ru/rsl01001?page=12",
+       "bibliography": "Ведомости, вып. 1"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/card/criminal/rsl01001-page-12/person",
+        "role": "person",
+        "written": {
+         "given": {
+          "original": "Василій"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": null,
+      "id": "r1:Маниловка/card/wwi/kartochka_plen~2",
+      "kind": "external_record",
+      "review": "reviewed",
+      "written": {
+       "verb": "wwi_record",
+       "source_url": "https://example.org/heroes/kartochka_plen/",
+       "document_type": "wwi_document_type.pow_card",
+       "date": {
+        "year": 1915,
+        "month": "may",
+        "day": 3
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/card/wwi/kartochka_plen~2/person",
+        "role": "person",
+        "written": {
+         "given": {
+          "original": "Андрей"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "steps": [
+  {
+   "op": "insert",
+   "record": "r1:Маниловка/card/wwi/kartochka_plen",
+   "files": {
+    "1915/cards.py": [
+     "from verso.ru.dsl import (EventDate, Month, WwiDocumentType, WwiiDocumentType, criminal_record, external_source_records,",
+     "                          person, wwi_record, wwii_record)",
+     "",
+     "cards = external_source_records(",
+     "    \"Маниловка\",",
+     "    wwi_record(person(\"Семенъ\", \"Петровъ\"), source_url=\"https://example.org/heroes/kartochka_plen/\",",
+     "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+     "    wwi_record(person(\"Иванъ\", \"Петровъ\"), source_url=\"https://example.org/heroes/kartochka_plen/\",",
+     "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+     "    wwii_record(person(\"Петръ\", \"Ивановъ\"), source_url=\"https://example.org/heroes/memorial-kartochka/\",",
+     "                document_type=WwiiDocumentType.POW_CARD, date=EventDate(1943, date_range=\"after\")),",
+     "    criminal_record(person(\"Василій\", \"Петровъ\"), original_text=\"судим\",",
+     "                    source_url=\"https://example.org/ru/rsl01001?page=12\", bibliography=\"Ведомости, вып. 1\"),",
+     "    wwi_record(person(\"Андрей\", \"Петровъ\"), source_url=\"https://example.org/heroes/kartochka_plen/\",",
+     "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+     ")"
+    ]
+   },
+   "expected": {
+    "1915/cards.py": [
+     {
+      "id": "r1:Маниловка/card/1915/cards",
+      "variable": "cards",
+      "kind": "external_sources",
+      "written": {
+       "village": "Маниловка"
+      },
+      "records": [
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/wwi/kartochka_plen",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "wwi_record",
+         "source_url": "https://example.org/heroes/kartochka_plen/",
+         "document_type": "wwi_document_type.pow_card",
+         "date": {
+          "year": 1915,
+          "month": "may",
+          "day": 3
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/wwi/kartochka_plen/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Семенъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/wwi/kartochka_plen~2",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "wwi_record",
+         "source_url": "https://example.org/heroes/kartochka_plen/",
+         "document_type": "wwi_document_type.pow_card",
+         "date": {
+          "year": 1915,
+          "month": "may",
+          "day": 3
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/wwi/kartochka_plen~2/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/wwii/memorial-kartochka",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "wwii_record",
+         "source_url": "https://example.org/heroes/memorial-kartochka/",
+         "document_type": "wwii_document_type.pow_card",
+         "date": {
+          "year": 1943,
+          "date_range": "after"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/wwii/memorial-kartochka/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Петръ"
+           },
+           "patronymic": {
+            "original": "Ивановъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/criminal/rsl01001-page-12",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "criminal_record",
+         "original_text": "судим",
+         "source_url": "https://example.org/ru/rsl01001?page=12",
+         "bibliography": "Ведомости, вып. 1"
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/criminal/rsl01001-page-12/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Василій"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/wwi/kartochka_plen~3",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "wwi_record",
+         "source_url": "https://example.org/heroes/kartochka_plen/",
+         "document_type": "wwi_document_type.pow_card",
+         "date": {
+          "year": 1915,
+          "month": "may",
+          "day": 3
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/wwi/kartochka_plen~3/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Андрей"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

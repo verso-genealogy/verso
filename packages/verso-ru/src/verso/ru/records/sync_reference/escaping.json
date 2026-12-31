@@ -1,0 +1,1242 @@
+{
+ "about": "`/`, `;`, `%` and `~` in a number are escaped, a letter written of two is one (NFC), a bare `~` parts a tag.",
+ "village": "Маниловка",
+ "roles_by_sex": false,
+ "files": {
+  "1900/births.py": [
+   "from verso.ru.dsl import Gender, Month, birth, birth_records, page, person",
+   "",
+   "births = birth_records(",
+   "    \"ЦГА\", \"47\", \"9\", \"755/2\", \"Маниловка\", \"Церковь\", 1900,",
+   "    *page(\"1\",",
+   "          birth(\"1/2\", Gender.MALE, 3, 4, Month.JANUARY, Month.JANUARY, child=person(\"Иванъ\"), father=person(\"Иванъ\", \"Петровъ\")),",
+   "          birth(\"3;4\", Gender.MALE, 5, 6, Month.JANUARY, Month.JANUARY, child=person(\"Петръ\"), father=person(\"Иванъ\", \"Петровъ\")),",
+   "          birth(\"5%\", Gender.MALE, 6, 7, Month.JANUARY, Month.JANUARY, child=person(\"Василій\"), father=person(\"Иванъ\", \"Петровъ\")),",
+   "          birth(\"6~7\", Gender.MALE, 7, 8, Month.JANUARY, Month.JANUARY, child=person(\"Андрей\"), father=person(\"Иванъ\", \"Петровъ\")),",
+   "          birth(\"8и\\u0306\", Gender.MALE, 8, 9, Month.JANUARY, Month.JANUARY, child=person(\"Семенъ\"), father=person(\"Иванъ\", \"Петровъ\")),",
+   "          birth(\"9_1\", Gender.MALE, 9, 10, Month.JANUARY, Month.JANUARY, child=person(\"Лука\"), father=person(\"Иванъ\", \"Петровъ\")),",
+   "          birth(6, Gender.MALE, 9, 10, Month.JANUARY, Month.JANUARY, child=person(\"Сергій\"), father=person(\"Иванъ\", \"Петровъ\")),",
+   "          birth(6, Gender.MALE, 9, 10, Month.MAY, Month.MAY, child=person(\"Лука\"), father=person(\"Иванъ\", \"Петровъ\"), tag=\"май\"),),",
+   ")"
+  ]
+ },
+ "expected": {
+  "1900/births.py": [
+   {
+    "id": "r1:Маниловка/47-9-755%2F2/1900/birth",
+    "variable": "births",
+    "kind": "births",
+    "written": {
+     "archive": "ЦГА",
+     "fund": "47",
+     "inventory": "9",
+     "case": "755/2",
+     "village": "Маниловка",
+     "church": "Церковь",
+     "year": 1900
+    },
+    "records": [
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m1%2F2",
+      "kind": "birth",
+      "review": "reviewed",
+      "written": {
+       "number": "1/2",
+       "gender": "male",
+       "birth": {
+        "day": 3,
+        "month": "january"
+       },
+       "baptism": {
+        "day": 4,
+        "month": "january"
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m1%2F2/child",
+        "role": "child",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m1%2F2/father",
+        "role": "father",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m3%3B4",
+      "kind": "birth",
+      "review": "reviewed",
+      "written": {
+       "number": "3;4",
+       "gender": "male",
+       "birth": {
+        "day": 5,
+        "month": "january"
+       },
+       "baptism": {
+        "day": 6,
+        "month": "january"
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m3%3B4/child",
+        "role": "child",
+        "written": {
+         "given": {
+          "original": "Петръ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m3%3B4/father",
+        "role": "father",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m5%25",
+      "kind": "birth",
+      "review": "reviewed",
+      "written": {
+       "number": "5%",
+       "gender": "male",
+       "birth": {
+        "day": 6,
+        "month": "january"
+       },
+       "baptism": {
+        "day": 7,
+        "month": "january"
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m5%25/child",
+        "role": "child",
+        "written": {
+         "given": {
+          "original": "Василій"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m5%25/father",
+        "role": "father",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6%7E7",
+      "kind": "birth",
+      "review": "reviewed",
+      "written": {
+       "number": "6~7",
+       "gender": "male",
+       "birth": {
+        "day": 7,
+        "month": "january"
+       },
+       "baptism": {
+        "day": 8,
+        "month": "january"
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6%7E7/child",
+        "role": "child",
+        "written": {
+         "given": {
+          "original": "Андрей"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6%7E7/father",
+        "role": "father",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m8й",
+      "kind": "birth",
+      "review": "reviewed",
+      "written": {
+       "number": "8й",
+       "gender": "male",
+       "birth": {
+        "day": 8,
+        "month": "january"
+       },
+       "baptism": {
+        "day": 9,
+        "month": "january"
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m8й/child",
+        "role": "child",
+        "written": {
+         "given": {
+          "original": "Семенъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m8й/father",
+        "role": "father",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m9_1",
+      "kind": "birth",
+      "review": "reviewed",
+      "written": {
+       "number": "9_1",
+       "gender": "male",
+       "birth": {
+        "day": 9,
+        "month": "january"
+       },
+       "baptism": {
+        "day": 10,
+        "month": "january"
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m9_1/child",
+        "role": "child",
+        "written": {
+         "given": {
+          "original": "Лука"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m9_1/father",
+        "role": "father",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6",
+      "kind": "birth",
+      "review": "reviewed",
+      "written": {
+       "number": 6,
+       "gender": "male",
+       "birth": {
+        "day": 9,
+        "month": "january"
+       },
+       "baptism": {
+        "day": 10,
+        "month": "january"
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6/child",
+        "role": "child",
+        "written": {
+         "given": {
+          "original": "Сергій"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6/father",
+        "role": "father",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6~май",
+      "kind": "birth",
+      "review": "reviewed",
+      "written": {
+       "number": 6,
+       "gender": "male",
+       "birth": {
+        "day": 9,
+        "month": "may"
+       },
+       "baptism": {
+        "day": 10,
+        "month": "may"
+       },
+       "tag": "май"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6~май/child",
+        "role": "child",
+        "written": {
+         "given": {
+          "original": "Лука"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6~май/father",
+        "role": "father",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "steps": [
+  {
+   "op": "insert",
+   "record": "r1:Маниловка/47-9-755%2F2/1900/birth/m1%2F2",
+   "files": {
+    "1900/births.py": [
+     "from verso.ru.dsl import Gender, Month, birth, birth_records, page, person",
+     "",
+     "births = birth_records(",
+     "    \"ЦГА\", \"47\", \"9\", \"755/2\", \"Маниловка\", \"Церковь\", 1900,",
+     "    *page(\"1\",",
+     "          birth(\"1/2\", Gender.MALE, 2, 3, Month.JANUARY, Month.JANUARY, child=person(\"Яковъ\"), father=person(\"Иванъ\", \"Петровъ\")),",
+     "          birth(\"1/2\", Gender.MALE, 3, 4, Month.JANUARY, Month.JANUARY, child=person(\"Иванъ\"), father=person(\"Иванъ\", \"Петровъ\")),",
+     "          birth(\"3;4\", Gender.MALE, 5, 6, Month.JANUARY, Month.JANUARY, child=person(\"Петръ\"), father=person(\"Иванъ\", \"Петровъ\")),",
+     "          birth(\"5%\", Gender.MALE, 6, 7, Month.JANUARY, Month.JANUARY, child=person(\"Василій\"), father=person(\"Иванъ\", \"Петровъ\")),",
+     "          birth(\"6~7\", Gender.MALE, 7, 8, Month.JANUARY, Month.JANUARY, child=person(\"Андрей\"), father=person(\"Иванъ\", \"Петровъ\")),",
+     "          birth(\"8и\\u0306\", Gender.MALE, 8, 9, Month.JANUARY, Month.JANUARY, child=person(\"Семенъ\"), father=person(\"Иванъ\", \"Петровъ\")),",
+     "          birth(\"9_1\", Gender.MALE, 9, 10, Month.JANUARY, Month.JANUARY, child=person(\"Лука\"), father=person(\"Иванъ\", \"Петровъ\")),",
+     "          birth(6, Gender.MALE, 9, 10, Month.JANUARY, Month.JANUARY, child=person(\"Сергій\"), father=person(\"Иванъ\", \"Петровъ\")),",
+     "          birth(6, Gender.MALE, 9, 10, Month.MAY, Month.MAY, child=person(\"Лука\"), father=person(\"Иванъ\", \"Петровъ\"), tag=\"май\"),),",
+     ")"
+    ]
+   },
+   "expected": {
+    "1900/births.py": [
+     {
+      "id": "r1:Маниловка/47-9-755%2F2/1900/birth",
+      "variable": "births",
+      "kind": "births",
+      "written": {
+       "archive": "ЦГА",
+       "fund": "47",
+       "inventory": "9",
+       "case": "755/2",
+       "village": "Маниловка",
+       "church": "Церковь",
+       "year": 1900
+      },
+      "records": [
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m1%2F2",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": "1/2",
+         "gender": "male",
+         "birth": {
+          "day": 2,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 3,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m1%2F2/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Яковъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m1%2F2/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m1%2F2~2",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": "1/2",
+         "gender": "male",
+         "birth": {
+          "day": 3,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 4,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m1%2F2~2/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m1%2F2~2/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m3%3B4",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": "3;4",
+         "gender": "male",
+         "birth": {
+          "day": 5,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 6,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m3%3B4/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Петръ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m3%3B4/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m5%25",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": "5%",
+         "gender": "male",
+         "birth": {
+          "day": 6,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 7,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m5%25/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Василій"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m5%25/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6%7E7",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": "6~7",
+         "gender": "male",
+         "birth": {
+          "day": 7,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 8,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6%7E7/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Андрей"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6%7E7/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m8й",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": "8й",
+         "gender": "male",
+         "birth": {
+          "day": 8,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 9,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m8й/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Семенъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m8й/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m9_1",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": "9_1",
+         "gender": "male",
+         "birth": {
+          "day": 9,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 10,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m9_1/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Лука"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m9_1/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": 6,
+         "gender": "male",
+         "birth": {
+          "day": 9,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 10,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Сергій"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6~май",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": 6,
+         "gender": "male",
+         "birth": {
+          "day": 9,
+          "month": "may"
+         },
+         "baptism": {
+          "day": 10,
+          "month": "may"
+         },
+         "tag": "май"
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6~май/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Лука"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6~май/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "insert",
+   "record": "r1:Маниловка/47-9-755%2F2/1900/birth/m6%7E7",
+   "files": {
+    "1900/births.py": [
+     "from verso.ru.dsl import Gender, Month, birth, birth_records, page, person",
+     "",
+     "births = birth_records(",
+     "    \"ЦГА\", \"47\", \"9\", \"755/2\", \"Маниловка\", \"Церковь\", 1900,",
+     "    *page(\"1\",",
+     "          birth(\"1/2\", Gender.MALE, 2, 3, Month.JANUARY, Month.JANUARY, child=person(\"Яковъ\"), father=person(\"Иванъ\", \"Петровъ\")),",
+     "          birth(\"6~7\", Gender.MALE, 2, 3, Month.JANUARY, Month.JANUARY, child=person(\"Ѳома\"), father=person(\"Иванъ\", \"Петровъ\")),",
+     "          birth(\"1/2\", Gender.MALE, 3, 4, Month.JANUARY, Month.JANUARY, child=person(\"Иванъ\"), father=person(\"Иванъ\", \"Петровъ\")),",
+     "          birth(\"3;4\", Gender.MALE, 5, 6, Month.JANUARY, Month.JANUARY, child=person(\"Петръ\"), father=person(\"Иванъ\", \"Петровъ\")),",
+     "          birth(\"5%\", Gender.MALE, 6, 7, Month.JANUARY, Month.JANUARY, child=person(\"Василій\"), father=person(\"Иванъ\", \"Петровъ\")),",
+     "          birth(\"6~7\", Gender.MALE, 7, 8, Month.JANUARY, Month.JANUARY, child=person(\"Андрей\"), father=person(\"Иванъ\", \"Петровъ\")),",
+     "          birth(\"8и\\u0306\", Gender.MALE, 8, 9, Month.JANUARY, Month.JANUARY, child=person(\"Семенъ\"), father=person(\"Иванъ\", \"Петровъ\")),",
+     "          birth(\"9_1\", Gender.MALE, 9, 10, Month.JANUARY, Month.JANUARY, child=person(\"Лука\"), father=person(\"Иванъ\", \"Петровъ\")),",
+     "          birth(6, Gender.MALE, 9, 10, Month.JANUARY, Month.JANUARY, child=person(\"Сергій\"), father=person(\"Иванъ\", \"Петровъ\")),",
+     "          birth(6, Gender.MALE, 9, 10, Month.MAY, Month.MAY, child=person(\"Лука\"), father=person(\"Иванъ\", \"Петровъ\"), tag=\"май\"),),",
+     ")"
+    ]
+   },
+   "expected": {
+    "1900/births.py": [
+     {
+      "id": "r1:Маниловка/47-9-755%2F2/1900/birth",
+      "variable": "births",
+      "kind": "births",
+      "written": {
+       "archive": "ЦГА",
+       "fund": "47",
+       "inventory": "9",
+       "case": "755/2",
+       "village": "Маниловка",
+       "church": "Церковь",
+       "year": 1900
+      },
+      "records": [
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m1%2F2",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": "1/2",
+         "gender": "male",
+         "birth": {
+          "day": 2,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 3,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m1%2F2/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Яковъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m1%2F2/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6%7E7",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": "6~7",
+         "gender": "male",
+         "birth": {
+          "day": 2,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 3,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6%7E7/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Ѳома"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6%7E7/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m1%2F2~2",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": "1/2",
+         "gender": "male",
+         "birth": {
+          "day": 3,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 4,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m1%2F2~2/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m1%2F2~2/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m3%3B4",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": "3;4",
+         "gender": "male",
+         "birth": {
+          "day": 5,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 6,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m3%3B4/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Петръ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m3%3B4/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m5%25",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": "5%",
+         "gender": "male",
+         "birth": {
+          "day": 6,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 7,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m5%25/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Василій"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m5%25/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6%7E7~2",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": "6~7",
+         "gender": "male",
+         "birth": {
+          "day": 7,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 8,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6%7E7~2/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Андрей"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6%7E7~2/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m8й",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": "8й",
+         "gender": "male",
+         "birth": {
+          "day": 8,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 9,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m8й/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Семенъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m8й/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m9_1",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": "9_1",
+         "gender": "male",
+         "birth": {
+          "day": 9,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 10,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m9_1/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Лука"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m9_1/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": 6,
+         "gender": "male",
+         "birth": {
+          "day": 9,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 10,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Сергій"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6~май",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": 6,
+         "gender": "male",
+         "birth": {
+          "day": 9,
+          "month": "may"
+         },
+         "baptism": {
+          "day": 10,
+          "month": "may"
+         },
+         "tag": "май"
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6~май/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Лука"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755%2F2/1900/birth/m6~май/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

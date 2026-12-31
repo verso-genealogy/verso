@@ -1,0 +1,250 @@
+{
+ "about": "One count for all: weddings, divorces, and a book of another year beside them.",
+ "village": "Маниловка",
+ "roles_by_sex": false,
+ "files": {
+  "1900/marriages.py": [
+   "from verso.ru.dsl import Month, marriage, marriage_records, page, person",
+   "",
+   "marriages = marriage_records(",
+   "    \"ЦГА\", \"47\", \"9\", \"755\", \"Маниловка\", \"Церковь\", 1900,",
+   "    *page(\"1\",",
+   "          marriage(1, 9, Month.JANUARY, groom=person(\"Иванъ\", \"Ивановъ\"), bride=person(\"Анна\", \"Петрова\")),",
+   "          marriage(2, 11, Month.JANUARY, groom=person(\"Петръ\", \"Ивановъ\"), bride=person(\"Марья\", \"Петрова\")),),",
+   ")"
+  ],
+  "1901/marriages.py": [
+   "from verso.ru.dsl import Month, marriage, marriage_records, page, person",
+   "",
+   "marriages = marriage_records(",
+   "    \"ЦГА\", \"47\", \"9\", \"755\", \"Маниловка\", \"Церковь\", 1901,",
+   "    *page(\"1\",",
+   "          marriage(1, 14, Month.JANUARY, groom=person(\"Василій\", \"Ивановъ\"), bride=person(\"Анна\", \"Петрова\")),),",
+   ")"
+  ],
+  "1923/divorces.py": [
+   "from verso.ru.dsl import Month, divorce, divorce_records, person",
+   "",
+   "divorces = divorce_records(",
+   "    \"ЦГА\", \"47\", \"9\", \"801\", \"Маниловка\", \"\", 1923,",
+   "    divorce(1, 3, Month.JULY, husband=person(\"Иванъ\", \"Петровъ\"), wife=person(\"Анна\", \"Иванова\"),",
+   "            husband_age=24, wife_age=29, page=\"2\"),",
+   ")"
+  ]
+ },
+ "expected": {
+  "1900/marriages.py": [
+   {
+    "id": "r1:Маниловка/47-9-755/1900/marriage",
+    "variable": "marriages",
+    "kind": "marriages",
+    "written": {
+     "archive": "ЦГА",
+     "fund": "47",
+     "inventory": "9",
+     "case": "755",
+     "village": "Маниловка",
+     "church": "Церковь",
+     "year": 1900
+    },
+    "records": [
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 9,
+        "month": "january"
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         },
+         "patronymic": {
+          "original": "Ивановъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         },
+         "patronymic": {
+          "original": "Петрова"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/2",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 2,
+       "marriage": {
+        "day": 11,
+        "month": "january"
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/2/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Петръ"
+         },
+         "patronymic": {
+          "original": "Ивановъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/2/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Марья"
+         },
+         "patronymic": {
+          "original": "Петрова"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "1901/marriages.py": [
+   {
+    "id": "r1:Маниловка/47-9-755/1901/marriage",
+    "variable": "marriages",
+    "kind": "marriages",
+    "written": {
+     "archive": "ЦГА",
+     "fund": "47",
+     "inventory": "9",
+     "case": "755",
+     "village": "Маниловка",
+     "church": "Церковь",
+     "year": 1901
+    },
+    "records": [
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1901/marriage/1",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 14,
+        "month": "january"
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1901/marriage/1/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Василій"
+         },
+         "patronymic": {
+          "original": "Ивановъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1901/marriage/1/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         },
+         "patronymic": {
+          "original": "Петрова"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "1923/divorces.py": [
+   {
+    "id": "r1:Маниловка/47-9-801/1923/divorce",
+    "variable": "divorces",
+    "kind": "divorces",
+    "written": {
+     "archive": "ЦГА",
+     "fund": "47",
+     "inventory": "9",
+     "case": "801",
+     "village": "Маниловка",
+     "church": "",
+     "year": 1923
+    },
+    "records": [
+     {
+      "page": "2",
+      "id": "r1:Маниловка/47-9-801/1923/divorce/1",
+      "kind": "divorce",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "divorce": {
+        "day": 3,
+        "month": "july"
+       },
+       "husband_age": 24,
+       "wife_age": 29,
+       "page": "2"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-801/1923/divorce/1/husband",
+        "role": "husband",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-801/1923/divorce/1/wife",
+        "role": "wife",
+        "written": {
+         "given": {
+          "original": "Анна"
+         },
+         "patronymic": {
+          "original": "Иванова"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

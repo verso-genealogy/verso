@@ -11,7 +11,7 @@ SRC_PATH := $(CURDIR)/packages/verso-core/src:$(CURDIR)/packages/verso-ru/src
 # The tests import the code from the two src/ and this directory (`tests`, `tools`), never an installed copy.
 export PYTHONPATH := $(SRC_PATH):$(CURDIR)
 
-.PHONY: bootstrap ci premerge test test-core lint ruff pyright ui-ratchet layering reference reference-check dsl-surface records-schema ui-schema standalone secrets-check build stamp changelog
+.PHONY: bootstrap ci premerge test test-core lint ruff pyright ui-ratchet layering reference reference-check dsl-surface records-schema ui-schema sync-reference standalone secrets-check build stamp changelog
 
 bootstrap:
 	@if command -v uv >/dev/null 2>&1; then \
@@ -25,7 +25,7 @@ bootstrap:
 	fi
 	@echo "==> ready: $$(.venv/bin/python --version) in .venv"
 
-ci: lint test test-core ui-ratchet layering reference-check dsl-surface records-schema ui-schema
+ci: lint test test-core ui-ratchet layering reference-check dsl-surface records-schema ui-schema sync-reference
 
 # Before a merge or a release: what CI runs (ci.yml), standalone included.
 premerge: ci standalone
@@ -73,6 +73,11 @@ records-schema:
 # ui-v1.json is what the vocabulary and the plugin's hints say.
 ui-schema:
 	cd tests/fixtures/workspace && $(PY) -m verso.core.records.ui --check
+
+# The sync reference is what the library makes of its cases (docs/records-json.md); `write=1` writes them, `base=REV` holds
+# the set to REV's: it only grows, and what moved is said in changelog.d/<name>.sync.md.
+sync-reference:
+	$(PY) -m tools.sync_reference $(if $(write),--write) $(if $(base),--base "$(base)")
 
 # The tests from `git archive HEAD` outside the checkout, from wheels in a clean venv, the sentinel on.
 standalone:

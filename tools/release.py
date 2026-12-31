@@ -10,7 +10,8 @@ A version is X.Y.Z, X.Y.Z.devN or X.Y.ZrcN; anything else is refused before a fi
 
 A change's entry is a file of its own in `changelog.d/`, `<name>.<section>.md` — the name is the branch's
 (several fragments of one change take `<name>-2`, …), the section one of `SECTIONS`: `summary` is the
-version's prose above its sections (what moves for a corpus), the others are Keep a Changelog's, each a
+version's prose above its sections (what moves for a corpus), `sync` what changed in the rules a corpus and a
+Verso server sync by, a line every version has («Sync rules: unchanged.» where no fragment says), the others are Keep a Changelog's, each a
 Markdown list. Two changes never write the same file, so two PRs never meet in `CHANGELOG.md`; the
 release writes them in under its version, sections in their order and fragments by name, and removes them.
 Standard library only.
@@ -33,8 +34,12 @@ _SISTER = re.compile(r'("verso-(?:core|ru)(?:\[[^\]]*\])?==)[^"]*(")')
 
 CHANGELOG = "CHANGELOG.md"
 FRAGMENTS = "changelog.d"
-#: A fragment's section and its heading, in the order a version lists them; `summary` has none.
-SECTIONS: dict[str, str | None] = {"summary": None, "added": "Added", "changed": "Changed",
+#: The section of a change of the rules a corpus and a Verso server sync by (docs/records-json.md, «The sync reference»).
+SYNC = "sync"
+#: How its fragment begins, and what a version that has none says.
+SYNC_CHANGED, SYNC_UNCHANGED = "Sync rules changed: ", "Sync rules: unchanged."
+#: A fragment's section and its heading, in the order a version lists them; `summary` and `sync` have none.
+SECTIONS: dict[str, str | None] = {"summary": None, SYNC: None, "added": "Added", "changed": "Changed",
                                    "deprecated": "Deprecated", "removed": "Removed", "fixed": "Fixed",
                                    "security": "Security", "notes": "Notes"}
 #: What `changelog.d/` holds besides the fragments.
@@ -76,7 +81,7 @@ class Fragment:
 def fragments(root: Path = REPO) -> tuple[list[Fragment], list[str]]:
     """The fragments of `changelog.d/`, sections in their order and by name within one; and what is wrong
     with the directory's files — a name of another shape, a section not in `SECTIONS`, an empty file, a
-    section's text that is no Markdown list, a summary that is one."""
+    section's text that is no Markdown list, a summary that is one, a `sync` that does not begin as one does."""
     found: list[Fragment] = []
     wrong: list[str] = []
     directory = root / FRAGMENTS
@@ -102,7 +107,9 @@ def fragments(root: Path = REPO) -> tuple[list[Fragment], list[str]]:
             wrong.append(f"{rel}: первая строка с отступом — пункт списка пишется с начала строки")
         elif fragment.section == "summary" and text.startswith("- "):
             wrong.append(f"{rel}: summary — абзац о версии, не список")
-        elif fragment.section != "summary" and not text.startswith("- "):
+        elif fragment.section == SYNC and not text.startswith(SYNC_CHANGED):
+            wrong.append(f"{rel}: sync — абзац, который начинается с «{SYNC_CHANGED.strip()}»")
+        elif SECTIONS[fragment.section] and not text.startswith("- "):
             wrong.append(f"{rel}: запись раздела — список Markdown, строка начинается с «- »")
         elif re.search(r"^#", text, re.M):
             wrong.append(f"{rel}: без заголовков — их пишет выпуск")
@@ -114,9 +121,11 @@ def fragments(root: Path = REPO) -> tuple[list[Fragment], list[str]]:
 
 
 def version_entry(version: str, date: str, found: Sequence[Fragment]) -> str:
-    """A version's entry of the changelog, from its fragments: the summaries' paragraphs, then each section."""
+    """A version's entry of the changelog, from its fragments: the summaries' paragraphs, the line of the sync rules, then
+    each section."""
     parts = [f"## {version} — {date}"]
     parts += [f.text() for f in found if f.section == "summary"]
+    parts += [f.text() for f in found if f.section == SYNC] or [SYNC_UNCHANGED]
     for section, heading in SECTIONS.items():
         texts = [f.text() for f in found if f.section == section]
         if heading and texts:

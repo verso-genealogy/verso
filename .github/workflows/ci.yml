@@ -150,10 +150,12 @@ jobs:
             make ui-ratchet base="$BASE"
             make layering base="$BASE"
             make dsl-surface base="$BASE"
+            make sync-reference base="$BASE"
           else
             make ui-ratchet
             make layering
             make dsl-surface
+            make sync-reference
           fi
 
       - name: Reference and schemas are current

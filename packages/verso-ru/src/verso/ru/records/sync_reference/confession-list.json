@@ -1,0 +1,363 @@
+{
+ "about": "A confession list counts its people across the households, a hidden member apart (`member-1`): a household put in first moves the count of the rest and no id.",
+ "village": "Маниловка",
+ "roles_by_sex": false,
+ "files": {
+  "1828/confession.py": [
+   "from verso.ru.dsl import CONFESSION_LIST, CensusRole, Month, census_records, household, member, page, person",
+   "",
+   "confessions = census_records(",
+   "    \"ЦГА\", \"47\", \"9\", \"61\", \"Маниловка\", 1828,",
+   "    *page(\"80\",",
+   "          household(\"94\",",
+   "                    member(1, person(\"Иванъ\", \"Петровъ\"), CensusRole.HEAD, age=40),",
+   "                    member(2, person(\"Марья\"), CensusRole.WIFE, age=35),",
+   "                    member(-1, person(\"Петръ\"), CensusRole.FATHER, hidden=True)),",
+   "          household(\"95\",",
+   "                    member(1, person(\"Петръ\", \"Ивановъ\"), CensusRole.HEAD, age=33))),",
+   "    **CONFESSION_LIST, record_month=Month.MARCH,",
+   ")"
+  ]
+ },
+ "expected": {
+  "1828/confession.py": [
+   {
+    "id": "r1:Маниловка/47-9-61/1828/household",
+    "variable": "confessions",
+    "kind": "census",
+    "written": {
+     "archive": "ЦГА",
+     "fund": "47",
+     "inventory": "9",
+     "case": "61",
+     "village": "Маниловка",
+     "year": 1828,
+     "document_type": "Исповедная роспись",
+     "document_type_genitive": "исповедной росписи",
+     "household_label": "двор",
+     "household_number_label": "№ двора",
+     "file_prefix": "ir",
+     "doc_res_prefix": "confession_of_the_household_number",
+     "single_age_column": true,
+     "record_type": "исповедная роспись",
+     "record": {
+      "month": "march"
+     }
+    },
+    "records": [
+     {
+      "page": "80",
+      "id": "r1:Маниловка/47-9-61/1828/household/94",
+      "kind": "household",
+      "review": "reviewed",
+      "written": {
+       "family_id": "94",
+       "record": {
+        "month": "march"
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-61/1828/household/94/member1",
+        "role": "member",
+        "slot": 1,
+        "link": {
+         "written": {
+          "number": 1,
+          "role": "head",
+          "age": 40
+         }
+        },
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-61/1828/household/94/member2",
+        "role": "member",
+        "slot": 2,
+        "link": {
+         "written": {
+          "number": 2,
+          "role": "wife",
+          "age": 35
+         }
+        },
+        "written": {
+         "given": {
+          "original": "Марья"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-61/1828/household/94/member-1",
+        "role": "member",
+        "slot": -1,
+        "link": {
+         "written": {
+          "number": -1,
+          "role": "father",
+          "hidden": true
+         }
+        },
+        "written": {
+         "given": {
+          "original": "Петръ"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "80",
+      "id": "r1:Маниловка/47-9-61/1828/household/95",
+      "kind": "household",
+      "review": "reviewed",
+      "written": {
+       "family_id": "95",
+       "record": {
+        "month": "march"
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-61/1828/household/95/member1",
+        "role": "member",
+        "slot": 1,
+        "link": {
+         "written": {
+          "number": 1,
+          "role": "head",
+          "age": 33
+         }
+        },
+        "written": {
+         "given": {
+          "original": "Петръ"
+         },
+         "patronymic": {
+          "original": "Ивановъ"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "steps": [
+  {
+   "op": "insert",
+   "record": "r1:Маниловка/47-9-61/1828/household/93",
+   "files": {
+    "1828/confession.py": [
+     "from verso.ru.dsl import CONFESSION_LIST, CensusRole, Month, census_records, household, member, page, person",
+     "",
+     "confessions = census_records(",
+     "    \"ЦГА\", \"47\", \"9\", \"61\", \"Маниловка\", 1828,",
+     "    *page(\"80\",",
+     "          household(\"93\",",
+     "                    member(1, person(\"Василій\", \"Ивановъ\"), CensusRole.HEAD, age=61),",
+     "                    member(2, person(\"Анна\"), CensusRole.WIFE, age=58)),",
+     "          household(\"94\",",
+     "                    member(1, person(\"Иванъ\", \"Петровъ\"), CensusRole.HEAD, age=40),",
+     "                    member(2, person(\"Марья\"), CensusRole.WIFE, age=35),",
+     "                    member(-1, person(\"Петръ\"), CensusRole.FATHER, hidden=True)),",
+     "          household(\"95\",",
+     "                    member(1, person(\"Петръ\", \"Ивановъ\"), CensusRole.HEAD, age=33))),",
+     "    **CONFESSION_LIST, record_month=Month.MARCH,",
+     ")"
+    ]
+   },
+   "expected": {
+    "1828/confession.py": [
+     {
+      "id": "r1:Маниловка/47-9-61/1828/household",
+      "variable": "confessions",
+      "kind": "census",
+      "written": {
+       "archive": "ЦГА",
+       "fund": "47",
+       "inventory": "9",
+       "case": "61",
+       "village": "Маниловка",
+       "year": 1828,
+       "document_type": "Исповедная роспись",
+       "document_type_genitive": "исповедной росписи",
+       "household_label": "двор",
+       "household_number_label": "№ двора",
+       "file_prefix": "ir",
+       "doc_res_prefix": "confession_of_the_household_number",
+       "single_age_column": true,
+       "record_type": "исповедная роспись",
+       "record": {
+        "month": "march"
+       }
+      },
+      "records": [
+       {
+        "page": "80",
+        "id": "r1:Маниловка/47-9-61/1828/household/93",
+        "kind": "household",
+        "review": "reviewed",
+        "written": {
+         "family_id": "93",
+         "record": {
+          "month": "march"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-61/1828/household/93/member1",
+          "role": "member",
+          "slot": 1,
+          "link": {
+           "written": {
+            "number": 1,
+            "role": "head",
+            "age": 61
+           }
+          },
+          "written": {
+           "given": {
+            "original": "Василій"
+           },
+           "patronymic": {
+            "original": "Ивановъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-61/1828/household/93/member2",
+          "role": "member",
+          "slot": 2,
+          "link": {
+           "written": {
+            "number": 2,
+            "role": "wife",
+            "age": 58
+           }
+          },
+          "written": {
+           "given": {
+            "original": "Анна"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "80",
+        "id": "r1:Маниловка/47-9-61/1828/household/94",
+        "kind": "household",
+        "review": "reviewed",
+        "written": {
+         "family_id": "94",
+         "record": {
+          "month": "march"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-61/1828/household/94/member1",
+          "role": "member",
+          "slot": 1,
+          "link": {
+           "written": {
+            "number": 1,
+            "role": "head",
+            "age": 40
+           }
+          },
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-61/1828/household/94/member2",
+          "role": "member",
+          "slot": 2,
+          "link": {
+           "written": {
+            "number": 2,
+            "role": "wife",
+            "age": 35
+           }
+          },
+          "written": {
+           "given": {
+            "original": "Марья"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-61/1828/household/94/member-1",
+          "role": "member",
+          "slot": -1,
+          "link": {
+           "written": {
+            "number": -1,
+            "role": "father",
+            "hidden": true
+           }
+          },
+          "written": {
+           "given": {
+            "original": "Петръ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "80",
+        "id": "r1:Маниловка/47-9-61/1828/household/95",
+        "kind": "household",
+        "review": "reviewed",
+        "written": {
+         "family_id": "95",
+         "record": {
+          "month": "march"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-61/1828/household/95/member1",
+          "role": "member",
+          "slot": 1,
+          "link": {
+           "written": {
+            "number": 1,
+            "role": "head",
+            "age": 33
+           }
+          },
+          "written": {
+           "given": {
+            "original": "Петръ"
+           },
+           "patronymic": {
+            "original": "Ивановъ"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

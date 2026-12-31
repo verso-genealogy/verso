@@ -1,0 +1,220 @@
+{
+ "about": "The shelfmark a page states stands in its records' ids, a roll's part after its book's; a page's church and month are the wrapper's.",
+ "village": "Маниловка",
+ "roles_by_sex": false,
+ "files": {
+  "1900/births.py": [
+   "from verso.ru.dsl import Gender, Month, birth, birth_records, page, person",
+   "",
+   "births = birth_records(",
+   "    \"ЦГА\", \"47\", \"9\", \"755\", \"Маниловка\", \"Церковь\", 1900,",
+   "    *page(\"1\", birth(1, Gender.MALE, 3, 4, child=person(\"Иванъ\"), father=person(\"Петръ\")), month=Month.JANUARY),",
+   "    *page(\"7\", birth(1, Gender.MALE, 5, 6, child=person(\"Петръ\"), father=person(\"Иванъ\")),",
+   "          month=Month.MAY, case=\"756\", church=\"Другая церковь\"),",
+   ")"
+  ],
+  "1828/roll.py": [
+   "from verso.ru.dsl import CensusRole, census_records, household, member, page, person",
+   "",
+   "first = census_records(",
+   "    \"ЦГА\", \"47\", \"9\", \"53\", \"Маниловка\", 1828,",
+   "    *page(\"80\", household(\"4\", member(1, person(\"Иванъ\", \"Петровъ\"), CensusRole.HEAD, age=40))),",
+   "    archive_suffix=\"стр-80\",",
+   ")",
+   "second = census_records(",
+   "    \"ЦГА\", \"47\", \"9\", \"53\", \"Маниловка\", 1828,",
+   "    *page(\"95\", household(\"4\", member(1, person(\"Петръ\", \"Ивановъ\"), CensusRole.HEAD, age=38))),",
+   "    archive_suffix=\"47-9-53-стр-95\",",
+   ")"
+  ]
+ },
+ "expected": {
+  "1828/roll.py": [
+   {
+    "id": "r1:Маниловка/47-9-53;стр-80/1828/household",
+    "variable": "first",
+    "kind": "census",
+    "written": {
+     "archive": "ЦГА",
+     "fund": "47",
+     "inventory": "9",
+     "case": "53",
+     "village": "Маниловка",
+     "year": 1828,
+     "archive_suffix": "стр-80"
+    },
+    "records": [
+     {
+      "page": "80",
+      "id": "r1:Маниловка/47-9-53;стр-80/1828/household/4",
+      "kind": "household",
+      "review": "reviewed",
+      "written": {
+       "family_id": "4"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-53;стр-80/1828/household/4/member1",
+        "role": "member",
+        "slot": 1,
+        "link": {
+         "written": {
+          "number": 1,
+          "role": "head",
+          "age": 40
+         }
+        },
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "r1:Маниловка/47-9-53;стр-95/1828/household",
+    "variable": "second",
+    "kind": "census",
+    "written": {
+     "archive": "ЦГА",
+     "fund": "47",
+     "inventory": "9",
+     "case": "53",
+     "village": "Маниловка",
+     "year": 1828,
+     "archive_suffix": "47-9-53-стр-95"
+    },
+    "records": [
+     {
+      "page": "95",
+      "id": "r1:Маниловка/47-9-53;стр-95/1828/household/4",
+      "kind": "household",
+      "review": "reviewed",
+      "written": {
+       "family_id": "4"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-53;стр-95/1828/household/4/member1",
+        "role": "member",
+        "slot": 1,
+        "link": {
+         "written": {
+          "number": 1,
+          "role": "head",
+          "age": 38
+         }
+        },
+        "written": {
+         "given": {
+          "original": "Петръ"
+         },
+         "patronymic": {
+          "original": "Ивановъ"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "1900/births.py": [
+   {
+    "id": "r1:Маниловка/47-9-755/1900/birth",
+    "variable": "births",
+    "kind": "births",
+    "written": {
+     "archive": "ЦГА",
+     "fund": "47",
+     "inventory": "9",
+     "case": "755",
+     "village": "Маниловка",
+     "church": "Церковь",
+     "year": 1900
+    },
+    "records": [
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/birth/m1",
+      "kind": "birth",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "gender": "male",
+       "birth": {
+        "day": 3
+       },
+       "baptism": {
+        "day": 4
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/birth/m1/child",
+        "role": "child",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/birth/m1/father",
+        "role": "father",
+        "written": {
+         "given": {
+          "original": "Петръ"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "7",
+      "id": "r1:Маниловка/47-9-756/1900/birth/m1",
+      "kind": "birth",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "gender": "male",
+       "birth": {
+        "day": 5
+       },
+       "baptism": {
+        "day": 6
+       },
+       "case": "756"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-756/1900/birth/m1/child",
+        "role": "child",
+        "written": {
+         "given": {
+          "original": "Петръ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-756/1900/birth/m1/father",
+        "role": "father",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}
