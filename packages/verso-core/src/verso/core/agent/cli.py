@@ -1,9 +1,12 @@
 """Read a Verso server's scans with a model of your own and send back what it read: unread records, corrections of the records there are,
-the leaf numbers of an album nobody marked yet and whether people alike are one, for their person to decide (`verso agent <subcommand>`).
+the leaf numbers of an album nobody marked yet and whether people alike are one, for their person to decide; make a book and put its scans
+on their Disk, if they allowed it (`verso agent <subcommand>`).
 
     verso agent login --server https://verso.example.org --name "Claude Code"   # the code its person types on the server's page
     verso agent login                                                           # again, once they allowed it
-    verso agent books
+    verso agent books --year 1901
+    verso agent new-book book.json --dry-run                                    # {"kind", "year", "archive", "fund", "inventory", "case", "parish"}
+    verso agent upload --book REF ~/scans/1901                                  # run again, it goes on where it was broken off
     verso agent leaves --book REF
     verso agent leaf --album ALBUM --label 12 -o leaf.jpg
     verso agent history --ref REF                                               # what a record's fields held before, if its person allowed it
@@ -22,7 +25,8 @@ the leaf numbers of an album nobody marked yet and whether people alike are one,
 
 Every answer is JSON on stdout; a refusal is a line for each problem on stderr, its code first. Exit 0 — done; 1 — refused, or a
 record of the upload failed or a proposal or a pair of it was refused (a record that is there already, or of a kind the project has no book for, is
-told in the answer alone); 2 — the command line; 3 — not over yet: the connection waits for its person, the upload is still being written.
+told in the answer alone), or a scan of the folder was left out; 2 — the command line; 3 — not over yet: the connection waits for its
+person, the upload is still being written, not all the scans are up.
 """
 from __future__ import annotations
 
@@ -36,6 +40,7 @@ from pathlib import Path
 from typing import Any, cast
 
 from verso.core.agent import AgentClient, AgentError, Transport, server_of, urllib_transport
+from verso.core.agent import scans as folder
 from verso.core.agent.keys import ENV_SERVER, ENV_TOKEN, KEY, Kept
 from verso.core.i18n import Message
 from verso.core.messages import t
@@ -43,12 +48,16 @@ from verso.core.messages import t
 DONE, REFUSED, USAGE, WAITING = 0, 1, 2, 3
 #: How long a second `login` waits for the person, and `send` for the records, in seconds.
 ALLOWED, WRITTEN = 60.0, 120.0
+#: How long one `upload` puts scans up, in seconds: an agent's shell holds a command some ten minutes.
+SENDING = 480.0
 #: What a file of proposals holds.
 OFFERED = '{"proposals": [{"id", "ref", "version", "why", "set": [{"path", "was", "value"}]}]}'
 #: What a file of answers about people alike holds.
 ANSWERED = '{"pairs": [{"a", "b", "answer": "one" | "apart", "why"}]}'
 #: What a file of leaf numbers holds.
 NUMBERED = '{"book", "album", "frames": [{"file", "number", "sure"}]}'
+#: What a file of a new book holds.
+MADE = '{"kind", "year", "archive", "fund", "inventory", "case", "parish"}'
 
 
 class _Usage(Exception):
@@ -88,6 +97,8 @@ class Command:
             return self._to(server, token)
         name = self._name()
         connection, token = self.kept.all().get(name), self.kept.token(name)
+        if connection is not None and token is None and "device" not in connection:
+            raise _Usage(str(t("agent.key_closed", name=name)))              # kept, and not given: a sandbox shuts the keychain
         if connection is None or token is None or KEY.fullmatch(token) is None:
             raise _Usage(str(t("agent.not_connected")))
         return self._to(connection["server"], token)
@@ -157,7 +168,13 @@ class Command:
         return DONE
 
     def books(self) -> int:
-        return self._shown("books")
+        """The books, those of a year and a kind alone where they are named: a big project's list is long to read whole."""
+        year, kind = self.args.year, self.args.kind
+        said = self.client().get("books")
+        if year is not None or kind is not None:
+            said["books"] = [b for b in said.get("books") or () if (year is None or b.get("year") == year) and (kind is None or b.get("kind") == kind)]
+        _print(said)
+        return DONE
 
     def leaves(self) -> int:
         return self._shown("leaves", book=self.args.book, album=self.args.album)
@@ -238,6 +255,28 @@ class Command:
         marks = self._file(lambda file, why: t("agent.no_marks", file=file, why=why), NUMBERED)
         return self._stands(self.client().mark(marks, dry_run=self.args.dry_run))
 
+    def new_book(self) -> int:
+        book = self._file(lambda file, why: t("agent.no_new_book", file=file, why=why), MADE)
+        return self._stands(self.client().new_book(book, dry_run=self.args.dry_run))
+
+    def upload(self) -> int:
+        args = self.args
+        directory = Path(args.dir).expanduser()
+        try:
+            if not folder.pictures(directory):
+                raise _Usage(str(t("agent.no_scans", dir=args.dir)))
+        except OSError as error:
+            raise _Usage(str(t("agent.no_folder", dir=args.dir, why=error.strerror or type(error).__name__))) from None
+        said = folder.upload(self.client(), args.book, directory, wait=args.wait, dry_run=args.dry_run, told=_far)
+        if said is None:
+            _print({"state": "running", "next": str(t("agent.upload_again"))})
+            return WAITING
+        frames, lost = [f for f in said.pop("frames", None) or () if isinstance(f, dict)], said.pop("lost", None)
+        again = t("agent.upload_lost", why=lost) if lost else t("agent.upload_again")
+        out = [{k: f[k] for k in ("name", "why") if k in f} for f in frames if f.get("state") in ("refused", "taken")]
+        _print({**said, **({"left_out": out} if out else {}), **({"next": str(again)} if said.get("state") == "running" else {})})
+        return WAITING if said.get("state") == "running" else REFUSED if out else DONE
+
     def withdraw(self) -> int:
         _print(self.client().withdraw(self.args.submission))
         return DONE
@@ -253,6 +292,12 @@ class Command:
         bad = [r for sort, state in (("records", "failed"), ("proposals", "refused"), ("pairs", "refused")) for r in said.get(sort) or ()
                if isinstance(r, dict) and r.get("state") == state]
         return REFUSED if bad else DONE
+
+
+def _far(what: str, n: int, of: int) -> None:
+    """How far an upload is, on stderr: each tenth frame and the last."""
+    if n % 10 == 0 or n == of:
+        print(str(t("agent.heic_made", n=n, of=of) if what == "heic" else t("agent.frames_up", n=n, of=of)), file=sys.stderr, flush=True)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -279,7 +324,17 @@ def build_parser() -> argparse.ArgumentParser:
     login.add_argument("--wait", type=float, metavar="SECONDS", help=str(t("agent.arg_login_wait")))
     command("hello", t("agent.help_hello"))
     command("logout", t("agent.help_logout"))
-    command("books", t("agent.help_books"))
+    books = command("books", t("agent.help_books"))
+    books.add_argument("--year", type=int, metavar="YEAR", help=str(t("agent.arg_year")))
+    books.add_argument("--kind", metavar="KIND", help=str(t("agent.arg_book_kind")))
+    new_book = command("new-book", t("agent.help_new_book"))
+    new_book.add_argument("file", metavar="FILE", help=str(t("agent.arg_new_book", shape=MADE)))
+    new_book.add_argument("--dry-run", action="store_true", help=str(t("agent.arg_dry_run")))
+    upload = command("upload", t("agent.help_upload"))
+    book(upload, required=True)
+    upload.add_argument("dir", metavar="DIR", help=str(t("agent.arg_dir")))
+    upload.add_argument("--dry-run", action="store_true", help=str(t("agent.arg_upload_dry_run")))
+    upload.add_argument("--wait", type=float, default=SENDING, metavar="SECONDS", help=str(t("agent.arg_upload_wait")))
     leaves = command("leaves", t("agent.help_leaves"))
     book(leaves, required=True)
     album(leaves)
@@ -342,7 +397,7 @@ def main(argv: list[str] | None = None, *, kept: Kept | None = None, transport: 
     args = build_parser().parse_args(argv)
     run = Command(args, kept=kept or Kept(), transport=transport, sleep=sleep)
     try:
-        return getattr(run, args.subcommand)()
+        return getattr(run, args.subcommand.replace("-", "_"))()
     except _Usage as error:
         print(f"verso agent: {error}", file=sys.stderr)
         return USAGE

@@ -7,14 +7,15 @@ Code, Codex, any program that can run a command and look at a picture. It reads 
 model's maker, and what it read comes to the server through `verso agent`. The result is the same either way: new records,
 each with its window on the scan, its «?» where the reading is doubtful, and its other readings, all waiting for your proofreading.
 
-An agent can do four things in one project:
+An agent can do five things in one project:
 
 - **upload a leaf it read**: new records, unread;
 - **propose corrections** to the records there are: each waits in its record's card until you accept it or keep what stands;
 - **read the leaf numbers** of an album whose frames have no pages yet: they wait on the album's page until you take them;
-- **go through the people alike** and say of a pair whether they are one person or two, and why: it stands beside the pair until you answer.
+- **go through the people alike** and say of a pair whether they are one person or two, and why: it stands beside the pair until you answer;
+- **make a book and upload its scans** to your Yandex Disk, if you allowed it.
 
-It cannot change a record, mark one as read or delete one, nor mark an album itself or join two people: the server has no way to ask for that.
+It cannot change a record, mark one as read or delete one, nor mark an album itself or join two people, nor change or delete a book or a scan: the server has no way to ask for that.
 
 The first section is for you, the others are for the agent. It is enough to give it this page and say what to read:
 
@@ -27,7 +28,7 @@ from my Verso server, https://verso.example.org, and upload it.
 
 The server must let agents in, which its operator decides; anyone it invited can then connect one, to a project they own, and from a computer,
 once they have accepted the server's terms of use. When the terms change, the agent is refused (`agent.terms`) until you have accepted them on the server's page: the same key
-then goes on. A server that has no terms yet lets in its operators' agents alone. The agent needs Python 3.14 and `verso-core` alone, with no workspace; corrections need a version later than 0.1.97, people alike one later than 0.1.103:
+then goes on. A server that has no terms yet lets in its operators' agents alone. The agent needs Python 3.14 and `verso-core` alone, with no workspace; corrections need a version later than 0.1.97, people alike, books and scans one later than 0.1.103:
 
 ```sh
 pip install verso-core
@@ -36,7 +37,7 @@ verso agent login --server https://verso.example.org --name "Claude Code"
 
 1. The agent shows you a code such as `ACD-347`, good for ten minutes, and the address of the page «Agents».
 2. You open that page yourself, signed in, and type the code. The page says who asks and what it may do; you choose the
-   project, whether the agent may send leaf numbers and whether it sees the history of records, and how long: 8 or 24 hours, 7, 30 or 90 days. Allow it only if you started it
+   project, whether the agent may make books and upload scans, whether it may send leaf numbers and whether it sees the history of records, and how long: 8 or 24 hours, 7, 30 or 90 days. Allow it only if you started it
    yourself.
 3. The agent runs `verso agent login` again and has its key.
 
@@ -52,11 +53,58 @@ and whether a person or a program edited it — no names and no dates. What was 
 trust with them.
 
 **What it uploaded** stands on the same page: how many records you have read, how many wait. «Remove what I did not touch…» takes out
-the records of an upload you have not touched, the corrections you have not decided, the leaf numbers you have not taken or the answers about people alike you have not answered yourself.
+the records of an upload you have not touched, the corrections you have not decided, the leaf numbers you have not taken or the answers about people alike you
+have not answered yourself; «Remove the book…» a book the agent made, while it is empty. Scans that are up you delete yourself, on your Disk.
+
+## A new book
+
+If your person ticked «make books and upload scans» on connecting you (`books` is then among the `scopes` of `verso agent hello`; another key is
+refused with `agent.no_books`), you can make the book their scans are of. A server may keep this off for everyone: `agent.books_off`.
+
+```json
+{"kind": "births", "year": 1903, "archive": "ГАВО", "fund": "556", "inventory": "14", "case": "77", "parish": "Маниловка"}
+```
+
+```sh
+verso agent books --year 1903 --kind births                          # is it there already?
+verso agent new-book book.json --dry-run
+verso agent new-book book.json
+```
+
+- `kind` is `births`, `marriages`, `deaths`, `census` (a revision list) or `confessions`. All seven keys are needed; `church`, `part`, `district`, `volost`
+  and `archive_suffix` may be added, for a revision list `prev_revision_year` and `female_previous_age`, and `locality` in a project of several.
+- Ask your person what the book is, read what they said back to them in one list and wait for their yes. What the cover shows you may suggest, never decide: the
+  archive and the shelfmark are what the book is found by.
+- The rules are the page's own: a second book of the same shelfmark, year and kind is refused, and so is one without a parish.
+
+The answer's `book` is the `REF` the other commands ask for. You cannot change a book, nor delete one: a book made amiss is taken away by your person, on the page
+«Agents», while it is empty; then make it anew.
+
+## The scans of a book
+
+The same tick lets you put a folder of scans on your person's Yandex Disk, into the album of the book:
+
+```sh
+verso agent upload --book REF ~/scans/1903 --dry-run                 # the album, and what is in it already
+verso agent upload --book REF ~/scans/1903
+```
+
+- The folder's own files go up, not those of the folders inside it: JPEG and PNG, up to 50 MB each and 2000 at once. A phone's HEIC is written as JPEG on the way, if
+  `pip install "verso-core[heic]"` was run. Nothing in the folder is changed. Say the folder and the number of files to your person before you begin.
+- The frames go straight to the Disk, into the folder «Verso» of its applications, by an address good for one file; you never have a key of the Disk. No file there is
+  written over, renamed or deleted. The address is Yandex's, not the server's: if your program is let to named hosts alone, it must be let there too, and `next` names the host.
+- One run begins no new frame after eight minutes (`--wait`) and exits with 3 while not all of it is up: run the same command again, and it goes on where it stopped.
+- `left_out` names what was not taken: `why` is `kind`, `size`, `empty` or `name`; without it, the album holds another file of that name.
+- `agent.no_disk` says the folder is not connected. Only your person can connect it: give them the link of the answer, where they press «Connect the folder», then go on.
+- `agent.album_in_use` says the album has windows of records already or its marking is checked. New frames would move them: only your person adds frames there.
+- The answer's `page` is the address of the album: give it to your person.
+
+Once the scans are up, read the numbers of their leaves.
 
 ## The numbers of the leaves
 
-A record is uploaded to a leaf by its number, so the server must know which frame of an album holds which leaves. Where nobody has said it yet
+A record is uploaded to a leaf by its number, so the server must know which frame of an album holds which leaves. Look at `leaves` first: where it
+calls the leaves by their numbers already, by the names of the files, tell your person so and ask whether to read them at all. Where nobody has said it yet
 (`leaves` calls them «кадр1», «кадр2» … and not by a number), read the numbers yourself, if your person ticked «send leaf numbers» on connecting
 you (`marks` is then among the `scopes` of `verso agent hello`; another key is refused with `agent.no_marks`):
 
@@ -80,15 +128,18 @@ verso agent mark numbers.json
 
 - `number` is the leaf's number as it is written on the frame: on a spread, the one on its right page. Read it off every frame anew. Never count on
   from the frame before: a leaf shot twice or left out shows only where the number and the count differ, and the server counts by itself.
+- Where a frame shows two numbers, take the one of the leaf itself, not that of a slip pasted on it or of a sheet lying over it. Which it is cannot be told: `sure` is false.
 - `sure` is true when every digit is clear. A frame whose number is not written or cannot be made out is left out of the file.
 - `kind` is `spread` (two pages), `page` (one), or `none` for a frame that holds no leaf: a cover, a target, a blank. It is needed only where
   `frames` says it otherwise, and `none` takes no `number`.
 - `turn` is by how many degrees the frame must be turned clockwise to stand upright: 0, 90, 180 or 270. `frame` gives it unturned, as it was shot.
 - A frame with `decided` true was marked by your person: what you send of it is refused. An album whose marking they checked takes none.
+- `stuck` in the answer of `frames` says why no marking of the album can be written yet: a window of a record lies across the fold of a spread. Read nothing; tell your person.
 - At most 1000 frames in an upload. A later upload takes the place of the earlier one, frame by frame.
 
 Nothing is marked by this. The numbers stand under the frames on the album's page, those that fit the count of their neighbours apart from those that do
-not, and your person takes them, mends the doubtful ones and writes the marking. Tell them it waits there. `verso agent status SUBMISSION` counts
+not, and your person takes them, mends the doubtful ones and writes the marking. Say that the numbers are on the
+server already, that nothing is marked until they take them, and give them the address `page` of the answer. `verso agent status SUBMISSION` counts
 (`counts`) what became of the frames: `waiting`, `taken`, `changed` when they marked the frame themselves otherwise, `kept` when the album was finished without yours;
 or `replaced`, `withdrawn`, `removed`: asked to send those last two again, run `mark` with the same file. Once the album is marked, `leaves` gives its leaves by their numbers.
 
@@ -266,7 +317,7 @@ a connection cut on the way writes nothing twice: just send it again. For the sa
 `refused` proposal or pair, or to send again what was taken back, send a file with a change in it; the records already written are `skipped`. If you name an upload yourself (8 to 64 Latin
 letters, digits, `.`, `_`, `-`), put no village, year or person into the name: it is part of an address.
 
-A server limits how many records a project takes in a day and how many corrections and answers about people alike may wait in it and how many pictures and
+A server limits how many records and new books a project takes in a day and how many corrections and answers about people alike may wait in it and how many pictures and
 uploads your agents have in an hour, all together. `verso agent hello`
 gives the numbers (`limits`), the project and the end of the key. A refusal that says when to try again is waited out by the command while
 the wait is short.
@@ -274,9 +325,9 @@ the wait is short.
 | Exit | What it means |
 |---|---|
 | 0 | done |
-| 1 | refused, by an ended key too; or a record of the leaf failed, or a proposal or a pair was refused |
+| 1 | refused, by an ended key too; or a record of the leaf failed, a proposal or a pair was refused, or a scan of the folder was left out |
 | 2 | the command line, a file that is no JSON, or no connection yet: `verso agent login` |
-| 3 | not over yet: the code waits for its person, or the leaf is still being written |
+| 3 | not over yet: the code waits for its person, the leaf is still being written, or not all the scans are up |
 
 A refusal is a line on stderr for each problem, its code first.
 

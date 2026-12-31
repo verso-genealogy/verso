@@ -81,7 +81,8 @@
      "records_a_day": 300,
      "uploads_an_hour": 120,
      "images_an_hour": 1200,
-     "proposals_waiting": 500
+     "proposals_waiting": 500,
+     "books_a_day": 20
     }
    }
   },
@@ -1619,9 +1620,11 @@
     "state": "done",
     "received_at": "2026-12-27T12:00:00Z",
     "finished_at": "2026-12-27T12:00:00Z",
+    "album": "Хлестаковка 1900",
     "counts": {
      "waiting": 3
-    }
+    },
+    "page": "https://verso.test/projects?p=manilovka&open=albums%2F%D0%A5%D0%BB%D0%B5%D1%81%D1%82%D0%B0%D0%BA%D0%BE%D0%B2%D0%BA%D0%B0%201900"
    }
   },
   {
@@ -1635,9 +1638,11 @@
     "state": "done",
     "received_at": "2026-12-27T12:00:00Z",
     "finished_at": "2026-12-27T12:00:00Z",
+    "album": "Хлестаковка 1900",
     "counts": {
      "waiting": 3
-    }
+    },
+    "page": "https://verso.test/projects?p=manilovka&open=albums%2F%D0%A5%D0%BB%D0%B5%D1%81%D1%82%D0%B0%D0%BA%D0%BE%D0%B2%D0%BA%D0%B0%201900"
    }
   },
   {
@@ -1653,9 +1658,317 @@
     "state": "done",
     "received_at": "2026-12-27T12:00:00Z",
     "finished_at": "2026-12-27T12:00:00Z",
+    "album": "Хлестаковка 1900",
     "counts": {
      "withdrawn": 3
+    },
+    "page": "https://verso.test/projects?p=manilovka&open=albums%2F%D0%A5%D0%BB%D0%B5%D1%81%D1%82%D0%B0%D0%BA%D0%BE%D0%B2%D0%BA%D0%B0%201900"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/books",
+   "body": {
+    "schema": "agent-book-v1",
+    "submission": "book-eb07435bb922e60763c95ea3f590385f",
+    "book": {
+     "kind": "births",
+     "year": 1903,
+     "archive": "ГАВО",
+     "fund": "556",
+     "inventory": "14",
+     "case": "77",
+     "parish": "Маниловка"
+    },
+    "dry_run": true
+   },
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "dry_run": true,
+    "submission": "book-eb07435bb922e60763c95ea3f590385f",
+    "sort": "book",
+    "state": "trial",
+    "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMy9iaXJ0aHNfNTU2LTE0LTc3Lmpzb24AMA",
+    "album": "Хлестаковка 1903 (дело 556-14-77)"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/books",
+   "body": {
+    "schema": "agent-book-v1",
+    "submission": "book-eb07435bb922e60763c95ea3f590385f",
+    "book": {
+     "kind": "births",
+     "year": 1903,
+     "archive": "ГАВО",
+     "fund": "556",
+     "inventory": "14",
+     "case": "77",
+     "parish": "Маниловка"
     }
+   },
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "submission": "book-eb07435bb922e60763c95ea3f590385f",
+    "sort": "book",
+    "state": "done",
+    "received_at": "2026-12-27T12:00:00Z",
+    "finished_at": "2026-12-27T12:00:00Z",
+    "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMy9iaXJ0aHNfNTU2LTE0LTc3Lmpzb24AMA",
+    "stands": true
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/submissions/book-eb07435bb922e60763c95ea3f590385f?wait=0",
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "submission": "book-eb07435bb922e60763c95ea3f590385f",
+    "sort": "book",
+    "state": "done",
+    "received_at": "2026-12-27T12:00:00Z",
+    "finished_at": "2026-12-27T12:00:00Z",
+    "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMy9iaXJ0aHNfNTU2LTE0LTc3Lmpzb24AMA",
+    "stands": true
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/scans",
+   "body": {
+    "schema": "agent-scans-v1",
+    "submission": "scans-74e4b979fb79779101fdd3ba498522a9",
+    "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMy9iaXJ0aHNfNTU2LTE0LTc3Lmpzb24AMA",
+    "frames": [
+     {
+      "name": "кадр 1.jpg",
+      "size": 20
+     },
+     {
+      "name": "кадр 2.jpg",
+      "size": 20
+     },
+     {
+      "name": "опись.tiff",
+      "size": 9
+     }
+    ],
+    "dry_run": true
+   },
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "dry_run": true,
+    "submission": "scans-74e4b979fb79779101fdd3ba498522a9",
+    "sort": "scans",
+    "state": "trial",
+    "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMy9iaXJ0aHNfNTU2LTE0LTc3Lmpzb24AMA",
+    "album": "Хлестаковка 1903 (дело 556-14-77)",
+    "counts": {
+     "waiting": 2,
+     "refused": 1
+    },
+    "frames": [
+     {
+      "name": "кадр 1.jpg",
+      "state": "waiting"
+     },
+     {
+      "name": "кадр 2.jpg",
+      "state": "waiting"
+     },
+     {
+      "name": "опись.tiff",
+      "state": "refused",
+      "why": "kind"
+     }
+    ]
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/scans",
+   "body": {
+    "schema": "agent-scans-v1",
+    "submission": "scans-74e4b979fb79779101fdd3ba498522a9",
+    "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMy9iaXJ0aHNfNTU2LTE0LTc3Lmpzb24AMA",
+    "frames": [
+     {
+      "name": "кадр 1.jpg",
+      "size": 20
+     },
+     {
+      "name": "кадр 2.jpg",
+      "size": 20
+     },
+     {
+      "name": "опись.tiff",
+      "size": 9
+     }
+    ]
+   },
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "submission": "scans-74e4b979fb79779101fdd3ba498522a9",
+    "sort": "scans",
+    "state": "running",
+    "received_at": "2026-12-27T12:00:00Z",
+    "finished_at": null,
+    "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMy9iaXJ0aHNfNTU2LTE0LTc3Lmpzb24AMA",
+    "album": "Хлестаковка 1903 (дело 556-14-77)",
+    "counts": {
+     "waiting": 2,
+     "refused": 1
+    },
+    "frames": [
+     {
+      "name": "кадр 1.jpg",
+      "state": "waiting"
+     },
+     {
+      "name": "кадр 2.jpg",
+      "state": "waiting"
+     },
+     {
+      "name": "опись.tiff",
+      "state": "refused",
+      "why": "kind"
+     }
+    ],
+    "page": "https://verso.test/projects?p=manilovka&open=albums%2F%D0%A5%D0%BB%D0%B5%D1%81%D1%82%D0%B0%D0%BA%D0%BE%D0%B2%D0%BA%D0%B0%201903%20%28%D0%B4%D0%B5%D0%BB%D0%BE%20556-14-77%29"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/scans/frame",
+   "body": {
+    "submission": "scans-74e4b979fb79779101fdd3ba498522a9",
+    "name": "кадр 1.jpg"
+   },
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "href": "https://uploader.disk.verso.test/upload/1"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/scans/frame",
+   "body": {
+    "submission": "scans-74e4b979fb79779101fdd3ba498522a9",
+    "name": "кадр 2.jpg"
+   },
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "href": "https://uploader.disk.verso.test/upload/2"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/scans/frame",
+   "body": {
+    "submission": "scans-74e4b979fb79779101fdd3ba498522a9",
+    "name": "кадр 1.jpg"
+   },
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "there": true
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/scans",
+   "body": {
+    "schema": "agent-scans-v1",
+    "submission": "scans-74e4b979fb79779101fdd3ba498522a9",
+    "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMy9iaXJ0aHNfNTU2LTE0LTc3Lmpzb24AMA",
+    "frames": [
+     {
+      "name": "кадр 1.jpg",
+      "size": 20
+     },
+     {
+      "name": "кадр 2.jpg",
+      "size": 20
+     },
+     {
+      "name": "опись.tiff",
+      "size": 9
+     }
+    ]
+   },
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "submission": "scans-74e4b979fb79779101fdd3ba498522a9",
+    "sort": "scans",
+    "state": "done",
+    "received_at": "2026-12-27T12:00:00Z",
+    "finished_at": "2026-12-27T12:00:00Z",
+    "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMy9iaXJ0aHNfNTU2LTE0LTc3Lmpzb24AMA",
+    "album": "Хлестаковка 1903 (дело 556-14-77)",
+    "counts": {
+     "sent": 2,
+     "refused": 1
+    },
+    "frames": [
+     {
+      "name": "кадр 1.jpg",
+      "state": "sent"
+     },
+     {
+      "name": "кадр 2.jpg",
+      "state": "sent"
+     },
+     {
+      "name": "опись.tiff",
+      "state": "refused",
+      "why": "kind"
+     }
+    ],
+    "page": "https://verso.test/projects?p=manilovka&open=albums%2F%D0%A5%D0%BB%D0%B5%D1%81%D1%82%D0%B0%D0%BA%D0%BE%D0%B2%D0%BA%D0%B0%201903%20%28%D0%B4%D0%B5%D0%BB%D0%BE%20556-14-77%29"
+   }
+  },
+  {
+   "method": "GET",
+   "path": "/api/agent/v1/submissions/scans-74e4b979fb79779101fdd3ba498522a9?wait=0",
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "submission": "scans-74e4b979fb79779101fdd3ba498522a9",
+    "sort": "scans",
+    "state": "done",
+    "received_at": "2026-12-27T12:00:00Z",
+    "finished_at": "2026-12-27T12:00:00Z",
+    "book": "YgDQnNCw0L3QuNC70L7QstC60LAvMTkwMy9iaXJ0aHNfNTU2LTE0LTc3Lmpzb24AMA",
+    "album": "Хлестаковка 1903 (дело 556-14-77)",
+    "counts": {
+     "sent": 2,
+     "refused": 1
+    },
+    "frames": [
+     {
+      "name": "кадр 1.jpg",
+      "state": "sent"
+     },
+     {
+      "name": "кадр 2.jpg",
+      "state": "sent"
+     },
+     {
+      "name": "опись.tiff",
+      "state": "refused",
+      "why": "kind"
+     }
+    ],
+    "page": "https://verso.test/projects?p=manilovka&open=albums%2F%D0%A5%D0%BB%D0%B5%D1%81%D1%82%D0%B0%D0%BA%D0%BE%D0%B2%D0%BA%D0%B0%201903%20%28%D0%B4%D0%B5%D0%BB%D0%BE%20556-14-77%29"
    }
   },
   {
