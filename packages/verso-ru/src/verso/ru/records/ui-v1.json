@@ -1579,8 +1579,9 @@
     },
     {
      "path": "marital_status",
-     "type": "text",
+     "type": "catalog",
      "label": "ui.field.marital_status",
+     "catalog": "marital",
      "row_label": "ui.row.marital_status"
     },
     {

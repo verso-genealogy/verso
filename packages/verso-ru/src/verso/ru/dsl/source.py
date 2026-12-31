@@ -47,7 +47,7 @@ import libcst as cst
 from libcst.metadata import CodeRange, MetadataWrapper, PositionProvider
 
 from verso.core.i18n import Message
-from verso.core.ratchet import record_prints
+from verso.core.ratchet import apart_prints, record_prints
 from verso.ru.dsl import signatures as sig
 from verso.ru.messages import t
 from verso.ru.notes.marks import NoteKind, line_text, run_kinds, unmark
@@ -134,7 +134,7 @@ class CallView:
 class Record:
     ordinal: int
     func: str
-    kind: str                     # births / marriages / deaths / census / name_lists
+    kind: str                     # births / marriages / deaths / census / name_lists (apart: external_sources / divorces)
     sha: str
     start_line: int
     end_line: int
@@ -184,16 +184,21 @@ class _Found:
     ancestors: tuple[cst.Call, ...]   # known-function calls around it, innermost first
 
 
+#: The calls a record's flag, its leaf and its book are read off: the sets of both walks.
+_SETS = sig.CONTAINER_FUNCS | sig.APART_SETS
+
+
 class _Collector(cst.CSTVisitor):
-    def __init__(self) -> None:
+    def __init__(self, records: Collection[str]) -> None:
+        self.records = records
         self.stack: list[cst.Call] = []
         self.found: list[_Found] = []
 
     def visit_Call(self, node: cst.Call) -> bool:
         name = _func_name(node)
-        if name in sig.RECORD_FUNCS:
+        if name is not None and name in self.records:
             self.found.append(_Found(node, name, tuple(reversed(self.stack))))
-        if name in sig.KNOWN_FUNCS:
+        if name in sig.KNOWN_FUNCS or name in _SETS or name == "divorce_month":
             self.stack.append(node)
         return True
 
@@ -202,16 +207,21 @@ class _Collector(cst.CSTVisitor):
             self.stack.pop()
 
 
-def _collect(module: cst.Module) -> list[_Found]:
-    collector = _Collector()
+def _collect(module: cst.Module, apart: bool = False) -> list[_Found]:
+    """The record calls of a file in source order. `apart`: where it holds no row of the table's, the records written in
+    files of their own (`sig.APART_KIND`: a catalogue's card, a divorce)."""
+    collector = _Collector(sig.RECORD_FUNCS)
     module.visit(collector)
+    if apart and not collector.found:
+        collector = _Collector(sig.APART_KIND)
+        module.visit(collector)
     return collector.found
 
 
 def _bind(call: cst.Call) -> list[tuple[str, int, cst.Arg]]:
     """(parameter, index in `call.args`, arg) for every argument. A splat binds
     to «*»; a positional past the fixed parameters to «@N» of `*varargs`."""
-    s = sig.signature(_func_name(call) or "")
+    s = sig.edited_signature(_func_name(call) or "")
     out: list[tuple[str, int, cst.Arg]] = []
     positional = varargs = 0
     for i, arg in enumerate(call.args):
@@ -310,8 +320,8 @@ def _holders(found: _Found) -> list[cst.Call]:
         name = _func_name(call)
         if name == "page":
             out.append(call)
-        elif name in sig.CONTAINER_FUNCS:
-            s = sig.signature(name)
+        elif name in _SETS:
+            s = sig.edited_signature(name)
             if s is not None and s.param("reviewed") is not None:
                 out.append(call)
     return out
@@ -331,8 +341,8 @@ def _state(found: _Found) -> tuple[bool, str | None]:
 
 _GENDER = {"Gender.MALE": "м", "Gender.FEMALE": "ж"}  # i18n: content — the sex as the DSL writes it
 _MONTH_PARAM = {"birth": "b_month", "christening": "k_month", "death": "d_month",
-                "marriage": "w_month", "household": "record_month"}
-_DAY_PARAM = {"birth": "b_day", "christening": "k_day", "death": "d_day", "marriage": "w_day"}
+                "marriage": "w_month", "household": "record_month", "divorce": "d_month"}
+_DAY_PARAM = {"birth": "b_day", "christening": "k_day", "death": "d_day", "marriage": "w_day", "divorce": "d_day"}
 _NUMBER_PARAM = {"household": "family_id", "listed_person": "number"}
 
 
@@ -354,15 +364,15 @@ def _context(found: _Found, module: cst.Module) -> dict[str, Any]:
     fund = inventory = section = wrapper = book = None
     for call in found.ancestors:
         name = _func_name(call) or ""
-        if case is None and (name == "page" or name in sig.CONTAINER_FUNCS):
+        if case is None and (name == "page" or name in _SETS):
             case = _literal(call, "case", module)
-        if name in sig.CONTAINER_FUNCS:
+        if name in _SETS:
             fund, inventory = _literal(call, "fund", module), _literal(call, "inventory", module)
             book = _literal(call, "year", module)
         if section is None and name.endswith(("_month", "_month_year")):
             section = _month(_literal(call, "month", module))
         if year is None and (name.endswith("_month_year") or name == "page"
-                             or name in sig.CONTAINER_FUNCS):
+                             or name in _SETS):
             year = _literal(call, "year", module)
         if wrapper is None and name == "page":
             wrapper = _literal(call, "num", module)
@@ -431,8 +441,24 @@ def _comments_for(lines: Sequence[str], comments: Mapping[int, tuple[NoteKind, s
     return [text for k, text in [*reversed(above), *inside] if k == kind]
 
 
-def find_records(source: str, on_geni: Iterable[str] = ()) -> list[Record]:
-    """Every record call of the file — pending or not — in source order.
+def _prints(source: str, found: Sequence[_Found]) -> list[str]:
+    """The ratchet's print of each record call: the rows', else the cards' of its walk apart; a divorce, which no list
+    names, has none ("")."""
+    if any(f.func in sig.APART_KIND for f in found):
+        prints = iter(apart_prints(source))
+        out = [(f.func, "") if f.func == "divorce" else (p.func, p.fingerprint) if (p := next(prints, None)) else ("", "")
+               for f in found]
+        out += [(p.func, p.fingerprint) for p in prints]
+    else:
+        out = [(p.func, p.fingerprint) for p in record_prints(source)]
+    if [f.func for f in found] != [func for func, _ in out]:
+        raise ValueError("the record calls read by libcst and by ast disagree")
+    return [fingerprint for _, fingerprint in out]
+
+
+def find_records(source: str, on_geni: Iterable[str] = (), *, apart: bool = False) -> list[Record]:
+    """Every record call of the file — pending or not — in source order. `apart`: a file that holds none of the table's
+    rows answers with the cards or the divorces it holds, whose review and edits are written the same way (`apply`).
 
     `on_geni`: the fingerprints the village's ratchet lists for this file. A
     pending record whose fingerprint is among them (one line each) is on Geni;
@@ -442,28 +468,26 @@ def find_records(source: str, on_geni: Iterable[str] = ()) -> list[Record]:
     positions = wrapper.resolve(PositionProvider)
     lines = source.splitlines()
     comments = _comment_lines(source)
-    found_all = _collect(module)
-    prints = record_prints(source)
-    if [f.func for f in found_all] != [p.func for p in prints]:
-        raise ValueError("the record calls read by libcst and by ast disagree")
+    found_all = _collect(module, apart)
+    prints = _prints(source, found_all)
     listed = Counter(on_geni)
     out = []
-    for ordinal, (found, p) in enumerate(zip(found_all, prints, strict=True)):
+    for ordinal, (found, fingerprint) in enumerate(zip(found_all, prints, strict=True)):
         where: CodeRange = positions[found.node]
         pending, flag = _state(found)
         held = pending
-        if pending and listed[p.fingerprint] > 0:
-            listed[p.fingerprint] -= 1
+        if pending and listed[fingerprint] > 0:
+            listed[fingerprint] -= 1
             held = False
         out.append(Record(
-            ordinal=ordinal, func=found.func, kind=sig.KIND[found.func],
+            ordinal=ordinal, func=found.func, kind=sig.KIND.get(found.func) or sig.APART_KIND[found.func],
             sha=sha(module.code_for_node(found.node)),
             start_line=where.start.line, end_line=where.end.line,
             pending=pending, flag=flag, effective=held,
             call=_call_view(found.node, module),
             comments=_comments_for(lines, comments, where.start.line, where.end.line, "plain"),
             ai_comments=_comments_for(lines, comments, where.start.line, where.end.line, "ai"),
-            fingerprint=p.fingerprint,
+            fingerprint=fingerprint,
             container=_where(positions, found.ancestors[0]) if found.ancestors else "",
             **_context(found, module)))
     return out
@@ -474,10 +498,10 @@ def _where(positions: Mapping[cst.CSTNode, CodeRange], node: cst.CSTNode) -> str
     return f"{start.line}:{start.column}"
 
 
-def struck(source: str, ordinal: int, on_geni: Iterable[str]) -> str | None:
+def struck(source: str, ordinal: int, on_geni: Iterable[str], *, apart: bool = False) -> str | None:
     """The ratchet line «Вычитано» strikes for the record at `ordinal`: its
     fingerprint as the file reads now, when the record is pending and listed."""
-    record = find_records(source, on_geni)[ordinal]
+    record = find_records(source, on_geni, apart=apart)[ordinal]
     return record.fingerprint if record.pending and not record.effective else None
 
 
@@ -597,7 +621,7 @@ def set_param(call: cst.Call, param: str, node: cst.BaseExpression, *,
         args = list(call.args)
         args[i] = arg.with_changes(value=node)
         return call.with_changes(args=args)
-    s = sig.signature(_func_name(call) or "")
+    s = sig.edited_signature(_func_name(call) or "")
     p = s.param(param) if s else None
     if s is None or p is None:
         raise EditError(t("source.no_parameter", func=_func_name(call), param=param))
@@ -762,6 +786,8 @@ def value_node(value: Mapping[str, Any], imports: Imports,
             return cst.parse_expression(str(value["code"]))
         if kind == "call":
             return _call_node(value, imports)
+        if kind == "date":
+            return _date_node(value, imports)
     except (cst.ParserSyntaxError, TypeError, KeyError) as exc:
         raise EditError(t("source.not_python", value=repr(value), error=str(exc))) from exc
     except ValueError as exc:
@@ -771,9 +797,30 @@ def value_node(value: Mapping[str, Any], imports: Imports,
     raise EditError(t("source.unknown_value_kind", kind=kind))
 
 
+def _date_node(value: Mapping[str, Any], imports: Imports) -> cst.Call:
+    """`EventDate(1915, Month.MARCH, 21, day_end=23)`: the year, the month and the day in place, the rest by name. Its
+    `args` are in the constructor's own order (`paths` gives them so)."""
+    imports.need_function("EventDate")
+    in_place = ["year", "month", "day"]
+    args: list[cst.Arg] = []
+    for arg in value["args"]:
+        param, node = str(arg["param"]), value_node(arg["value"], imports)
+        if in_place and param == in_place[0]:
+            in_place.pop(0)
+            args.append(cst.Arg(value=node, comma=_SPACE))
+            continue
+        in_place = []
+        args.append(cst.Arg(value=node, keyword=cst.Name(param), comma=_SPACE,
+                            equal=cst.AssignEqual(whitespace_before=cst.SimpleWhitespace(""),
+                                                  whitespace_after=cst.SimpleWhitespace(""))))
+    if args:
+        args[-1] = args[-1].with_changes(comma=cst.MaybeSentinel.DEFAULT)
+    return cst.Call(func=cst.Name("EventDate"), args=args)
+
+
 def _call_node(value: Mapping[str, Any], imports: Imports) -> cst.Call:
     func = str(value.get("func"))
-    s = sig.signature(func)
+    s = sig.edited_signature(func)
     if s is None or func not in _EDITABLE_CALLS:
         raise EditError(t("source.cannot_create", func=func))
     imports.need_function(func)
@@ -1130,7 +1177,7 @@ class _Rewriter(cst.CSTTransformer):
 
 def apply(source: str, ordinal: int, expected_sha: str,
           ops: Sequence[Mapping[str, Any]] = (), mark_reviewed: bool = False,
-          on_geni: Iterable[str] | None = None, *, unreview: bool = False) -> str:
+          on_geni: Iterable[str] | None = None, *, unreview: bool = False, apart: bool = False) -> str:
     """`source` with the record at `ordinal` edited by `ops` and, when asked,
     marked reviewed — or, with `unreview`, marked unreviewed again: the record's
     own call writes `reviewed=False`, or drops its `reviewed=True` where a page or
@@ -1144,9 +1191,9 @@ def apply(source: str, ordinal: int, expected_sha: str,
     With `on_geni` (the file's ratchet fingerprints) an edit of a record that is
     on Geni and still unreviewed is refused unless it is marked reviewed with
     it: the ratchet would hold the edited record, and its live profiles would
-    leave the tree. A preview passes no `on_geni` — nothing is written."""
+    leave the tree. A preview passes no `on_geni` — nothing is written. `apart`: the ordinal is `find_records(apart=True)`'s."""
     module = cst.parse_module(source)
-    found = _collect(module)
+    found = _collect(module, apart)
     if not 0 <= ordinal < len(found):
         raise Stale(t("source.gone", ordinal=ordinal))
     target = found[ordinal]
@@ -1156,7 +1203,7 @@ def apply(source: str, ordinal: int, expected_sha: str,
         raise EditError(t("source.review_and_unreview"))
     if unreview and any([str(p) for p in op.get("path", ())][:1] == ["reviewed"] for op in ops):
         raise EditError(t("source.review_and_unreview"))      # the flag is `unreview`'s alone
-    if on_geni is not None and ops and not mark_reviewed and struck(source, ordinal, on_geni):
+    if on_geni is not None and ops and not mark_reviewed and struck(source, ordinal, on_geni, apart=apart):
         raise EditError(t("source.listed_needs_review"))
 
     imports = Imports(bound_names(module), surnames_named=surnames_named(module))
@@ -1255,7 +1302,7 @@ def insert(source: str, anchor: int, anchor_sha: str, where: str,
     at = k + 1 if where == "after" else k
 
     imports = Imports(bound_names(module), surnames_named=surnames_named(module))
-    s = sig.signature(func)
+    s = sig.edited_signature(func)
     assert s is not None
     order = {p.name: p.order for p in s.params}
     # In the order of the signature, whatever order the page sent them in: the
@@ -1460,7 +1507,7 @@ def _section_gives(func: str, call: cst.Call, month: int | None, year: int | Non
             gives["w_month"] = name
     if year is not None:
         gives["year"] = str(year)
-    s = sig.signature(func)
+    s = sig.edited_signature(func)
     return {p: v for p, v in gives.items() if s is not None and s.param(p) is not None}
 
 
@@ -1576,7 +1623,7 @@ def _skeleton(near: _Found, func: str, where: str, module: cst.Module,
     beside it in its `book` (`_book_of`)."""
     args: list[str] = []
     sex = ""
-    s = sig.signature(func)
+    s = sig.edited_signature(func)
     if s is not None and s.param("gender") is not None:
         _, gender = find_arg(near.node, "gender")
         code = module.code_for_node(gender.value) if gender is not None else "Gender.MALE"

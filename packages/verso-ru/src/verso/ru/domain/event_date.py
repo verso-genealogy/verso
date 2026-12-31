@@ -156,6 +156,7 @@ def read_written_date(text: object) -> EventDate | None:
 
 _GOVERNED = re.compile(rf"({_CIRCA}|{_BEFORE}|{_AFTER})\s+(.+)")
 _DASH = re.compile(r"\s*[–—-]\s*")
+_FROM_TO = re.compile(r"со?\s+(.+?)\s+по\s+(.+)")  # i18n: content — «с 21 марта по 3 апреля 1915»
 _DAY_ONLY = re.compile(r"[0-9]{1,2}")
 _DAY_MONTH = re.compile(r"(?:([0-9]{1,2})\s+)?([а-яёіѣ]+)")  # i18n: content — «21 марта», «март»: a start without its year
 
@@ -180,7 +181,7 @@ def short_date(date: EventDate) -> str:
 def read_short_date(text: object) -> EventDate | None:
     """A date typed into one field of a page, as an `EventDate` — or None where the text is not one: a point
     (`read_written_date`); «около», «до», «после» with a point; a range of two points, whose start may leave out what
-    its end says («21–23 марта 1915», «21 марта – 3 апреля 1915», «март–апрель 1915»). A range must end after it
+    its end says («21–23 марта 1915», «21 марта – 3 апреля 1915», «март–апрель 1915»; «с 21 марта по 3 апреля 1915»). A range must end after it
     starts. What `short_date` writes is read back as the date it was, a range's end written out whole."""
     if not isinstance(text, str):
         return None
@@ -196,7 +197,8 @@ def read_short_date(text: object) -> EventDate | None:
     point = read_written_date(written)
     if point is not None:
         return point
-    ends = _DASH.split(written)
+    said = _FROM_TO.fullmatch(written)
+    ends = said.groups() if said else _DASH.split(written)
     if len(ends) != 2:
         return None
     end = read_written_date(ends[1])

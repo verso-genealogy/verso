@@ -14,7 +14,8 @@ person's fields `<group>/<n>/person/<field>`. The operations:
 
 A value is typed as its field is: `text` a string, `integer` a number, `boolean`, `age` a number or a
 string, `enum` a code of the records JSON (`january`), `catalog` `{"const": CODE}` or `{"text": …}`, a
-`ref` to another item its number and to a slot the source's word. «Empty» is `unset`; there is no
+`ref` to another item its number and to a slot the source's word, `date` the object the records JSON writes
+(`{"year": 1915, "month": "march"}`) or a date in words («21 марта 1915», `read_short_date`). «Empty» is `unset`; there is no
 expression. What the source writes as one — `relatives=ROWS`, `*members` from a variable, an f-string,
 arithmetic — is opaque (`opaque`), and no operation reaches it.
 
@@ -23,21 +24,25 @@ knows a parameter of the DSL. `path_of` reads a DSL path back as the page's.
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from typing import Any
 
+from verso.core.records.decode import decode_value
 from verso.core.records.fields import PERSON, ListOf, attr_of, member_of, param_of_key, param_spec, role_of, written_key
 from verso.core.records.fields import vocabulary as _vocabulary
 from verso.core.records.ui import load_ui
 from verso.ru.ages import AGE_CALLS, AGE_KWARGS, whole_years
+from verso.ru.domain.event_date import EventDate, read_short_date
 from verso.ru.dsl import signatures as sig
 from verso.ru.dsl.source import ArgView, CallView, EditError, Value
 from verso.ru.messages import t
 
 OPS = frozenset({"set", "unset", "add", "insert", "remove", "move"})
 _PLAIN = {"str", "int", "float", "bool"}
+_DATE_CALL = re.compile(r"EventDate\s*\(")
 
 
 class PathError(EditError):
@@ -132,7 +137,7 @@ def _resolve(func: str, path: str) -> _At:
         item_type = spec.field(attr).type
         assert isinstance(item_type, ListOf) and isinstance(item_type.item, type)
         item = item_type.item
-        signature = sig.signature(func)
+        signature = sig.edited_signature(func)
         vararg = signature is not None and signature.varargs == attr
         if not rest:
             return _At("group", (attr,), None, cls, group=group, item=item, vararg=vararg)
@@ -180,6 +185,27 @@ def _enum_const(owner: type, param: str, code: str, path: str) -> dict[str, Any]
     return {"kind": "const", "value": f"{type(m).__name__}.{m.name}"}
 
 
+def _date(value: Any, path: str) -> dict[str, Any]:
+    """A date, in the records JSON's object or in words, as the call `EventDate(…)` the source writes."""
+    try:
+        date = decode_value(dict(value), EventDate) if isinstance(value, Mapping) else read_short_date(value)
+    except ValueError:                      # an object of no date: a key or a month nobody knows
+        date = None
+    if not isinstance(date, EventDate):
+        raise PathError(t("paths.type", path=path, expected="date"))
+    closed = date.date_range == "between" and date.has_range     # the constructor's own reading of an end
+    args: list[dict[str, Any]] = []
+    for param in ("year", "month", "day", "year_end", "month_end", "day_end", "circa", "circa_end", "date_range"):
+        held = getattr(date, param)
+        if held in (None, False) or (param == "date_range" and closed):
+            continue
+        kind = "const" if param.startswith("month") else "bool" if held is True else "str" if isinstance(held, str) else "int"
+        args.append({"param": param, "value": {"kind": kind, "value": f"Month.{held.name}" if kind == "const" else held}})
+    if not args:
+        raise PathError(t("paths.type", path=path, expected="date"))
+    return {"kind": "date", "args": args}
+
+
 def _v1_value(at_field: Mapping[str, Any], owner: type, param: str, value: Any, path: str) -> dict[str, Any]:
     """A v2 value of a field as the v1 edit writes it."""
     kind = at_field["type"]
@@ -197,6 +223,8 @@ def _v1_value(at_field: Mapping[str, Any], owner: type, param: str, value: Any, 
               "value": value}
     elif kind == "enum" and isinstance(value, str):
         return _enum_const(owner, param, value, path)
+    elif kind == "date":
+        return _date(value, path)
     elif kind == "catalog" and isinstance(value, Mapping):
         if set(value) == {"const"} and isinstance(value["const"], str):
             ok = {"kind": "const", "value": value["const"]}
@@ -269,7 +297,9 @@ def _scalar_opaque(field: Mapping[str, Any] | None, value: Value) -> bool:
         return False
     if value.kind in _PLAIN or value.kind == "none":
         return False
-    # A field the interface hides (a date object, `marriage_date`) has no type in its schema: a name bound to one is
+    if field.get("type") == "date" and value.kind == "raw" and _DATE_CALL.match(value.code):
+        return False                        # the date's own call: an edit writes it anew
+    # A field the interface hides (a flag) has no type in its schema: a name bound to one is
     # opaque, as any value the editor does not hold.
     return not (value.kind == "const" and field.get("type") in ("enum", "catalog"))
 
@@ -297,7 +327,7 @@ def opaque(func: str, call: CallView) -> list[str]:
     voc = _vocabulary()
     spec = voc.specs[cls]
     out: list[str] = []
-    signature = sig.signature(func)
+    signature = sig.edited_signature(func)
     for group in kind["groups"]:
         name: str = group["name"]
         attr = voc.json_attrs[cls].get(name, name)
@@ -473,7 +503,7 @@ def path_of(func: str, dsl_path: Sequence[str]) -> str:
     if not dsl_path:
         raise PathError(t("paths.unknown", path=""))
     head, rest = dsl_path[0], list(dsl_path[1:])
-    signature = sig.signature(func)
+    signature = sig.edited_signature(func)
     if head.startswith("@") and head[1:].isdigit():
         assert signature is not None and signature.varargs is not None
         group = voc.json_keys[cls].get(signature.varargs, signature.varargs)

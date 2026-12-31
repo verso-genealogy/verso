@@ -406,7 +406,7 @@ fields = [
   { path = "age", label = "ui.field.age" },
   { path = "birth_year", label = "ui.field.birth_year", row_label = "ui.row.birth_year" },
   { path = "birth_date", label = "ui.field.birth_date", row_label = "ui.row.birth_date" },
-  { path = "marital_status", label = "ui.field.marital_status", row_label = "ui.row.marital_status" },
+  { path = "marital_status", label = "ui.field.marital_status", catalog = "marital", row_label = "ui.row.marital_status" },
   { path = "rank", label = "ui.field.rank" },
   { path = "military_unit", label = "ui.field.military_unit" },
   { path = "draft_board", label = "ui.field.draft_board" },

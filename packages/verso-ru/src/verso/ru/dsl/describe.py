@@ -23,7 +23,7 @@ from verso.ru.domain.record_defaults import RecordDefaults
 from verso.ru.domain.cause_of_death import CauseOfDeath
 from verso.ru.domain.side import Side
 from verso.ru.dsl.calls import RECORD_FUNCS as RECORD_FUNCS  # re-exported: the review table's rows (the App reads it here)
-from verso.ru.dsl.records import births, census, deaths, marriages, name_lists
+from verso.ru.dsl.records import births, census, deaths, divorces, external_sources, marriages, name_lists
 from verso.ru.gender import Gender
 from verso.ru.relationship import Relationship, gender_from_relationship, relative
 
@@ -55,6 +55,19 @@ FUNCS: dict[str, Callable[..., Any]] = {
 }
 
 KNOWN_FUNCS = frozenset(FUNCS)
+
+# The records written in files of their own that are no row of the review table's — a catalogue's card, a divorce —, each
+# with the kind of its book, and the sets that hold them. `source.find_records(apart=True)` reads them, and `source.apply`
+# writes them; nothing else of the table does.
+APART_KIND = {"wwi_record": "external_sources", "wwii_record": "external_sources", "criminal_record": "external_sources",
+              "divorce": "divorces"}
+APART_SETS = frozenset({"external_source_records", "divorce_records"})
+_APART_FUNCS: dict[str, Callable[..., Any]] = {
+    "wwi_record": external_sources.wwi_record, "wwii_record": external_sources.wwii_record,
+    "criminal_record": external_sources.criminal_record,
+    "external_source_records": external_sources.external_source_records,
+    "divorce": divorces.divorce, "divorce_month": divorces.divorce_month, "divorce_records": divorces.divorce_records,
+}
 
 
 @dataclass(frozen=True)
@@ -89,8 +102,18 @@ class Signature:
 @cache
 def signature(func: str) -> Signature | None:
     fn = FUNCS.get(func)
-    if fn is None:
-        return None
+    return None if fn is None else _signature(func, fn)
+
+
+@cache
+def edited_signature(func: str) -> Signature | None:
+    """`signature`, of a record written apart (`APART_KIND`) and the calls around it too: for who reads and writes the
+    source (`source`, `paths`). The linters ask `signature`: what they know a finding by does not move."""
+    fn = FUNCS.get(func) or _APART_FUNCS.get(func)
+    return None if fn is None else _signature(func, fn)
+
+
+def _signature(func: str, fn: Callable[..., Any]) -> Signature:
     params: list[Param] = []
     varargs: str | None = None
     varargs_order: int | None = None

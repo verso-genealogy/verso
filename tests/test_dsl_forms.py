@@ -84,8 +84,8 @@ def _need_function(text: str, func: str) -> str:
     return module.code
 
 
-def test_relative_and_recorddefaults_come_from_the_facade():
-    assert signatures.IMPORT_OF == {"relative": "verso.ru.dsl", "RecordDefaults": "verso.ru.dsl"}
+def test_what_the_page_may_write_comes_from_the_facade():
+    assert signatures.IMPORT_OF == {"relative": "verso.ru.dsl", "RecordDefaults": "verso.ru.dsl", "EventDate": "verso.ru.dsl"}
     assert "from verso.ru.dsl import Gender, Month, birth, birth_records, person, relative\n" in _need_function(
         V1, "relative")
     assert "from verso.ru.dsl import Gender, Month, RecordDefaults, birth, birth_records, person\n" in _need_function(
