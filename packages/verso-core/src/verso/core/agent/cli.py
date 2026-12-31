@@ -2,8 +2,8 @@
 the leaf numbers of an album nobody marked yet and whether people alike are one, for their person to decide; make a book and put its scans
 on their Disk, if they allowed it (`verso agent <subcommand>`).
 
-    verso agent login --server https://verso.example.org --name "Claude Code"   # the code its person types on the server's page
-    verso agent login                                                           # again, once they allowed it
+    verso agent login --server https://verso.example.org --name "Claude Code"   # opens a window where its person allows it, and waits
+    verso agent login                                                           # again: it waits on, or gets the key once they typed the code
     verso agent books --year 1901
     verso agent new-book book.json --dry-run                                    # {"kind", "year", "archive", "fund", "inventory", "case", "parish"}
     verso agent upload --book REF ~/scans/1901                                  # run again, it goes on where it was broken off
@@ -33,11 +33,14 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import signal
 import sys
+import threading
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Generator, Mapping
+from contextlib import contextmanager, suppress
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from verso.core.agent import AgentClient, AgentError, Transport, server_of, urllib_transport
 from verso.core.agent import scans as folder
@@ -45,11 +48,16 @@ from verso.core.agent.keys import ENV_SERVER, ENV_TOKEN, KEY, Kept
 from verso.core.i18n import Message
 from verso.core.messages import t
 
+if TYPE_CHECKING:
+    from verso.core.agent.window import Browser, Window
+
 DONE, REFUSED, USAGE, WAITING = 0, 1, 2, 3
 #: How long a second `login` waits for the person, and `send` for the records, in seconds.
 ALLOWED, WRITTEN = 60.0, 120.0
-#: How long one `upload` puts scans up, in seconds: an agent's shell holds a command some ten minutes.
+#: How long one `upload` puts scans up, and `login` waits at a window it opened, in seconds: an agent's shell holds a command some ten minutes.
 SENDING = 480.0
+#: How long one question of a `login` at its window is waited for, in seconds: nobody hears the browser meanwhile.
+POLL = 10.0
 #: What a file of proposals holds.
 OFFERED = '{"proposals": [{"id", "ref", "version", "why", "set": [{"path", "was", "value"}]}]}'
 #: What a file of answers about people alike holds.
@@ -64,6 +72,35 @@ class _Usage(Exception):
     """A command line that asks for what is not there."""
 
 
+def _over(refused: AgentError) -> bool:
+    """Whether the server has done with a connection: refused by its person, or past its time."""
+    return 400 <= refused.status < 500 and refused.status != 429
+
+
+def _unheard(client: AgentClient, device: str) -> None:
+    """The server told that nobody hears the window any more. It gives no key for that: one allowed this very moment waits for the next run."""
+    with suppress(AgentError):
+        client.post("token", {"device": device, "listening": False}, timeout=POLL)
+
+
+@contextmanager
+def _stopped_aloud() -> Generator[None]:
+    """A command an agent's shell stops (SIGTERM) ends as one a person interrupts: what is to be said at the end is said."""
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+
+    def stop(signum: int, frame: object) -> None:
+        del frame
+        raise SystemExit(128 + signum)
+
+    before = signal.signal(signal.SIGTERM, stop)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGTERM, before)
+
+
 def _print(said: Mapping[str, Any]) -> None:
     print(json.dumps(said, ensure_ascii=False, indent=1))
 
@@ -71,8 +108,9 @@ def _print(said: Mapping[str, Any]) -> None:
 class Command:
     """One run of `verso agent`: where the keys are kept and how the server is reached."""
 
-    def __init__(self, args: argparse.Namespace, *, kept: Kept, transport: Transport, sleep: Callable[[float], None]) -> None:
-        self.args, self.kept, self.transport, self.sleep = args, kept, transport, sleep
+    def __init__(self, args: argparse.Namespace, *, kept: Kept, transport: Transport, sleep: Callable[[float], None],
+                 browser: Browser | None = None) -> None:
+        self.args, self.kept, self.transport, self.sleep, self.browser = args, kept, transport, sleep, browser
 
     def _name(self) -> str:
         """The agent this run is of: the one named, else the only one there is."""
@@ -106,6 +144,10 @@ class Command:
     # ------------------------------------------------------------------ the connection
 
     def login(self) -> int:
+        with _stopped_aloud():
+            return self._login()
+
+    def _login(self) -> int:
         args = self.args
         kept = self.kept.all()
         name = args.name or (next(iter(kept)) if len(kept) == 1 else None)
@@ -117,34 +159,148 @@ class Command:
             raise _Usage(str(t("agent.login_server")))
         client = self._to(server)
         if before is not None and "device" in before and before["server"] == server and not args.new:
-            return self._answered(client, name, before["device"], ALLOWED if args.wait is None else args.wait, before)
-        begun = client.post("device", {"agent": name})
-        self.kept.waiting(name, server, begun)
-        shown = {k: begun.get(k) for k in ("code", "page", "expires_at")}
-        if not args.wait:
-            _print({"waiting": True, **shown, "next": str(t("agent.next"))})
-            return WAITING
-        print(str(t("agent.type_code", code=begun.get("code"), page=begun.get("page"))), file=sys.stderr, flush=True)
-        return self._answered(client, name, str(begun["device"]), args.wait, shown)
+            window = self._window(before["port"]) if before.get("port") and args.wait != 0 else None
+            if window:                                   # what the first run said may have been lost with it
+                print(str(t("agent.window", code=before.get("code"), page=before.get("page"))), file=sys.stderr, flush=True)
+            return self._answered(client, name, before["device"], args.wait, before, window)
+        window = None if args.no_browser or args.wait == 0 else self._window()
+        begun: dict[str, Any] = {}
+        try:
+            begun = client.post("device", {"agent": name, **({"port": window.port} if window else {})})
+            shown = {k: begun.get(k) for k in ("code", "page", "expires_at")}
+            if window and not self._opened(name, server, begun, window):     # an older server, or no browser came: the code is typed
+                window.close()
+                window = None
+            if window is None:
+                self.kept.waiting(name, server, begun)
+                if not args.wait:
+                    _print({"waiting": True, **shown, "next": str(t("agent.next"))})
+                    return WAITING
+                print(str(t("agent.type_code", code=begun.get("code"), page=begun.get("page"))), file=sys.stderr, flush=True)
+        except BaseException:
+            if window:
+                window.close()
+                if "device" in begun:
+                    _unheard(client, str(begun["device"]))
+            raise
+        return self._answered(client, name, str(begun["device"]), args.wait, shown, window)
 
-    def _answered(self, client: AgentClient, name: str, device: str, wait: float, shown: Mapping[str, Any]) -> int:
-        """The key once the person allowed it, asked for up to `wait` seconds."""
+    def _window(self, port: int = 0) -> Window | None:
+        """Where the browser comes back to on this computer; None where no window can be opened or no address be had."""
+        from verso.core.agent import window          # here: no other command needs a server
+
+        if self.browser is None and not window.can_open():
+            return None
+        try:
+            return window.Window(port)
+        except OSError:
+            return None
+
+    def _opened(self, name: str, server: str, begun: Mapping[str, Any], at: Window) -> bool:
+        """Whether the page with the code is open before the person: the server gave its address, and a browser took it. The connection is
+        kept and the code said before that: a browser may be long to come."""
+        from verso.core.agent import window
+
+        page, back = begun.get("open"), begun.get("page")
+        if not all(isinstance(url, str) and window.PAGE.fullmatch(url) for url in (page, back)):
+            return False
+        self.kept.waiting(name, server, begun, port=at.port)
+        print(str(t("agent.window", code=begun.get("code"), page=back)), file=sys.stderr, flush=True)
+        return (self.browser or window.open_page)(str(page))
+
+    def _answered(self, client: AgentClient, name: str, device: str, wait: float | None, shown: Mapping[str, Any], window: Window | None) -> int:
+        """The key once the person allowed it, asked for up to `wait` seconds: at the `window` this command opened, or by the code typed."""
+        try:
+            if window:
+                said = self._at_window(client, device, SENDING if wait is None else wait, str(shown.get("page")), window)
+            else:
+                said = self._typed(client, device, ALLOWED if wait is None else wait)
+        except AgentError as refused:
+            if not _over(refused):
+                raise
+            now = self.kept.all().get(name) or {}
+            if now.get("device") == device:
+                self.kept.forget(name)                   # refused, or over: the next login begins anew
+            elif "device" not in now and now.get("server") == client.server:       # another run of this login has the key already
+                _print({**{k: now[k] for k in ("project", "scopes", "expires_at") if k in now}, "server": client.server,
+                        "key": "file" if "token" in now else "keychain"})
+                return DONE
+            raise
+        finally:
+            if window:
+                window.close()
+        if said is None:
+            _print({"waiting": True, **{k: shown.get(k) for k in ("code", "page", "expires_at")}, "next": str(t("agent.next"))})
+            return WAITING
+        where = self.kept.connected(name, client.server, said)
+        _print({**{k: v for k, v in said.items() if k != "token"}, "server": client.server, "key": where})
+        return DONE
+
+    def _typed(self, client: AgentClient, device: str, wait: float) -> dict[str, Any] | None:
         until = time.monotonic() + wait
         while True:
-            try:
-                said = client.post("token", {"device": device})
-            except AgentError as refused:
-                if 400 <= refused.status < 500 and refused.status != 429:
-                    self.kept.forget(name)               # refused, or over: the next login begins anew
-                raise
+            said = client.post("token", {"device": device})
             if "token" in said:
-                where = self.kept.connected(name, client.server, said)
-                _print({**{k: v for k, v in said.items() if k != "token"}, "server": client.server, "key": where})
-                return DONE
+                return said
             if time.monotonic() >= until:
-                _print({"waiting": True, **{k: shown.get(k) for k in ("code", "page", "expires_at")}, "next": str(t("agent.next"))})
-                return WAITING
+                return None
             self.sleep(min(float(said.get("interval") or 5), max(until - time.monotonic(), 0.5)))
+
+    def _at_window(self, client: AgentClient, device: str, wait: float, back: str, window: Window) -> dict[str, Any] | None:
+        """What the server gave for the proof the browser brought to `window`, or for the code typed meanwhile. The wait is long, so an answer
+        that did not come ends nothing: it is asked again, with the proof if one was brought. The server is told when nobody hears the
+        window any more, so that it sends no browser there."""
+        until = time.monotonic() + wait
+        given: dict[str, Any] | None = None
+        held = ""                                        # a proof the server has not answered about
+        lost: AgentError | None = None
+        over: AgentError | None = None
+
+        def ask(**more: object) -> dict[str, Any] | None:
+            nonlocal lost
+            try:
+                said = client.post("token", {"device": device, **more}, timeout=POLL)
+            except AgentError as refused:
+                if _over(refused):
+                    raise
+                lost = refused
+                return None
+            lost = None
+            return said
+
+        def take(proof: str) -> bool:
+            """Whether the browser is done here: all but a proof the server does not know."""
+            nonlocal given, held, over
+            try:
+                said = ask(proof=proof)
+            except AgentError as refused:
+                over = refused
+                return True
+            if said is None:
+                held = proof
+            elif "token" in said:
+                given = said
+            return said is None or "token" in said
+
+        try:
+            while given is None:
+                said = ask(listening=True, **({"proof": held} if held else {}))
+                if said is not None:
+                    held = ""
+                    if "token" in said:
+                        given = said
+                        break
+                if time.monotonic() >= until:
+                    break
+                window.wait(min(float((said or {}).get("interval") or 5), max(until - time.monotonic(), 0.5)), take, back)
+                if over is not None:
+                    raise over
+        finally:
+            if given is None and over is None and lost is None:
+                _unheard(client, device)
+        if given is None and lost is not None:
+            raise lost
+        return given
 
     def logout(self) -> int:
         client = self.client()
@@ -321,6 +477,7 @@ def build_parser() -> argparse.ArgumentParser:
     login = command("login", t("agent.help_login"))
     login.add_argument("--server", metavar="URL", help=str(t("agent.arg_server")))
     login.add_argument("--new", action="store_true", help=str(t("agent.arg_new")))
+    login.add_argument("--no-browser", action="store_true", help=str(t("agent.arg_no_browser")))
     login.add_argument("--wait", type=float, metavar="SECONDS", help=str(t("agent.arg_login_wait")))
     command("hello", t("agent.help_hello"))
     command("logout", t("agent.help_logout"))
@@ -393,9 +550,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None, *, kept: Kept | None = None, transport: Transport = urllib_transport,
-         sleep: Callable[[float], None] = time.sleep) -> int:
+         sleep: Callable[[float], None] = time.sleep, browser: Browser | None = None) -> int:
+    """`browser` opens a page in place of the person's own: a test's."""
     args = build_parser().parse_args(argv)
-    run = Command(args, kept=kept or Kept(), transport=transport, sleep=sleep)
+    run = Command(args, kept=kept or Kept(), transport=transport, sleep=sleep, browser=browser)
     try:
         return getattr(run, args.subcommand.replace("-", "_"))()
     except _Usage as error:

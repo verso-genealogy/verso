@@ -35,16 +35,23 @@ pip install verso-core
 verso agent login --server https://verso.example.org --name "Claude Code"
 ```
 
-1. The agent shows you a code such as `ACD-347`, good for ten minutes, and the address of the page «Agents».
-2. You open that page yourself, signed in, and type the code. The page says who asks and what it may do; you choose the
+1. The command opens a window on the page «Agents» in your browser and prints a code such as `ACD-347`, good for ten minutes.
+2. The window shows the same code, says who asks and what it may do; you choose the
    project, whether the agent may make books and upload scans, whether it may send leaf numbers and whether it sees the history of records, and how long: 8 or 24 hours, 7, 30 or 90 days. Allow it only if you started it
-   yourself.
-3. The agent runs `verso agent login` again and has its key.
+   yourself and the codes are the same.
+3. You press «Allow», and the command ends by itself: the agent has its key. It waits eight minutes; broken off or late, run it again, and it waits on for the same window. So too after a server that did not answer to the end of the wait: the connection is kept, though the exit is 1.
+
+**With no window** — an agent in the cloud, in a sandbox, on another computer or over SSH, or you were not signed in to Verso — open the page «Agents» yourself, signed in, and type the code there.
+The command that opened no window ends at once with `"waiting": true`: run `verso agent login` again once the agent is allowed, and it has its key. `--no-browser` asks for this way.
+If the browser says the page of `127.0.0.1` does not open, the command was stopped, or runs where your browser cannot reach it: have it run again and type the code.
+The window needs a version later than 0.1.103, and a server that knows it: with an older one the code is typed.
+
+What is allowed in the window goes to the computer the browser is on, so a link somebody else sent you gives them nothing. A code you type does go to whoever showed it: type only your own agent's.
 
 The key opens one project and is not renewed: when it ends, the agent connects anew. Whoever holds it is the agent, so give a machine
 you do not trust a short one. `verso agent logout` ends it sooner, and so does
 «Disconnect» on the page. It is kept in the keychain on macOS, elsewhere in `~/.config/verso/agent.json`, which only you can read. An
-agent in the cloud connects the same way: only you need the browser. If its machine forgets the file between runs, give it a key you already have
+agent in the cloud connects by the code typed: only you need the browser. If its machine forgets the file between runs, give it a key you already have
 in `VERSO_AGENT_TOKEN`, and the server's address in `VERSO_AGENT_SERVER`, as secrets of its environment.
 
 **What it sees.** The project's records and scans; it passes them on to its own model. Comments, notes, the proofs from other sources

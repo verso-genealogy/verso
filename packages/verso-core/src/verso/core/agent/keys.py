@@ -62,10 +62,12 @@ class Kept:
             made.unlink(missing_ok=True)
             raise
 
-    def waiting(self, name: str, server: str, begun: Mapping[str, Any]) -> None:
-        """A connection begun: `device`, the secret to ask with, and what its person is shown. The key `name` had is forgotten."""
+    def waiting(self, name: str, server: str, begun: Mapping[str, Any], *, port: int | None = None) -> None:
+        """A connection begun: `device`, the secret to ask with, what its person is shown, and the `port` a window opened before them comes
+        back to. The key `name` had is forgotten."""
         self.forget(name)
-        self._write(name, {"server": server, **{k: begun[k] for k in ("device", "code", "page", "expires_at") if k in begun}})
+        self._write(name, {"server": server, **{k: begun[k] for k in ("device", "code", "page", "expires_at") if k in begun},
+                           **({"port": port} if port is not None else {})})
 
     def connected(self, name: str, server: str, given: Mapping[str, Any]) -> str:
         """The key `given` for the agent `name`, kept: `keychain` or `file` — where."""
