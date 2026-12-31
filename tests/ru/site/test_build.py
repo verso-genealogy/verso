@@ -50,10 +50,22 @@ def test_the_site_draws_with_its_own_fonts_and_names_their_licences(file_node: d
         assert (tmp_path / "site" / "assets" / url).is_file(), url
     fonts = sorted(p.name for p in (tmp_path / "site" / "assets" / "fonts").iterdir())
     assert [n for n in fonts if n.endswith(".woff2")] == [
-        "cormorant-garamond-italic.woff2", "jetbrains-mono.woff2", "noto-sans-old.woff2", "onest.woff2"]
+        "cormorant-garamond-italic.woff2", "jetbrains-mono.woff2", "noto-sans-old.woff2", "onest.woff2",
+        "verso-headings.woff2"]
     assert [n for n in fonts if n.startswith("OFL-")] == [
-        "OFL-CormorantGaramond.txt", "OFL-JetBrainsMono.txt", "OFL-NotoSans.txt", "OFL-Onest.txt"]
+        "OFL-CormorantGaramond.txt", "OFL-JetBrainsMono.txt", "OFL-NotoSans.txt", "OFL-Onest.txt",
+        "OFL-PTSansNarrow.txt"]
     assert "@import" not in css
+
+
+def test_the_headings_are_upright_and_a_persons_name_is_italic(file_node: dict[str, Any], tmp_path: Path) -> None:
+    """`--font-display` is the headings' face, upright; `--font-name` a person's name, a surname, a patronymic: italic."""
+    _build(file_node, tmp_path / "site")
+    css = (tmp_path / "site" / "assets" / "site.css").read_text(encoding="utf-8")
+    asked = dict(re.findall(r"^([^{}\n]+) \{ font: ([^;]*var\(--font-(?:display|name)\))", css, re.M))
+    assert {rule for rule, font in asked.items() if "--font-name" in font} == {"h1.who", "h2.who", ".rec .label"}
+    assert {rule for rule, font in asked.items() if "--font-display" in font} == {"h1", "h2", ".ways .way"}
+    assert all(font.startswith("italic 600 " if "--font-name" in font else "700 ") for font in asked.values()), asked
 
 
 def test_the_package_ships_every_asset_the_build_copies() -> None:

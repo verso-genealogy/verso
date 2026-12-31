@@ -308,8 +308,8 @@ def test_the_name_is_the_folds_else_the_records(node: dict[str, Any], tmp_path: 
                     "ivan_sidorov": {"reject": (Reject(Name(patronymic="Петрович")),),
                                      "known": (Known(Name(patronymic="Васильевич")),)}})
     _build(node, tmp_path / "site", folds)
-    assert "<h1>Анна Ивановна Сидорова (урожд. Петрова)</h1>" in _page(tmp_path / "site", "persons/anna_ivanova")
-    assert "<h1>Иван Васильевич Сидоров</h1>" in _page(tmp_path / "site", "persons/ivan_sidorov")
+    assert '<h1 class="who">Анна Ивановна Сидорова (урожд. Петрова)</h1>' in _page(tmp_path / "site", "persons/anna_ivanova")
+    assert '<h1 class="who">Иван Васильевич Сидоров</h1>' in _page(tmp_path / "site", "persons/ivan_sidorov")
 
 
 @pytest.mark.parametrize("fold, heading", [
@@ -321,7 +321,7 @@ def test_the_name_is_the_folds_else_the_records(node: dict[str, Any], tmp_path: 
 def test_a_birth_surname_that_is_the_records_surname_is_said_once(
         node: dict[str, Any], tmp_path: Path, fold: dict[str, Any], heading: str) -> None:
     _build(node, tmp_path / "site", _folds({"anna_petrovna": fold}))
-    assert f"<h1>{heading}</h1>" in _page(tmp_path / "site", "persons/anna_petrovna")
+    assert f'<h1 class="who">{heading}</h1>' in _page(tmp_path / "site", "persons/anna_petrovna")
 
 
 def test_what_the_researcher_adds_is_marked_as_no_records(node: dict[str, Any], tmp_path: Path) -> None:

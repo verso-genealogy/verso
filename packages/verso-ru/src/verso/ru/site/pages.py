@@ -561,7 +561,7 @@ def name(page_: NamePage, section: str, site: Site, ui: Ui, ctx: Context) -> str
     path = f"{section}/{page_.key}/"
     up = shell.root(path)
     back = t("site.nav.names") if section == NAMES else t("site.names.patronymics")
-    body = (f'<p class="crumbs"><a href="../">{E(str(back))}</a></p><h1>{E(page_.title)}</h1>'
+    body = (f'<p class="crumbs"><a href="../">{E(str(back))}</a></p><h1 class="who">{E(page_.title)}</h1>'
             f'<p class="k">{E(counted(t("site.names.mentions", count=len(page_.mentions)), len(page_.mentions)))}</p>'
             + _mention_rows(page_.mentions, site, ui, up, page_.doubtful))
     return shell.page(page_.title, body, ctx=ctx, path=path)
