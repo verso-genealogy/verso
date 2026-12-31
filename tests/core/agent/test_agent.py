@@ -3,10 +3,14 @@
 the wire. The server, the people and the books are invented."""
 from __future__ import annotations
 
+import http.client
 import http.server
 import json
+import os
+import signal
 import subprocess
 import threading
+import time
 from collections.abc import Callable, Generator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
@@ -15,7 +19,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 
 import pytest
 
-from verso.core.agent import AgentClient, AgentError, Reply, server_of, submission_of, urllib_transport
+from verso.core.agent import AgentClient, AgentError, Reply, server_of, submission_of, urllib_transport, window
 from verso.core.agent.cli import main
 from verso.core.agent.keys import ENV_SERVER, ENV_TOKEN, SERVICE, Kept
 
@@ -32,6 +36,7 @@ LEAF = next(s["body"] for s in CONTRACT if s["path"].endswith("/leaves") and s["
 def _no_environment(monkeypatch: pytest.MonkeyPatch):
     for name in (ENV_TOKEN, ENV_SERVER):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(window, "can_open", lambda: False)                          # no test opens the browser of who runs it
 
 
 def _json(status: int, said: object, **headers: str) -> Reply:
@@ -116,6 +121,231 @@ def test_a_login_that_waits_shows_the_code_first(server: Server, run: Ran):
     server.replies = [_json(201, CONTRACT[0]["answer"]), _json(200, CONTRACT[2]["answer"])]
     code, said, err = run("login", "--server", SERVER, "--name", "Проба", "--wait", "30")
     assert (code, said["project"]) == (0, "manilovka") and "ABC-234" in err
+
+
+class Person:
+    """The person at the window `login` opened: their browser, and what it comes back to this computer with."""
+
+    def __init__(self, *asks: str, there: bool = True, host: str | None = None) -> None:
+        self.asks, self.there, self.host = asks, there, host
+        self.pages: list[str] = []
+        self.port = 0
+        self.answers: list[tuple[int, str | None]] = []
+        self.thread = threading.Thread(target=self._answer, daemon=True)
+
+    def __call__(self, url: str) -> bool:
+        self.pages.append(url)
+        if self.there:
+            self.thread.start()
+        return self.there
+
+    def _answer(self) -> None:
+        for path in self.asks:
+            until = time.monotonic() + 10
+            while True:
+                conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+                try:
+                    conn.request("GET", path, headers={"Host": self.host} if self.host else {})
+                    break
+                except ConnectionRefusedError:                                      # a command run again hears its port in a moment
+                    conn.close()
+                    if time.monotonic() > until:
+                        raise
+                    time.sleep(0.05)
+            reply = conn.getresponse()
+            self.answers.append((reply.status, reply.getheader("Location")))
+            conn.close()
+
+
+class Asked(Server):
+    """The contract's server, a connection begun at a port of this computer: the port is whatever was free."""
+
+    def __init__(self, person: Person) -> None:
+        super().__init__()
+        self.person = person
+
+    def __call__(self, method: str, url: str, headers: Mapping[str, str], body: bytes | None, timeout: float) -> Reply:
+        said = json.loads(body) if body is not None else {}
+        if "port" in said:
+            self.person.port = said["port"]
+            body = json.dumps({**said, "port": 50123}).encode()
+        if said.get("proof") == "invented-proof":
+            body = json.dumps({"device": said["device"], "proof": said["proof"]}).encode()
+        if said.get("proof") not in (None, "invented-proof") or said.get("listening") is False:
+            self.asked.append((method, url.removeprefix(SERVER), headers, said))
+            return _json(202, {"ok": True, "waiting": True, "interval": 5})
+        return super().__call__(method, url, headers, body, timeout)
+
+
+def _login(kept: Kept, person: Person, *argv: str, server: Server | None = None) -> tuple[int, Server]:
+    server = server or Asked(person)
+    code = main(["login", *argv], kept=kept, transport=server, sleep=lambda _: None, browser=person)
+    if person.there and person.pages:
+        person.thread.join(10)
+    return code, server
+
+
+NEW = ("--server", SERVER, "--name", "Проба")
+
+
+def test_a_window_is_opened_and_the_key_comes_by_what_the_browser_brings(kept: Kept, capsys: pytest.CaptureFixture[str]):
+    person = Person("/favicon.ico", "/cb", f"/cb?proof={'A' * 129}", "/cb?proof=another-one", "/cb?proof=invented-proof")
+    code, server = _login(kept, person, *NEW, "--wait", "20")
+    out, err = capsys.readouterr()
+    assert (code, json.loads(out)["project"], kept.token("Проба")) == (0, "manilovka", TOKEN)
+    assert person.pages == ["https://verso.test/agents#code=ABC-234"] and "ABC-234" in err
+    assert person.answers == [(404, None)] * 4 + [(303, "https://verso.test/agents")]           # back to the page, whose list shows the agent
+    assert "invented-proof" not in out + err and TOKEN not in out + err
+    asked = [said for _, path, _, said in server.asked if path.endswith("token")]
+    assert {"device": "invented-secret", "listening": True} in asked and asked[-1] == {"device": "invented-secret", "proof": "invented-proof"}
+    with pytest.raises(OSError):                                                               # nobody hears the port any more
+        http.client.HTTPConnection("127.0.0.1", person.port, timeout=2).request("GET", "/cb")
+
+
+def test_a_page_of_another_name_brings_nothing(kept: Kept, capsys: pytest.CaptureFixture[str]):
+    """A name of somebody's that leads to 127.0.0.1 (DNS rebinding) is not this address."""
+    person = Person("/cb?proof=invented-proof", host="evil.example")
+    code, server = _login(kept, person, *NEW, "--wait", "1")
+    assert (code, person.answers) == (3, [(404, None)]) and json.loads(capsys.readouterr().out)["code"] == "ABC-234"
+    assert not any("proof" in said for *_, said in server.asked)
+
+
+def test_a_login_cut_short_waits_on_at_the_same_address(kept: Kept, capsys: pytest.CaptureFixture[str]):
+    """The window still stands in the browser: run again, the command hears the port it was told, and opens no other."""
+    person = Person()
+    assert _login(kept, person, *NEW, "--wait", "0.1")[0] == 3
+    again = Person("/cb?proof=invented-proof")
+    again.port = person.port
+    assert kept.all()["Проба"]["port"] == person.port
+    capsys.readouterr()
+    again.thread.start()
+    code, _ = _login(kept, again, "--wait", "20")
+    again.thread.join(10)
+    assert (code, again.pages, again.answers) == (0, [], [(303, "https://verso.test/agents")])
+    assert "port" not in kept.all()["Проба"] and "ABC-234" in capsys.readouterr().err          # said anew: the first run's words may be lost
+
+
+def test_two_runs_of_one_login_do_not_take_the_key_from_each_other(kept: Kept, capsys: pytest.CaptureFixture[str]):
+    """The first waits on in the background and gets the key; the second, which could not hear the same port, is told the connection is over."""
+    person = Person()
+    assert _login(kept, person, *NEW, "--wait", "0.1")[0] == 3
+
+    def answered(method: str, url: str, headers: Mapping[str, str], body: bytes | None, timeout: float) -> Reply:
+        kept.connected("Проба", SERVER, {"token": TOKEN, "project": "manilovka"})
+        del method, url, headers, body, timeout
+        return _json(400, {"ok": False, "problems": [{"code": "verso.app_server:agent.device_over", "text": "over"}]})
+    capsys.readouterr()
+    assert main(["login"], kept=kept, transport=answered, sleep=lambda _: None) == 0
+    assert json.loads(capsys.readouterr().out) == {"project": "manilovka", "server": SERVER, "key": "file"} and kept.token("Проба") == TOKEN
+
+
+def test_the_code_of_an_open_window_may_be_typed_too(kept: Kept, capsys: pytest.CaptureFixture[str]):
+    person = Person()
+    server = Asked(person)
+    server.replies = [_json(201, CONTRACT[3]["answer"]), _json(200, CONTRACT[2]["answer"])]
+    assert _login(kept, person, *NEW, server=server)[0] == 0
+    capsys.readouterr()
+
+
+def test_refused_in_the_window_the_login_ends(kept: Kept, capsys: pytest.CaptureFixture[str]):
+    person = Person("/cb?proof=invented-proof")
+    server = Asked(person)
+    refused = _json(400, {"ok": False, "problems": [{"code": "verso.app_server:agent.denied", "text": "refused on the page"}]})
+    server.replies = [_json(201, CONTRACT[3]["answer"]), _json(202, {"ok": True, "waiting": True, "interval": 5}), refused]
+    assert _login(kept, person, *NEW, server=server)[0] == 1
+    assert "agent.denied" in capsys.readouterr().err and kept.all() == {} and person.answers == [(303, "https://verso.test/agents")]
+
+
+def test_a_server_away_for_a_moment_loses_no_proof(kept: Kept, capsys: pytest.CaptureFixture[str]):
+    person = Person("/cb?proof=invented-proof")
+    server = Asked(person)
+    away = _json(502, {})
+    waits = _json(202, {"ok": True, "waiting": True, "interval": 0.1})
+    server.replies = [_json(201, CONTRACT[3]["answer"]), waits, ConnectionError("cut"), away, _json(200, CONTRACT[2]["answer"])]
+    code, _ = _login(kept, person, *NEW, "--wait", "20", server=server)
+    assert (code, kept.token("Проба"), person.answers) == (0, TOKEN, [(303, "https://verso.test/agents")])
+    assert [said.get("proof") for *_, said in server.asked][-3:] == ["invented-proof"] * 3
+    capsys.readouterr()
+
+
+def test_a_server_that_does_not_come_back_is_said_and_the_connection_kept(kept: Kept, capsys: pytest.CaptureFixture[str]):
+    person = Person()
+    server = Asked(person)
+    server.replies = [_json(201, CONTRACT[3]["answer"]), *[ConnectionError("cut")] * 50]
+    assert _login(kept, person, *NEW, "--wait", "0.3", server=server)[0] == 1
+    assert "agent.unreachable" in capsys.readouterr().err and kept.all()["Проба"]["port"] == person.port
+
+
+@pytest.mark.parametrize("how", ["its time over", "stopped", "stopped as the browser opens"])
+def test_the_server_is_told_when_nobody_hears_the_window(kept: Kept, capsys: pytest.CaptureFixture[str], how: str):
+    person = Person()
+    server = Asked(person)
+    if how == "stopped as the browser opens":
+        class Slow(Person):
+            def __call__(self, url: str) -> bool:
+                os.kill(os.getpid(), signal.SIGTERM)
+                return super().__call__(url)
+        person = Slow()
+        server = Asked(person)
+        with pytest.raises(SystemExit):
+            _login(kept, person, *NEW, server=server)
+    elif how == "stopped":
+        person.asks = ("/stop",)
+        person._answer = lambda: os.kill(os.getpid(), signal.SIGTERM)                    # as an agent's shell stops a command
+        person.thread = threading.Timer(0.5, person._answer)
+        with pytest.raises(SystemExit):
+            _login(kept, person, *NEW, "--wait", "20", server=server)
+    else:
+        assert _login(kept, person, *NEW, "--wait", "0.1", server=server)[0] == 3
+    assert server.asked[-1][3] == {"device": "invented-secret", "listening": False} and "port" in kept.all()["Проба"]
+    assert signal.getsignal(signal.SIGTERM) is signal.SIG_DFL
+    capsys.readouterr()
+
+
+@pytest.mark.parametrize("why", ["older server", "no browser", "a page that is none", "--no-browser", "--wait 0"])
+def test_where_no_window_opens_the_code_is_typed(kept: Kept, capsys: pytest.CaptureFixture[str], why: str):
+    person = Person(there=False)
+    server = Asked(person)
+    given = {**CONTRACT[3]["answer"], **({"open": "file:///etc/passwd"} if why == "a page that is none" else {})}
+    server.replies = [_json(201, CONTRACT[0]["answer"] if why == "older server" else given)]
+    code, _ = _login(kept, person, *NEW, *(why.split() if why.startswith("--") else ()), server=server)
+    said = json.loads(capsys.readouterr().out)
+    assert (code, said["code"], said["page"]) == (3, "ABC-234", "https://verso.test/agents") and "port" not in kept.all()["Проба"]
+    assert ("port" in server.asked[0][3]) is (not why.startswith("--")) and len(person.pages) == (why == "no browser")
+
+
+def test_a_window_needs_a_screen(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.undo()                                                                         # the fixture's own `can_open`
+    for name in ("SSH_CONNECTION", "SSH_TTY", "DISPLAY", "WAYLAND_DISPLAY"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(window.sys, "platform", "linux")
+    assert not window.can_open()
+    monkeypatch.setenv("DISPLAY", ":0")
+    assert window.can_open()
+    monkeypatch.setenv("SSH_CONNECTION", "192.0.2.1 5 192.0.2.2 22")                            # the browser would open there, or in the terminal
+    assert not window.can_open()
+
+
+def test_the_browser_writes_nothing_into_the_answer(monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]):
+    def opened(url: str) -> bool:
+        return subprocess.run(["sh", "-c", f"echo opened {url}; echo {url} >&2"], check=False).returncode == 0
+    monkeypatch.setattr(window.webbrowser, "open", opened)
+    print("before", flush=True)
+    assert window.open_page("https://verso.test/agents")
+    print("after", flush=True)
+    assert tuple(capfd.readouterr()) == ("before\nafter\n", "")
+
+
+def test_a_browser_that_holds_its_caller_is_open(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(window, "OPENING", 0.1)
+    held = threading.Event()
+
+    def opened(url: str) -> bool:
+        del url
+        return held.wait(10)
+    monkeypatch.setattr(window.webbrowser, "open", opened)
+    assert window.open_page("https://verso.test/agents")
+    held.set()
 
 
 @pytest.mark.parametrize("status", [400, 503])

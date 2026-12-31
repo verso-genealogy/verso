@@ -174,9 +174,9 @@ class AgentClient:
             raise AgentError([_said(t("agent.not_verso", server=self.server))], status=reply.status)
         return reply.body
 
-    def post(self, path: str, body: Mapping[str, object], *, again: bool = False) -> dict[str, Any]:
-        """The answer of `POST path`; `again` — cut on the way, it may be sent once more."""
-        return _json(self._ask("POST", path, {}, json.dumps(body, ensure_ascii=False).encode("utf-8"), 120.0, again=again))
+    def post(self, path: str, body: Mapping[str, object], *, again: bool = False, timeout: float = 120.0) -> dict[str, Any]:
+        """The answer of `POST path`, waited for up to `timeout` seconds; `again` — cut on the way, it may be sent once more."""
+        return _json(self._ask("POST", path, {}, json.dumps(body, ensure_ascii=False).encode("utf-8"), timeout, again=again))
 
     # ------------------------------------------------------------------ an upload
 

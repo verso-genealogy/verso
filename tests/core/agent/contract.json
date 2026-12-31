@@ -59,6 +59,67 @@
    }
   },
   {
+   "method": "POST",
+   "path": "/api/agent/v1/device",
+   "body": {
+    "agent": "Проба",
+    "port": 50123
+   },
+   "status": 201,
+   "answer": {
+    "ok": true,
+    "device": "invented-secret",
+    "code": "ABC-234",
+    "page": "https://verso.test/agents",
+    "open": "https://verso.test/agents#code=ABC-234",
+    "interval": 5,
+    "agent": "Проба",
+    "scopes": [
+     "read",
+     "records",
+     "propose"
+    ],
+    "expires_at": "2026-12-27T12:00:00+00:00"
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/token",
+   "body": {
+    "device": "invented-secret",
+    "listening": true
+   },
+   "status": 202,
+   "answer": {
+    "ok": true,
+    "waiting": true,
+    "interval": 5
+   }
+  },
+  {
+   "method": "POST",
+   "path": "/api/agent/v1/token",
+   "body": {
+    "device": "invented-secret",
+    "proof": "invented-proof"
+   },
+   "status": 200,
+   "answer": {
+    "ok": true,
+    "token": "verso_agent_0000000000000000_invented",
+    "agent": "Проба",
+    "project": "manilovka",
+    "scopes": [
+     "read",
+     "records",
+     "propose",
+     "marks",
+     "history"
+    ],
+    "expires_at": "2026-12-27T12:00:00+00:00"
+   }
+  },
+  {
    "method": "GET",
    "path": "/api/agent/v1/hello",
    "status": 200,
