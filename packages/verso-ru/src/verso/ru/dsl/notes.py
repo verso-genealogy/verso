@@ -81,10 +81,9 @@ from functools import cache
 from typing import Any, Literal, TypedDict
 
 from verso.ru.dsl.calls import RECORD_FUNCS
-from verso.ru.dsl.describe import CONTAINER_FUNCS, FUNCS
-from verso.ru.dsl.records.divorces import divorce, divorce_month, divorce_records
-from verso.ru.dsl.records.external_sources import (
-    criminal_record, external_source_records, wwi_record, wwii_record)
+from verso.ru.dsl.describe import APART_KIND, APART_SETS, CONTAINER_FUNCS, FUNCS
+from verso.ru.dsl.records.divorces import divorce, divorce_month
+from verso.ru.dsl.records.external_sources import criminal_record, wwi_record, wwii_record
 from verso.ru.notes.marks import AI_MARK, NoteKind, mark, run_kinds, unmark
 
 __all__ = ["AI_MARK", "Anchor", "AnchorKind", "Note", "NoteKind", "countable", "extract_notes", "is_code",
@@ -111,8 +110,8 @@ class Note(TypedDict):
 # and the cards, which the export counts as records too.
 _EXTRA_RECORDS: dict[str, Callable[..., Any]] = {
     f.__name__: f for f in (divorce, criminal_record, wwi_record, wwii_record)}
-RECORD_CALLS = RECORD_FUNCS | frozenset(_EXTRA_RECORDS)
-SET_CALLS = CONTAINER_FUNCS | frozenset({divorce_records.__name__, external_source_records.__name__})
+RECORD_CALLS = RECORD_FUNCS | APART_KIND.keys()
+SET_CALLS = CONTAINER_FUNCS | APART_SETS
 WRAPPER_CALLS = frozenset(
     {"page", "book", divorce_month.__name__}
     | {name for name in FUNCS if name.endswith(("_month", "_month_year"))})

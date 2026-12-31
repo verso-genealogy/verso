@@ -452,3 +452,117 @@ def test_a_person_added_names_its_surname_as_the_file_does():
     assert 'person("Новый", "Саввинъ", last_name_orig="Перекатовъ")' in named
     positional = _v2(BIRTHS, 1, [{"op": "add", "path": "relatives", "value": value}])
     assert 'person("Новый", "Саввинъ", "Перекатовъ")' in positional
+
+
+# The records of the published catalogues and a book of divorces: a date is one field, written as one call.
+CATALOGUE = '''from verso.ru.dsl import WwiDocumentType, external_source_records, person, wwi_record
+
+book = external_source_records(
+    "Окуровка",
+    wwi_record(
+        person("Кузьма", "Лукинъ", "Пересыпкинъ", residence="Окуровка"),
+        source_url="https://example.org/hero/1/",
+        rank="рядовой",
+        document_type=WwiDocumentType.CASUALTY_LISTS, reviewed=False,
+    ),
+)
+'''
+DIVORCES = '''from verso.ru.dsl import EventDate, Month, divorce, divorce_month, divorce_records, page, person
+
+MARRIED_ON = EventDate(1919, Month.MAY, 3)
+book = divorce_records(
+    "ГАРО", "11", "22", "37", "Окуровка", "", 1926,
+    *page("7",
+          *divorce_month(Month.MAY,
+                         divorce(1, 8, reviewed=False,
+                                 husband=person("Кузьма", "Лукичъ", "Пересыпкинъ"),
+                                 wife=person("Ѳекла", "Петровна", "Пересыпкина"),
+                                 marriage_date=EventDate(1920, Month.MAY, 8, circa=True)),
+                         divorce(2, 9, husband=person("Савва"), wife=person("Васса"), marriage_date=MARRIED_ON)),
+          ),
+)
+'''
+
+
+def _apart(text: str, ordinal: int, ops: list[dict[str, Any]]) -> str:
+    rec = source.find_records(text, apart=True)[ordinal]
+    return source.apply(text, ordinal, rec.sha, translate(rec.func, ops, call=rec.call), apart=True)
+
+
+@pytest.mark.parametrize(("value", "written"), [
+    ("21 марта 1915", "EventDate(1915, Month.MARCH, 21)"),
+    ("21–23 марта 1915", "EventDate(1915, Month.MARCH, 21, year_end=1915, month_end=Month.MARCH, day_end=23)"),
+    ({"year": 1915, "month": "march", "day": 21, "day_end": 23, "date_range": "between"},
+     "EventDate(1915, Month.MARCH, 21, day_end=23)"),
+    ("около 1915", "EventDate(1915, circa=True)"),
+    ("до мая 1915", 'EventDate(1915, Month.MAY, date_range="before")'),
+    ("до 1915", 'EventDate(1915, date_range="before")'),
+])
+def test_a_date_is_written_as_its_call(value: object, written: str):
+    text = _apart(CATALOGUE, 0, [{"op": "set", "path": "date", "value": value}])
+    assert f"date={written}" in text
+    assert _apart(text, 0, [{"op": "unset", "path": "date"}]).count("EventDate(") == 0
+
+
+def test_a_date_written_brings_its_imports():
+    text = _apart(CATALOGUE, 0, [{"op": "set", "path": "date", "value": "21 марта 1915"}])
+    namespace: dict[str, Any] = {}
+    exec(text, namespace)
+    assert namespace["book"].records[0].date.day == 21
+
+
+def test_a_date_s_call_is_written_anew_and_its_name_is_opaque():
+    text = _apart(DIVORCES, 0, [{"op": "set", "path": "marriage_date", "value": "9 мая 1920"}])
+    assert "marriage_date=EventDate(1920, Month.MAY, 9))" in text
+    with pytest.raises(PathError) as refused:
+        _apart(DIVORCES, 1, [{"op": "set", "path": "marriage_date", "value": "9 мая 1920"}])
+    assert refused.value.key == "paths.opaque"
+
+
+@pytest.mark.parametrize("value", ["весной 1915", 1915, None, {"year": 1915, "month": "mart"}, {"spring": 1}, {}])
+def test_what_is_no_date_is_refused(value: object):
+    with pytest.raises(PathError) as refused:
+        _apart(CATALOGUE, 0, [{"op": "set", "path": "date", "value": value}])
+    assert refused.value.key == "paths.type"
+
+
+def test_a_document_s_kind_and_a_divorce_s_month_are_constants():
+    text = _apart(CATALOGUE, 0, [{"op": "set", "path": "document_type", "value": "wwi_document_type.pow_card"}])
+    assert "document_type=WwiDocumentType.POW_CARD" in text
+    text = _apart(DIVORCES, 0, [{"op": "set", "path": "divorce.month", "value": "june"}])
+    namespace: dict[str, Any] = {}
+    exec(text, namespace)
+    assert [r.d_month for r in namespace["book"].records] == [6, 5], text
+
+
+def test_the_records_apart_are_read_only_where_asked():
+    """The review table's own reading holds no card and no divorce, in a file of either as in one of births."""
+    assert source.find_records(CATALOGUE) == source.find_records(DIVORCES) == []
+    cards = source.find_records(CATALOGUE, apart=True)
+    assert [(r.func, r.kind, r.pending) for r in cards] == [("wwi_record", "external_sources", True)]
+    assert [(r.kind, r.pending, r.month, r.day, r.page, r.case_ref) for r in source.find_records(DIVORCES, apart=True)] == [
+        ("divorces", True, 5, 8, "7", "11-22-37"), ("divorces", False, 5, 9, "7", "11-22-37")]
+    assert source.find_records(BIRTHS, apart=True) == source.find_records(BIRTHS)
+
+
+def test_a_card_s_review_is_held_to_its_list():
+    """Its print is the ratchet's own, so a listed card is on Geni and an edit of it that is no review is refused."""
+    from verso.core.ratchet import apart_prints
+    (line,) = [p.fingerprint for p in apart_prints(CATALOGUE)]
+    (card,) = source.find_records(CATALOGUE, [line], apart=True)
+    assert (card.fingerprint, card.pending, card.effective) == (line, True, False)
+    assert source.struck(CATALOGUE, 0, [line], apart=True) == line
+    ops = translate("wwi_record", [{"op": "set", "path": "rank", "value": "ефрейторъ"}], call=card.call)
+    with pytest.raises(source.EditError) as refused:
+        source.apply(CATALOGUE, 0, card.sha, ops, on_geni=[line], apart=True)
+    assert refused.value.key == "source.listed_needs_review"
+    text = source.apply(CATALOGUE, 0, card.sha, ops, True, on_geni=[line], apart=True)
+    assert 'rank="ефрейторъ"' in text and "reviewed" not in text
+    assert source.apply(text, 0, source.find_records(text, apart=True)[0].sha, unreview=True, apart=True).count(
+        "reviewed=False") == 1
+
+
+def test_a_linter_s_signature_knows_no_record_apart():
+    from verso.ru.dsl.describe import edited_signature, signature
+    assert signature("wwi_record") is None and signature("divorce") is None
+    assert edited_signature("divorce") is not None and edited_signature("birth") == signature("birth")

@@ -581,13 +581,13 @@ wife_age = "возраст жены"
 marriage_date = "дата брака"
 children = "дети"
 initiator = "инициатор"
-rank = "звание"
+rank = "воинское звание"
 military_unit = "часть"
-casualty_reason = "причина выбытия"
+casualty_reason = "что случилось"
 document_type = "вид документа"
 award = "награда"
 award_number = "№ награды"
-place_of_casualty = "место выбытия"
+place_of_casualty = "где случилось"
 draft_board = "военкомат"
 archive = "архив"
 fund = "фонд"
@@ -601,6 +601,15 @@ household_label = "слово «двор»"
 household_number_label = "слово «№ двора»"
 record_type = "тип записи"
 source_url = "ссылка на источник"
+date = "дата"
+page_printed = "страница"
+birth_date = "дата рождения"
+draft_date = "дата призыва"
+casualty_date = "когда случилось"
+feat_date = "дата подвига"
+original_text = "текст в источнике"
+archive_location = "место в архиве"
+bibliography = "издание"
 
 [ui.ref]
 groom = "жениха"
@@ -628,6 +637,15 @@ groom_marriage_number = "№ брака"
 bride_marriage_number = "№ брака"
 age = "возраст"
 cause_of_death = "причина смерти"
+husband_age = "возраст"
+wife_age = "возраст"
+birth_year = "год рождения"
+birth_date = "родился"
+marital_status = "семейное положение"
+draft_date = "призван"
+casualty_date = "когда"
+place_of_casualty = "где"
+award_number = "номер"
 
 [ui.card]
 groom_marriage_number = "который брак"
@@ -646,7 +664,17 @@ death = "Смерть"
 household = "Двор"
 listed_person = "Список"
 divorce = "Развод"
-external_record = "Карточка"
+external_record = "Запись каталога"
+criminal_record = "Судимость"
+wwi_record = "Первая мировая"
+wwii_record = "Великая Отечественная"
+
+# A rule in a card over fields of the record that are of one thing.
+[ui.section]
+divorce_reason = "Причина и дети"
+service = "Служба"
+casualty = "Потеря"
+award = "Награда"
 
 [ui.slot]
 child = "Младенец"
@@ -844,9 +872,9 @@ word = "развод"
 plural = "разводы"
 
 [ui.set.external_sources]
-title = "Карточка"
-word = "карточка"
-plural = "карточки"
+title = "Каталог"
+word = "каталог"
+plural = "каталоги"
 
 [ui.place]
 city = "название — с видом: село, деревня…"
@@ -1118,7 +1146,7 @@ empty = "Без него запись о судимости ничем не по
 award = "Это документ о награде, а в нём указана причина выбытия."
 
 [ui.advice.ESC003]
-award = "Очистите поле «причина выбытия»."
+award = "Очистите поле «что случилось»."
 
 [ui.finding.ESC004]
 award_typed = "Заполнено поле «награда», а документ не о награде."

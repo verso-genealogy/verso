@@ -367,25 +367,28 @@ fields = [
   { path = "number", label = "ui.field.number" },
   { path = "divorce.day", label = "ui.field.divorce_day" },
   { path = "divorce.month", label = "ui.field.divorce_month" },
-  { path = "husband_age", label = "ui.field.husband_age" },
-  { path = "wife_age", label = "ui.field.wife_age" },
-  { path = "source_date_error", label = "ui.field.source_date_error", checks = true },
-  { path = "calendar_note", label = "ui.field.calendar_note_divorce", checks = true },
-  { path = "children", label = "ui.field.children" },
-  { path = "initiator", label = "ui.field.initiator" },
+  { path = "marriage_date", label = "ui.field.marriage_date" },
   { path = "page", label = "ui.field.page" },
   { path = "case", label = "ui.field.case" },
-  { path = "comment", label = "ui.field.comment", widget = "wide" },
   { path = "year", label = "ui.field.year" },
+  { path = "husband_age", label = "ui.field.husband_age", row_label = "ui.row.husband_age" },
+  { path = "wife_age", label = "ui.field.wife_age", row_label = "ui.row.wife_age" },
+  { path = "initiator", label = "ui.field.initiator" },
+  { path = "children", label = "ui.field.children" },
+  { path = "comment", label = "ui.field.comment", widget = "wide" },
+  { path = "source_date_error", label = "ui.field.source_date_error", checks = true },
+  { path = "calendar_note", label = "ui.field.calendar_note_divorce", checks = true },
 ]
 hidden = [
   "tag",
   "reviewed",
-  "marriage_date",
 ]
 slots = [
-  { role = "husband", label = "ui.slot.husband", gender = "male" },
-  { role = "wife", label = "ui.slot.wife", gender = "female" },
+  { role = "husband", label = "ui.slot.husband", gender = "male", row = ["husband_age"] },
+  { role = "wife", label = "ui.slot.wife", gender = "female", row = ["wife_age"] },
+]
+sections = [
+  { label = "ui.section.divorce_reason", fields = ["initiator", "children"] },
 ]
 
 [[kinds.divorce.events]]
@@ -396,37 +399,59 @@ month = "divorce.month"
 [kinds.external_record]
 label = "ui.kind.external_record"
 fields = [
+  { path = "document_type", label = "ui.field.document_type" },
+  { path = "date", label = "ui.field.date" },
   { path = "record_number", label = "ui.field.record_number" },
+  { path = "page", label = "ui.field.page_printed" },
   { path = "age", label = "ui.field.age" },
-  { path = "birth_year", label = "ui.field.birth_year" },
-  { path = "page", label = "ui.field.page" },
-  { path = "comment", label = "ui.field.comment", widget = "wide" },
+  { path = "birth_year", label = "ui.field.birth_year", row_label = "ui.row.birth_year" },
+  { path = "birth_date", label = "ui.field.birth_date", row_label = "ui.row.birth_date" },
+  { path = "marital_status", label = "ui.field.marital_status", catalog = "marital", row_label = "ui.row.marital_status" },
   { path = "rank", label = "ui.field.rank" },
   { path = "military_unit", label = "ui.field.military_unit" },
-  { path = "casualty_reason", label = "ui.field.casualty_reason" },
-  { path = "document_type", label = "ui.field.document_type" },
-  { path = "award", label = "ui.field.award" },
-  { path = "award_number", label = "ui.field.award_number" },
-  { path = "marital_status", label = "ui.field.marital_status" },
-  { path = "place_of_casualty", label = "ui.field.place_of_casualty" },
   { path = "draft_board", label = "ui.field.draft_board" },
+  { path = "draft_date", label = "ui.field.draft_date", row_label = "ui.row.draft_date" },
+  { path = "casualty_reason", label = "ui.field.casualty_reason" },
+  { path = "casualty_date", label = "ui.field.casualty_date", row_label = "ui.row.casualty_date" },
+  { path = "place_of_casualty", label = "ui.field.place_of_casualty", row_label = "ui.row.place_of_casualty" },
+  { path = "award", label = "ui.field.award" },
+  { path = "award_number", label = "ui.field.award_number", row_label = "ui.row.award_number" },
+  { path = "feat_date", label = "ui.field.feat_date" },
+  { path = "original_text", label = "ui.field.original_text", widget = "wide" },
+  { path = "comment", label = "ui.field.comment", widget = "wide" },
+  { path = "archive", label = "ui.field.archive" },
+  { path = "fund", label = "ui.field.fund" },
+  { path = "inventory", label = "ui.field.inventory" },
+  { path = "case", label = "ui.field.case" },
+  { path = "archive_location", label = "ui.field.archive_location" },
+  { path = "bibliography", label = "ui.field.bibliography" },
+  { path = "source_url", label = "ui.field.source_url" },
 ]
 hidden = [
   "tag",
-  "date",
   "labels",
   "reviewed",
-  "casualty_date",
-  "birth_date",
-  "draft_date",
-  "feat_date",
   "kind",
   "citation",
   "index",
 ]
 slots = [
-  { role = "person", label = "ui.slot.person" },
+  { role = "person", label = "ui.slot.person", row = ["age", "birth_year", "birth_date", "marital_status"] },
 ]
+sections = [
+  { label = "ui.section.service", fields = ["rank", "military_unit", "draft_board", "draft_date"] },
+  { label = "ui.section.casualty", fields = ["casualty_reason", "casualty_date", "place_of_casualty"] },
+  { label = "ui.section.award", fields = ["award", "award_number", "feat_date"] },
+]
+# Every record is of a source of its own: its shelfmark (or its shelf and box) stands in the record's head, and its page
+# on the web is a click away.
+source = { fields = ["archive", "fund", "inventory", "case", "archive_location", "bibliography"], link = "source_url" }
+
+# One class, three calls: what the page calls a record of each, and which document types are its own.
+[kinds.external_record.verbs]
+criminal_record = { label = "ui.kind.criminal_record" }
+wwi_record = { label = "ui.kind.wwi_record", enums = { document_type = "wwi_document_type" } }
+wwii_record = { label = "ui.kind.wwii_record", enums = { document_type = "wwii_document_type" } }
 
 [enums.gender]
 label = "ui.enum.gender"
@@ -620,6 +645,7 @@ hidden = [
 
 [books.divorces]
 label = "ui.set.divorces"
+queue = true
 forms = ["title", "word", "plural"]
 fields = [
   { path = "archive", label = "ui.field.archive" },
@@ -637,6 +663,7 @@ hidden = [
 
 [books.external_sources]
 label = "ui.set.external_sources"
+queue = true
 forms = ["title", "word", "plural"]
 fields = [
   { path = "village", label = "ui.field.village" },

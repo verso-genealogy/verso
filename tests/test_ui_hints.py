@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 
 from verso.core import i18n, plugins
-from verso.core.records.fields import PERSON, ListOf, role_of
+from verso.core.records.fields import PERSON, ListOf, param_names, role_of
 from verso.core.records.ui import UiError, build_ui, load_ui, main
 from verso.ru.linters.checks.relationship_ref import is_allowed
 from verso.ru.records.vocabulary import VOCABULARY as V
@@ -24,7 +24,7 @@ def _labels(node: object) -> set[str]:
     out: set[str] = set()
     if isinstance(node, dict):
         for key, value in node.items():
-            if key in ("label", "quick", "of") and isinstance(value, str):
+            if key in ("label", "row_label", "quick", "of") and isinstance(value, str):
                 out.add(value)
             else:
                 out |= _labels(value)
@@ -411,7 +411,46 @@ def test_no_two_labels_of_one_person_s_row_say_whose_it_is_or_the_same():
     assert said == {
         ("birth", "father"): ["возраст"], ("birth", "mother"): ["возраст"],
         ("marriage", "groom"): ["возраст", "который брак"], ("marriage", "bride"): ["возраст", "который брак"],
-        ("death", "deceased"): ["возраст", "причина смерти"]}
+        ("death", "deceased"): ["возраст", "причина смерти"],
+        ("divorce", "husband"): ["возраст"], ("divorce", "wife"): ["возраст"],
+        ("external_record", "person"): ["возраст", "год рождения", "родился", "семейное положение"]}
     # The full label stays, for where the person is not beside it: a history, a refusal, the title.
     ages = {f["path"]: f["label"] for f in schema["kinds"]["marriage"]["fields"] if not f.get("hidden")}
     assert i18n.render(i18n.Message("verso.ru", ages["groom_age"], {}), "ru") == "возраст жениха"
+
+
+def test_the_three_calls_of_a_catalogue_s_entry_have_a_name_and_fields_of_their_own():
+    """One class and three calls: what the page calls each, the fields it does not take, the document types it takes."""
+    entry = _schema()["kinds"]["external_record"]
+    ru = i18n.catalog("verso.ru", "ru")
+    assert {verb: ru[v["label"]] for verb, v in entry["verbs"].items()} == {
+        "criminal_record": "Судимость", "wwi_record": "Первая мировая", "wwii_record": "Великая Отечественная"}
+    shown = {f["path"] for f in entry["fields"] if not f.get("hidden")}
+    for verb, factory in V.verbs[V.by_code["external_record"]].items():
+        without = set(entry["verbs"][verb]["without"])
+        assert without <= shown
+        assert shown - without == shown & param_names(factory), verb
+    assert "original_text" not in entry["verbs"]["criminal_record"]["without"]
+    assert "draft_board" in entry["verbs"]["wwi_record"]["without"]
+    codes = [m["code"] for m in _schema()["enums"]["wwi_document_type|wwii_document_type"]]
+    for verb in ("wwi_record", "wwii_record"):
+        own = entry["verbs"][verb]["enums"]["document_type"]
+        assert [c for c in codes if c.startswith(f"{own}.")], verb
+
+
+def test_every_catalogue_s_entry_has_its_shelfmark_and_its_page_on_the_web():
+    entry = _schema()["kinds"]["external_record"]
+    assert entry["source"] == {"fields": ["archive", "fund", "inventory", "case", "archive_location", "bibliography"],
+                               "link": "source_url"}
+    assert [code for code, kind in _schema()["kinds"].items() if "source" in kind] == ["external_record"]
+
+
+def test_a_date_is_a_field_of_its_own_type():
+    dates = {(code, f["path"]) for code, kind in _schema()["kinds"].items() for f in kind["fields"]
+             if f.get("type") == "date" and not f.get("hidden")}
+    assert dates == {("divorce", "marriage_date"), *(("external_record", p) for p in (
+        "date", "birth_date", "draft_date", "casualty_date", "feat_date"))}
+
+
+def test_every_kind_of_book_is_a_filter_of_the_queue():
+    assert all(book["queue"] for book in _schema()["books"].values())

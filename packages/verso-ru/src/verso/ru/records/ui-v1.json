@@ -638,14 +638,17 @@
     },
     {
      "path": "marriage_date",
+     "type": "date",
      "hidden": true
     },
     {
      "path": "groom_birth_date",
+     "type": "date",
      "hidden": true
     },
     {
      "path": "bride_birth_date",
+     "type": "date",
      "hidden": true
     }
    ],
@@ -1422,14 +1425,52 @@
      "enum": "month"
     },
     {
+     "path": "marriage_date",
+     "type": "date",
+     "label": "ui.field.marriage_date"
+    },
+    {
+     "path": "page",
+     "type": "text",
+     "label": "ui.field.page"
+    },
+    {
+     "path": "case",
+     "type": "text",
+     "label": "ui.field.case"
+    },
+    {
+     "path": "year",
+     "type": "integer",
+     "label": "ui.field.year"
+    },
+    {
      "path": "husband_age",
      "type": "age",
-     "label": "ui.field.husband_age"
+     "label": "ui.field.husband_age",
+     "row_label": "ui.row.husband_age"
     },
     {
      "path": "wife_age",
      "type": "age",
-     "label": "ui.field.wife_age"
+     "label": "ui.field.wife_age",
+     "row_label": "ui.row.wife_age"
+    },
+    {
+     "path": "initiator",
+     "type": "text",
+     "label": "ui.field.initiator"
+    },
+    {
+     "path": "children",
+     "type": "text",
+     "label": "ui.field.children"
+    },
+    {
+     "path": "comment",
+     "type": "text",
+     "label": "ui.field.comment",
+     "widget": "wide"
     },
     {
      "path": "source_date_error",
@@ -1444,37 +1485,6 @@
      "checks": true
     },
     {
-     "path": "children",
-     "type": "text",
-     "label": "ui.field.children"
-    },
-    {
-     "path": "initiator",
-     "type": "text",
-     "label": "ui.field.initiator"
-    },
-    {
-     "path": "page",
-     "type": "text",
-     "label": "ui.field.page"
-    },
-    {
-     "path": "case",
-     "type": "text",
-     "label": "ui.field.case"
-    },
-    {
-     "path": "comment",
-     "type": "text",
-     "label": "ui.field.comment",
-     "widget": "wide"
-    },
-    {
-     "path": "year",
-     "type": "integer",
-     "label": "ui.field.year"
-    },
-    {
      "path": "tag",
      "type": "text",
      "hidden": true
@@ -1483,22 +1493,24 @@
      "path": "reviewed",
      "type": "boolean",
      "hidden": true
-    },
-    {
-     "path": "marriage_date",
-     "hidden": true
     }
    ],
    "slots": [
     {
      "role": "husband",
      "label": "ui.slot.husband",
-     "gender": "male"
+     "gender": "male",
+     "row": [
+      "husband_age"
+     ]
     },
     {
      "role": "wife",
      "label": "ui.slot.wife",
-     "gender": "female"
+     "gender": "female",
+     "row": [
+      "wife_age"
+     ]
     }
    ],
    "groups": [],
@@ -1513,15 +1525,40 @@
     "creatable": false,
     "slots": []
    },
-   "rules": []
+   "rules": [],
+   "sections": [
+    {
+     "label": "ui.section.divorce_reason",
+     "fields": [
+      "initiator",
+      "children"
+     ]
+    }
+   ]
   },
   "external_record": {
    "label": "ui.kind.external_record",
    "fields": [
     {
+     "path": "document_type",
+     "type": "enum",
+     "label": "ui.field.document_type",
+     "enum": "wwi_document_type|wwii_document_type"
+    },
+    {
+     "path": "date",
+     "type": "date",
+     "label": "ui.field.date"
+    },
+    {
      "path": "record_number",
      "type": "age",
      "label": "ui.field.record_number"
+    },
+    {
+     "path": "page",
+     "type": "text",
+     "label": "ui.field.page_printed"
     },
     {
      "path": "age",
@@ -1531,18 +1568,21 @@
     {
      "path": "birth_year",
      "type": "integer",
-     "label": "ui.field.birth_year"
+     "label": "ui.field.birth_year",
+     "row_label": "ui.row.birth_year"
     },
     {
-     "path": "page",
-     "type": "text",
-     "label": "ui.field.page"
+     "path": "birth_date",
+     "type": "date",
+     "label": "ui.field.birth_date",
+     "row_label": "ui.row.birth_date"
     },
     {
-     "path": "comment",
-     "type": "text",
-     "label": "ui.field.comment",
-     "widget": "wide"
+     "path": "marital_status",
+     "type": "catalog",
+     "label": "ui.field.marital_status",
+     "catalog": "marital",
+     "row_label": "ui.row.marital_status"
     },
     {
      "path": "rank",
@@ -1555,15 +1595,32 @@
      "label": "ui.field.military_unit"
     },
     {
+     "path": "draft_board",
+     "type": "text",
+     "label": "ui.field.draft_board"
+    },
+    {
+     "path": "draft_date",
+     "type": "date",
+     "label": "ui.field.draft_date",
+     "row_label": "ui.row.draft_date"
+    },
+    {
      "path": "casualty_reason",
      "type": "text",
      "label": "ui.field.casualty_reason"
     },
     {
-     "path": "document_type",
-     "type": "enum",
-     "label": "ui.field.document_type",
-     "enum": "wwi_document_type|wwii_document_type"
+     "path": "casualty_date",
+     "type": "date",
+     "label": "ui.field.casualty_date",
+     "row_label": "ui.row.casualty_date"
+    },
+    {
+     "path": "place_of_casualty",
+     "type": "text",
+     "label": "ui.field.place_of_casualty",
+     "row_label": "ui.row.place_of_casualty"
     },
     {
      "path": "award",
@@ -1573,30 +1630,64 @@
     {
      "path": "award_number",
      "type": "age",
-     "label": "ui.field.award_number"
+     "label": "ui.field.award_number",
+     "row_label": "ui.row.award_number"
     },
     {
-     "path": "marital_status",
-     "type": "text",
-     "label": "ui.field.marital_status"
+     "path": "feat_date",
+     "type": "date",
+     "label": "ui.field.feat_date"
     },
     {
-     "path": "place_of_casualty",
+     "path": "original_text",
      "type": "text",
-     "label": "ui.field.place_of_casualty"
+     "label": "ui.field.original_text",
+     "widget": "wide"
     },
     {
-     "path": "draft_board",
+     "path": "comment",
      "type": "text",
-     "label": "ui.field.draft_board"
+     "label": "ui.field.comment",
+     "widget": "wide"
+    },
+    {
+     "path": "archive",
+     "type": "text",
+     "label": "ui.field.archive"
+    },
+    {
+     "path": "fund",
+     "type": "text",
+     "label": "ui.field.fund"
+    },
+    {
+     "path": "inventory",
+     "type": "text",
+     "label": "ui.field.inventory"
+    },
+    {
+     "path": "case",
+     "type": "text",
+     "label": "ui.field.case"
+    },
+    {
+     "path": "archive_location",
+     "type": "text",
+     "label": "ui.field.archive_location"
+    },
+    {
+     "path": "bibliography",
+     "type": "text",
+     "label": "ui.field.bibliography"
+    },
+    {
+     "path": "source_url",
+     "type": "text",
+     "label": "ui.field.source_url"
     },
     {
      "path": "tag",
      "type": "text",
-     "hidden": true
-    },
-    {
-     "path": "date",
      "hidden": true
     },
     {
@@ -1606,22 +1697,6 @@
     {
      "path": "reviewed",
      "type": "boolean",
-     "hidden": true
-    },
-    {
-     "path": "casualty_date",
-     "hidden": true
-    },
-    {
-     "path": "birth_date",
-     "hidden": true
-    },
-    {
-     "path": "draft_date",
-     "hidden": true
-    },
-    {
-     "path": "feat_date",
      "hidden": true
     },
     {
@@ -1643,7 +1718,13 @@
     {
      "role": "person",
      "label": "ui.slot.person",
-     "gender": null
+     "gender": null,
+     "row": [
+      "age",
+      "birth_year",
+      "birth_date",
+      "marital_status"
+     ]
     }
    ],
    "groups": [],
@@ -1652,7 +1733,87 @@
     "creatable": false,
     "slots": []
    },
-   "rules": []
+   "rules": [],
+   "sections": [
+    {
+     "label": "ui.section.service",
+     "fields": [
+      "rank",
+      "military_unit",
+      "draft_board",
+      "draft_date"
+     ]
+    },
+    {
+     "label": "ui.section.casualty",
+     "fields": [
+      "casualty_reason",
+      "casualty_date",
+      "place_of_casualty"
+     ]
+    },
+    {
+     "label": "ui.section.award",
+     "fields": [
+      "award",
+      "award_number",
+      "feat_date"
+     ]
+    }
+   ],
+   "source": {
+    "fields": [
+     "archive",
+     "fund",
+     "inventory",
+     "case",
+     "archive_location",
+     "bibliography"
+    ],
+    "link": "source_url"
+   },
+   "verbs": {
+    "criminal_record": {
+     "label": "ui.kind.criminal_record",
+     "without": [
+      "document_type",
+      "birth_date",
+      "marital_status",
+      "rank",
+      "military_unit",
+      "draft_board",
+      "draft_date",
+      "casualty_reason",
+      "casualty_date",
+      "place_of_casualty",
+      "award",
+      "award_number",
+      "feat_date",
+      "archive_location"
+     ]
+    },
+    "wwi_record": {
+     "label": "ui.kind.wwi_record",
+     "without": [
+      "birth_date",
+      "draft_board",
+      "draft_date",
+      "feat_date"
+     ],
+     "enums": {
+      "document_type": "wwi_document_type"
+     }
+    },
+    "wwii_record": {
+     "label": "ui.kind.wwii_record",
+     "without": [
+      "birth_year"
+     ],
+     "enums": {
+      "document_type": "wwii_document_type"
+     }
+    }
+   }
   }
  },
  "persona": {
@@ -2832,7 +2993,7 @@
    "fills": [],
    "flags": [],
    "presets": [],
-   "queue": false
+   "queue": true
   },
   "external_sources": {
    "label": "ui.set.external_sources.title",
@@ -2856,7 +3017,7 @@
    "fills": [],
    "flags": [],
    "presets": [],
-   "queue": false
+   "queue": true
   }
  }
 }
