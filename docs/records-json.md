@@ -235,6 +235,45 @@ address keyed by the id reads its key so. `r1` versions the rule, not the
 schema. The facts layer names its personas by the same ids, and the review page takes one as a
 link.
 
+## The sync reference
+
+A corpus and a Verso server hold the same records, and each may run its own version of this library. The server counts the
+ids and writes the nodes of a record typed or moved on its page without the DSL. The sync reference is what both sides hold themselves to: a
+set of small cases shipped with `verso-ru` (`verso/ru/records/sync_reference/*.json`), each with what this library
+makes of it.
+
+A case is a village of invented records:
+
+- `files` — its DSL files, a list of lines each; `roles_by_sex` — whether it names its godparents by sex;
+- `expected` — for each file, its record sets and records as the export writes them: the ids, the leaf, `review`,
+  `written`, the personas. `derived`, `label`, `written.context`, `written.wrapper` and `written.reviewed` are left out: they
+  are computed again, or say how a value came to be written;
+- `steps` — acts done one after another, each with the files it changes (`null`: a file that is gone) and the `expected`
+  after it. `op` says the act: `insert`, `edit`, `move`, `remove` a record (named by its id: before the act, and `becomes`
+  after it), `rename` a book, `create` a record typed on a page, its `fields` by the paths of
+  [the interface's schema](#the-interfaces-schema).
+
+Verso's tests do each step in each of its stores and compare what they hold with `expected`.
+So a release of the library whose rules Verso does not keep yet is red in Verso's tests on the change that takes it, not on the server
+that refuses a village's push.
+
+```sh
+make sync-reference            # the cases are what the library makes; in make ci
+make sync-reference write=1    # write what it makes: a new case's expected, or a rule's change
+make sync-reference base=REV   # the set only grew since REV
+```
+
+**A new case** is a file with `about`, `village`, `roles_by_sex`, `files` and `steps`, each step with an empty `expected`;
+`write=1` fills them. Read what it wrote: it is what the library does, not yet what it should. A rule of the ids or of the
+nodes that no case holds gets one. If the change that adds the case also changes the rule, write the `sync` fragment by hand:
+no `expected` moved, and nothing asks for it.
+
+**A case is never rewritten**: a new input is a new case, a new step goes last. An `expected` that moves is a change of
+the rules, and `base=REV` asks for a fragment `changelog.d/<name>.sync.md` of its own that says what changed: «Sync rules changed: …».
+The release writes it into the version's entry; an entry of a version without one says «Sync rules: unchanged.»
+(from 0.1.105): nothing the set holds moved, and nobody said otherwise. A changed line means: take this version into Verso first, or the villages whose records it moves wait for
+the server's update.
+
 ## Reading the export in the DSL's place
 
 `VERSO_RECORDS=<root>` makes the pipeline read each file's record sets from its JSON: every reader

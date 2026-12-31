@@ -17,7 +17,7 @@ python -m tools.reference --check            # the reference is current
   are public ([compatibility](docs/compatibility.md)): changing one is a release note, and removing
   one goes through a deprecation.
 - **The changelog entry** of a change is a file of its own in [`changelog.d/`](changelog.d/README.md),
-  `<branch>.<section>.md` (`added`, `changed`, `fixed`, … or `summary`, what moves for a corpus) — never
+  `<branch>.<section>.md` (`added`, `changed`, `fixed`, …, `summary`, what moves for a corpus, or `sync`, a changed rule of the sync) — never
   an edit of `CHANGELOG.md`, so two pull requests never meet there. A release gathers them under its
   version.
 - **Outputs that are addresses** — res_names, record ids — stay byte-stable; a change to how they

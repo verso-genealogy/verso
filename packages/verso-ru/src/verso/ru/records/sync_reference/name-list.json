@@ -1,0 +1,219 @@
+{
+ "about": "A list whose entries share one document, held with its set (`reviewed=False`): an entry put in moves no other id.",
+ "village": "Маниловка",
+ "roles_by_sex": false,
+ "files": {
+  "1917/voters.py": [
+   "from verso.ru.dsl import listed_person, name_list_records, page, person",
+   "",
+   "voters = name_list_records(",
+   "    \"ЦГА\", \"47\", \"9\", \"62\", \"Маниловка\", 1917,",
+   "    *page(\"5\",",
+   "          listed_person(1, person(\"Иванъ\", \"Петровъ\", \"Сидоровъ\"), age=40),",
+   "          listed_person(2, person(\"Петръ\", \"Ивановъ\", \"Сидоровъ\"))),",
+   "    document_type=\"Список избирателей\", labels=[\"Other\"], reviewed=False,",
+   ")"
+  ]
+ },
+ "expected": {
+  "1917/voters.py": [
+   {
+    "id": "r1:Маниловка/47-9-62/1917/listed",
+    "variable": "voters",
+    "kind": "name_list",
+    "written": {
+     "archive": "ЦГА",
+     "fund": "47",
+     "inventory": "9",
+     "case": "62",
+     "village": "Маниловка",
+     "year": 1917,
+     "document_type": "Список избирателей",
+     "labels": [
+      "Other"
+     ],
+     "reviewed": false
+    },
+    "records": [
+     {
+      "page": "5",
+      "id": "r1:Маниловка/47-9-62/1917/listed/1",
+      "kind": "listed_person",
+      "review": "held",
+      "written": {
+       "number": 1,
+       "age": 40
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-62/1917/listed/1/person",
+        "role": "person",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         },
+         "surname": {
+          "original": "Сидоровъ"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "5",
+      "id": "r1:Маниловка/47-9-62/1917/listed/2",
+      "kind": "listed_person",
+      "review": "held",
+      "written": {
+       "number": 2
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-62/1917/listed/2/person",
+        "role": "person",
+        "written": {
+         "given": {
+          "original": "Петръ"
+         },
+         "patronymic": {
+          "original": "Ивановъ"
+         },
+         "surname": {
+          "original": "Сидоровъ"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "steps": [
+  {
+   "op": "insert",
+   "record": "r1:Маниловка/47-9-62/1917/listed/1~2",
+   "files": {
+    "1917/voters.py": [
+     "from verso.ru.dsl import listed_person, name_list_records, page, person",
+     "",
+     "voters = name_list_records(",
+     "    \"ЦГА\", \"47\", \"9\", \"62\", \"Маниловка\", 1917,",
+     "    *page(\"5\",",
+     "          listed_person(1, person(\"Иванъ\", \"Петровъ\", \"Сидоровъ\"), age=40),",
+     "          listed_person(1, person(\"Василій\", \"Ивановъ\", \"Сидоровъ\"), age=22),",
+     "          listed_person(2, person(\"Петръ\", \"Ивановъ\", \"Сидоровъ\"))),",
+     "    document_type=\"Список избирателей\", labels=[\"Other\"], reviewed=False,",
+     ")"
+    ]
+   },
+   "expected": {
+    "1917/voters.py": [
+     {
+      "id": "r1:Маниловка/47-9-62/1917/listed",
+      "variable": "voters",
+      "kind": "name_list",
+      "written": {
+       "archive": "ЦГА",
+       "fund": "47",
+       "inventory": "9",
+       "case": "62",
+       "village": "Маниловка",
+       "year": 1917,
+       "document_type": "Список избирателей",
+       "labels": [
+        "Other"
+       ],
+       "reviewed": false
+      },
+      "records": [
+       {
+        "page": "5",
+        "id": "r1:Маниловка/47-9-62/1917/listed/1",
+        "kind": "listed_person",
+        "review": "held",
+        "written": {
+         "number": 1,
+         "age": 40
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-62/1917/listed/1/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           },
+           "surname": {
+            "original": "Сидоровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "5",
+        "id": "r1:Маниловка/47-9-62/1917/listed/1~2",
+        "kind": "listed_person",
+        "review": "held",
+        "written": {
+         "number": 1,
+         "age": 22
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-62/1917/listed/1~2/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Василій"
+           },
+           "patronymic": {
+            "original": "Ивановъ"
+           },
+           "surname": {
+            "original": "Сидоровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "5",
+        "id": "r1:Маниловка/47-9-62/1917/listed/2",
+        "kind": "listed_person",
+        "review": "held",
+        "written": {
+         "number": 2
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-62/1917/listed/2/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Петръ"
+           },
+           "patronymic": {
+            "original": "Ивановъ"
+           },
+           "surname": {
+            "original": "Сидоровъ"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

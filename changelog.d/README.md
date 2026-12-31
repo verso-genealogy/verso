@@ -10,6 +10,7 @@ fragment of one change in the same section takes `<name>-2`), the section one of
 | Section | What it holds |
 |---|---|
 | `summary` | the version's prose above its sections: what moves for a corpus, and why — a paragraph |
+| `sync` | what changed in the rules a corpus and a Verso server sync by ([the sync reference](../docs/records-json.md#the-sync-reference)): a paragraph that begins «Sync rules changed: ». A version with none says «Sync rules: unchanged.» |
 | `added`, `changed`, `deprecated`, `removed`, `fixed`, `security`, `notes` | that section's items — a Markdown list, each line `- …` |
 
 No heading in a fragment: the release writes them. A fragment is checked as the changelog is — no phase

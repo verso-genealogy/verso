@@ -1,0 +1,338 @@
+{
+ "about": "A village's sets of cards state no year: each takes its file's directory (`card/1941/cards`), and is counted within its year.",
+ "village": "Маниловка",
+ "roles_by_sex": false,
+ "files": {
+  "1914/cards.py": [
+   "from verso.ru.dsl import (EventDate, Month, WwiDocumentType, WwiiDocumentType, criminal_record, external_source_records,",
+   "                          person, wwi_record, wwii_record)",
+   "",
+   "cards = external_source_records(",
+   "    \"Маниловка\",",
+   "    wwi_record(person(\"Иванъ\", \"Петровъ\"), source_url=\"https://example.org/heroes/kartochka_a/\",",
+   "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+   ")"
+  ],
+  "1941/cards.py": [
+   "from verso.ru.dsl import (EventDate, Month, WwiDocumentType, WwiiDocumentType, criminal_record, external_source_records,",
+   "                          person, wwi_record, wwii_record)",
+   "",
+   "cards = external_source_records(",
+   "    \"Маниловка\",",
+   "    wwii_record(person(\"Петръ\", \"Ивановъ\"), source_url=\"https://example.org/heroes/kartochka_b/\",",
+   "                document_type=WwiiDocumentType.POW_CARD, date=EventDate(1943, date_range=\"after\")),",
+   ")"
+  ],
+  "1941/more.py": [
+   "from verso.ru.dsl import (EventDate, Month, WwiDocumentType, WwiiDocumentType, criminal_record, external_source_records,",
+   "                          person, wwi_record, wwii_record)",
+   "",
+   "cards = external_source_records(",
+   "    \"Маниловка\",",
+   "    wwii_record(person(\"Андрей\", \"Ивановъ\"), source_url=\"https://example.org/heroes/kartochka_c/\",",
+   "                document_type=WwiiDocumentType.POW_CARD, date=EventDate(1943, date_range=\"after\")),",
+   ")"
+  ]
+ },
+ "expected": {
+  "1914/cards.py": [
+   {
+    "id": "r1:Маниловка/card/1914/cards",
+    "variable": "cards",
+    "kind": "external_sources",
+    "written": {
+     "village": "Маниловка"
+    },
+    "records": [
+     {
+      "page": null,
+      "id": "r1:Маниловка/card/wwi/kartochka_a",
+      "kind": "external_record",
+      "review": "reviewed",
+      "written": {
+       "verb": "wwi_record",
+       "source_url": "https://example.org/heroes/kartochka_a/",
+       "document_type": "wwi_document_type.pow_card",
+       "date": {
+        "year": 1915,
+        "month": "may",
+        "day": 3
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/card/wwi/kartochka_a/person",
+        "role": "person",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "1941/cards.py": [
+   {
+    "id": "r1:Маниловка/card/1941/cards",
+    "variable": "cards",
+    "kind": "external_sources",
+    "written": {
+     "village": "Маниловка"
+    },
+    "records": [
+     {
+      "page": null,
+      "id": "r1:Маниловка/card/wwii/kartochka_b",
+      "kind": "external_record",
+      "review": "reviewed",
+      "written": {
+       "verb": "wwii_record",
+       "source_url": "https://example.org/heroes/kartochka_b/",
+       "document_type": "wwii_document_type.pow_card",
+       "date": {
+        "year": 1943,
+        "date_range": "after"
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/card/wwii/kartochka_b/person",
+        "role": "person",
+        "written": {
+         "given": {
+          "original": "Петръ"
+         },
+         "patronymic": {
+          "original": "Ивановъ"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "1941/more.py": [
+   {
+    "id": "r1:Маниловка/card/1941/cards~2",
+    "variable": "cards",
+    "kind": "external_sources",
+    "written": {
+     "village": "Маниловка"
+    },
+    "records": [
+     {
+      "page": null,
+      "id": "r1:Маниловка/card/wwii/kartochka_c",
+      "kind": "external_record",
+      "review": "reviewed",
+      "written": {
+       "verb": "wwii_record",
+       "source_url": "https://example.org/heroes/kartochka_c/",
+       "document_type": "wwii_document_type.pow_card",
+       "date": {
+        "year": 1943,
+        "date_range": "after"
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/card/wwii/kartochka_c/person",
+        "role": "person",
+        "written": {
+         "given": {
+          "original": "Андрей"
+         },
+         "patronymic": {
+          "original": "Ивановъ"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "steps": [
+  {
+   "op": "insert",
+   "record": "r1:Маниловка/card/wwii/kartochka_d",
+   "files": {
+    "1941/cards.py": [
+     "from verso.ru.dsl import (EventDate, Month, WwiDocumentType, WwiiDocumentType, criminal_record, external_source_records,",
+     "                          person, wwi_record, wwii_record)",
+     "",
+     "cards = external_source_records(",
+     "    \"Маниловка\",",
+     "    wwii_record(person(\"Семенъ\", \"Ивановъ\"), source_url=\"https://example.org/heroes/kartochka_d/\",",
+     "                document_type=WwiiDocumentType.POW_CARD, date=EventDate(1943, date_range=\"after\")),",
+     "    wwii_record(person(\"Петръ\", \"Ивановъ\"), source_url=\"https://example.org/heroes/kartochka_b/\",",
+     "                document_type=WwiiDocumentType.POW_CARD, date=EventDate(1943, date_range=\"after\")),",
+     ")"
+    ]
+   },
+   "expected": {
+    "1914/cards.py": [
+     {
+      "id": "r1:Маниловка/card/1914/cards",
+      "variable": "cards",
+      "kind": "external_sources",
+      "written": {
+       "village": "Маниловка"
+      },
+      "records": [
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/wwi/kartochka_a",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "wwi_record",
+         "source_url": "https://example.org/heroes/kartochka_a/",
+         "document_type": "wwi_document_type.pow_card",
+         "date": {
+          "year": 1915,
+          "month": "may",
+          "day": 3
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/wwi/kartochka_a/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "1941/cards.py": [
+     {
+      "id": "r1:Маниловка/card/1941/cards",
+      "variable": "cards",
+      "kind": "external_sources",
+      "written": {
+       "village": "Маниловка"
+      },
+      "records": [
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/wwii/kartochka_d",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "wwii_record",
+         "source_url": "https://example.org/heroes/kartochka_d/",
+         "document_type": "wwii_document_type.pow_card",
+         "date": {
+          "year": 1943,
+          "date_range": "after"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/wwii/kartochka_d/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Семенъ"
+           },
+           "patronymic": {
+            "original": "Ивановъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/wwii/kartochka_b",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "wwii_record",
+         "source_url": "https://example.org/heroes/kartochka_b/",
+         "document_type": "wwii_document_type.pow_card",
+         "date": {
+          "year": 1943,
+          "date_range": "after"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/wwii/kartochka_b/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Петръ"
+           },
+           "patronymic": {
+            "original": "Ивановъ"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "1941/more.py": [
+     {
+      "id": "r1:Маниловка/card/1941/cards~2",
+      "variable": "cards",
+      "kind": "external_sources",
+      "written": {
+       "village": "Маниловка"
+      },
+      "records": [
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/wwii/kartochka_c",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "wwii_record",
+         "source_url": "https://example.org/heroes/kartochka_c/",
+         "document_type": "wwii_document_type.pow_card",
+         "date": {
+          "year": 1943,
+          "date_range": "after"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/wwii/kartochka_c/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Андрей"
+           },
+           "patronymic": {
+            "original": "Ивановъ"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

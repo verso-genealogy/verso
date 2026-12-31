@@ -1,0 +1,691 @@
+{
+ "about": "A card whose key ends in digits (`kartochka_12`) is cited by the key: the digits are no count.",
+ "village": "Маниловка",
+ "roles_by_sex": false,
+ "files": {
+  "1915/cards.py": [
+   "from verso.ru.dsl import (EventDate, Month, WwiDocumentType, WwiiDocumentType, criminal_record, external_source_records,",
+   "                          person, wwi_record, wwii_record)",
+   "",
+   "cards = external_source_records(",
+   "    \"Маниловка\",",
+   "    wwi_record(person(\"Иванъ\", \"Петровъ\"), source_url=\"https://example.org/heroes/kartochka_12/\",",
+   "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+   "    wwi_record(person(\"Петръ\", \"Петровъ\"), source_url=\"https://example.org/heroes/kartochka_3/\",",
+   "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+   "    wwi_record(person(\"Андрей\", \"Петровъ\"), source_url=\"https://example.org/heroes/m_4/\",",
+   "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+   "    wwi_record(person(\"Василій\", \"Петровъ\"), source_url=\"https://example.org/heroes/kartochka_/\",",
+   "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+   ")"
+  ]
+ },
+ "expected": {
+  "1915/cards.py": [
+   {
+    "id": "r1:Маниловка/card/1915/cards",
+    "variable": "cards",
+    "kind": "external_sources",
+    "written": {
+     "village": "Маниловка"
+    },
+    "records": [
+     {
+      "page": null,
+      "id": "r1:Маниловка/card/wwi/kartochka_12",
+      "kind": "external_record",
+      "review": "reviewed",
+      "written": {
+       "verb": "wwi_record",
+       "source_url": "https://example.org/heroes/kartochka_12/",
+       "document_type": "wwi_document_type.pow_card",
+       "date": {
+        "year": 1915,
+        "month": "may",
+        "day": 3
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/card/wwi/kartochka_12/person",
+        "role": "person",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": null,
+      "id": "r1:Маниловка/card/wwi/kartochka_3",
+      "kind": "external_record",
+      "review": "reviewed",
+      "written": {
+       "verb": "wwi_record",
+       "source_url": "https://example.org/heroes/kartochka_3/",
+       "document_type": "wwi_document_type.pow_card",
+       "date": {
+        "year": 1915,
+        "month": "may",
+        "day": 3
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/card/wwi/kartochka_3/person",
+        "role": "person",
+        "written": {
+         "given": {
+          "original": "Петръ"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": null,
+      "id": "r1:Маниловка/card/wwi/m_4",
+      "kind": "external_record",
+      "review": "reviewed",
+      "written": {
+       "verb": "wwi_record",
+       "source_url": "https://example.org/heroes/m_4/",
+       "document_type": "wwi_document_type.pow_card",
+       "date": {
+        "year": 1915,
+        "month": "may",
+        "day": 3
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/card/wwi/m_4/person",
+        "role": "person",
+        "written": {
+         "given": {
+          "original": "Андрей"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": null,
+      "id": "r1:Маниловка/card/wwi/kartochka_",
+      "kind": "external_record",
+      "review": "reviewed",
+      "written": {
+       "verb": "wwi_record",
+       "source_url": "https://example.org/heroes/kartochka_/",
+       "document_type": "wwi_document_type.pow_card",
+       "date": {
+        "year": 1915,
+        "month": "may",
+        "day": 3
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/card/wwi/kartochka_/person",
+        "role": "person",
+        "written": {
+         "given": {
+          "original": "Василій"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "steps": [
+  {
+   "op": "insert",
+   "record": "r1:Маниловка/card/wwi/kartochka_7",
+   "files": {
+    "1915/cards.py": [
+     "from verso.ru.dsl import (EventDate, Month, WwiDocumentType, WwiiDocumentType, criminal_record, external_source_records,",
+     "                          person, wwi_record, wwii_record)",
+     "",
+     "cards = external_source_records(",
+     "    \"Маниловка\",",
+     "    wwi_record(person(\"Семенъ\", \"Петровъ\"), source_url=\"https://example.org/heroes/kartochka_7/\",",
+     "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+     "    wwi_record(person(\"Иванъ\", \"Петровъ\"), source_url=\"https://example.org/heroes/kartochka_12/\",",
+     "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+     "    wwi_record(person(\"Петръ\", \"Петровъ\"), source_url=\"https://example.org/heroes/kartochka_3/\",",
+     "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+     "    wwi_record(person(\"Андрей\", \"Петровъ\"), source_url=\"https://example.org/heroes/m_4/\",",
+     "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+     "    wwi_record(person(\"Василій\", \"Петровъ\"), source_url=\"https://example.org/heroes/kartochka_/\",",
+     "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+     ")"
+    ]
+   },
+   "expected": {
+    "1915/cards.py": [
+     {
+      "id": "r1:Маниловка/card/1915/cards",
+      "variable": "cards",
+      "kind": "external_sources",
+      "written": {
+       "village": "Маниловка"
+      },
+      "records": [
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/wwi/kartochka_7",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "wwi_record",
+         "source_url": "https://example.org/heroes/kartochka_7/",
+         "document_type": "wwi_document_type.pow_card",
+         "date": {
+          "year": 1915,
+          "month": "may",
+          "day": 3
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/wwi/kartochka_7/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Семенъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/wwi/kartochka_12",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "wwi_record",
+         "source_url": "https://example.org/heroes/kartochka_12/",
+         "document_type": "wwi_document_type.pow_card",
+         "date": {
+          "year": 1915,
+          "month": "may",
+          "day": 3
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/wwi/kartochka_12/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/wwi/kartochka_3",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "wwi_record",
+         "source_url": "https://example.org/heroes/kartochka_3/",
+         "document_type": "wwi_document_type.pow_card",
+         "date": {
+          "year": 1915,
+          "month": "may",
+          "day": 3
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/wwi/kartochka_3/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Петръ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/wwi/m_4",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "wwi_record",
+         "source_url": "https://example.org/heroes/m_4/",
+         "document_type": "wwi_document_type.pow_card",
+         "date": {
+          "year": 1915,
+          "month": "may",
+          "day": 3
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/wwi/m_4/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Андрей"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/wwi/kartochka_",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "wwi_record",
+         "source_url": "https://example.org/heroes/kartochka_/",
+         "document_type": "wwi_document_type.pow_card",
+         "date": {
+          "year": 1915,
+          "month": "may",
+          "day": 3
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/wwi/kartochka_/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Василій"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "remove",
+   "record": "r1:Маниловка/card/wwi/kartochka_12",
+   "files": {
+    "1915/cards.py": [
+     "from verso.ru.dsl import (EventDate, Month, WwiDocumentType, WwiiDocumentType, criminal_record, external_source_records,",
+     "                          person, wwi_record, wwii_record)",
+     "",
+     "cards = external_source_records(",
+     "    \"Маниловка\",",
+     "    wwi_record(person(\"Семенъ\", \"Петровъ\"), source_url=\"https://example.org/heroes/kartochka_7/\",",
+     "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+     "    wwi_record(person(\"Петръ\", \"Петровъ\"), source_url=\"https://example.org/heroes/kartochka_3/\",",
+     "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+     "    wwi_record(person(\"Андрей\", \"Петровъ\"), source_url=\"https://example.org/heroes/m_4/\",",
+     "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+     "    wwi_record(person(\"Василій\", \"Петровъ\"), source_url=\"https://example.org/heroes/kartochka_/\",",
+     "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+     ")"
+    ]
+   },
+   "expected": {
+    "1915/cards.py": [
+     {
+      "id": "r1:Маниловка/card/1915/cards",
+      "variable": "cards",
+      "kind": "external_sources",
+      "written": {
+       "village": "Маниловка"
+      },
+      "records": [
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/wwi/kartochka_7",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "wwi_record",
+         "source_url": "https://example.org/heroes/kartochka_7/",
+         "document_type": "wwi_document_type.pow_card",
+         "date": {
+          "year": 1915,
+          "month": "may",
+          "day": 3
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/wwi/kartochka_7/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Семенъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/wwi/kartochka_3",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "wwi_record",
+         "source_url": "https://example.org/heroes/kartochka_3/",
+         "document_type": "wwi_document_type.pow_card",
+         "date": {
+          "year": 1915,
+          "month": "may",
+          "day": 3
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/wwi/kartochka_3/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Петръ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/wwi/m_4",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "wwi_record",
+         "source_url": "https://example.org/heroes/m_4/",
+         "document_type": "wwi_document_type.pow_card",
+         "date": {
+          "year": 1915,
+          "month": "may",
+          "day": 3
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/wwi/m_4/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Андрей"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/wwi/kartochka_",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "wwi_record",
+         "source_url": "https://example.org/heroes/kartochka_/",
+         "document_type": "wwi_document_type.pow_card",
+         "date": {
+          "year": 1915,
+          "month": "may",
+          "day": 3
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/wwi/kartochka_/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Василій"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "insert",
+   "record": "r1:Маниловка/card/wwi/kartochka_3",
+   "files": {
+    "1915/cards.py": [
+     "from verso.ru.dsl import (EventDate, Month, WwiDocumentType, WwiiDocumentType, criminal_record, external_source_records,",
+     "                          person, wwi_record, wwii_record)",
+     "",
+     "cards = external_source_records(",
+     "    \"Маниловка\",",
+     "    wwi_record(person(\"Семенъ\", \"Петровъ\"), source_url=\"https://example.org/heroes/kartochka_7/\",",
+     "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+     "    wwi_record(person(\"Семенъ\", \"Петровъ\"), source_url=\"https://example.org/heroes/kartochka_3/\",",
+     "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+     "    wwi_record(person(\"Петръ\", \"Петровъ\"), source_url=\"https://example.org/heroes/kartochka_3/\",",
+     "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+     "    wwi_record(person(\"Андрей\", \"Петровъ\"), source_url=\"https://example.org/heroes/m_4/\",",
+     "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+     "    wwi_record(person(\"Василій\", \"Петровъ\"), source_url=\"https://example.org/heroes/kartochka_/\",",
+     "               document_type=WwiDocumentType.POW_CARD, date=EventDate(1915, Month.MAY, 3)),",
+     ")"
+    ]
+   },
+   "expected": {
+    "1915/cards.py": [
+     {
+      "id": "r1:Маниловка/card/1915/cards",
+      "variable": "cards",
+      "kind": "external_sources",
+      "written": {
+       "village": "Маниловка"
+      },
+      "records": [
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/wwi/kartochka_7",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "wwi_record",
+         "source_url": "https://example.org/heroes/kartochka_7/",
+         "document_type": "wwi_document_type.pow_card",
+         "date": {
+          "year": 1915,
+          "month": "may",
+          "day": 3
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/wwi/kartochka_7/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Семенъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/wwi/kartochka_3",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "wwi_record",
+         "source_url": "https://example.org/heroes/kartochka_3/",
+         "document_type": "wwi_document_type.pow_card",
+         "date": {
+          "year": 1915,
+          "month": "may",
+          "day": 3
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/wwi/kartochka_3/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Семенъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/wwi/kartochka_3~2",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "wwi_record",
+         "source_url": "https://example.org/heroes/kartochka_3/",
+         "document_type": "wwi_document_type.pow_card",
+         "date": {
+          "year": 1915,
+          "month": "may",
+          "day": 3
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/wwi/kartochka_3~2/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Петръ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/wwi/m_4",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "wwi_record",
+         "source_url": "https://example.org/heroes/m_4/",
+         "document_type": "wwi_document_type.pow_card",
+         "date": {
+          "year": 1915,
+          "month": "may",
+          "day": 3
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/wwi/m_4/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Андрей"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": null,
+        "id": "r1:Маниловка/card/wwi/kartochka_",
+        "kind": "external_record",
+        "review": "reviewed",
+        "written": {
+         "verb": "wwi_record",
+         "source_url": "https://example.org/heroes/kartochka_/",
+         "document_type": "wwi_document_type.pow_card",
+         "date": {
+          "year": 1915,
+          "month": "may",
+          "day": 3
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/card/wwi/kartochka_/person",
+          "role": "person",
+          "written": {
+           "given": {
+            "original": "Василій"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

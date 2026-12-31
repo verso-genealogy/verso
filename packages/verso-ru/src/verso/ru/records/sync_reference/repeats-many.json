@@ -1,0 +1,1048 @@
+{
+ "about": "More repeats than letters: `b` … `z`, `aa`, `ab`, and one counted after them.",
+ "village": "Маниловка",
+ "roles_by_sex": false,
+ "files": {
+  "1900/marriages.py": [
+   "from verso.ru.dsl import Month, marriage, marriage_records, page, person",
+   "",
+   "marriages = marriage_records(",
+   "    \"ЦГА\", \"47\", \"9\", \"755\", \"Маниловка\", \"Церковь\", 1900,",
+   "    *page(\"1\",",
+   "          marriage(1, 1, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\")),",
+   "          marriage(1, 2, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"b\"),",
+   "          marriage(1, 3, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"c\"),",
+   "          marriage(1, 4, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"d\"),",
+   "          marriage(1, 5, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"e\"),",
+   "          marriage(1, 6, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"f\"),",
+   "          marriage(1, 7, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"g\"),",
+   "          marriage(1, 8, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"h\"),",
+   "          marriage(1, 9, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"i\"),",
+   "          marriage(1, 10, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"j\"),",
+   "          marriage(1, 11, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"k\"),",
+   "          marriage(1, 12, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"l\"),",
+   "          marriage(1, 13, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"m\"),",
+   "          marriage(1, 14, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"n\"),",
+   "          marriage(1, 15, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"o\"),",
+   "          marriage(1, 16, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"p\"),",
+   "          marriage(1, 17, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"q\"),",
+   "          marriage(1, 18, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"r\"),",
+   "          marriage(1, 19, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"s\"),",
+   "          marriage(1, 20, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"t\"),",
+   "          marriage(1, 21, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"u\"),",
+   "          marriage(1, 22, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"v\"),",
+   "          marriage(1, 23, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"w\"),",
+   "          marriage(1, 24, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"x\"),",
+   "          marriage(1, 25, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"y\"),",
+   "          marriage(1, 26, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"z\"),",
+   "          marriage(1, 27, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"aa\"),",
+   "          marriage(1, 28, Month.JANUARY, groom=person(\"Иванъ\"), bride=person(\"Анна\"), tag=\"ab\"),",
+   "          marriage(1, 30, Month.JANUARY, groom=person(\"Петръ\"), bride=person(\"Марья\")),),",
+   ")"
+  ]
+ },
+ "expected": {
+  "1900/marriages.py": [
+   {
+    "id": "r1:Маниловка/47-9-755/1900/marriage",
+    "variable": "marriages",
+    "kind": "marriages",
+    "written": {
+     "archive": "ЦГА",
+     "fund": "47",
+     "inventory": "9",
+     "case": "755",
+     "village": "Маниловка",
+     "church": "Церковь",
+     "year": 1900
+    },
+    "records": [
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 1,
+        "month": "january"
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~b",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 2,
+        "month": "january"
+       },
+       "tag": "b"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~b/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~b/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~c",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 3,
+        "month": "january"
+       },
+       "tag": "c"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~c/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~c/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~d",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 4,
+        "month": "january"
+       },
+       "tag": "d"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~d/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~d/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~e",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 5,
+        "month": "january"
+       },
+       "tag": "e"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~e/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~e/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~f",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 6,
+        "month": "january"
+       },
+       "tag": "f"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~f/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~f/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~g",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 7,
+        "month": "january"
+       },
+       "tag": "g"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~g/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~g/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~h",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 8,
+        "month": "january"
+       },
+       "tag": "h"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~h/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~h/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~i",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 9,
+        "month": "january"
+       },
+       "tag": "i"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~i/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~i/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~j",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 10,
+        "month": "january"
+       },
+       "tag": "j"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~j/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~j/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~k",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 11,
+        "month": "january"
+       },
+       "tag": "k"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~k/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~k/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~l",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 12,
+        "month": "january"
+       },
+       "tag": "l"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~l/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~l/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~m",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 13,
+        "month": "january"
+       },
+       "tag": "m"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~m/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~m/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~n",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 14,
+        "month": "january"
+       },
+       "tag": "n"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~n/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~n/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~o",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 15,
+        "month": "january"
+       },
+       "tag": "o"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~o/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~o/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~p",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 16,
+        "month": "january"
+       },
+       "tag": "p"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~p/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~p/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~q",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 17,
+        "month": "january"
+       },
+       "tag": "q"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~q/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~q/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~r",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 18,
+        "month": "january"
+       },
+       "tag": "r"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~r/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~r/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~s",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 19,
+        "month": "january"
+       },
+       "tag": "s"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~s/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~s/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~t",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 20,
+        "month": "january"
+       },
+       "tag": "t"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~t/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~t/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~u",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 21,
+        "month": "january"
+       },
+       "tag": "u"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~u/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~u/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~v",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 22,
+        "month": "january"
+       },
+       "tag": "v"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~v/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~v/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~w",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 23,
+        "month": "january"
+       },
+       "tag": "w"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~w/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~w/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~x",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 24,
+        "month": "january"
+       },
+       "tag": "x"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~x/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~x/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~y",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 25,
+        "month": "january"
+       },
+       "tag": "y"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~y/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~y/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~z",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 26,
+        "month": "january"
+       },
+       "tag": "z"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~z/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~z/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~aa",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 27,
+        "month": "january"
+       },
+       "tag": "aa"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~aa/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~aa/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~ab",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 28,
+        "month": "january"
+       },
+       "tag": "ab"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~ab/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~ab/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1~2",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 30,
+        "month": "january"
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~2/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Петръ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1~2/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Марья"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

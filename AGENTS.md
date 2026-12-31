@@ -20,6 +20,7 @@ make bootstrap        # .venv with both distributions editable and the dev tools
 make ci               # what CI runs, in its order: lint, tests, the core alone, the ratchets, the reference
 make standalone       # the tests from `git archive HEAD` in a clean venv of the wheels, the sentinel on
 make premerge         # make ci and make standalone: before every merge and release, as CI runs on a PR
+make sync-reference   # the ids and nodes of the sync's invented cases (in make ci); write=1 writes them, base=REV holds the set to REV
 make secrets-check    # gitleaks over `git archive HEAD`
 make stamp v=X.Y.Z    # a version into both distributions (their `version` and the sister pin)
 ```
@@ -115,6 +116,13 @@ it is a persona named by its role — so ids (rule `r1`, a record named as it is
 the names. A new DSL field fails a test until the vocabulary has its row; then
 `python -m verso.core.records.schema --write` (`records-v1.json`). The guide: `docs/records-json.md`.
 
+**The sync reference** (`verso-ru`'s `records/sync_reference/*.json`, `make sync-reference`): a corpus and a Verso server
+sync by the ids and the nodes, each on its own version of this library, and verso-app's tests hold its stores to these
+cases. A case is never rewritten: a new input is a new case, a new step goes last. A change of a rule of the ids or of
+the nodes writes a `changelog.d/<name>.sync.md` that begins «Sync rules changed: » — asked for when an `expected`
+moves, the author's to remember when no case held the rule (then add one). The release's line «Sync rules: …» comes
+from these fragments.
+
 ## Ages in generated text
 
 `verso.ru.ages` owns both age paths and keeps them apart: `split_age` is the tabular parser
@@ -151,7 +159,7 @@ baseline is keyed by what a finding is, never by its message.
 ## Changelog
 
 A change writes its entry in `changelog.d/`, never in `CHANGELOG.md`: a file of its own,
-`<name>.<section>.md` — the branch's name, and `summary` (the version's prose: what moves for a corpus)
+`<name>.<section>.md` — the branch's name, `summary` (the version's prose: what moves for a corpus), `sync` (a changed rule of the sync)
 or a section of Keep a Changelog (`added`, `changed`, `deprecated`, `removed`, `fixed`, `security`,
 `notes`: a Markdown list). Two PRs never meet in one file. `changelog.d/README.md` is the format;
 `tests/repo/test_public_texts.py` holds the fragments to it and to the changelog's own checks (no phase

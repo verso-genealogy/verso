@@ -85,6 +85,7 @@ def test_changelog_gathers_the_fragments_under_the_version_and_removes_them(tmp_
     assert (root / release.CHANGELOG).read_text(encoding="utf-8") == _PREAMBLE + (
         "## 0.1.2 — 2020-02-03\n\n"
         "What moves for a corpus.\n\nAnother paragraph.\n\n"
+        "Sync rules: unchanged.\n\n"
         "### Added\n\n- A new command.\n\n"
         "### Deprecated\n\n- An old name.\n\n"
         "### Fixed\n\n- A second fix,\n  wrapped.\n- A third fix.\n- And a fourth.\n\n") + _OLDER
@@ -92,11 +93,19 @@ def test_changelog_gathers_the_fragments_under_the_version_and_removes_them(tmp_
     assert root / release.CHANGELOG in written and len(written) == 7
 
 
+def test_a_version_says_what_changed_in_the_sync_rules(tmp_path: Path):
+    root = _changelog(tmp_path, {"b.sync.md": "Sync rules changed: a repeat is counted by its leaf.\n", "a.summary.md": "Prose.\n",
+                                 "a.added.md": "- New.\n"})
+    release.gather("0.1.2", "2020-02-03", root)
+    assert (root / release.CHANGELOG).read_text(encoding="utf-8") == _PREAMBLE + (
+        "## 0.1.2 — 2020-02-03\n\nProse.\n\nSync rules changed: a repeat is counted by its leaf.\n\n### Added\n\n- New.\n\n") + _OLDER
+
+
 def test_changelog_with_no_version_yet_takes_the_first(tmp_path: Path):
     root = _changelog(tmp_path, {"x.changed.md": "- Changed.\n"}, text=_PREAMBLE)
     release.gather("0.1.0", "2020-01-01", root)
     assert (root / release.CHANGELOG).read_text(encoding="utf-8") == \
-        _PREAMBLE + "## 0.1.0 — 2020-01-01\n\n### Changed\n\n- Changed.\n"
+        _PREAMBLE + "## 0.1.0 — 2020-01-01\n\nSync rules: unchanged.\n\n### Changed\n\n- Changed.\n"
 
 
 @pytest.mark.parametrize(("name", "body", "said"), [
@@ -107,6 +116,8 @@ def test_changelog_with_no_version_yet_takes_the_first(tmp_path: Path):
     ("x.added.md", "\n\n", "пустой"),
     ("x.added.md", "An item not in a list.\n", "список Markdown"),
     ("x.summary.md", "- a list\n", "не список"),
+    ("x.sync.md", "- Sync rules changed: a list\n", "sync — абзац"),
+    ("x.sync.md", "Sync rules: unchanged.\n", "Sync rules changed:"),
     ("x.added.md", "- x\n\n### Added\n", "без заголовков"),
     ("x.added.md", "  - one\n  - two\n", "с отступом"),
 ])
@@ -156,4 +167,4 @@ def test_changelog_puts_the_version_above_the_newest_version_not_another_heading
     root = _changelog(tmp_path, {"x.fixed.md": "- x\n"}, text=preamble + _OLDER)
     release.gather("0.1.2", "2020-02-03", root)
     assert (root / release.CHANGELOG).read_text(encoding="utf-8") == \
-        preamble + "## 0.1.2 — 2020-02-03\n\n### Fixed\n\n- x\n\n" + _OLDER
+        preamble + "## 0.1.2 — 2020-02-03\n\nSync rules: unchanged.\n\n### Fixed\n\n- x\n\n" + _OLDER

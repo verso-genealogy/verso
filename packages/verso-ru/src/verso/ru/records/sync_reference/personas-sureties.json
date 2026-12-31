@@ -1,0 +1,105 @@
+{
+ "about": "A wedding's sureties by their slots, each with its side; the ages of the couple.",
+ "village": "Маниловка",
+ "roles_by_sex": false,
+ "files": {
+  "1900/marriages.py": [
+   "from verso.ru.dsl import Month, Side, marriage, marriage_records, page, person",
+   "",
+   "marriages = marriage_records(",
+   "    \"ЦГА\", \"47\", \"9\", \"755\", \"Маниловка\", \"Церковь\", 1900,",
+   "    *page(\"1\",",
+   "          marriage(1, 9, Month.JANUARY, groom=person(\"Иванъ\", \"Ивановъ\"), bride=person(\"Анна\", \"Петрова\"), groom_age=\"17 л 2 мес\", bride_age=18, witness1=person(\"Петръ\", \"Ивановъ\", side=Side.GROOM), witness3=person(\"Василій\", \"Петровъ\", side=Side.BRIDE)),),",
+   ")"
+  ]
+ },
+ "expected": {
+  "1900/marriages.py": [
+   {
+    "id": "r1:Маниловка/47-9-755/1900/marriage",
+    "variable": "marriages",
+    "kind": "marriages",
+    "written": {
+     "archive": "ЦГА",
+     "fund": "47",
+     "inventory": "9",
+     "case": "755",
+     "village": "Маниловка",
+     "church": "Церковь",
+     "year": 1900
+    },
+    "records": [
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/marriage/1",
+      "kind": "marriage",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "marriage": {
+        "day": 9,
+        "month": "january"
+       },
+       "groom_age": "17 л 2 мес",
+       "bride_age": 18
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1/groom",
+        "role": "groom",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         },
+         "patronymic": {
+          "original": "Ивановъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1/bride",
+        "role": "bride",
+        "written": {
+         "given": {
+          "original": "Анна"
+         },
+         "patronymic": {
+          "original": "Петрова"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1/witness1",
+        "role": "witness",
+        "slot": 1,
+        "written": {
+         "given": {
+          "original": "Петръ"
+         },
+         "patronymic": {
+          "original": "Ивановъ"
+         },
+         "side": "groom"
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/marriage/1/witness3",
+        "role": "witness",
+        "slot": 3,
+        "written": {
+         "given": {
+          "original": "Василій"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         },
+         "side": "bride"
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

@@ -1,0 +1,422 @@
+{
+ "about": "A roll's households, their members by their numbers in the source, the second household over two leaves; a numberless one.",
+ "village": "Маниловка",
+ "roles_by_sex": false,
+ "files": {
+  "1858/roll.py": [
+   "from verso.ru.dsl import CensusRole, census_records, household, member, page, person",
+   "from verso.ru.dsl.statuses import PEASANT_FEMALE, PEASANT_MALE",
+   "",
+   "census = census_records(",
+   "    \"ЦГА\", \"47\", \"9\", \"60\", \"Маниловка\", 1858,",
+   "    *page(\"3\",",
+   "          household(\"1\",",
+   "                    member(1, person(\"Иванъ\", \"Петровъ\", status=PEASANT_MALE), CensusRole.HEAD, age=48, previous_age=39),",
+   "                    member(2, person(\"Марья\", \"Иванова\", status=PEASANT_FEMALE), CensusRole.WIFE, age=45),",
+   "                    member(3, person(\"Петръ\"), CensusRole.SON, ref_member=1, age=\"6 мес\"),",
+   "                    member(4, person(\"Василій\"), CensusRole.SON, ref_member=1, previous_age=12, departure_year=1855,",
+   "                           departure_reason=\"умер\")),",
+   "          household(\"2\",",
+   "                    member(1, person(\"Андрей\", \"Петровъ\"), CensusRole.HEAD, age=30))),",
+   "    *page(\"3об\",",
+   "          household(None,",
+   "                    member(1, person(\"Анна\", \"Петрова\"), CensusRole.HEAD, age=50))),",
+   "    prev_revision_year=1850,",
+   ")"
+  ]
+ },
+ "expected": {
+  "1858/roll.py": [
+   {
+    "id": "r1:Маниловка/47-9-60/1858/household",
+    "variable": "census",
+    "kind": "census",
+    "written": {
+     "archive": "ЦГА",
+     "fund": "47",
+     "inventory": "9",
+     "case": "60",
+     "village": "Маниловка",
+     "year": 1858,
+     "prev_revision_year": 1850
+    },
+    "records": [
+     {
+      "page": "3",
+      "id": "r1:Маниловка/47-9-60/1858/household/1",
+      "kind": "household",
+      "review": "reviewed",
+      "written": {
+       "family_id": "1"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-60/1858/household/1/member1",
+        "role": "member",
+        "slot": 1,
+        "link": {
+         "written": {
+          "number": 1,
+          "role": "head",
+          "age": 48,
+          "previous_age": 39
+         }
+        },
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         },
+         "status": {
+          "text": "крестьянин",
+          "gender": "male"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-60/1858/household/1/member2",
+        "role": "member",
+        "slot": 2,
+        "link": {
+         "written": {
+          "number": 2,
+          "role": "wife",
+          "age": 45
+         }
+        },
+        "written": {
+         "given": {
+          "original": "Марья"
+         },
+         "patronymic": {
+          "original": "Иванова"
+         },
+         "status": {
+          "text": "крестьянка",
+          "gender": "female"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-60/1858/household/1/member3",
+        "role": "member",
+        "slot": 3,
+        "link": {
+         "written": {
+          "number": 3,
+          "role": "son",
+          "ref_member": 1,
+          "age": "6 мес"
+         }
+        },
+        "written": {
+         "given": {
+          "original": "Петръ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-60/1858/household/1/member4",
+        "role": "member",
+        "slot": 4,
+        "link": {
+         "written": {
+          "number": 4,
+          "role": "son",
+          "ref_member": 1,
+          "previous_age": 12,
+          "departure": {
+           "year": 1855,
+           "reason": "умер"
+          }
+         }
+        },
+        "written": {
+         "given": {
+          "original": "Василій"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "3",
+      "id": "r1:Маниловка/47-9-60/1858/household/2",
+      "kind": "household",
+      "review": "reviewed",
+      "written": {
+       "family_id": "2"
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-60/1858/household/2/member1",
+        "role": "member",
+        "slot": 1,
+        "link": {
+         "written": {
+          "number": 1,
+          "role": "head",
+          "age": 30
+         }
+        },
+        "written": {
+         "given": {
+          "original": "Андрей"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "3об",
+      "id": "r1:Маниловка/47-9-60/1858/household/_1",
+      "kind": "household",
+      "review": "reviewed",
+      "written": {
+       "family_id": null
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-60/1858/household/_1/member1",
+        "role": "member",
+        "slot": 1,
+        "link": {
+         "written": {
+          "number": 1,
+          "role": "head",
+          "age": 50
+         }
+        },
+        "written": {
+         "given": {
+          "original": "Анна"
+         },
+         "patronymic": {
+          "original": "Петрова"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "steps": [
+  {
+   "op": "move",
+   "record": "r1:Маниловка/47-9-60/1858/household/2",
+   "becomes": "r1:Маниловка/47-9-60/1858/household/2",
+   "files": {
+    "1858/roll.py": [
+     "from verso.ru.dsl import CensusRole, census_records, household, member, page, person",
+     "from verso.ru.dsl.statuses import PEASANT_FEMALE, PEASANT_MALE",
+     "",
+     "census = census_records(",
+     "    \"ЦГА\", \"47\", \"9\", \"60\", \"Маниловка\", 1858,",
+     "    *page(\"3\",",
+     "          household(\"2\",",
+     "                    member(1, person(\"Андрей\", \"Петровъ\"), CensusRole.HEAD, age=30)),",
+     "          household(\"1\",",
+     "                    member(1, person(\"Иванъ\", \"Петровъ\", status=PEASANT_MALE), CensusRole.HEAD, age=48, previous_age=39),",
+     "                    member(2, person(\"Марья\", \"Иванова\", status=PEASANT_FEMALE), CensusRole.WIFE, age=45),",
+     "                    member(3, person(\"Петръ\"), CensusRole.SON, ref_member=1, age=\"6 мес\"),",
+     "                    member(4, person(\"Василій\"), CensusRole.SON, ref_member=1, previous_age=12, departure_year=1855,",
+     "                           departure_reason=\"умер\"))),",
+     "    *page(\"3об\",",
+     "          household(None,",
+     "                    member(1, person(\"Анна\", \"Петрова\"), CensusRole.HEAD, age=50))),",
+     "    prev_revision_year=1850,",
+     ")"
+    ]
+   },
+   "expected": {
+    "1858/roll.py": [
+     {
+      "id": "r1:Маниловка/47-9-60/1858/household",
+      "variable": "census",
+      "kind": "census",
+      "written": {
+       "archive": "ЦГА",
+       "fund": "47",
+       "inventory": "9",
+       "case": "60",
+       "village": "Маниловка",
+       "year": 1858,
+       "prev_revision_year": 1850
+      },
+      "records": [
+       {
+        "page": "3",
+        "id": "r1:Маниловка/47-9-60/1858/household/2",
+        "kind": "household",
+        "review": "reviewed",
+        "written": {
+         "family_id": "2"
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-60/1858/household/2/member1",
+          "role": "member",
+          "slot": 1,
+          "link": {
+           "written": {
+            "number": 1,
+            "role": "head",
+            "age": 30
+           }
+          },
+          "written": {
+           "given": {
+            "original": "Андрей"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "3",
+        "id": "r1:Маниловка/47-9-60/1858/household/1",
+        "kind": "household",
+        "review": "reviewed",
+        "written": {
+         "family_id": "1"
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-60/1858/household/1/member1",
+          "role": "member",
+          "slot": 1,
+          "link": {
+           "written": {
+            "number": 1,
+            "role": "head",
+            "age": 48,
+            "previous_age": 39
+           }
+          },
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           },
+           "status": {
+            "text": "крестьянин",
+            "gender": "male"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-60/1858/household/1/member2",
+          "role": "member",
+          "slot": 2,
+          "link": {
+           "written": {
+            "number": 2,
+            "role": "wife",
+            "age": 45
+           }
+          },
+          "written": {
+           "given": {
+            "original": "Марья"
+           },
+           "patronymic": {
+            "original": "Иванова"
+           },
+           "status": {
+            "text": "крестьянка",
+            "gender": "female"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-60/1858/household/1/member3",
+          "role": "member",
+          "slot": 3,
+          "link": {
+           "written": {
+            "number": 3,
+            "role": "son",
+            "ref_member": 1,
+            "age": "6 мес"
+           }
+          },
+          "written": {
+           "given": {
+            "original": "Петръ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-60/1858/household/1/member4",
+          "role": "member",
+          "slot": 4,
+          "link": {
+           "written": {
+            "number": 4,
+            "role": "son",
+            "ref_member": 1,
+            "previous_age": 12,
+            "departure": {
+             "year": 1855,
+             "reason": "умер"
+            }
+           }
+          },
+          "written": {
+           "given": {
+            "original": "Василій"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "3об",
+        "id": "r1:Маниловка/47-9-60/1858/household/_1",
+        "kind": "household",
+        "review": "reviewed",
+        "written": {
+         "family_id": null
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-60/1858/household/_1/member1",
+          "role": "member",
+          "slot": 1,
+          "link": {
+           "written": {
+            "number": 1,
+            "role": "head",
+            "age": 50
+           }
+          },
+          "written": {
+           "given": {
+            "original": "Анна"
+           },
+           "patronymic": {
+            "original": "Петрова"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

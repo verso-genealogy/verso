@@ -1,0 +1,943 @@
+{
+ "about": "A village that names its godparents by sex (`r1_tags`): `godfather`, `godmother`, the second of one sex `godfather2`, the stated sex over the slot's; and a birth typed on a page is named alike.",
+ "village": "Маниловка",
+ "roles_by_sex": true,
+ "files": {
+  "1900/births.py": [
+   "from verso.ru.dsl import Gender, Month, Relationship, birth, birth_records, page, person, relative",
+   "",
+   "births = birth_records(",
+   "    \"ЦГА\", \"47\", \"9\", \"755\", \"Маниловка\", \"Церковь\", 1900,",
+   "    *page(\"1\",",
+   "          birth(1, Gender.MALE, 3, 4, Month.JANUARY, Month.JANUARY, child=person(\"Иванъ\"), father=person(\"Иванъ\", \"Петровъ\"), god_parent1=person(\"Василій\", \"Петровъ\"), god_parent2=person(\"Анна\", \"Иванова\")),",
+   "          birth(2, Gender.MALE, 5, 6, Month.JANUARY, Month.JANUARY, child=person(\"Петръ\"), father=person(\"Иванъ\", \"Петровъ\"), god_parent1=person(\"Андрей\"), god_parent3=person(\"Иванъ\"), relatives=[relative(person(\"Петръ\", \"Ивановъ\"), Relationship.FATHER, \"восприемника №1\")]),",
+   "          birth(3, Gender.MALE, 7, 8, Month.JANUARY, Month.JANUARY, child=person(\"Василій\"), father=person(\"Иванъ\", \"Петровъ\"), god_parent1=person(\"Марья\", gender=Gender.FEMALE), god_parent4=person(\"Анна\")),),",
+   ")"
+  ]
+ },
+ "expected": {
+  "1900/births.py": [
+   {
+    "id": "r1:Маниловка/47-9-755/1900/birth",
+    "variable": "births",
+    "kind": "births",
+    "written": {
+     "archive": "ЦГА",
+     "fund": "47",
+     "inventory": "9",
+     "case": "755",
+     "village": "Маниловка",
+     "church": "Церковь",
+     "year": 1900
+    },
+    "records": [
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/birth/m1",
+      "kind": "birth",
+      "review": "reviewed",
+      "written": {
+       "number": 1,
+       "gender": "male",
+       "birth": {
+        "day": 3,
+        "month": "january"
+       },
+       "baptism": {
+        "day": 4,
+        "month": "january"
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/birth/m1/child",
+        "role": "child",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/birth/m1/father",
+        "role": "father",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/birth/m1/godfather",
+        "role": "godparent",
+        "slot": 1,
+        "written": {
+         "given": {
+          "original": "Василій"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/birth/m1/godmother",
+        "role": "godparent",
+        "slot": 2,
+        "written": {
+         "given": {
+          "original": "Анна"
+         },
+         "patronymic": {
+          "original": "Иванова"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/birth/m2",
+      "kind": "birth",
+      "review": "reviewed",
+      "written": {
+       "number": 2,
+       "gender": "male",
+       "birth": {
+        "day": 5,
+        "month": "january"
+       },
+       "baptism": {
+        "day": 6,
+        "month": "january"
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/birth/m2/child",
+        "role": "child",
+        "written": {
+         "given": {
+          "original": "Петръ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/birth/m2/father",
+        "role": "father",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/birth/m2/godfather",
+        "role": "godparent",
+        "slot": 1,
+        "written": {
+         "given": {
+          "original": "Андрей"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/birth/m2/godfather2",
+        "role": "godparent",
+        "slot": 3,
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/birth/m2/relative1",
+        "role": "relative",
+        "slot": 1,
+        "link": {
+         "written": {
+          "relationship": "father",
+          "relationship_ref": "восприемника №1"
+         }
+        },
+        "written": {
+         "given": {
+          "original": "Петръ"
+         },
+         "patronymic": {
+          "original": "Ивановъ"
+         }
+        }
+       }
+      ]
+     },
+     {
+      "page": "1",
+      "id": "r1:Маниловка/47-9-755/1900/birth/m3",
+      "kind": "birth",
+      "review": "reviewed",
+      "written": {
+       "number": 3,
+       "gender": "male",
+       "birth": {
+        "day": 7,
+        "month": "january"
+       },
+       "baptism": {
+        "day": 8,
+        "month": "january"
+       }
+      },
+      "persons": [
+       {
+        "id": "r1:Маниловка/47-9-755/1900/birth/m3/child",
+        "role": "child",
+        "written": {
+         "given": {
+          "original": "Василій"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/birth/m3/father",
+        "role": "father",
+        "written": {
+         "given": {
+          "original": "Иванъ"
+         },
+         "patronymic": {
+          "original": "Петровъ"
+         }
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/birth/m3/godmother",
+        "role": "godparent",
+        "slot": 1,
+        "written": {
+         "given": {
+          "original": "Марья"
+         },
+         "gender": "female"
+        }
+       },
+       {
+        "id": "r1:Маниловка/47-9-755/1900/birth/m3/godmother2",
+        "role": "godparent",
+        "slot": 4,
+        "written": {
+         "given": {
+          "original": "Анна"
+         }
+        }
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "steps": [
+  {
+   "op": "create",
+   "record": "r1:Маниловка/47-9-755/1900/birth/m4",
+   "fields": [
+    {
+     "op": "set",
+     "path": "number",
+     "value": 4
+    },
+    {
+     "op": "set",
+     "path": "gender",
+     "value": "male"
+    },
+    {
+     "op": "set",
+     "path": "birth.day",
+     "value": 9
+    },
+    {
+     "op": "set",
+     "path": "birth.month",
+     "value": "january"
+    },
+    {
+     "op": "set",
+     "path": "baptism.day",
+     "value": 10
+    },
+    {
+     "op": "set",
+     "path": "baptism.month",
+     "value": "january"
+    },
+    {
+     "op": "add",
+     "path": "child",
+     "value": {
+      "given.original": "Семенъ"
+     }
+    },
+    {
+     "op": "add",
+     "path": "father",
+     "value": {
+      "given.original": "Иванъ",
+      "patronymic.original": "Петровъ"
+     }
+    },
+    {
+     "op": "add",
+     "path": "godparent/1",
+     "value": {
+      "given.original": "Василій",
+      "patronymic.original": "Петровъ"
+     }
+    },
+    {
+     "op": "add",
+     "path": "godparent/2",
+     "value": {
+      "given.original": "Анна",
+      "patronymic.original": "Иванова"
+     }
+    }
+   ],
+   "files": {
+    "1900/births.py": [
+     "from verso.ru.dsl import Gender, Month, Relationship, birth, birth_records, page, person, relative",
+     "",
+     "births = birth_records(",
+     "    \"ЦГА\", \"47\", \"9\", \"755\", \"Маниловка\", \"Церковь\", 1900,",
+     "    *page(\"1\",",
+     "          birth(1, Gender.MALE, 3, 4, Month.JANUARY, Month.JANUARY, child=person(\"Иванъ\"), father=person(\"Иванъ\", \"Петровъ\"), god_parent1=person(\"Василій\", \"Петровъ\"), god_parent2=person(\"Анна\", \"Иванова\")),",
+     "          birth(2, Gender.MALE, 5, 6, Month.JANUARY, Month.JANUARY, child=person(\"Петръ\"), father=person(\"Иванъ\", \"Петровъ\"), god_parent1=person(\"Андрей\"), god_parent3=person(\"Иванъ\"), relatives=[relative(person(\"Петръ\", \"Ивановъ\"), Relationship.FATHER, \"восприемника №1\")]),",
+     "          birth(3, Gender.MALE, 7, 8, Month.JANUARY, Month.JANUARY, child=person(\"Василій\"), father=person(\"Иванъ\", \"Петровъ\"), god_parent1=person(\"Марья\", gender=Gender.FEMALE), god_parent4=person(\"Анна\")),",
+     "          birth(4, Gender.MALE, 9, 10, Month.JANUARY, Month.JANUARY, child=person(\"Семенъ\"), father=person(\"Иванъ\", \"Петровъ\"), god_parent1=person(\"Василій\", \"Петровъ\"), god_parent2=person(\"Анна\", \"Иванова\")),),",
+     ")"
+    ]
+   },
+   "expected": {
+    "1900/births.py": [
+     {
+      "id": "r1:Маниловка/47-9-755/1900/birth",
+      "variable": "births",
+      "kind": "births",
+      "written": {
+       "archive": "ЦГА",
+       "fund": "47",
+       "inventory": "9",
+       "case": "755",
+       "village": "Маниловка",
+       "church": "Церковь",
+       "year": 1900
+      },
+      "records": [
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755/1900/birth/m1",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": 1,
+         "gender": "male",
+         "birth": {
+          "day": 3,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 4,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m1/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m1/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m1/godfather",
+          "role": "godparent",
+          "slot": 1,
+          "written": {
+           "given": {
+            "original": "Василій"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m1/godmother",
+          "role": "godparent",
+          "slot": 2,
+          "written": {
+           "given": {
+            "original": "Анна"
+           },
+           "patronymic": {
+            "original": "Иванова"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755/1900/birth/m2",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": 2,
+         "gender": "male",
+         "birth": {
+          "day": 5,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 6,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m2/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Петръ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m2/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m2/godfather",
+          "role": "godparent",
+          "slot": 1,
+          "written": {
+           "given": {
+            "original": "Андрей"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m2/godfather2",
+          "role": "godparent",
+          "slot": 3,
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m2/relative1",
+          "role": "relative",
+          "slot": 1,
+          "link": {
+           "written": {
+            "relationship": "father",
+            "relationship_ref": "восприемника №1"
+           }
+          },
+          "written": {
+           "given": {
+            "original": "Петръ"
+           },
+           "patronymic": {
+            "original": "Ивановъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755/1900/birth/m3",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": 3,
+         "gender": "male",
+         "birth": {
+          "day": 7,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 8,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m3/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Василій"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m3/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m3/godmother",
+          "role": "godparent",
+          "slot": 1,
+          "written": {
+           "given": {
+            "original": "Марья"
+           },
+           "gender": "female"
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m3/godmother2",
+          "role": "godparent",
+          "slot": 4,
+          "written": {
+           "given": {
+            "original": "Анна"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755/1900/birth/m4",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": 4,
+         "gender": "male",
+         "birth": {
+          "day": 9,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 10,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m4/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Семенъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m4/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m4/godfather",
+          "role": "godparent",
+          "slot": 1,
+          "written": {
+           "given": {
+            "original": "Василій"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m4/godmother",
+          "role": "godparent",
+          "slot": 2,
+          "written": {
+           "given": {
+            "original": "Анна"
+           },
+           "patronymic": {
+            "original": "Иванова"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "op": "edit",
+   "record": "r1:Маниловка/47-9-755/1900/birth/m1",
+   "becomes": "r1:Маниловка/47-9-755/1900/birth/m1",
+   "files": {
+    "1900/births.py": [
+     "from verso.ru.dsl import Gender, Month, Relationship, birth, birth_records, page, person, relative",
+     "",
+     "births = birth_records(",
+     "    \"ЦГА\", \"47\", \"9\", \"755\", \"Маниловка\", \"Церковь\", 1900,",
+     "    *page(\"1\",",
+     "          birth(1, Gender.MALE, 3, 4, Month.JANUARY, Month.JANUARY, child=person(\"Иванъ\"), father=person(\"Иванъ\", \"Петровъ\"), god_parent1=person(\"Анна\", \"Иванова\", gender=Gender.FEMALE), god_parent2=person(\"Василій\", \"Петровъ\", gender=Gender.MALE)),",
+     "          birth(2, Gender.MALE, 5, 6, Month.JANUARY, Month.JANUARY, child=person(\"Петръ\"), father=person(\"Иванъ\", \"Петровъ\"), god_parent1=person(\"Андрей\"), god_parent3=person(\"Иванъ\"), relatives=[relative(person(\"Петръ\", \"Ивановъ\"), Relationship.FATHER, \"восприемника №1\")]),",
+     "          birth(3, Gender.MALE, 7, 8, Month.JANUARY, Month.JANUARY, child=person(\"Василій\"), father=person(\"Иванъ\", \"Петровъ\"), god_parent1=person(\"Марья\", gender=Gender.FEMALE), god_parent4=person(\"Анна\")),",
+     "          birth(4, Gender.MALE, 9, 10, Month.JANUARY, Month.JANUARY, child=person(\"Семенъ\"), father=person(\"Иванъ\", \"Петровъ\"), god_parent1=person(\"Василій\", \"Петровъ\"), god_parent2=person(\"Анна\", \"Иванова\")),),",
+     ")"
+    ]
+   },
+   "expected": {
+    "1900/births.py": [
+     {
+      "id": "r1:Маниловка/47-9-755/1900/birth",
+      "variable": "births",
+      "kind": "births",
+      "written": {
+       "archive": "ЦГА",
+       "fund": "47",
+       "inventory": "9",
+       "case": "755",
+       "village": "Маниловка",
+       "church": "Церковь",
+       "year": 1900
+      },
+      "records": [
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755/1900/birth/m1",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": 1,
+         "gender": "male",
+         "birth": {
+          "day": 3,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 4,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m1/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m1/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m1/godmother",
+          "role": "godparent",
+          "slot": 1,
+          "written": {
+           "given": {
+            "original": "Анна"
+           },
+           "patronymic": {
+            "original": "Иванова"
+           },
+           "gender": "female"
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m1/godfather",
+          "role": "godparent",
+          "slot": 2,
+          "written": {
+           "given": {
+            "original": "Василій"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           },
+           "gender": "male"
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755/1900/birth/m2",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": 2,
+         "gender": "male",
+         "birth": {
+          "day": 5,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 6,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m2/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Петръ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m2/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m2/godfather",
+          "role": "godparent",
+          "slot": 1,
+          "written": {
+           "given": {
+            "original": "Андрей"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m2/godfather2",
+          "role": "godparent",
+          "slot": 3,
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m2/relative1",
+          "role": "relative",
+          "slot": 1,
+          "link": {
+           "written": {
+            "relationship": "father",
+            "relationship_ref": "восприемника №1"
+           }
+          },
+          "written": {
+           "given": {
+            "original": "Петръ"
+           },
+           "patronymic": {
+            "original": "Ивановъ"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755/1900/birth/m3",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": 3,
+         "gender": "male",
+         "birth": {
+          "day": 7,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 8,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m3/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Василій"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m3/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m3/godmother",
+          "role": "godparent",
+          "slot": 1,
+          "written": {
+           "given": {
+            "original": "Марья"
+           },
+           "gender": "female"
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m3/godmother2",
+          "role": "godparent",
+          "slot": 4,
+          "written": {
+           "given": {
+            "original": "Анна"
+           }
+          }
+         }
+        ]
+       },
+       {
+        "page": "1",
+        "id": "r1:Маниловка/47-9-755/1900/birth/m4",
+        "kind": "birth",
+        "review": "reviewed",
+        "written": {
+         "number": 4,
+         "gender": "male",
+         "birth": {
+          "day": 9,
+          "month": "january"
+         },
+         "baptism": {
+          "day": 10,
+          "month": "january"
+         }
+        },
+        "persons": [
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m4/child",
+          "role": "child",
+          "written": {
+           "given": {
+            "original": "Семенъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m4/father",
+          "role": "father",
+          "written": {
+           "given": {
+            "original": "Иванъ"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m4/godfather",
+          "role": "godparent",
+          "slot": 1,
+          "written": {
+           "given": {
+            "original": "Василій"
+           },
+           "patronymic": {
+            "original": "Петровъ"
+           }
+          }
+         },
+         {
+          "id": "r1:Маниловка/47-9-755/1900/birth/m4/godmother",
+          "role": "godparent",
+          "slot": 2,
+          "written": {
+           "given": {
+            "original": "Анна"
+           },
+           "patronymic": {
+            "original": "Иванова"
+           }
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}
