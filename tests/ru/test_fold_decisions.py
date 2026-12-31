@@ -14,10 +14,10 @@ from verso.core.folds.codec import decode, encode
 from verso.core.folds.identity import Identity
 from verso.core.folds.load import read_folds
 from verso.core.pipeline.folds import village_identity, village_index
-from verso.ru.consolidation.fold_decisions import Accept, Answer, Decision, Outcome, Pair, Status, decide
+from verso.ru.consolidation.fold_decisions import Accept, Answer, Choose, Decision, Outcome, Pair, Status, decide
 from verso.ru.folds.calls import options_of
 from verso.ru.folds.check import findings
-from verso.ru.folds.vocabulary import Accepted
+from verso.ru.folds.vocabulary import Accepted, Baptism, Birth, Date, Death, Event
 
 WITNESS = "r1:Заманиловка/12-3-45/1849/marriage/3/witness1"
 GROOM = "r1:Заманиловка/12-3-45/1849/marriage/3/groom"
@@ -462,3 +462,113 @@ def test_a_disagreement_is_accepted_by_the_codes_it_is_told_with() -> None:
     from verso.ru.facts import across
     from verso.ru.folds import vocabulary
     assert vocabulary.CHECKS == tuple(c for c in across.CHECKS if c not in across.ANSWERS)
+
+
+# ── the right reading ───────────────────────────────────────────────────────────────────────────────────────────
+
+_BRJUKVIN = "persons/brjukvin.py"
+_BRIDES = 'name=Name(patronymic="Ильинична")'
+
+
+def test_a_chosen_name_is_written_and_taken_out(tmp_path: Path) -> None:
+    """Where the person says nothing yet, and where it says other words of the name: they stay."""
+    with _village(tmp_path, tree=True) as v:
+        before = _files(v)
+        assert _written(v, Choose(BRIDE, "patronymic", "Ильинична")).files == (_BRJUKVIN,)
+        assert f'\n       {_BRIDES})' in _files(v)[_BRJUKVIN]
+        _written(v, Choose(BRIDE, "patronymic", None))
+        assert _files(v) == before
+        _written(v, Choose(GROOM, "patronymic", "Ильич"))
+        _written(v, Choose(FATHER, "given", "Фома"))
+        assert 'name=Name(given="Фома", patronymic="Ильич", surname="Брюквин", aliases=["Брюквинъ"]),' in _files(v)[_BRJUKVIN]
+        _written(v, Choose(GROOM, "patronymic", "Лукич"))
+        _written(v, Choose(GROOM, "patronymic", None))
+        _written(v, Choose(GROOM, "given", None))
+        assert _files(v) == before
+
+
+def test_a_name_chosen_is_no_other_form_of_itself(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        _written(v, Choose(GROOM, "surname", "Брюквинъ"))
+        assert 'name=Name(surname="Брюквинъ"),' in _files(v)[_BRJUKVIN]
+
+
+def _fixed(v: Path, person: str = _FOMA) -> tuple[object, ...]:
+    held = _identity(v).person(person)
+    assert held is not None
+    return options_of(held).fixed
+
+
+def test_chosen_days_are_written_and_taken_out(tmp_path: Path) -> None:
+    with _village(tmp_path, tree=True) as v:
+        before = _files(v)
+        both: tuple[Event, ...] = (Birth(Date(1829, 5, 2)), Baptism(Date(1829, 5, 4)))
+        _written(v, Choose(GROOM, "birth", both))
+        assert 'fixed=[Residence("Заманиловка"), Birth(Date(1829, 5, 2)), Baptism(Date(1829, 5, 4))])' in _files(v)[_BRJUKVIN]
+        _written(v, Choose(GROOM, "birth", (Birth(Date(1830, circa=True)),)))
+        assert _fixed(v)[1:] == (Birth(Date(1830, circa=True)),), "the baptism went with the other day"
+        _written(v, Choose(GROOM, "death", (Death(after=1890),)))
+        assert "Death(after=1890)" in _files(v)[_BRJUKVIN]
+        _written(v, Choose(GROOM, "death", (Death(Date(1890, 3, range="between", end_year=1891)),)))
+        assert 'Death(Date(1890, 3, range="between", end_year=1891))' in _files(v)[_BRJUKVIN]
+        _written(v, Choose(GROOM, "death", None))
+        _written(v, Choose(GROOM, "birth", None))
+        assert _files(v) == before
+
+
+def test_a_place_stays_when_the_day_is_chosen(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        text = _files(v)[_BRJUKVIN]
+        said = text.replace('fixed=[Residence("Заманиловка")]', 'fixed=[Birth(place="Заманиловка"), Residence("Заманиловка")]')
+        (v / _BRJUKVIN).write_text(said.replace("import Death", "import Birth, Death"), encoding="utf-8")
+        before = _files(v)
+        _written(v, Choose(GROOM, "birth", (Birth(Date(1829)),)))
+        assert 'Birth(Date(1829), place="Заманиловка")' in _files(v)[_BRJUKVIN]
+        _written(v, Choose(GROOM, "birth", None))
+        assert _files(v) == before
+
+
+def test_a_choice_that_is_not_written(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        assert _decide(v, Choose(WITNESS, "given", None)).status is Status.ALREADY
+        for wrong in (Choose(WITNESS, "given", "Савва"), Choose(GROOM, "maiden", "Брюквин"), Choose(GROOM, "given", " "),
+                      Choose(GROOM, "given", (Birth(Date(1829)),)), Choose(GROOM, "birth", "1829"), Choose(GROOM, "birth", ()),
+                      Choose(GROOM, "birth", (Death(Date(1829)),)), Choose(GROOM, "birth", (Birth(Date(1829), "Заманиловка"),)),
+                      Choose(GROOM, "birth", (Birth(Date(1829)), Birth(Date(1830))))):
+            _refused(v, wrong)
+        (v / _BRJUKVIN).write_text(_files(v)[_BRJUKVIN].replace(
+            'fixed=[Residence("Заманиловка")]', 'fixed=[  # по рассказам семьи\n              Residence("Заманиловка")]'), encoding="utf-8")
+        assert "fixed=" in _refused(v, Choose(GROOM, "birth", (Birth(Date(1829)),)))
+        _written(v, Choose(GROOM, "given", "Фома"))
+
+
+def test_options_a_helper_builds_are_a_hand_s(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        text = _files(v)[_BRJUKVIN].replace('name=Name(surname="Брюквин", aliases=["Брюквинъ"])', "name=BRJUKVIN").replace(
+            'fixed=[Residence("Заманиловка")]', "fixed=HOME").replace(
+            "\n\n", '\n\nBRJUKVIN = Name(surname="Брюквин")\nHOME = [Residence("Заманиловка")]\n\n', 1)
+        (v / _BRJUKVIN).write_text(text, encoding="utf-8")
+        assert "name=" in _refused(v, Choose(GROOM, "given", "Фома"))
+        assert "fixed=" in _refused(v, Choose(GROOM, "birth", (Birth(Date(1829)),)))
+
+
+def test_a_note_beside_an_option_is_not_parted_from_it(tmp_path: Path) -> None:
+    with _village(tmp_path) as v:
+        option = 'name=Name(surname="Брюквин", aliases=["Брюквинъ"])'
+        text = _files(v)[_BRJUKVIN]
+        end = text.index(option) + len(option)
+        tail = text[end:end + 1]
+        (v / _BRJUKVIN).write_text(f"{text[:end]}{tail if tail == ',' else ','}  # по метрике\n       {text[end + (tail == ','):].lstrip()}", encoding="utf-8")
+        assert "name=" in _refused(v, Choose(GROOM, "surname", None))
+        assert "name=" in _refused(v, Choose(GROOM, "given", "Фома"))
+
+
+def test_the_translation_takes_the_chosen_reading(tmp_path: Path) -> None:
+    """The profile the village's translation gives the person says it, whichever record says another."""
+    from verso.ru.pipeline.translate import translate_village
+    with _village(tmp_path, tree=True) as v:
+        _written(v, Choose(GROOM, "patronymic", "Ильич"))
+        _written(v, Choose(GROOM, "birth", (Birth(Date(1829, 5, 2)),)))
+        profile = translate_village(v)[0].canonical_profiles()[_FOMA]
+        assert profile.birth is not None and profile.birth.date is not None
+        assert (profile.middle_name, profile.birth.date.year) == ("Ильич", 1829)

@@ -3481,6 +3481,11 @@ no_call = "{person}: no person(…) written out in {file}"
 no_entry = "{person}: no geni(…) written out in geni.py"
 different_unwritten = "{site}: this different(…) is not a call of its own in the file — correct it by hand"
 shared_line = "{file}:{line}: another call stands on the same line — correct it by hand"
+part = "{part}: no part of a person a reading is chosen of (known: {parts})"
+value = "{value}: neither a name nor days a fold may say"
+not_folded = "{id}: no person(…) folds this mention, so there is nowhere to write the choice"
+option_by_hand = "{person}: {option}= is not written out as the writer writes it — correct it by hand"
+option_noted = "{person}: a comment stands in {option}= or after it — correct it by hand"
 
 [folds.migrate]
 description = "Write a village's consolidation config as person folds: persons/*.py and geni.py."

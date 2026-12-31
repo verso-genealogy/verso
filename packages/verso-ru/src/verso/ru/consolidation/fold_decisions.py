@@ -1,4 +1,5 @@
-"""A person's answers about people written into a village's folds: one person, two people, a disagreement known.
+"""A person's answers about people written into a village's folds: one person, two people, a disagreement known, the
+right reading chosen.
 
 The review page's «Люди» asks about two mentions of the records and keeps the answer; the corpus's sync hands the
 answers here. Each is one of
@@ -12,7 +13,11 @@ answers here. Each is one of
   the two struck;
 - `Accept(check, mentions)` — the records of one person disagree and the disagreement is known:
   `accepted=[Accepted("born", "r1:…", …, why="…")]` in the `person(…)` of the mentions; another reason replaces the one
-  written, `accepted=False` takes it back.
+  written, `accepted=False` takes it back;
+- `Choose(mention, part, value)` — which reading is the right one: a part of the name goes into the `name=Name(…)` of
+  the `person(…)` that folds the mention, the days of the birth or of the death into its `fixed=[Birth(Date(…))]`; a
+  value said there before is replaced, its other words — the other parts, the aliases, a place — stay, and `None` takes
+  the choice out.
 
 **One at a time.** Each decision is written, the folds loaded, and what does not load is taken back before the next, so
 one that cannot be written leaves the files as the ones before it left them. What the folds say already is `ALREADY`:
@@ -47,7 +52,7 @@ from verso.ru.consolidation import fold_writer as fw
 from verso.ru.consolidation.fold_writer import Refused
 from verso.ru.folds.calls import options_of
 from verso.ru.folds.text import NO_SURNAME, file_of_slug, named_by_familio, person_literals, q
-from verso.ru.folds.vocabulary import CHECKS
+from verso.ru.folds.vocabulary import CHECKS, Baptism, Birth, Burial, Date, Death, Event, Options
 from verso.ru.messages import t
 
 
@@ -77,7 +82,23 @@ class Accept:
     why: str | None = None
 
 
-Decision = Pair | Accept
+#: The events a choice of the birth or of the death is of.
+_EVENTS: dict[str, tuple[type[Event], ...]] = {"birth": (Birth, Baptism), "death": (Death, Burial)}
+NAME_PARTS = ("given", "patronymic", "surname")
+PARTS = (*NAME_PARTS, *_EVENTS)
+
+
+@dataclass(frozen=True, slots=True)
+class Choose:
+    """The right reading of one thing about the person who folds `mention`: `part` (`PARTS`) of the name in its modern
+    form, or the days of the birth or of the death as events with a date and no place — a baptism beside the birth, a
+    burial beside the death; a day of the two not named is said no more. None takes the choice out."""
+    mention: str
+    part: str
+    value: str | tuple[Event, ...] | None
+
+
+Decision = Pair | Accept | Choose
 
 
 class Status(StrEnum):
@@ -191,6 +212,8 @@ class _Deed:
     def do(self, decision: Decision) -> fw.Written:
         if isinstance(decision, Accept):
             self.accept(decision)
+        elif isinstance(decision, Choose):
+            self.choose(decision)
         elif decision.a == decision.b:
             raise Refused(str(t("folds.decisions.one_mention", id=decision.a)))
         elif decision.answer is Answer.ONE:
@@ -426,6 +449,95 @@ class _Deed:
         pad = ",\n" + " " * fw._column(text, kw.value.elts[0])  # pyright: ignore[reportPrivateUsage]
         self.files.set(rel, fw.set_keyword(text, call, "accepted", f"[{pad.join(kept)}]"))
 
+    # ── the right reading ───────────────────────────────────────────────────────────────────────────────────────
+
+    def choose(self, decision: Choose) -> None:
+        if decision.part not in PARTS:
+            raise Refused(str(t("folds.decisions.part", part=repr(decision.part), parts=", ".join(PARTS))))
+        person = self.state.owner.get(decision.mention)
+        if person is None:
+            if decision.value is None:
+                raise _Already
+            raise Refused(str(t("folds.decisions.not_folded", id=decision.mention)))
+        if decision.part in NAME_PARTS:
+            self._choose_name(person, decision.part, decision.value)
+        else:
+            self._choose_days(person, _EVENTS[decision.part], decision.value)
+
+    def _choose_name(self, person: str, part: str, value: object) -> None:
+        said = self._options(person).name
+        if value is not None and not (isinstance(value, str) and value.strip() and value.isprintable()):
+            raise Refused(str(t("folds.decisions.value", value=repr(value))))
+        if value == (getattr(said, part) if said is not None else None):
+            raise _Already
+        text, kw = self._option(person, "name")
+        words: dict[str, str] = {}
+        if kw is not None:
+            if not isinstance(kw.value, ast.Call) or kw.value.args or any(k.arg is None for k in kw.value.keywords):
+                raise Refused(str(t("folds.decisions.option_by_hand", person=person, option="name")))
+            words = {str(k.arg): ast.get_source_segment(text, k.value) or "" for k in kw.value.keywords}
+        if value is None:
+            words.pop(part, None)
+        else:
+            words[part] = q(value)
+            if said is not None and value in said.aliases:      # no other form of the name any more
+                rest = [q(a) for a in said.aliases if a != value]
+                words.pop("aliases")
+                words |= {"aliases": f"[{', '.join(rest)}]"} if rest else {}
+        order = (*NAME_PARTS, "maiden", "aliases")
+        src = ", ".join(f"{k}={words[k]}" for k in sorted(words, key=order.index))
+        self._put_option(person, "name", f"Name({src})" if words else None, ["Name"])
+
+    def _choose_days(self, person: str, kinds: tuple[type[Event], ...], value: object) -> None:
+        given = value if isinstance(value, tuple) else ()
+        days = {type(e): e.date for e in given if isinstance(e, kinds) and e.date is not None and e.place is None}
+        if value is not None and not (days and len(days) == len(given)):
+            raise Refused(str(t("folds.decisions.value", value=repr(value))))
+        fixed = self._options(person).fixed
+        if days == {type(f): f.date for f in fixed if isinstance(f, kinds) and f.date is not None}:
+            raise _Already
+        text, kw = self._option(person, "fixed")
+        items = kw.value.elts if kw is not None and isinstance(kw.value, ast.List) else []
+        if kw is not None and [_called(i) for i in items] != [type(f).__name__ for f in fixed]:
+            raise Refused(str(t("folds.decisions.option_by_hand", person=person, option="fixed")))
+        out: list[str] = []
+        for item, fact in zip(items, fixed, strict=True):
+            if isinstance(fact, kinds):
+                date = days.pop(type(fact), None)
+                if date is not None or fact.place is not None:
+                    out.append(_event_src(type(fact), date, fact.place))
+            else:
+                out.append(ast.get_source_segment(text, item) or "")
+        out += [_event_src(kind, days[kind], None) for kind in kinds if kind in days]
+        self._put_option(person, "fixed", f"[{', '.join(out)}]" if out else None, ["Date", *(k.__name__ for k in kinds)])
+
+    def _options(self, person: str) -> Options:
+        return options_of(next(p for p in self.state.folds.persons if p.id == person))
+
+    def _option(self, person: str, option: str) -> tuple[str, ast.keyword | None]:
+        """The text of the person's file, and the option of its `person(…)`; refused where a comment stands in it or at the end of its line."""
+        rel = self.state.persons[person].file
+        text = self.files.get(rel)
+        _, call = self._person_call(rel, person)
+        if any(k.arg is None for k in call.keywords):
+            raise Refused(str(t("folds.decisions.option_by_hand", person=person, option=option)))
+        kw = next((k for k in call.keywords if k.arg == option), None)
+        if kw is not None and (_has_comment(ast.get_source_segment(text, kw.value) or "") or _noted_after(text, kw.value)):
+            raise Refused(str(t("folds.decisions.option_noted", person=person, option=option)))
+        return text, kw
+
+    def _put_option(self, person: str, option: str, src: str | None, names: Collection[str]) -> None:
+        """The option written as `src` in the person's call, or gone; what of `names` it calls is imported."""
+        rel = self.state.persons[person].file
+        text, kw = self._option(person, option)
+        _, call = self._person_call(rel, person)
+        if src is None:
+            self.files.set(rel, fw.drop_keyword(text, call, option))
+            return
+        text = fw.append_keyword(text, call, option, src) if kw is None else fw.set_keyword(text, call, option, src)
+        used = {n.func.id for n in ast.walk(ast.parse(src)) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}
+        self.files.set(rel, fw.ensure_import(text, fw.PERSONS_MODULE, used & set(names)))
+
     # ── the files ───────────────────────────────────────────────────────────────────────────────────────────────
 
     def _person_call(self, rel: str, person: str) -> tuple[ast.stmt, ast.Call]:
@@ -454,6 +566,33 @@ def _literal(node: ast.expr) -> str | None:
     return node.value if isinstance(node, ast.Constant) and isinstance(node.value, str) else None
 
 
+def _noted_after(text: str, node: ast.expr) -> bool:
+    """Whether nothing but a comment follows the value to the end of its line."""
+    line = text.splitlines()[(node.end_lineno or 1) - 1].encode()
+    return line[node.end_col_offset or 0:].decode().lstrip(" \t,)]").startswith("#")
+
+
+def _called(node: ast.expr) -> str | None:
+    return node.func.id if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) else None
+
+
+def _event_src(kind: type[Event], date: Date | None, place: str | None) -> str:
+    """An event as a fold writes it: `Birth(Date(1849, 5, 2))`, `Death(after=1874)`."""
+    args: list[str] = []
+    if date is not None:
+        if place is None and date.range in ("after", "before") and date == Date(date.year, range=date.range) and date.year:
+            return f"{kind.__name__}({date.range}={date.year})"
+        parts = [repr(v) for v in (date.year, date.month, date.day)]
+        while parts and parts[-1] == "None":
+            parts.pop()
+        parts += [f"{name}={v if not isinstance(v, str) else q(v)}" for name in (
+            "circa", "range", "end_year", "end_month", "end_day", "end_circa") if (v := getattr(date, name))]
+        args.append(f"Date({', '.join(parts)})")
+    if place is not None:
+        args.append(f"place={q(place)}")
+    return f"{kind.__name__}({', '.join(args)})"
+
+
 def _noted(text: str, stmt: ast.stmt) -> bool:
     """Whether a comment is bound to the statement, as the folds' JSON binds it: inside it, or above it."""
     return stmt.lineno in fold_notes(text, [stmt.lineno])[0]
@@ -473,4 +612,4 @@ def _commented(text: str, node: ast.expr) -> bool:
                for x in tokenize.generate_tokens(io.StringIO(text).readline)) or above.lstrip().startswith("#")
 
 
-__all__ = ["Accept", "Answer", "Decision", "Outcome", "Pair", "Status", "decide"]
+__all__ = ["PARTS", "Accept", "Answer", "Choose", "Decision", "Outcome", "Pair", "Status", "decide"]
