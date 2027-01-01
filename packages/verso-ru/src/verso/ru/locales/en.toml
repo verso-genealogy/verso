@@ -1223,9 +1223,10 @@ not_before = "The ages count from {counted}: {agree} of {pairs} agree.\nCheck th
 
 [ui.finding.CPL001]
 no_parent_link = "{who}: no link to the father."
+evidence_derived = "the patronymic is made from his name"
 
 [ui.advice.CPL001]
-no_parent_link = "The father looks to be {target_txt}: {evidence}.\nIf so, write the number {rm} in «parent no.».\nIf the source says «сынъ» or «дочь», correct the role.\nIf it is a coincidence, leave it as it is."
+no_parent_link = "The father looks to be {target_txt}: {evidence}.\nIf so, give him in «parent no.».\nIf the source says «сынъ» or «дочь», correct the role.\nIf it is a coincidence, leave it as it is."
 
 [ui.finding.CPL002]
 no_father = "{who}: no link to the father."
@@ -1238,10 +1239,12 @@ no_father = "If he is written in this household, put his number in «parent no.�
 no_husband = "{who}: a daughter-in-law with no husband in the household, so her marriage is not shown."
 
 [ui.advice.CPL003]
-no_husband = "If he is written in this household, put his number in her «to member no.».\nIf he is not, add him as a row marked «hidden», with no role and with {my_num} in «to member no.» and «spouse no.».\nIf he is unknown, leave it as it is."
+no_husband = "If he is written in this household, put his number in her «to member no.».\nIf he is not, add him as a row marked «hidden», with no role, and give her in his «to member no.» and «spouse no.».\nIf he is unknown, leave it as it is."
 
 [ui.finding.CPL004]
 invented_parent = "{who}: «parent no.» is {pm}, and that is {rel}."
+husband_ancestor = "an ancestor of her husband ({husband})"
+husband_sibling = "a brother or a sister of her husband ({husband})"
 
 [ui.advice.CPL004]
 invented_parent = "She married into the household, and this link makes her her husband's blood relative.\nA patronymic that matches a member's name proves nothing by itself.\nRemove the number unless he is her own father."
@@ -1256,22 +1259,22 @@ hidden_leaf = "Check that other records know this person, and say whose relative
 ref_hidden = "{who}: «to member no.» names a hidden person ({ref}), and it should name someone the record itself names."
 
 [ui.advice.CPL006]
-ref_hidden = "If that is the father or the mother, move the number {ref} to «parent no.».\nIf the husband or the wife, remove the number, and in the hidden row put the number of the member this remark is about in «to member no.» and «spouse no.»."
+ref_hidden = "If that is the father or the mother, move this number to «parent no.».\nIf the husband or the wife, remove the number, and in the hidden row put the number of the member this remark is about in «to member no.» and «spouse no.»."
 
 [ui.finding.CPL007]
-role_none = "{who}: linked to member {ref}, but nothing says how."
+role_none = "{who}: linked to a member ({ref}), but nothing says how."
 
 [ui.advice.CPL007]
-role_none = "If {ref} is the husband or the wife, write {ref} in «spouse no.» too; if the father or the mother, in «parent no.»."
+role_none = "If that is the husband or the wife, give the same person in «spouse no.» too; if the father or the mother, in «parent no.»."
 
 [ui.finding.CPL008]
 same_ref = "{who}: «second reference no.» ({sec}) and «to member no.» ({ref}) name one person."
 
 [ui.advice.CPL008]
-same_ref = "Remove the second reference and the second role.\nIf the role does not say how the two are related, put {ref} in «spouse no.» or «parent no.».\nA son or a daughter needs neither."
+same_ref = "Remove the second reference and the second role.\nIf the role does not say how the two are related, give the same person in «spouse no.» or «parent no.».\nA son or a daughter needs neither."
 
 [ui.finding.CPL009]
-no_such_member = "{who}: linked to number {ref}, and the household has no such number (it has {numbers})."
+no_such_member = "{who}: linked to number {ref}, and the household has no such number."
 
 [ui.advice.CPL009]
 no_such_member = "Correct the number.\nIf the person is written in another household, remove it."
@@ -1283,15 +1286,15 @@ number_taken = "{who}: this number is taken by {earlier}, earlier in the househo
 number_taken = "Check the numbers on the scan and correct them.\nCheck the links too: which of the two the rows with this number mean."
 
 [ui.finding.CPL011]
-hidden_partner = "{who}: a hidden parent, and the other parent of the children (no. {numbers}) comes out as {partner}, {why}."
+hidden_partner = "{who}: a hidden parent, and the other parent of the children comes out as {partner}, {why}."
 head_blood = "and by the role ({role}) this is a blood relative of the head, not a spouse"
 one_sex = "and the two parents are of one sex"
 
 [ui.advice.CPL011]
-hidden_partner = "That follows from «to member no.»: the hidden parent has {ref} there.\nIf this is an absent brother, the father or the mother of the head, remove the number {ref}.\nIf it is the dead husband of a widow written here, put her number in «to member no.» and «spouse no.»."
+hidden_partner = "That follows from «to member no.»: the hidden parent has {ref} there.\nIf this is an absent brother, the father or the mother of the head, remove this number.\nIf it is the dead husband of a widow written here, put her number in «to member no.» and «spouse no.»."
 
 [ui.finding.CPL012]
-patronymic = "No. {number} ({name}): the patronymic «{patronymic}» does not come from «{father}», who is given as the father (no. {ref})."
+patronymic = "{who}: the patronymic «{patronymic}» does not come from «{father}», who is given as the father."
 
 [ui.advice.CPL012]
 patronymic = "Check the patronymic on the scan, or correct the father's number."
@@ -1430,7 +1433,7 @@ redundant = "«Parent no.» and «to member no.» name one person ({member})."
 redundant = "«Parent no.» can go."
 
 [ui.finding.PM002]
-partners_parent = "Member {member} is given as the parent, and is the parent of the spouse (member {partner})."
+partners_parent = "Member {member} is given as the parent, and is the parent of the spouse ({partner})."
 
 [ui.advice.PM002]
 partners_parent = "The parents of one who married in live in another household.\nClear «parent no.»."
@@ -1677,6 +1680,9 @@ member_named = "No. {number} ({name})"
 [ui.finding.facts.date_order.hint]
 baptism_before_birth = "a christening before the birth: usually a December birth with no «baptism year», or a day or a year swapped in the source"
 burial_before_death = "a burial before the death: usually the days swapped within the record, or no «burial month»"
+[ui.finding.facts.signal.household_ages]
+too_young = "{who}: the father was {low}–{high} at the birth of {whom} — read the ages in the roll again."
+child_older = "{who}: the child {whom} is older than the father — read the ages in the roll again."
 [ui.finding.parent_status]
 fix_offer_mother = "give the {role} {offer}. If the whole book says so, set it once in the book's defaults"
 fix_like_mother = "give the {role} an estate, as the {stated} has. If the whole book says so, set it once in the book's defaults"
