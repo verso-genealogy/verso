@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.106 — 2027-01-02
+
+No village's Terraform tree, CSVs or records JSON moves. Verso App 0.57.0 takes scans of catalogue entries on their card with this version.
+
+Sync rules: unchanged.
+
+### Added
+
+- The scans of a catalogue's entry (`scan_file`) are a field of the interface's schema: its type is `texts` — one text, or a list of
+  them —, and the kind's `source` names it (`scans`), so that a page shows the images where a book's scan is and can add one.
+  `verso.ru.dsl.source` writes and reads a list of texts.
+- `criminal_record` and `wwi_record` say that they take several scans, as `wwii_record` did; the values they took are the same.
+
 ## 0.1.105 — 2027-01-01
 
 A review page can now show the records it had no card for: the entries of a published catalogue (`wwi_record`,
