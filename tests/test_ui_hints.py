@@ -441,7 +441,7 @@ def test_the_three_calls_of_a_catalogue_s_entry_have_a_name_and_fields_of_their_
 def test_every_catalogue_s_entry_has_its_shelfmark_and_its_page_on_the_web():
     entry = _schema()["kinds"]["external_record"]
     assert entry["source"] == {"fields": ["archive", "fund", "inventory", "case", "archive_location", "bibliography"],
-                               "link": "source_url"}
+                               "link": "source_url", "scans": "scan_file"}
     assert [code for code, kind in _schema()["kinds"].items() if "source" in kind] == ["external_record"]
 
 

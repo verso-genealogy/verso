@@ -218,6 +218,10 @@ def _v1_value(at_field: Mapping[str, Any], owner: type, param: str, value: Any, 
     ok: dict[str, Any] | None = None
     if kind == "text" and isinstance(value, str):
         ok = {"kind": "str", "value": value}
+    elif kind == "texts" and isinstance(value, str) and value:
+        ok = {"kind": "str", "value": value}
+    elif kind == "texts" and isinstance(value, list) and value and all(isinstance(each, str) and each for each in value):
+        ok = {"kind": "str", "value": value[0]} if len(value) == 1 else {"kind": "strs", "value": value}
     elif kind == "integer" and isinstance(value, int) and not isinstance(value, bool):
         ok = {"kind": "int", "value": value}
     elif kind == "boolean" and isinstance(value, bool):
@@ -303,6 +307,8 @@ def _scalar_opaque(field: Mapping[str, Any] | None, value: Value) -> bool:
         return False
     if field.get("type") == "date" and value.kind == "raw" and _DATE_CALL.match(value.code):
         return False                        # the date's own call: an edit writes it anew
+    if value.kind == "strs" and field.get("type") == "texts":
+        return False
     # A field the interface hides (a flag) has no type in its schema: a name bound to one is
     # opaque, as any value the editor does not hold.
     return not (value.kind == "const" and field.get("type") in ("enum", "catalog"))

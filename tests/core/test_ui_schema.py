@@ -212,6 +212,15 @@ def test_a_kind_says_where_each_record_is_kept_and_which_calls_make_it():
     assert built["source"] == {"fields": ["page"], "link": "url"}
     assert built["verbs"] == {"slip": {"label": "ui.kind.note", "without": ["page"]},
                               "leaf": {"label": "ui.kind.notes", "without": []}}
+    note["source"]["scans"] = "url"                                                      # the web page is no image
+    assert _refused(hints, "repeated", voc)["path"] == "url"
+    del note["source"]["link"]
+    assert _refused(hints, "no_type", voc)["path"] == "url"                              # nor does one text name them
+    scanned = dataclasses.replace(voc, written_only={(voc.by_code["note"], "url"): "strs"})
+    shown = build_ui(scanned, hints)["kinds"]["note"]
+    assert shown["source"] == {"fields": ["page"], "scans": "url"}
+    assert _field(shown["fields"], "url")["type"] == "texts"
+    note["source"] = {"fields": ["page"], "link": "url"}
     note["sections"] = [{"label": "ui.kind.notes", "fields": ["page"]}]                  # a field stands in one place
     assert _refused(hints, "repeated", voc)["path"] == "page"
     del note["sections"], note["verbs"]["leaf"]

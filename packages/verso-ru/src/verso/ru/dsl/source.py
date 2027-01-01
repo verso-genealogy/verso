@@ -93,8 +93,8 @@ class EditError(_Keyed, ValueError):
 @dataclass
 class Value:
     """One argument's value, as the source writes it."""
-    kind: str                     # str int float bool none const raw call list
-    value: Any = None             # the literal; a constant's code («PEASANT_WIDOW»)
+    kind: str                     # str strs int float bool none const raw call list
+    value: Any = None             # the literal (strs: its list); a constant's code («PEASANT_WIDOW»)
     code: str = ""                # the source text
     call: CallView | None = None  # kind == "call": person(…), member(…), relative(…)
     items: list[Value] | None = None   # kind == "list": relatives=[relative(…), …]
@@ -277,6 +277,10 @@ def value_of(node: cst.BaseExpression, module: cst.Module) -> Value:
         # `relatives=[relative(…), …]`, element by element; any other list —
         # a comprehension, a name — stays code.
         return Value("list", code=code, items=[value_of(e.value, module) for e in node.elements])
+    if isinstance(node, cst.List):
+        texts = [value_of(e.value, module) for e in node.elements if isinstance(e, cst.Element)]
+        if len(texts) == len(node.elements) and all(each.kind == "str" for each in texts):
+            return Value("strs", [each.value for each in texts], code)
     return Value("raw", code=code)
 
 
@@ -768,6 +772,8 @@ def value_node(value: Mapping[str, Any], imports: Imports,
             written = like.value if like is not None and isinstance(like, cst.SimpleString) else ""
             quote = "'" if written.endswith("'") and not written.endswith("'" * 3) else '"'
             return cst.SimpleString(_quote(str(value["value"]), quote))
+        if kind == "strs":
+            return cst.parse_expression(f"[{', '.join(_quote(str(each), '\"') for each in value['value'])}]")
         if kind == "int":
             return cst.parse_expression(str(int(value["value"])))
         if kind == "float":

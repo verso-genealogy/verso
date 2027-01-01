@@ -511,6 +511,38 @@ def test_a_date_written_brings_its_imports():
     assert namespace["book"].records[0].date.day == 21
 
 
+def test_the_scans_of_a_card_are_one_text_or_a_list():
+    one, two = "scans/heroes_1.jpg", "scans/heroes_1_2.jpg"
+
+    def said(value: object) -> list[dict[str, Any]]:
+        return [{"op": "set", "path": "scan_file", "value": value}]
+
+    text = _apart(CATALOGUE, 0, said([one]))
+    assert f'scan_file="{one}"' in text
+    text = _apart(text, 0, said([one, two]))
+    assert f'scan_file=["{one}", "{two}"]' in text
+    namespace: dict[str, Any] = {}
+    exec(text, namespace)
+    assert namespace["book"].records[0].citation.scan_files == [one, two]
+    text = _apart(text, 0, said(one))                                   # a list is no expression: it is edited again
+    assert f'scan_file="{one}"' in text and two not in text
+    assert "scan_file" not in _apart(text, 0, [{"op": "unset", "path": "scan_file"}])
+
+
+@pytest.mark.parametrize("value", [[], "", [""], ["a.jpg", 1], 1, None, {"text": "a.jpg"}])
+def test_what_names_no_scan_is_refused(value: object):
+    with pytest.raises(PathError) as refused:
+        _apart(CATALOGUE, 0, [{"op": "set", "path": "scan_file", "value": value}])
+    assert refused.value.key == "paths.type"
+
+
+def test_a_list_of_scans_written_as_an_expression_is_opaque():
+    text = CATALOGUE.replace('rank="рядовой",', 'rank="рядовой", scan_file=["a.jpg", *OTHERS],')
+    with pytest.raises(PathError) as refused:
+        _apart(text, 0, [{"op": "set", "path": "scan_file", "value": "b.jpg"}])
+    assert refused.value.key == "paths.opaque"
+
+
 def test_a_date_s_call_is_written_anew_and_its_name_is_opaque():
     text = _apart(DIVORCES, 0, [{"op": "set", "path": "marriage_date", "value": "9 мая 1920"}])
     assert "marriage_date=EventDate(1920, Month.MAY, 9))" in text

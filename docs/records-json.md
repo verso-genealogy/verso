@@ -385,7 +385,7 @@ depends on its neighbours.
 
 `ui-v1.json`, beside `records-v1.json`, says how a page draws and edits a record: for each kind
 of record its fields in order, each with its `path` (its JSON key), its `type` (the vocabulary's:
-`text`, `integer`, `boolean`, `age`, `date`, `enum`, `catalog`, `ref`) and its `label`; its people's slots
+`text`, `texts`, `integer`, `boolean`, `age`, `date`, `enum`, `catalog`, `ref`) and its `label`; its people's slots
 (`godparent` 1–4), the slot a record's field is drawn beside (`row`) and
 the shorter label it may have there, where the slot says whose it is (`row_label`: «возраст» for «возраст жениха»), the one-click adder a slot or a
 record's own field offers while the record has none (`quick`, its words a label: «+ восприемник»,
@@ -398,14 +398,15 @@ the page renders it in its language.
 
 Three keys stand only where a kind has them. `sections` — the record's own fields a page draws after its people, each
 part under a rule of its own (`{label, fields}`: «Служба» — the rank, the unit). `source` — a kind whose every record
-has a source of its own, a catalogue's entry: the fields of its shelfmark (`fields`) and its page on the web (`link`);
+has a source of its own, a catalogue's entry: the fields of its shelfmark (`fields`), its page on the web (`link`) and the field that names its scans (`scans`);
 a book's shelfmark is its book's. `verbs` — a kind several calls make (`written.verb`): by the call, its `label`
 («Первая мировая»), the fields it does not take (`without`) and, for an enumeration of several classes, the one whose
 members are its own (`enums`). A shorter label (`row_label`) stands in a section too.
 
 A `date` is one field, whatever the date says: `verso.ru.records.dates` writes the JSON's object as the words of a book —
 «21 марта 1915», «21–23 марта 1915», «около 1915» (`date_text`) — and reads what is typed back into it (`date_node`,
-None where it is no date).
+None where it is no date). `texts` is one text or a list of them, as the call takes it (`scan_file`); a list of one is written as
+the text.
 
 A new record of a metric book starts with a number from `verso.ru.numbering.next_number`, the one rule
 the DSL's skeleton (`verso.ru.dsl.source.insert`) and the App's records share. A book — a `book(…)` of a
