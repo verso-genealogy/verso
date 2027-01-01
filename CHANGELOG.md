@@ -5,6 +5,57 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.105 — 2027-01-01
+
+A review page can now show the records it had no card for: the entries of a published catalogue (`wwi_record`,
+`wwii_record`, `criminal_record`) and divorces. The interface's schema places their every field, dates included. No byte
+of a corpus's output moves but a village site's: on a card and a divorce the age, the birth and the marital status stand
+beside the person, and three labels read otherwise («воинское звание», «что случилось», «где случилось»), a card is headed «Запись каталога» for
+«Карточка», and the other fields stand in the page's order: a card's kind of document first and its comment last, a divorce's
+marriage date first and who asked for it before the children.
+
+No village's Terraform tree, CSVs or records JSON moves. Verso App 0.56.0 shows the cards of catalogue entries and divorces with this version.
+
+Sync rules: unchanged.
+
+### Added
+
+- `ui-v1.json`: a field's type `date`; on a kind of record, `sections` (its own fields under a rule of their own), `source`
+  (the shelfmark and the web page of a record that has a source of its own) and `verbs` (what each call that makes the kind
+  is called, the fields it does not take, the enumeration's class that is its own). A vocabulary names its date class
+  (`Vocabulary.date`).
+- The books `external_sources` and `divorces` are filters of the review queue (`queue`).
+- `verso.ru.records.dates`: `date_text` writes a date of the records JSON as one line of words, `date_node` reads one back;
+  `verso.ru.domain.event_date` has `short_date` and `read_short_date`, which say once what the two ends of a range share
+  («21–23 марта 1915»).
+- `verso.ru.dsl.source`: `find_records`, `apply` and `struck` take `apart=True`, which reads and edits a file of catalogue entries
+  or of divorces — the records that are no row of a metric book, a roll or a list, which it answered none of. A date is written as `EventDate(…)`
+  from the object of the records JSON or from words. Without `apart` nothing changes, and the linters' findings keep their identity.
+- A short date is read with prepositions as well: «с 21 марта по 3 апреля 1915».
+- A catalogue entry's marital status is a catalog's word in the interface's schema (`catalog: marital`), as a household member's is.
+- `verso.ru.consolidation.fold_decisions` writes the right reading chosen among a person's records (`Choose`): a part of
+  the name into the `name=` of their `person(…)`, the days of the birth or of the death into its `fixed=`; the other words
+  said there stay, but an alias that is the name chosen; `None` takes the part out again; an option written by hand another
+  way, or with a comment in it or after it, is refused with the reason
+- **The sync reference**: cases of invented records shipped with `verso-ru` (`verso/ru/records/sync_reference/*.json`), each with the ids and the nodes this library makes
+  of it and of each act on it ([records JSON](docs/records-json.md#the-sync-reference)). Verso's tests hold its stores to them, so a version whose rules Verso does not keep is
+  found before a server refuses a village's push. `make sync-reference` holds the cases to the library, and with `base=REV` to a revision: the set only grows.
+
+### Changed
+
+- Labels of a catalogue's entry: «воинское звание», «что случилось», «где случилось» for «звание», «причина выбытия», «место
+  выбытия»; a kind's name by its call («Первая мировая», «Великая Отечественная», «Судимость»); its book is «каталоги».
+- A shorter label of a field (`row_label`) may stand in a section of a kind, not in a person's row alone.
+- The review page's hint of whose a child of a household is (`ref_hint` of `ui-v1`) passes by a man whose wife stands below the
+  child: a confession list writes a man's children after his wife, so the head's daughter written between his son and that son's
+  wife is no longer offered to the son. The search goes on up, to the next man who fits. A roll that lays its men first loses
+  with the wrong hints the right one of a grandson written above his mother. The rule's new key `spouse_above` says it
+
+### Notes
+
+- Every version's entry says from now on whether the rules a corpus and a Verso server sync by changed: «Sync rules: unchanged.», or what changed (a fragment
+  `changelog.d/<name>.sync.md`).
+
 ## 0.1.104 — 2026-12-31
 
 A village site moves: its headings change their face, and with them its stylesheet, its fonts and the HTML of the pages of people
