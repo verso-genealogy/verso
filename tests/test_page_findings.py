@@ -35,6 +35,11 @@ PARTS = ("words.", "parent_status.", "census.", "birth.", "residence.", "facts.d
 #: The names a Russian text writes in Latin letters.
 NAMES = {"Geni", "Familio"}
 
+#: What the page's server adds to a message's params: a household's members as its table names them, «№ 1545 (Стефанъ)» — the number that
+#: stands by the name, where a finding has the record's own. A page that adds none says the message's own text.
+ADDED = {"CPL012.patronymic": {"who"}, "facts.signal.household_ages.too_young": {"who", "whom"},
+         "facts.signal.household_ages.child_older": {"who", "whom"}}
+
 #: What a text of the page never says: a constant, a name with an underscore, a parameter, code in backticks.
 _CODE = re.compile(r"\b[A-Z]{3,}|[A-Za-z]_[A-Za-z]|\w=|`|\w\(\)|\bTF\b|\bDSL\b|\bcorpus\b|корпус")
 _LATIN = re.compile(r"[A-Za-z]+")
@@ -65,7 +70,7 @@ def test_a_page_text_stands_for_a_findings_and_takes_its_params(key: str):
     said = key.removeprefix(PAGE).removeprefix(ADVICE)
     assert said in _EN, f"{said}: no such message"
     for catalog in CATALOGS.values():
-        assert _fields(catalog[key]) <= _fields(_EN[said])
+        assert _fields(catalog[key]) <= _fields(_EN[said]) | ADDED.get(said, set())
 
 
 @pytest.mark.parametrize("lang", sorted(CATALOGS))
