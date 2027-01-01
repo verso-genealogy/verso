@@ -426,6 +426,7 @@ fields = [
   { path = "archive_location", label = "ui.field.archive_location" },
   { path = "bibliography", label = "ui.field.bibliography" },
   { path = "source_url", label = "ui.field.source_url" },
+  { path = "scan_file", label = "ui.field.scan_file" },
 ]
 hidden = [
   "tag",
@@ -444,8 +445,8 @@ sections = [
   { label = "ui.section.award", fields = ["award", "award_number", "feat_date"] },
 ]
 # Every record is of a source of its own: its shelfmark (or its shelf and box) stands in the record's head, and its page
-# on the web is a click away.
-source = { fields = ["archive", "fund", "inventory", "case", "archive_location", "bibliography"], link = "source_url" }
+# on the web is a click away. The images of it are shown where a book's scan is, never as a field of the form.
+source = { fields = ["archive", "fund", "inventory", "case", "archive_location", "bibliography"], link = "source_url", scans = "scan_file" }
 
 # One class, three calls: what the page calls a record of each, and which document types are its own.
 [kinds.external_record.verbs]

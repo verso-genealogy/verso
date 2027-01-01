@@ -1686,6 +1686,11 @@
      "label": "ui.field.source_url"
     },
     {
+     "path": "scan_file",
+     "type": "texts",
+     "label": "ui.field.scan_file"
+    },
+    {
      "path": "tag",
      "type": "text",
      "hidden": true
@@ -1770,7 +1775,8 @@
      "archive_location",
      "bibliography"
     ],
-    "link": "source_url"
+    "link": "source_url",
+    "scans": "scan_file"
    },
    "verbs": {
     "criminal_record": {

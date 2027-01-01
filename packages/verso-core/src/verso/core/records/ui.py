@@ -13,8 +13,8 @@ the plugin's hints (`Plugin.ui`, a TOML file of its package; the Russian books' 
      "enums":  {<enum>: [{"code", "label", "gender", "single"?}]},
      "books":  {<record set>: {"label", "fields", "fills", "flags", "presets", "queue"}}}
 
-A field's `type` is the vocabulary's, never the hints': `str` → `text`, `int` → `integer`, `bool`
-→ `boolean`, `age` and `intstr` → `age` (a number or a scribe's «17 л 2 мес»), an enum class →
+A field's `type` is the vocabulary's, never the hints': `str` → `text`, `strs` → `texts` (a text, or a list of
+them), `int` → `integer`, `bool` → `boolean`, `age` and `intstr` → `age` (a number or a scribe's «17 л 2 мес»), an enum class →
 `enum`, a scalar of the vocabulary → `catalog`, the vocabulary's date class (alone or beside a text an
 older file wrote) → `date`; a field the hints give a `ref` is a `ref`. Its
 `path` is its JSON key (records v1). A label is a key of the plugin's catalog, checked against its
@@ -25,8 +25,8 @@ the catalog lacks, a path placed twice, a rule of no known kind or a key its kin
 
 Three keys a kind has only where its hints give them. `sections`: its own fields a page draws under a
 rule of their own after its people, each `{"label", "fields"}`. `source`: where one record is kept, for a
-kind whose every record has a source of its own — `{"fields", "link"?}`, the fields of its shelfmark and the
-one that holds its address on the web. `verbs`: the calls that make a record of the kind
+kind whose every record has a source of its own — `{"fields", "link"?, "scans"?}`, the fields of its shelfmark, the
+one that holds its address on the web and the one that names the images of it (`texts`). `verbs`: the calls that make a record of the kind
 (`Vocabulary.verbs`), `{<verb>: {"label", "without", "enums"?}}` — what the page calls it, the fields the call
 does not take, and which class of a field's several enums its members are.
 
@@ -137,11 +137,11 @@ FORMAT = (
     "group", "days", "when", "stand_down", "stand_down_before", "day_from", "day_to", "book", "women", "gender_of",
     "offer", "not_in",                                               # whom a «+» offers a field
     "single",                                                        # a relation one person has one of
-    "sections", "source", "link", "verbs", "without",                # what a kind has where its hints give it
-    "text", "integer", "boolean", "age", "date", *FLAGS,
+    "sections", "source", "link", "scans", "verbs", "without",       # what a kind has where its hints give it
+    "text", "texts", "integer", "boolean", "age", "date", *FLAGS,
 )
 
-_SCALAR = {"str": "text", "strs": "text", "int": "integer", "bool": "boolean", "age": "age", "intstr": "age"}
+_SCALAR = {"str": "text", "strs": "texts", "int": "integer", "bool": "boolean", "age": "age", "intstr": "age"}
 
 
 class UiError(ValueError):
@@ -471,6 +471,10 @@ class _Build:
             source: dict[str, Any] = {"fields": [take(p) for p in hint["source"].get("fields", ())]}
             if "link" in hint["source"]:
                 source["link"] = take(hint["source"]["link"])
+            if "scans" in hint["source"]:
+                source["scans"] = scans = take(hint["source"]["scans"])
+                if free[scans]["type"] != "texts":
+                    raise UiError(t("records.ui.no_type", kind=code_, path=scans))
             out["source"] = source
 
     def verbs(self, code_: str, cls: type, hint: Mapping[str, Any],
