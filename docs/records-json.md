@@ -389,7 +389,7 @@ of record its fields in order, each with its `path` (its JSON key), its `type` (
 (`godparent` 1–4), the slot a record's field is drawn beside (`row`) and
 the shorter label it may have there, where the slot says whose it is (`row_label`: «возраст» for «возраст жениха»), the one-click adder a slot or a
 record's own field offers while the record has none (`quick`, its words a label: «+ восприемник»,
-«+ причина смерти»), its lists of entities as groups
+«+ причина смерти»), what the field is for where its label alone does not say (`help`, a label too, shown on hover), its lists of entities as groups
 (`relatives`, `members`) with their items' fields, its dates (`events`), and what a new record opens
 with (`draft`); a person's fields; each enumeration's members with their labels (and, in an enumeration whose hints name some, `single`: a
 relation one person has one of — a father, a wife; RLA004 reads it); a book's fields, its
