@@ -10,10 +10,13 @@ changed `geni_document.text` force-replaces the document on Geni.
 import re
 from calendar import Month
 
+from verso.core.records.decode import decode_file
+from verso.core.records.encode import encode_namespace
+from verso.core.records.ids import Ids
 from verso.ru.domain import RecordDefaults, page, person
 from verso.ru.domain.statuses import ECON_PEASANT_FEMALE, ECON_PEASANT_MALE
 from verso.ru.dsl.records.census import (
-    CONFESSION_LIST, CensusRole, census_records, household, member)
+    CONFESSION_LIST, CensusRole, Confession, census_records, household, member)
 from verso.ru.targets.geni.translator.generator import TerraformGenerator
 
 
@@ -132,6 +135,44 @@ def test_the_scribes_number_is_kept_beside_the_members_own():
 
 def test_the_scribes_number_moves_no_generated_byte():
     assert _emit(_numbered(264, 264, 265)) == _emit(_numbered(None, None, None)) == _emit()
+
+
+# --- what the roll marks: came to confession and communion, and why not ---------
+
+def _marked():
+    return _records_of(
+        member(1, person("Харитонъ", "Пахомовъ"), CensusRole.HEAD, age=66, confession=Confession.ATTENDED),
+        member(2, person("Анисья", "Сидорова"), CensusRole.WIFE, age=44, confession=Confession.CONFESSED_ONLY,
+               confession_reason="за болѣзнію"),
+        member(3, person("Игнатій"), CensusRole.SON, age=12, confession=Confession.ABSENT, confession_reason="за отлучкою"))
+
+
+def test_the_confession_mark_and_its_reason_are_kept():
+    members = _marked().households[0].members
+    assert [(m.confession, m.confession_reason) for m in members] == [
+        (Confession.ATTENDED, None), (Confession.CONFESSED_ONLY, "за болѣзнію"), (Confession.ABSENT, "за отлучкою")]
+    # Not written down is not «did not come».
+    assert [m.confession for m in _records().households[0].members] == [None, None, None]
+
+
+def test_the_confession_mark_moves_no_generated_byte():
+    assert _emit(_marked()) == _emit()
+
+
+def test_the_records_json_holds_the_confession_as_one_object_and_reads_it_back():
+    def encoded(roll):
+        return encode_namespace({"roll": roll}, village="Заманиловка", file="1828/roll.py", sha256="", ids=Ids())
+
+    def links(node):
+        return [p["link"]["written"] for p in node["documents"][0]["pages"][0]["records"][0]["persons"]]
+
+    node = encoded(_marked())
+    assert [link["confession"] for link in links(node)] == [
+        {"mark": "attended"}, {"mark": "confessed_only", "reason": "за болѣзнію"}, {"mark": "absent", "reason": "за отлучкою"}]
+    back = decode_file(node)["roll"].households[0].members
+    assert [(m.confession, m.confession_reason) for m in back] == [
+        (m.confession, m.confession_reason) for m in _marked().households[0].members]
+    assert all("confession" not in link for link in links(encoded(_records())))
 
 
 # --- and what it must NOT change --------------------------------------------

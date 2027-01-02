@@ -35,6 +35,14 @@
      "FOSTER_DAUGHTER": "'приёмная дочь'"
     }
    },
+   "Confession": {
+    "kind": "enum",
+    "members": {
+     "ATTENDED": "'был'",
+     "CONFESSED_ONLY": "'исповедался, но не причащался'",
+     "ABSENT": "'не был'"
+    }
+   },
    "EventDate": {
     "kind": "class",
     "params": [
@@ -1794,6 +1802,16 @@
      ],
      [
       "source_number",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "confession",
+      "POSITIONAL_OR_KEYWORD",
+      "None"
+     ],
+     [
+      "confession_reason",
       "POSITIONAL_OR_KEYWORD",
       "None"
      ]

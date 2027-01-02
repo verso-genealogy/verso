@@ -50,6 +50,14 @@ class CensusRole(StrEnum):
     FOSTER_DAUGHTER = "приёмная дочь"
 
 
+class Confession(StrEnum):
+    """What a confession list (исповедная роспись) marks beside a name: whether they came that year to confession and
+    communion. The book has a column for each answer, and the third says why (`confession_reason=`)."""
+    ATTENDED = "был"                                      # i18n: content — the book's own columns
+    CONFESSED_ONLY = "исповедался, но не причащался"      # i18n: content — the book's own columns
+    ABSENT = "не был"                                     # i18n: content — the book's own columns
+
+
 # Roles that unambiguously imply a gender.
 # HEAD and LODGER are omitted — both can be male or female.
 ROLE_GENDER: dict[CensusRole, Gender] = {
@@ -156,7 +164,8 @@ class CensusMember:
                  comment: str | None = None, spouse_member: int | None = None,
                  source_age_error: str | None = None,
                  previous_age_error: str | None = None,
-                 source_number: int | None = None):
+                 source_number: int | None = None,
+                 confession: Confession | None = None, confession_reason: str | None = None):
         self.number = number
         self.person = person
         self.role = role
@@ -274,6 +283,11 @@ class CensusMember:
         # reference and the member's id go by. It is for reading the record
         # beside its scan: of what is generated, only the records JSON holds it.
         self.source_number = source_number
+        # What a confession list marks beside the person — whether they came to confession and communion that year — and
+        # the reason it writes for one who did not («за малолѣтствомъ», «за отлучкою»), in its own words. None is «not
+        # written down», never «did not come». The record alone says it: no fact, no profile and no CSV is made of it.
+        self.confession = confession
+        self.confession_reason = confession_reason
 
         implied_gender = ROLE_GENDER.get(role) if role is not None else None
         if implied_gender and person.gender and person.gender != implied_gender:
@@ -664,7 +678,8 @@ def member(number: int, person: Person, role: CensusRole | None = None, ref_memb
            comment: str | None = None, spouse_member: int | None = None,
            source_age_error: str | None = None,
            previous_age_error: str | None = None,
-           source_number: int | None = None) -> CensusMember:
+           source_number: int | None = None,
+           confession: Confession | None = None, confession_reason: str | None = None) -> CensusMember:
     return CensusMember(number, person, role, ref_member, age, previous_age=previous_age, marital_status=marital_status,
                         occupation=occupation, origin=origin, destination=destination, arrival_year=arrival_year,
                         arrival_reason=arrival_reason, departure_year=departure_year, departure_reason=departure_reason,
@@ -674,7 +689,8 @@ def member(number: int, person: Person, role: CensusRole | None = None, ref_memb
                         comment=comment, spouse_member=spouse_member,
                         source_age_error=source_age_error,
                         previous_age_error=previous_age_error,
-                        source_number=source_number)
+                        source_number=source_number,
+                        confession=confession, confession_reason=confession_reason)
 
 
 @captures_written

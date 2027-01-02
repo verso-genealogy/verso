@@ -24,7 +24,7 @@ FACADE = {
     "marriage", "marriage_month", "marriage_month_year", "marriage_records",
     "death", "death_month", "death_month_year", "death_records",
     "divorce", "divorce_month", "divorce_records",
-    "census_records", "household", "member", "CONFESSION_LIST", "CensusRole",
+    "census_records", "household", "member", "CONFESSION_LIST", "CensusRole", "Confession",
     "external_source_records", "criminal_record", "wwi_record", "wwii_record", "WwiDocumentType",
     "WwiiDocumentType",
     "name_list_records", "listed_person",
@@ -36,8 +36,8 @@ CATALOGS = {"geni.domain.statuses": verso.ru.dsl.statuses,  # verso-rename: keep
             "geni.domain.marital_status": verso.ru.dsl.marital_status}  # verso-rename: keep
 
 
-def test_the_facade_is_41_names():
-    assert len(verso.ru.dsl.__all__) == len(set(verso.ru.dsl.__all__)) == 41
+def test_the_facade_is_42_names():
+    assert len(verso.ru.dsl.__all__) == len(set(verso.ru.dsl.__all__)) == 42
     assert set(verso.ru.dsl.__all__) == FACADE
     assert verso.ru.dsl.DSL_API == 1 and "DSL_API" not in verso.ru.dsl.__all__
     assert verso.ru.dsl.Month is calendar.Month

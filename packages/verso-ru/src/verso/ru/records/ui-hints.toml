@@ -308,13 +308,13 @@ fields = [
   { path = "age", label = "ui.field.age" },
   { path = "marital_status", label = "ui.field.marital_status", catalog = "marital" },
   { path = "occupation", label = "ui.field.occupation" },
-  { path = "arrival.place", label = "ui.field.arrival_place" },
-  { path = "departure.place", label = "ui.field.departure_place" },
-  { path = "arrival.year", label = "ui.field.arrival_year" },
-  { path = "arrival.reason", label = "ui.field.arrival_reason" },
-  { path = "departure.year", label = "ui.field.departure_year" },
-  { path = "departure.reason", label = "ui.field.departure_reason" },
-  { path = "record_number", label = "ui.field.record_number" },
+  { path = "arrival.place", label = "ui.field.arrival_place", offer = { with = "previous_age" } },
+  { path = "departure.place", label = "ui.field.departure_place", offer = { with = "previous_age" } },
+  { path = "arrival.year", label = "ui.field.arrival_year", offer = { with = "previous_age" } },
+  { path = "arrival.reason", label = "ui.field.arrival_reason", offer = { with = "previous_age" } },
+  { path = "departure.year", label = "ui.field.departure_year", offer = { with = "previous_age" } },
+  { path = "departure.reason", label = "ui.field.departure_reason", offer = { with = "previous_age" } },
+  { path = "record_number", label = "ui.field.record_number", offer = { with = "previous_age" } },
   { path = "birth.day", label = "ui.field.birth_day" },
   { path = "birth.month", label = "ui.field.birth_month" },
   { path = "birth.year", label = "ui.field.birth_year" },
@@ -323,15 +323,36 @@ fields = [
   # offers it; one a record writes is shown.
   { path = "father_ref", label = "ui.field.father_ref", auto = true },
   { path = "secondary_role", label = "ui.field.secondary_role" },
-  { path = "secondary_ref_member", label = "ui.field.secondary_ref_member", ref = { to = "item" } },
+  { path = "secondary_ref_member", label = "ui.field.secondary_ref_member", row_label = "ui.row.secondary_ref_member", ref = { to = "item" } },
   { path = "hidden", label = "ui.field.hidden", help = "ui.help.hidden" },
   { path = "comment", label = "ui.field.comment", widget = "wide" },
   { path = "spouse_member", label = "ui.field.spouse_member", ref = { to = "item" } },
   { path = "source_age_error", label = "ui.field.source_age_error", checks = true },
   { path = "previous_age_error", label = "ui.field.previous_age_error", checks = true },
   { path = "source_number", label = "ui.field.source_number" },
+  # What a confession list marks beside a name: its own book's alone.
+  { path = "confession.mark", label = "ui.field.confession_mark", row_label = "ui.row.confession_mark", offer = { without = "previous_age" } },
+  { path = "confession.reason", label = "ui.field.confession_reason", row_label = "ui.row.confession_reason", offer = { without = "previous_age" } },
 ]
 hidden = []
+# What a member's «+» offers, the whole of it, in two columns: a revision's fields of a coming and a going stand in a
+# revision, the confession in a confession list (`offer` of each), and a section with nothing to offer is not drawn. One
+# «comment» and one «occupation», the member's own, though their person has each too; a date is named by its first part.
+# Left out besides: what a column of the table or the person's line shows already, and a surety's side.
+menu = [
+  [
+    { fields = ["comment"] },
+    { label = "ui.menu.confession", fields = ["confession.mark", "confession.reason"] },
+    { label = "ui.menu.moves", fields = ["arrival.place", "departure.place", "arrival.year", "arrival.reason", "departure.year", "departure.reason"] },
+    { label = "ui.menu.person", fields = ["marital_status", "occupation", "birth.day", "person.maiden_surname.modern", "person.gender", "record_number"] },
+  ],
+  [
+    { label = "ui.menu.kin", fields = ["spouse_member", "parent_member", "secondary_role", "hidden"] },
+    { label = "ui.menu.modern", fields = ["person.given.modern", "person.patronymic.old", "person.surname.modern"] },
+  ],
+]
+# The second role and whose it is: neither says anything alone.
+pairs = [["secondary_role", "secondary_ref_member"]]
 # The roll's page draws the household as a table: the person's three names, then the columns a roll has. The previous
 # revision's age stands before today's, as a roll writes them: the table is read beside the scan.
 view = "table"
@@ -344,6 +365,7 @@ layout = [
   ["previous_age", "age"],
   ["arrival.year", "arrival.reason", "arrival.place"],
   ["departure.year", "departure.reason", "departure.place"],
+  ["confession.mark", "confession.reason"],
 ]
 
 [kinds.listed_person]
@@ -472,6 +494,10 @@ single = ["father", "mother", "husband", "wife"]
 [enums.census_role]
 label = "ui.enum.census_role"
 gender = { wife = "female", husband = "male", son = "male", daughter = "female", brother = "male", uncle = "male", grandson = "male", granddaughter = "female", daughter_in_law = "female", son_in_law = "male", brother_in_law = "male", stepson = "male", nephew = "male", niece = "female", cousin = "male", mother = "female", father = "male", sister = "female", stepdaughter = "female", foster_son = "male", foster_daughter = "female" }
+
+[enums.confession]
+label = "ui.enum.confession"
+forms = ["any", "male", "female"]
 
 [enums.side]
 label = "ui.enum.side"

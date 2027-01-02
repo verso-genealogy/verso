@@ -26,7 +26,7 @@ from verso.ru.domain.side import Side
 from verso.ru.domain.status import Status
 from verso.ru.dsl.records.births import Birth, BirthRecords, Christening, birth, birth_records, christening
 from verso.ru.dsl.records.census import (
-    CensusHousehold, CensusMember, CensusRecords, CensusRole, census_records, household, member)
+    CensusHousehold, CensusMember, CensusRecords, CensusRole, Confession, census_records, household, member)
 from verso.ru.dsl.records.deaths import Death, DeathRecords, death, death_records
 from verso.ru.dsl.records.divorces import Divorce, DivorceRecords, divorce, divorce_records
 from verso.ru.dsl.records.external_sources import (
@@ -42,7 +42,7 @@ def _f(spec: str) -> tuple[Field, ...]:
 
 _TYPES: dict[str, TypeSpec] = {
     "Gender": Gender, "Month": Month, "Side": Side, "Relationship": Relationship,
-    "CensusRole": CensusRole, "Kind": ExternalSourceKind,
+    "CensusRole": CensusRole, "Confession": Confession, "Kind": ExternalSourceKind,
     "DocumentType": (WwiDocumentType, WwiiDocumentType),
     "EventDate": EventDate, "SourceCitation": SourceCitation, "RecordDefaults": RecordDefaults,
     "Relatives": ListOf(Relative), "Members": ListOf(CensusMember), "Households": ListOf(CensusHousehold),
@@ -82,7 +82,7 @@ _MEMBER = _f("""number:int person:person role:CensusRole age:age ref_member:int
     record_number:intstr birth_day:int birth_month:Month birth_year:int parent_member:int
     spouse_member:int source_age_error:str previous_age_error:str father_ref:str
     secondary_role:CensusRole secondary_ref_member:int hidden:bool=False
-    source_number:int""")
+    source_number:int confession:Confession confession_reason:str""")
 _HOUSEHOLD = _f("""page:str case:str comment:str reviewed:bool record_day:int record_month:Month
     family_id:intstr tag:str members:Members=[]""")
 _BOOK = "archive:str fund:str inventory:str case:str village:str church:str year:int"
@@ -218,7 +218,8 @@ JSON_NAMES: dict[type, dict[str, str]] = {
     CensusMember: {"birth_day": "birth.day", "birth_month": "birth.month", "birth_year": "birth.year",
                    "arrival_year": "arrival.year", "arrival_reason": "arrival.reason", "origin": "arrival.place",
                    "departure_year": "departure.year", "departure_reason": "departure.reason",
-                   "destination": "departure.place"},
+                   "destination": "departure.place",
+                   "confession": "confession.mark", "confession_reason": "confession.reason"},
     CensusHousehold: _RECORD_DATE,
     CensusRecords: _RECORD_DATE,
     NameListRecords: _RECORD_DATE,

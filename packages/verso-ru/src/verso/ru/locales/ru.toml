@@ -586,6 +586,8 @@ parent_member = "родитель №"
 father_ref = "отец (ссылка)"
 secondary_role = "вторая роль"
 secondary_ref_member = "вторая роль: к члену №"
+confession_mark = "исповедь и причастие"
+confession_reason = "исповедь и причастие: причина"
 hidden = "нет в источнике"
 spouse_member = "супруг(а) №"
 previous_age_error = "ошибка прошл. возраста"
@@ -646,6 +648,9 @@ marriage = "венчание"
 divorce = "развод"
 
 [ui.row]
+confession_mark = "отметка"
+confession_reason = "причина"
+secondary_ref_member = "к члену №"
 father_age = "возраст"
 mother_age = "возраст"
 groom_age = "возраст"
@@ -687,6 +692,13 @@ wwi_record = "Первая мировая"
 wwii_record = "Великая Отечественная"
 
 # A rule in a card over fields of the record that are of one thing.
+[ui.menu]
+confession = "исповедь и причастие"
+moves = "прибытие и выбытие"
+person = "о человеке"
+kin = "родство во дворе"
+modern = "современное написание"
+
 [ui.section]
 divorce_reason = "Причина и дети"
 service = "Служба"
@@ -760,6 +772,21 @@ lodger = "прохожий"
 stepbrother = "сводный брат"
 foster_son = "приёмный сын"
 foster_daughter = "приёмная дочь"
+
+[ui.enum.confession.attended]
+any = "был(а)"
+male = "был"
+female = "была"
+
+[ui.enum.confession.confessed_only]
+any = "исповедался(-ась), но не причащался(-ась)"
+male = "исповедался, но не причащался"
+female = "исповедалась, но не причащалась"
+
+[ui.enum.confession.absent]
+any = "не был(а)"
+male = "не был"
+female = "не была"
 
 [ui.enum.side]
 groom = "по жениху"
@@ -1078,7 +1105,7 @@ role_none = "Если это муж или жена, укажите этого �
 same_ref = "{who}: «вторая роль: к члену №» ({sec}) и «к члену №» ({ref}) указывают на одного человека."
 
 [ui.advice.CPL008]
-same_ref = "Уберите вторую роль и её номер.\nЕсли роль не говорит, кем они приходятся друг другу, укажите этого человека в поле «супруг(а) №» или «родитель №».\nСыну и дочери это не нужно."
+same_ref = "Очистите оба поля, «вторая роль» и «вторая роль: к члену №».\nЕсли роль не говорит, кем они приходятся друг другу, укажите этого человека в поле «супруг(а) №» или «родитель №».\nСыну и дочери это не нужно."
 
 [ui.finding.CPL009]
 no_such_member = "{who}: указана связь с номером {ref}, а такого номера во дворе нет."

@@ -96,12 +96,12 @@ def test_schema_v1_has_no_cyrillic():
 
 def test_every_dsl_attribute_has_one_key():
     """The ru table follows the three rules of records v1: an event's day, month and year
-    are one object; a name's forms are one object; no abbreviation is left."""
+    are one object, and so are a confession's mark and its reason; a name's forms are one object; no abbreviation is left."""
     import re
 
     from verso.core.records.fields import vocabulary
 
-    events = {"birth", "baptism", "marriage", "death", "burial", "divorce", "record", "arrival", "departure"}
+    events = {"birth", "baptism", "marriage", "death", "burial", "divorce", "record", "arrival", "departure", "confession"}
     names = {"given", "patronymic", "surname", "maiden_surname"}
     for cls, keys in vocabulary().json_keys.items():
         assert len(set(keys.values())) == len(keys), cls

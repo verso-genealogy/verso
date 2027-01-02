@@ -22,7 +22,7 @@ from calendar import Month
 
 from verso.ru.domain import NOT_IN_DOCUMENT, EventDate, Gender, RecordDefaults, Side, Status, book, page, person
 from verso.ru.dsl.records.births import birth, birth_month, birth_month_year, birth_records, christening
-from verso.ru.dsl.records.census import CONFESSION_LIST, CensusRole, census_records, household, member
+from verso.ru.dsl.records.census import CONFESSION_LIST, CensusRole, Confession, census_records, household, member
 from verso.ru.dsl.records.deaths import death, death_month, death_month_year, death_records
 from verso.ru.dsl.records.divorces import divorce, divorce_month, divorce_records
 from verso.ru.dsl.records.external_sources import (WwiDocumentType, WwiiDocumentType, criminal_record,
@@ -34,7 +34,7 @@ from verso.ru.relationship import Relationship, relative
 DSL_API = 1
 
 __all__ = [
-    "CONFESSION_LIST", "NOT_IN_DOCUMENT", "CensusRole", "EventDate", "Gender", "Month", "RecordDefaults",
+    "CONFESSION_LIST", "NOT_IN_DOCUMENT", "CensusRole", "Confession", "EventDate", "Gender", "Month", "RecordDefaults",
     "Relationship", "Side", "Status", "WwiDocumentType", "WwiiDocumentType", "birth", "birth_month",
     "birth_month_year", "birth_records", "book", "census_records", "christening", "criminal_record",
     "death", "death_month", "death_month_year", "death_records", "divorce", "divorce_month",
