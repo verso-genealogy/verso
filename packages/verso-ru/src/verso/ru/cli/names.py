@@ -4,6 +4,7 @@
     verso names remove --gender Ж --name Евфрасиния
     verso names pin --gender М --form Зюзеин --father Зюзей --modern Зюзеевич --source "Горюхино МК 1901"
     verso names unpin --gender М --form Зюзеин
+    verso names pairs [--dry-run]
     verso names check [--layer DIR | --all]
     verso names explain Евфрасиния [--gender Ж]
 
@@ -24,7 +25,10 @@ then know, while what the father's forms give (`derive_old_patronymic`) stays as
 (`--old`) a modern form's short one; none of the three, a form known and tied to nothing. The row is read by the same linter:
 LEX001 (a key no lookup asks by, a pin of a father with no sex), LEX003 (a father no layer holds as a man's name) and LEX007
 refuse it. A pin over a form the sum reads already is written and said: the records writing that form read it otherwise.
-`--replace` replaces the layer's pin of the key. `unpin` deletes the layer's pin of a key; a pin of a layer below is not the
+`--replace` replaces the layer's pin of the key. A row of `patronymics.tsv` is a pair — the son's spelling and the
+daughter's (`verso.ru.naming.pairs`) — and `pin` writes one of them: it joins the row its other half stands in, where there
+is one. `pairs` rewrites a layer's file of the older form, a row a spelling, as pairs; it asks every lookup before and after,
+and refuses to write when an answer would move. `unpin` deletes the layer's pin of a key; a pin of a layer below is not the
 layer's to remove.
 
 `add --replace` replaces the row of a key the layer holds already, whole, instead of refusing it: each table the command
@@ -75,7 +79,7 @@ from verso.ru.linters import names_layer as edit
 from verso.ru.linters.names_csv import hard_findings, names_csv_path, read_rows
 from verso.ru.messages import t
 from verso.ru.naming import layer_diff, layers, names_registry, oracle, usage
-from verso.ru.naming.layer_files import FilesLayer, LayerFileError
+from verso.ru.naming.layer_files import FILES, FilesLayer, LayerFileError
 from verso.ru.naming.layers import BASES, LEGACY_FILES
 from verso.ru.naming.legacy import compile_legacy
 from verso.ru.naming.lexicon import FormsEntry, Layer, LayerSource, Lexicon, LexiconConflict, NameEntry
@@ -148,6 +152,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     unpin.add_argument('--layer', default=None, metavar='DIR', help=str(t("cli.names.help_layer")))
     unpin.add_argument('--dry-run', action='store_true')
 
+    pairs = sub.add_parser('pairs', help=str(t("cli.names.pairs_help")), description=str(t("cli.names.pairs_description")))
+    pairs.add_argument('--layer', default=None, metavar='DIR', help=str(t("cli.names.help_layer")))
+    pairs.add_argument('--dry-run', action='store_true')
+
     check = sub.add_parser('check', help=str(t("cli.names.check_help")),
                            description=str(t("cli.names.check_description")))
     scope = check.add_mutually_exclusive_group()
@@ -187,6 +195,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             return _pin(ws, args)
         if args.command == 'unpin':
             return _unpin(ws, args)
+        if args.command == 'pairs':
+            return _pairs(ws, args)
         return _check(ws, Path(args.layer) if args.layer else None, args.all)
     except (edit.EditError, LayerFileError, LexiconConflict) as error:  # said, with the file or the key, never a traceback
         print(f'error: {error}', file=sys.stderr)
@@ -356,6 +366,26 @@ def _unpin(ws: workspace.Workspace, args: argparse.Namespace) -> int:
     print(t("cli.names.unpinned", layer=at.layer.name, sex=_sex(sex), form=args.form))
     if done.still_held:
         print(t("cli.names.pin_still_held", form=args.form, sex=_sex(sex)))
+    if args.dry_run:
+        print(t("cli.names.dry_run"))
+    else:
+        names_registry.reload()
+    return 0
+
+
+def _pairs(ws: workspace.Workspace, args: argparse.Namespace) -> int:
+    """`pairs`: the layer's patronymics.tsv rewritten from a row a spelling to a row a pair."""
+    at = edit.target(ws, Path(args.layer) if args.layer else None)
+    if not (Path(str(at.layer.directory)) / FILES["patronymics"]).is_file():
+        print(t("cli.names.pairs_none", layer=at.layer.name))
+        return 0
+    done = edit.pair_pins(at, write=not args.dry_run)
+    if done is None:
+        print(t("cli.names.pairs_already", layer=at.layer.name))
+        return 0
+    print(t("cli.names.paired", layer=at.layer.name, rows=done.rows, pairs=len(done.pairs),
+            both=done.count(son=True, daughter=True), sons=done.count(son=True, daughter=False),
+            daughters=done.count(son=False, daughter=True)))
     if args.dry_run:
         print(t("cli.names.dry_run"))
     else:

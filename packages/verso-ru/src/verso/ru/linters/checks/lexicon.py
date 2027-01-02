@@ -36,7 +36,7 @@ from dataclasses import dataclass
 from verso.ru.gender import Gender
 from verso.ru.linters.issue import Issue, Param, issue
 from verso.ru.naming.derived import Unpinned, fill
-from verso.ru.naming.layer_files import FILES, KEY_COLUMN, SEX, FilesLayer, Table, entry_of, is_base_source, read_rows
+from verso.ru.naming.layer_files import FILES, KEY_COLUMN, SEX, FilesLayer, Table, are_base_sources, entry_of, is_base_source, read_rows
 from verso.ru.naming.lexicon import (
     IGNORE_LIST, FormsEntry, Layer, Lexicon, LexiconConflict, NameEntry, PatronymicEntry)
 
@@ -102,7 +102,7 @@ def lint_layer(source: FilesLayer, *, below: Sequence[Layer] = (), base: bool = 
                 else:
                     kept[entry.key] = line
                     entries.append(entry)
-                    if base and not is_base_source(row["source"]):
+                    if base and not (are_base_sources if table == "patronymics" else is_base_source)(row["source"]):
                         said = ("LEX006", "source", {"source": row["source"]})
             if said is not None:
                 code, variant, params = said

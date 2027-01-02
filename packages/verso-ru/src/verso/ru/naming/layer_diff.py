@@ -48,9 +48,10 @@ from verso.ru.gender import Gender
 from verso.ru.messages import t
 from verso.ru.naming import oracle
 from verso.ru.naming.derived import fill
-from verso.ru.naming.layer_files import FILES, KEY_COLUMN, Table, row_of, sort_key, write_table
+from verso.ru.naming.layer_files import FILES, KEY_COLUMN, Table, row_of, sort_key, write_pairs, write_table
 from verso.ru.naming.lexicon import (
     ABSENT, IGNORE_LIST, FormsEntry, Layer, Lexicon, LexiconConflict, NameEntry, PatronymicEntry)
+from verso.ru.naming.pairs import paired
 
 #: The source of every entry `minimal_layer` writes (but the ignore list's names).
 SOURCE = "legacy"
@@ -507,9 +508,16 @@ def write(result: Result, directory: Path) -> None:
     """The entries as a layer's three files (`verso.ru.naming.layer_files`), each sorted by its key: the same entries
     write the same bytes."""
     by_table: dict[Table, list[dict[str, str]]] = {table: [] for table in FILES}
+    pins: list[PatronymicEntry] = []
     for entry in result.entries.values():
+        if isinstance(entry, PatronymicEntry):
+            pins.append(entry)
+            continue
         table, row = row_of(entry)
         by_table[table].append(row)
+    write_pairs(directory, paired(pins))
     for table, rows in by_table.items():
+        if table == "patronymics":
+            continue
         column = KEY_COLUMN[table]
         write_table(directory, table, sorted(rows, key=lambda r, c=column: sort_key(r["sex"], r[c])))

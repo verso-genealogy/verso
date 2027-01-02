@@ -59,6 +59,13 @@ names lexicon is configured:
 layer is three TSV files alone; `verso names layer-diff` writes them from the old table
 ([the workspace](workspace.md#the-names-lexicon)).
 
+**A `patronymics.tsv` of a row a spelling — until 0.2.** A layer's file whose header is `sex`, `form`, `father`, `modern`, `old`,
+`source` is read as it was, with a `DeprecationWarning`. In 0.2 a row is a pair alone, the son's spelling and the daughter's;
+`verso names pairs` rewrites the file, and no lookup answers otherwise after it
+([pairs of patronymics](workspace.md#pairs-of-patronymics)). A version before 0.1.108 does not read a file of pairs, and Verso App reads
+and syncs one only from the version whose changelog says so: a corpus moves its pins of both, and the server it syncs with, before it
+runs the command.
+
 **`verso names-csv` and `verso remove-duplicates` — until 0.2.** The old table's check and its
 deduplication warn (`DeprecationWarning`) and go in 0.2 with `names.csv`. A workspace of schema 6 checks its
 layers with `verso names check` and edits them with `verso names`.

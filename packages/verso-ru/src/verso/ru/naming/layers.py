@@ -9,7 +9,8 @@ this plugin's:
   * schema 6 — the base `[names] base` names (`ru`: the base this package ships, `verso.ru.naming.layer_files`;
     `false`: none), then each directory of `[names] layers`, a `FilesLayer` of three TSV files. A layer
     directory holding the old `names.csv` and no `names.tsv` is read as the old table, compiled — with a
-    `DeprecationWarning`: the old format is read as a layer until 0.2.
+    `DeprecationWarning`: the old format is read as a layer until 0.2. So is a `patronymics.tsv` of a row a spelling
+    (`verso names pairs` rewrites it as pairs).
 
 `writable` marks the layer a name is added to.
 
@@ -35,7 +36,7 @@ from pathlib import Path
 
 from verso.core import workspace
 from verso.ru.messages import t
-from verso.ru.naming.layer_files import FILES, FilesLayer, base
+from verso.ru.naming.layer_files import FILES, FilesLayer, base, has_single_spellings
 from verso.ru.naming.legacy import LegacyTables
 from verso.ru.naming.lexicon import LayerSource
 
@@ -136,7 +137,7 @@ def layer_name(root: Path, directory: Path) -> str:
 
 def layer_source(directory: Path, *, name: str, writable: bool) -> LayerSource:
     """The source of one layer directory: its three TSV files, or — with a `DeprecationWarning` — the old
-    `names.csv` it holds instead, compiled. A directory that does not exist is a `WorkspaceError`: a layer
+    `names.csv` it holds instead, compiled; a `patronymics.tsv` of a row a spelling is read with that warning too. A directory that does not exist is a `WorkspaceError`: a layer
     misnamed would otherwise answer «no such name» from nothing."""
     if not directory.is_dir():
         raise workspace.WorkspaceError(t("names_layers.no_directory", layer=name, path=directory))
@@ -144,4 +145,7 @@ def layer_source(directory: Path, *, name: str, writable: bool) -> LayerSource:
         warnings.warn(str(t("names_layers.legacy_layer", layer=name, path=directory / LEGACY_FILES[0])),
                       DeprecationWarning, stacklevel=2)
         return LegacyTables(*(directory / file for file in LEGACY_FILES), name=name)
+    if has_single_spellings(directory):
+        warnings.warn(str(t("names_layers.single_spellings", layer=name, path=directory / FILES["patronymics"])),
+                      DeprecationWarning, stacklevel=2)
     return FilesLayer(directory, name=name, writable=writable)

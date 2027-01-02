@@ -6,8 +6,10 @@ from pathlib import Path
 import pytest
 
 from verso.ru.gender import Gender
-from verso.ru.naming.layer_files import FILES, FilesLayer, LayerFileError, is_base_source, read_rows
+from verso.ru.naming.layer_files import (
+    COLUMNS, FILES, PAIR_COLUMNS, FilesLayer, LayerFileError, is_base_source, keeps_pairs, read_pairs, read_rows, write_table)
 from verso.ru.naming.lexicon import FormsEntry, Layer, NameEntry, PatronymicEntry
+from verso.ru.naming.pairs import PatronymicPair
 
 M, F = Gender.MALE, Gender.FEMALE
 
@@ -19,7 +21,7 @@ FORMS = [FormsEntry(M, "Зюзей", "Зюзья", "Зюзьевич", None, "З
          FormsEntry(F, "Зюзея", genitive="Зюзеи", source="editor")]
 PATRONYMICS = [PatronymicEntry(M, "Зюзьев", "Зюзей", "Зюзьевич", "editor"),
                PatronymicEntry(F, "Зюзьевна", source="editor", old="Зюзьева"),
-               PatronymicEntry(None, "Зюзекова", source="editor")]
+               PatronymicEntry(F, "Зюзекова", source="editor")]
 
 
 def _write(layer: FilesLayer) -> None:
@@ -113,3 +115,81 @@ def test_the_base_sources() -> None:
         assert is_base_source(good)
     for bad in ("", "names.csv", "trebnik1906:", "trebnik1906:x", "wikidata:42", "wikidata:Q", "Петровский", "mk:1"):
         assert not is_base_source(bad)
+
+
+# -- patronymics.tsv: a row a pair, and the older row a spelling
+
+SON = PatronymicEntry(M, "Зюзеин", "Зюзей", "Зюзеевич", "mk")
+DAUGHTER = PatronymicEntry(F, "Зюзеина", "Зюзей", "Зюзеевна", "mk")
+BOTH = PatronymicPair("Зюзеин", "Зюзеина", "Зюзей", "Зюзеевич", "Зюзеевна", "mk")
+ROW = "Зюзеин\tЗюзеина\tЗюзей\tЗюзеевич\tЗюзеевна\tmk"
+
+
+def _pins(directory: Path) -> list[str]:
+    return (directory / "patronymics.tsv").read_text(encoding="utf-8").splitlines()
+
+
+def test_a_new_file_keeps_a_row_a_pair(tmp_path: Path) -> None:
+    layer = FilesLayer(tmp_path, name="a", writable=True)
+    assert keeps_pairs(tmp_path) and layer.pairs() == []
+    layer.put(DAUGHTER)
+    assert _pins(tmp_path) == ["\t".join(PAIR_COLUMNS), "\tЗюзеина\tЗюзей\t\tЗюзеевна\tmk"]
+    layer.put(SON)
+    assert _pins(tmp_path)[1:] == [ROW] and layer.pairs() == [BOTH]
+    assert layer.load().patronymics == {SON.key: SON, DAUGHTER.key: DAUGHTER}
+    layer.remove("patronymics", SON.key)
+    assert layer.load().patronymics == {DAUGHTER.key: DAUGHTER}
+    with pytest.raises(KeyError):
+        layer.remove("patronymics", SON.key)
+
+
+def test_a_file_of_a_row_a_spelling_stays_so_until_rewritten(tmp_path: Path) -> None:
+    write_table(tmp_path, "patronymics", [])
+    layer = FilesLayer(tmp_path, name="a", writable=True)
+    assert not keeps_pairs(tmp_path)
+    layer.put(BOTH)
+    assert _pins(tmp_path) == ["\t".join(COLUMNS["patronymics"]), "F\tЗюзеина\tЗюзей\tЗюзеевна\t\tmk",
+                               "M\tЗюзеин\tЗюзей\tЗюзеевич\t\tmk"]
+    held, rows = layer.load(), read_rows(tmp_path)["patronymics"]
+    assert layer.pairs() == [BOTH]
+    layer.keep_pairs()
+    assert keeps_pairs(tmp_path) and _pins(tmp_path)[1:] == [ROW]
+    assert layer.load().patronymics == held.patronymics
+    # A reader of the rows sees one shape: the halves, each at its pair's line.
+    assert sorted((row for _, row in read_rows(tmp_path)["patronymics"]), key=lambda r: r["sex"]) == [row for _, row in rows]
+    assert [line for line, _ in read_rows(tmp_path)["patronymics"]] == [2, 2]
+
+
+@pytest.mark.parametrize("old", [True, False])
+def test_one_edit_takes_pins_out_and_writes_others(tmp_path: Path, old: bool) -> None:
+    if old:
+        write_table(tmp_path, "patronymics", [])
+    layer = FilesLayer(tmp_path, name="a", writable=True)
+    layer.put(BOTH)
+    respelt = BOTH._replace(old_m="Зюзин", old_f="Зюзина")
+    before = _pins(tmp_path)
+    with pytest.raises(KeyError):
+        layer.put_all([NAMES[0], respelt], unpin=[SON.key, (M, "Нет")])
+    assert _pins(tmp_path) == before and not (tmp_path / "names.tsv").exists()     # all or nothing
+    layer.put_all([NAMES[0], respelt], unpin=[SON.key, DAUGHTER.key])
+    assert layer.pairs() == [respelt] and list(layer.load().names) == [NAMES[0].key]
+    assert not list(tmp_path.glob("*.tmp"))
+
+
+@pytest.mark.parametrize("rows,said", [
+    (["Зюзеин\t\tЗюзей\tЗюзеевич\tЗюзеевна\tmk"], "2"),                      # a modern form of no short one
+    (["\t\tЗюзей\t\t\tmk"], "2"),
+    ([ROW, "Зюзеин\t\tЗюзей\tЗюзеевич\t\tmk"], "3"),                       # a form in two rows
+    (["Зюзеин\tЗюзеина"], "2"),
+])
+def test_a_bad_row_of_pairs_is_named(tmp_path: Path, rows: list[str], said: str) -> None:
+    (tmp_path / "patronymics.tsv").write_text("\n".join(["\t".join(PAIR_COLUMNS), *rows]) + "\n", encoding="utf-8")
+    with pytest.raises(LayerFileError, match=rf"(line|строка) {said}:"):
+        FilesLayer(tmp_path, name="a", writable=False).load()
+
+
+def test_a_row_no_pair_can_hold_is_named_when_the_file_is_read_as_pairs(tmp_path: Path) -> None:
+    write_table(tmp_path, "patronymics", [dict(zip(COLUMNS["patronymics"], ("M", "Зюзеин", "", "Зюзеевич", "", "mk"), strict=True))])
+    assert FilesLayer(tmp_path, name="a", writable=False).load().patronymics        # still read
+    with pytest.raises(LayerFileError, match="Зюзеевич"):
+        read_pairs(tmp_path)

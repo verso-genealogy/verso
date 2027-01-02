@@ -48,7 +48,7 @@ maintainer's reason (`editor`).
   given its full name's patronymic, a foreign name's other usage.
 - An empty forms cell — and a name with no forms row — is the rules': the lexicon reads a base name's forms and
   builds its reverse indexes (short patronymic → father, genitive → name) from them (`Layer.derives`).
-- `patronymics.tsv` holds a pin only where the rules give two names one short form: Андрин, Андрина (Андра and
+- `patronymics.tsv` holds a pair, the son's spelling and the daughter's, only where the rules give two names one short form: Андрин, Андрина (Андра and
   Андрия), pinned to Андрия (`tools/names_build/exceptions.tsv`, table `patronymics`).
 
 ## The maintainer's corrections of the sources

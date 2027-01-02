@@ -33,8 +33,9 @@ from typing import Any
 
 from verso.ru.gender import Gender
 from verso.ru.naming import forms as rules
-from verso.ru.naming.layer_files import FILES, SEX, Row, row_of, write_table
+from verso.ru.naming.layer_files import SEX, Row, row_of, write_pairs, write_table
 from verso.ru.naming.lexicon import FormsEntry, Layer, Lexicon, NameEntry, PatronymicEntry
+from verso.ru.naming.pairs import paired
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -426,16 +427,15 @@ def _count(built: Built) -> None:
 
 
 def write(built: Built, out: Path) -> None:
-    tables: dict[str, list[Row]] = {"names": [], "forms": [], "patronymics": []}
+    tables: dict[str, list[Row]] = {"names": [], "forms": []}
     for key in sorted(built.names):
         entry, note = built.names[key]
         tables["names"].append(row_of(entry, note)[1])
     for key in sorted(built.forms):
         tables["forms"].append(row_of(built.forms[key])[1])
-    for key in sorted(built.patronymics):
-        tables["patronymics"].append(row_of(built.patronymics[key])[1])
-    for table in FILES:
-        write_table(out, table, tables[table])  # type: ignore[arg-type]
+    for table, rows in tables.items():
+        write_table(out, table, rows)  # type: ignore[arg-type]
+    write_pairs(out, paired(built.patronymics.values()))
 
 
 def main(argv: list[str] | None = None) -> int:
