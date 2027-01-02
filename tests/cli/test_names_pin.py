@@ -237,11 +237,10 @@ def test_pairs_rewrites_the_older_file(root: Path, capsys: pytest.CaptureFixture
     assert _run(root, "check") == 0
 
 
-@pytest.mark.parametrize("stack,moves", [(["other", "names"], True), (["names", "other"], False)])
-def test_pairs_writes_nothing_when_an_answer_would_move(root: Path, capsys: pytest.CaptureFixture[str], stack: list[str],
-                                                        moves: bool) -> None:
+@pytest.mark.parametrize("stack", [["other", "names"], ["names", "other"]])
+def test_pairs_writes_nothing_when_an_answer_would_move(root: Path, capsys: pytest.CaptureFixture[str], stack: list[str]) -> None:
     """A form pinned with no sex stands in a pair as a son's or a daughter's: over a layer that ties the same form to a father
-    it would hide him; under one, he answers before and after."""
+    it would hide him, under one it would be hidden."""
     (root / "verso.toml").write_text(f'schema = 6\nvillages = []\nplugins = ["ru"]\n[names]\nlayers = {json.dumps(stack)}\n'
                                      'writable = "names"\n[i18n]\nlocale = "ru"\n', encoding="utf-8")
     other = root / "other"
@@ -249,9 +248,9 @@ def test_pairs_writes_nothing_when_an_answer_would_move(root: Path, capsys: pyte
     (other / "names.tsv").write_text(NAMES, encoding="utf-8")
     (other / "patronymics.tsv").write_text(PAIRS + "Зюзеин\t\tЗюзей\tЗюзеевич\t\tinvented\n", encoding="utf-8")
     (root / "names" / "patronymics.tsv").write_text(PINS + "\tЗюзеин\t\t\t\tinvented\n", encoding="utf-8")
-    assert _run(root, "pairs") == int(moves)
-    assert ("Зюзеин" in capsys.readouterr().err) is moves
-    assert _pins(root) == (["\tЗюзеин\t\t\t\tinvented"] if moves else ["Зюзеин\t\t\t\t\tinvented"])
+    assert _run(root, "pairs") == 1
+    assert "Зюзеин" in capsys.readouterr().err
+    assert _pins(root) == ["\tЗюзеин\t\t\t\tinvented"]
     with workspace.use(root):
         assert father_name_for_patronymic("Зюзеин") == "Зюзей"
 
@@ -264,14 +263,22 @@ def test_pairs_names_the_row_it_cannot_keep(root: Path, capsys: pytest.CaptureFi
     assert _pins(root) == [row]
 
 
-def test_pairs_leaves_out_a_form_known_by_its_father(root: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_pairs_keeps_a_form_both_tied_and_tied_to_nothing(root: Path) -> None:
     (root / "names" / "patronymics.tsv").write_text(
         PINS + "\tЗюзеин\t\t\t\tignore\nM\tЗюзеин\tЗюзей\tЗюзеевич\t\tmk\n", encoding="utf-8")
     assert _run(root, "pairs") == 0
-    assert "уже читаются обратно в отца: Зюзеин" in capsys.readouterr().out
-    assert _pins(root) == ["Зюзеин\t\tЗюзей\tЗюзеевич\t\tmk"]
+    assert _pins(root) == ["\tЗюзеин\t\t\t\tignore", "Зюзеин\t\tЗюзей\tЗюзеевич\t\tmk"]
     with workspace.use(root):
-        assert validate_old_patronymic("Зюзеин") and father_name_for_patronymic("Зюзеин") == "Зюзей"
+        assert names_registry.is_ignored_patronymic("Зюзеин") and father_name_for_patronymic("Зюзеин") == "Зюзей"
+
+
+def test_a_pin_with_no_sex_takes_no_father_s_place(paired: Path) -> None:
+    assert _pin(paired) == 0
+    father = _pins(paired)
+    assert _run(paired, "unpin", "--gender", "-", "--form", "Зюзеин") == 1 and _pins(paired) == father
+    assert _run(paired, "pin", "--gender", "-", "--form", "Зюзеин", "--replace") == 0
+    assert _pins(paired) == ["\tЗюзеин\t\t\t\teditor", *father]
+    assert _run(paired, "unpin", "--gender", "-", "--form", "Зюзеин") == 0 and _pins(paired) == father
 
 
 def test_pairs_of_a_layer_without_the_file(root: Path, capsys: pytest.CaptureFixture[str]) -> None:

@@ -386,8 +386,6 @@ def _pairs(ws: workspace.Workspace, args: argparse.Namespace) -> int:
     print(t("cli.names.paired", layer=at.layer.name, rows=done.rows, pairs=len(done.pairs),
             both=done.count(son=True, daughter=True), sons=done.count(son=True, daughter=False),
             daughters=done.count(son=False, daughter=True)))
-    if done.left_out:
-        print(t("cli.names.pairs_left_out", forms=", ".join(done.left_out)))
     if args.dry_run:
         print(t("cli.names.dry_run"))
     else:

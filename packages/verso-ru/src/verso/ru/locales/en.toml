@@ -604,6 +604,7 @@ no_modern = "the short form «{form}» has neither a father nor a modern form, a
 no_father = "«{form}» has the modern form «{modern}» and no father: a pair cannot keep it — give the father (verso names pin --replace) or take it out (verso names unpin)"
 no_sex = "«{form}» has a father, a modern or a short form and no sex: a pair cannot tell whose spelling it is"
 twice = "«{form}» is written twice for one sex: a pair can say one thing of it — take one out"
+taken = "«{form}» is pinned as a son's and as a daughter's already: it cannot be tied to nothing beside them — take one of the two out"
 
 [layer_files]
 header = "{file}: not the table's header — it must be «{columns}»"
@@ -2146,7 +2147,6 @@ unpinned = "{layer}/patronymics.tsv: {sex} {form} — deleted"
 pin_still_held = "a layer below pins «{form}» ({sex}) too: the form is read by its row"
 pairs_help = "rewrite patronymics.tsv of the writable names layer as a row a pair: the son's spelling and the daughter's"
 pairs_description = """Rewrite the writable layer's patronymics.tsv from its older form, a row a spelling, to a row a pair: old_m, old_f, father, modern_m, modern_f, source. Two spellings of one father whose forms match («Зюзеин» and «Зюзеина») become one row, a spelling with no other keeps a row of its own. Every lookup is asked before and after; when an answer would move, nothing is written. A file that keeps pairs already is left as it is."""
-pairs_left_out = "left out as known by their father already, the rows that tied them to nothing: {forms}"
 pairs_none = "{layer}: no patronymics.tsv, nothing to rewrite"
 pairs_already = "{layer}/patronymics.tsv keeps pairs already"
 paired = "{layer}/patronymics.tsv: {rows} spellings are {pairs} rows: {both} of two spellings, {sons} of a son's alone, {daughters} of a daughter's alone; every lookup answers as before"

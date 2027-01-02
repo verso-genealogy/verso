@@ -117,9 +117,16 @@ def test_a_form_given_no_sex_stands_where_its_ending_says_or_where_it_stands_alr
 
 
 def test_a_form_both_tied_and_tied_to_nothing() -> None:
-    assert paired([SON, PatronymicEntry(None, "Зюзеин")]) == [of_entry(SON)]       # known by its father
-    with pytest.raises(PairError, match="Зюзич"):                                  # a modern form is no father's short one
-        paired([PatronymicEntry(M, "Зюзич", old="Зюзин"), PatronymicEntry(None, "Зюзич")])
+    """Given no sex, it is known for either: it stands in the half its father's pin leaves free, and takes no pin's place."""
+    nothing = PatronymicEntry(None, "Зюзеин")
+    want = [PatronymicPair(None, "Зюзеин"), of_entry(SON)]
+    assert paired([SON, nothing]) == paired([nothing, SON]) == edited([of_entry(SON)], put=[nothing]) == want
+    assert edited(want, put=[nothing]) == want
+    assert edited(want, remove=[(None, "Зюзеин")]) == [of_entry(SON)]
+    with pytest.raises(KeyError):
+        edited([of_entry(SON)], remove=[(None, "Зюзеин")])
+    with pytest.raises(PairError, match="Зюзеин"):
+        edited([of_entry(SON), of_entry(SON._replace(sex=F))], put=[nothing])
 
 
 def test_an_edit_says_one_thing_of_a_form() -> None:

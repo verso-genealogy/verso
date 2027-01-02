@@ -28,7 +28,7 @@ from verso.ru.messages import t
 from verso.ru.naming import layers
 from verso.ru.naming.layer_files import NO_FORM, FilesLayer, Table, keeps_pairs, row_of, write_table
 from verso.ru.naming.lexicon import ABSENT, FormsEntry, Layer, Lexicon, NameEntry, PatronymicEntry
-from verso.ru.naming.pairs import PatronymicPair, key_among, of_entry
+from verso.ru.naming.pairs import PatronymicPair, of_entry, unsexed_key
 
 #: The source a row written by hand carries unless one is given.
 DEFAULT_SOURCE = "editor"
@@ -209,14 +209,15 @@ def new_pin(at: Target, sex: Gender | None, form: str, father: str | None, moder
             source: str, *, replace: bool = False) -> PatronymicEntry:
     """The pin `pin` writes: (`sex`, `form`) read back to `father` and `modern`, or, with `old`, a modern form's short one;
     none of the three — a form the lexicon knows and ties to nothing. A key the layer holds is `EditError`, unless
-    `replace` — then its row is replaced whole —, and so is one no pair can hold, where the layer keeps pairs
+    `replace` — then it takes that pin's place (its source is added to the one a pair's other half has) —, and so is one no pair can hold, where the layer keeps pairs
     (`verso.ru.naming.pairs`): the layer writes the pin into the pair it is the other half of. What the layers' linter says
     of it is `findings_of`'s."""
     entry = PatronymicEntry(sex, form.strip(), _value(father), _value(modern), source, _value(old))
     try:
         if keeps_pairs(at.layer.directory):
-            if entry.is_unattached:
-                entry = entry._replace(sex=_held_key(at, entry.key)[0])
+            if entry.is_unattached and sex is None:
+                pinned = {k for layer in at.below for k in layer.patronymics} | at.here.patronymics.keys()
+                entry = entry._replace(sex=unsexed_key(entry.form, dict.fromkeys(pinned), _unattached(at, entry.form))[0])
             of_entry(entry)
         row_of(entry)
     except ValueError as error:         # what no pair holds (`PairError`), what no cell does
@@ -227,10 +228,9 @@ def new_pin(at: Target, sex: Gender | None, form: str, father: str | None, moder
     return entry
 
 
-def _held_key(at: Target, key: Key) -> Key:
-    """The key a file of pairs holds `key` under: a form tied to nothing and given no sex stands in one of its halves."""
-    pins = at.here.patronymics
-    return key_among(pins, key, {k for k, p in pins.items() if p.is_unattached and k[1] == key[1]})
+def _unattached(at: Target, form: str) -> list[Key]:
+    """The keys the layer holds `form` under tied to nothing."""
+    return [k for k, p in at.here.patronymics.items() if p.is_unattached and p.form == form]
 
 
 @dataclass(frozen=True)
@@ -279,8 +279,8 @@ def remove_pin(at: Target, sex: Gender | None, form: str, *, write: bool) -> Pin
     """The pin (`sex`, `form`) taken out of the layer; `write=False` says what would be done. `EditError` when the layer
     holds no such pin — a pin of a layer below is not the layer's to remove."""
     key: Key = (sex, form)
-    if keeps_pairs(at.layer.directory):
-        key = _held_key(at, key)
+    if sex is None and keeps_pairs(at.layer.directory):        # a form pinned with no sex stands in one of a pair's halves
+        key = next(iter(_unattached(at, form)), key)
     if key not in at.here.patronymics:
         raise EditError(str(t("names_edit.no_such_pin", form=form, sex=_cell(sex) or "—", layer=at.layer.name)))
     if write:
@@ -290,11 +290,9 @@ def remove_pin(at: Target, sex: Gender | None, form: str, *, write: bool) -> Pin
 
 @dataclass(frozen=True)
 class Pairing:
-    """What `pair_pins` did, or would: how many rows a spelling the layer kept, the pairs they make, and the forms tied to
-    nothing left out, each a father's short form too (`pairs.paired`)."""
+    """What `pair_pins` did, or would: how many rows a spelling the layer kept, and the pairs they make."""
     rows: int
     pairs: tuple[PatronymicPair, ...]
-    left_out: tuple[str, ...] = ()
 
     def count(self, *, son: bool, daughter: bool) -> int:
         """How many pairs hold a son's spelling, a daughter's, or both, as asked."""
@@ -314,16 +312,12 @@ def pair_pins(at: Target, *, write: bool) -> Pairing | None:
         raise EditError(str(t("names_edit.pairs_move", layer=at.layer.name, forms=", ".join(moved))))
     if write:
         at.layer.keep_pairs()
-    kept = {half.form for pair in pairs for half in pair.halves if half.is_unattached}
-    return Pairing(len(at.here.patronymics), tuple(pairs),
-                   tuple(sorted(p.form for p in at.here.patronymics.values() if p.is_unattached and p.form not in kept)))
+    return Pairing(len(at.here.patronymics), tuple(pairs))
 
 
 def _moved(before: Lexicon, after: Lexicon) -> list[str]:
-    """The patronymics the two sums answer otherwise, a source aside. A form tied to nothing counts where no father has it:
-    every reader asks for the father first."""
-    moved = set(before.unattached - before.old_m.keys() - before.old_f.keys())
-    moved ^= after.unattached - after.old_m.keys() - after.old_f.keys()
+    """The patronymics the two sums answer otherwise, a source aside."""
+    moved = set(before.unattached ^ after.unattached)
     for index in ("old_m", "old_f", "modern_m", "modern_f"):
         was, now = getattr(before, index), getattr(after, index)
         for form in was.keys() | now.keys():

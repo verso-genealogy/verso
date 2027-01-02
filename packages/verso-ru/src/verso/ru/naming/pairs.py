@@ -122,13 +122,16 @@ def _sex_by_ending(form: str) -> Gender:
     return Gender.FEMALE if form.endswith("а") else Gender.MALE  # i18n: content
 
 
-def key_among(held: Mapping[Key, object], key: Key, unattached: Container[Key]) -> Key:
-    """The key a pair holds `key` under: a form given no sex is the one of `held` that is tied to nothing (`unattached`), a
-    son's or a daughter's, else its ending's. A key with a sex is itself."""
-    sex, form = key
-    if sex is not None:
-        return key
-    return next(((s, form) for s in _SEXES if (s, form) in held and (s, form) in unattached), (_sex_by_ending(form), form))
+def unsexed_key(form: str, held: Mapping[Key, object], unattached: Container[Key]) -> Key:
+    """The key a form tied to nothing and given no sex has among those `held`: the half it stands in already (`unattached` —
+    the keys of `held` that are tied to nothing), else a free one, its ending's first. It is known for either sex, so it
+    never takes another pin's place; a `PairError` when both are another's."""
+    first = _sex_by_ending(form)
+    keys = [(sex, form) for sex in (first, *(s for s in _SEXES if s is not first))]
+    found = next((k for k in keys if k in held and k in unattached), None) or next((k for k in keys if k not in held), None)
+    if found is None:
+        raise PairError(str(t("pairs.taken", form=form)))
+    return found
 
 
 def joined_sources(one: str, other: str) -> str:
@@ -204,10 +207,9 @@ class _Table:
             for near in self._near(pair):
                 self.lone[near].remove(pair)
 
-    def key(self, key: Key) -> Key:
-        """`key` as the table holds it (`key_among`)."""
-        return key_among(self.at, key, {k for k in ((s, key[1]) for s in _SEXES)
-                                        if k in self.at and self.at[k].kind == "unattached"})
+    def unattached(self, form: str) -> list[Key]:
+        """The keys `form` stands under tied to nothing."""
+        return [(sex, form) for sex in _SEXES if (sex, form) in self.at and self.at[(sex, form)].kind == "unattached"]
 
     def take(self, key: Key) -> PatronymicPair | None:
         """The half of `key` taken out of its pair; what is left of the pair, which stays — None when nothing is."""
@@ -249,10 +251,12 @@ def edited(pairs: Iterable[PatronymicPair], *, put: Sequence[PatronymicEntry | P
     of `remove` no pair holds is a KeyError. A pair has one source: a half written into one adds its own to it."""
     table = _Table(pairs)
     for key in remove:
-        table.take(table.key(key))
+        table.take(next(iter(table.unattached(key[1])), key) if key[0] is None else key)
     for given in put:
         if isinstance(given, PatronymicEntry):
-            pair = of_entry(given._replace(sex=table.key(given.key)[0]) if given.sex is None and given.is_unattached else given)
+            if given.sex is None and given.is_unattached:
+                given = given._replace(sex=unsexed_key(given.form, table.at, table.unattached(given.form))[0])
+            pair = of_entry(given)
         else:
             pair = given.checked()
         if len(pair.halves) == 1:
@@ -269,17 +273,14 @@ def paired(entries: Iterable[PatronymicEntry]) -> list[PatronymicPair]:
     """The entries of a table that keeps a row a sex, as pairs, in the table's order: two spellings of one patronymic are one
     pair (`_nearness`), a spelling with no other has a pair of its own. The pairs' halves are the entries given, but for what
     no lookup reads: a source, which a pair has one of (`joined_sources`), and whose spelling a form tied to nothing is, where
-    it was not said. A form tied to nothing that is a father's short form too is left out: it is known by him. One that is a
-    modern form of its sex too is a `PairError`: a pair says one of the two."""
+    it was not said (`unsexed_key`)."""
     halves: dict[Key, PatronymicPair] = {}
-    for entry in sorted(entries, key=lambda e: e.sex is None):      # a form with no sex stands where one with it does
+    for entry in sorted(entries, key=lambda e: e.sex is None):      # a form with no sex takes what the others leave
+        if entry.sex is None and entry.is_unattached:
+            entry = entry._replace(sex=unsexed_key(entry.form, halves, {k for k, p in halves.items() if p.kind == "unattached"
+                                                                        and k[1] == entry.form})[0])
         half = of_entry(entry)
-        if entry.sex is None:
-            alike = [k for k in ((s, entry.form) for s in _SEXES) if k in halves and halves[k].kind == "unattached"]
-            half = of_entry(entry._replace(sex=alike[0][0])) if alike else half
         held = halves.get(half.key)
-        if held is not None and held.kind == "father" and half.kind == "unattached":
-            continue
         if held is not None and not (held.kind == half.kind == "unattached"):
             raise PairError(str(t("pairs.twice", form=entry.form)))
         halves[half.key] = half if held is None else held._replace(source=joined_sources(held.source, half.source))

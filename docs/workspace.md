@@ -175,8 +175,7 @@ layer below is not the layer's to remove (exit 1).
 `pairs` rewrites a `patronymics.tsv` of the older form, a row a spelling, as [pairs](#pairs-of-patronymics), and says how many
 rows hold two spellings, a son's alone and a daughter's alone. Every lookup is asked before and after: when one would answer
 otherwise, or a row fits no pair (a modern form of no father), the command names it and writes nothing (exit 1). A file that
-keeps pairs already is left as it is. A form the old file both reads back to a father and ties to nothing keeps its father alone,
-and the command names it.
+keeps pairs already is left as it is.
 
 `check` reads the writable layer with the linter (LEX001–LEX007), or the layer `--layer` names, or with `--all` every layer,
 the base included, and their sum. Each finding is printed as `layer/file:line: message`; exit 1 when one is hard
@@ -214,7 +213,8 @@ the cells it fills:
 
 Either spelling may be missing: «Леонов» is one father's and «Леонова» another's, and each has a row of its own. A short form of
 one sex is read back to one father or tied to nothing, never both, so one row says it; a modern form stands in one row too. A form
-tied to nothing is known for either sex, whichever column holds it. The two spellings share one `source`: the second one's is
+tied to nothing is known for either sex, whichever column holds it: pinned with no sex (`--gender -`), it takes the column its
+ending says, or the other where that one is another pin's. The two spellings share one `source`: the second one's is
 added to the first one's, after `; `. Rows with a daughter's spelling alone come first, then the rest, each in the order of its
 first spelling. A lookup asks for one spelling and answers the same whether the other stands beside it or not.
 

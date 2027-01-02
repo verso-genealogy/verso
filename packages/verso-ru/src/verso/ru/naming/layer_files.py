@@ -327,7 +327,9 @@ class FilesLayer:
 
     def put(self, entry: NameEntry | FormsEntry | PatronymicEntry | PatronymicPair) -> None:
         """Write `entry` in its key's place, replacing the row of that key (its note kept). A patronymic's spelling goes
-        into the pair it is the other half of (`pairs.edited`), where the file keeps pairs."""
+        into the pair it is the other half of (`pairs.edited`), where the file keeps pairs. There a form tied to nothing and
+        given no sex takes a half of this layer's: a caller with layers below names the sex those leave free
+        (`pairs.unsexed_key`, as `verso names pin` does), or the half may hide theirs."""
         self.put_all([entry])
 
     def put_all(self, entries: Sequence[NameEntry | FormsEntry | PatronymicEntry | PatronymicPair], *,
