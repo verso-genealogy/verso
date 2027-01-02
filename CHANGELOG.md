@@ -5,6 +5,26 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); ver
 
 The next version's entries wait in [`changelog.d/`](changelog.d/README.md), a file each, until its release.
 
+## 0.1.107 — 2027-01-02
+
+No village's Terraform tree, CSVs or records JSON moves. Verso App 0.58.0 finds the wife of a household's man by this version's index of people.
+
+Sync rules: unchanged.
+
+### Changed
+
+- The review page's texts of a household's checks name its members as the table shows them, by number and name, and no longer by a number of the record that a confession list
+  does not show. A father too young at a child's birth, and a child older than the father, name both. What `dsllint` and the reports print is as it was, and no output of a corpus moves.
+- **A husband's wife on a record's day is found however the books write him** (`verso.ru.persons.people.PeopleIndex.wives_for`,
+  asked by the review page): his given name is matched by its base form too, his patronymic by its modern one, so «Ѳедаръ
+  Игнатьевъ» of one book finds the wife of «Ѳеодоръ Игнатіевъ» of another. A wife written two ways is one row. Asked for a
+  member of a roll (`RecordContext.slot`), a husband dead by its day has his wife all the same: the roll lists both.
+
+### Fixed
+
+- **Both wives of one household's man are paired with him** in the people index (`spouse_pairs`, `Sighting.spouses`, a tuple in
+  place of `spouse`): only the first was.
+
 ## 0.1.106 — 2027-01-02
 
 No village's Terraform tree, CSVs or records JSON moves. Verso App 0.57.0 takes scans of catalogue entries on their card with this version.
