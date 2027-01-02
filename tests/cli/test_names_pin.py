@@ -237,10 +237,11 @@ def test_pairs_rewrites_the_older_file(root: Path, capsys: pytest.CaptureFixture
     assert _run(root, "check") == 0
 
 
-@pytest.mark.parametrize("stack", [["other", "names"], ["names", "other"]])
-def test_pairs_writes_nothing_when_an_answer_would_move(root: Path, capsys: pytest.CaptureFixture[str], stack: list[str]) -> None:
-    """A form pinned with no sex stands in a pair as a son's or a daughter's: beside a pin of that key in another layer, one of
-    the two would hide the other."""
+@pytest.mark.parametrize("stack,moves", [(["other", "names"], True), (["names", "other"], False)])
+def test_pairs_writes_nothing_when_an_answer_would_move(root: Path, capsys: pytest.CaptureFixture[str], stack: list[str],
+                                                        moves: bool) -> None:
+    """A form pinned with no sex stands in a pair as a son's or a daughter's: over a layer that ties the same form to a father
+    it would hide him; under one, he answers before and after."""
     (root / "verso.toml").write_text(f'schema = 6\nvillages = []\nplugins = ["ru"]\n[names]\nlayers = {json.dumps(stack)}\n'
                                      'writable = "names"\n[i18n]\nlocale = "ru"\n', encoding="utf-8")
     other = root / "other"
@@ -248,9 +249,11 @@ def test_pairs_writes_nothing_when_an_answer_would_move(root: Path, capsys: pyte
     (other / "names.tsv").write_text(NAMES, encoding="utf-8")
     (other / "patronymics.tsv").write_text(PAIRS + "Зюзеин\t\tЗюзей\tЗюзеевич\t\tinvented\n", encoding="utf-8")
     (root / "names" / "patronymics.tsv").write_text(PINS + "\tЗюзеин\t\t\t\tinvented\n", encoding="utf-8")
-    assert _run(root, "pairs") == 1
-    assert "Зюзеин" in capsys.readouterr().err
-    assert _pins(root) == ["\tЗюзеин\t\t\t\tinvented"]
+    assert _run(root, "pairs") == int(moves)
+    assert ("Зюзеин" in capsys.readouterr().err) is moves
+    assert _pins(root) == (["\tЗюзеин\t\t\t\tinvented"] if moves else ["Зюзеин\t\t\t\t\tinvented"])
+    with workspace.use(root):
+        assert father_name_for_patronymic("Зюзеин") == "Зюзей"
 
 
 @pytest.mark.parametrize("row", ["M\tЗюзеин\t\tЗюзеевич\t\tinvented", "M\t\tЗюзей\tЗюзеевич\t\tinvented"])
