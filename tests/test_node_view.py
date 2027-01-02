@@ -52,11 +52,27 @@ def _nodes(data: Any) -> Iterator[Mapping[str, Any]]:
             yield from _nodes(value)
 
 
+# A confession list: the one enumeration no text of the DSL's tests writes.
+CONFESSIONS = '''from verso.ru.dsl import CONFESSION_LIST, CensusRole, Confession, census_records, household, member, person
+
+roll = census_records(
+    "ГАВО", "431", "1", "100", "Примерово", 1851,
+    household(
+        "7",
+        member(1, person("Фома", "Лукинъ"), CensusRole.HEAD, age=40, confession=Confession.ATTENDED),
+        member(2, person("Дарья", "Карпова"), CensusRole.WIFE, age=38, confession=Confession.ABSENT,
+               confession_reason="за отлучкою"),
+    ),
+    **CONFESSION_LIST)
+'''
+
+
 def _pairs() -> Iterator[tuple[str, str, Any]]:
     """(name, DSL text, its records-v1 file) of every text that loads: see `_compare`."""
     for sample in samples()[0]:
         yield sample.name, sample.text, sample.data
-    for name, text in (("births", BIRTHS), ("marriages", MARRIAGES), ("deaths", DEATHS), ("census", CENSUS)):
+    for name, text in (("births", BIRTHS), ("marriages", MARRIAGES), ("deaths", DEATHS), ("census", CENSUS),
+                       ("confessions", CONFESSIONS)):
         module = load_sample(text)
         assert module is not None, name
         yield f"test_dsl_paths/{name}", text, encode_namespace(

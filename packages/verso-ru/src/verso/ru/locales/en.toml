@@ -900,7 +900,7 @@ criminal_record = "Conviction"
 wwi_record = "First World War"
 wwii_record = "Second World War"
 
-# A rule in a card over fields of the record that are of one thing.
+# A heading in the menu of what may be added to a household's member.
 [ui.menu]
 confession = "confession and communion"
 moves = "arrival and departure"
@@ -908,6 +908,7 @@ person = "about the person"
 kin = "kin in the household"
 modern = "modern spelling"
 
+# A rule in a card over fields of the record that are of one thing.
 [ui.section]
 divorce_reason = "Reason and children"
 service = "Service"

@@ -26,7 +26,8 @@ names its JSON key otherwise (`json_names`). Three rules make those names:
 
 1. an event's day, month and year are one object — `birth`, `baptism`, `marriage`, `death`,
    `burial`, `divorce`, `record`, a roll member's `arrival` and `departure`: `{"birth": {"day": 3,
-   "month": "january"}}`; a record's and a book's `year` stays `year`;
+   "month": "january"}}`; a record's and a book's `year` stays `year`. So are the mark and the reason of a confession list
+   (`confession`);
 2. a name's forms are one object — `given`, `patronymic` (with `old`), `surname`,
    `maiden_surname`: `{"given": {"original": "Петръ", "modern": "Петр"}}`;
 3. no abbreviation is left — `record_num` is `number`, `groom_marriage_num` is
@@ -406,7 +407,8 @@ members are its own (`enums`). A shorter label (`row_label`) stands in a section
 A group says how its items are drawn, where its hints give it. `view: "table"` with `columns` — a table, a column per
 field. `layout` — the fields that share a line. `pairs` — two fields, the second of which says nothing without the first
 (`secondary_role` and whose it is): drawn together, and a page that opens one opens both. A field of a line or of a pair may
-have the shorter label too (`row_label`: «причина» beside «исповедь и причастие»). `menu` — what an item's «+» offers, the
+have the shorter label too (`row_label`: «причина» beside «исповедь и причастие»). The first field of the line keeps its full
+label there, and its shorter one («отметка») is for the menu, under a section's title that says the rest. `menu` — what an item's «+» offers, the
 whole of it: a list of columns, each a list of sections (`{label?, fields}`), a field of the item by its path, one of its
 person as `person.<path>`, a date by its first part. A field the menu leaves out is offered nowhere and shown where a record
 writes it; the second of a pair is opened by the first.

@@ -691,7 +691,7 @@ criminal_record = "Судимость"
 wwi_record = "Первая мировая"
 wwii_record = "Великая Отечественная"
 
-# A rule in a card over fields of the record that are of one thing.
+# A heading in the menu of what may be added to a household's member.
 [ui.menu]
 confession = "исповедь и причастие"
 moves = "прибытие и выбытие"
@@ -699,6 +699,7 @@ person = "о человеке"
 kin = "родство во дворе"
 modern = "современное написание"
 
+# A rule in a card over fields of the record that are of one thing.
 [ui.section]
 divorce_reason = "Причина и дети"
 service = "Служба"

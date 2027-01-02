@@ -52,7 +52,7 @@ class CensusRole(StrEnum):
 
 class Confession(StrEnum):
     """What a confession list (исповедная роспись) marks beside a name: whether they came that year to confession and
-    communion. The book has a column for each answer, and the third says why (`confession_reason=`)."""
+    communion. The book has a column for each answer; why someone did not is `confession_reason=`."""
     ATTENDED = "был"                                      # i18n: content — the book's own columns
     CONFESSED_ONLY = "исповедался, но не причащался"      # i18n: content — the book's own columns
     ABSENT = "не был"                                     # i18n: content — the book's own columns
@@ -284,7 +284,7 @@ class CensusMember:
         # beside its scan: of what is generated, only the records JSON holds it.
         self.source_number = source_number
         # What a confession list marks beside the person — whether they came to confession and communion that year — and
-        # the reason it writes for one who did not («за малолѣтствомъ», «за отлучкою»), in its own words. None is «not
+        # the reason it writes for not coming to one or to both («за малолѣтствомъ», «за отлучкою»), in its own words. None is «not
         # written down», never «did not come». The record alone says it: no fact, no profile and no CSV is made of it.
         self.confession = confession
         self.confession_reason = confession_reason
