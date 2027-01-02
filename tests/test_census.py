@@ -204,6 +204,71 @@ class TestCensusHouseholdPatronymicDerivation(unittest.TestCase):
         self.assertFalse(grandson.person.patr_modern)
 
 
+class TestPatronymicOfTheParentMember(unittest.TestCase):
+    """`parent_member` names the father: the patronymic is derived from him, whoever `ref_member` names."""
+
+    def _child(self, role, name, *others, patr=None, **link):
+        hh = household(None, member(1, person("Нилъ", "Лукинъ"), CensusRole.HEAD, age=60),
+                       member(2, person(name, patr), role, age=9, **link), *others)
+        return hh.members[1].person
+
+    def test_a_grandchild_takes_the_hidden_fathers(self):
+        father = member(3, person("Ефим"), CensusRole.SON, hidden=True)
+        self.assertEqual(self._child(CensusRole.GRANDSON, "Прохор", father, parent_member=3).patr_modern, "Ефимович")
+        self.assertEqual(self._child(CensusRole.GRANDDAUGHTER, "Анна", father, parent_member=3).patr_orig, "Ефимова")
+
+    def test_the_father_wins_over_a_reference_to_the_grandfather(self):
+        """«внук № 1» with the father named: «Ниловичъ» would be the grandfather's name in the father's place."""
+        father = member(3, person("Ефим"), CensusRole.SON, hidden=True)
+        child = self._child(CensusRole.GRANDSON, "Прохор", father, ref_member=1, parent_member=3)
+        self.assertEqual(child.patr_modern, "Ефимович")
+
+    def test_a_grandchild_of_the_head_takes_nothing_from_him(self):
+        self.assertFalse(self._child(CensusRole.GRANDSON, "Прохор", ref_member=1).patr_orig)
+
+    def test_a_grandchild_whose_parent_is_the_mother_takes_nothing(self):
+        mother = member(3, person("Дарья"), CensusRole.DAUGHTER, age=30)
+        child = self._child(CensusRole.GRANDSON, "Прохор", mother, ref_member=1, parent_member=3)
+        self.assertFalse(child.patr_orig)
+
+    def test_a_grandchild_whose_reference_is_the_father_keeps_his_beside_the_mother(self):
+        father = member(3, person("Ефим"), CensusRole.SON, age=30)
+        mother = member(4, person("Дарья"), CensusRole.DAUGHTER_IN_LAW, 3, age=30)
+        child = self._child(CensusRole.GRANDSON, "Прохор", father, mother, ref_member=3, parent_member=4)
+        self.assertEqual(child.patr_modern, "Ефимович")
+
+    def test_a_patronymic_written_in_its_old_form_alone_stays(self):
+        father = member(3, person("Ефим"), CensusRole.SON, hidden=True)
+        for role in (CensusRole.GRANDSON, CensusRole.NEPHEW, CensusRole.SON):
+            hh = household(None, member(1, person("Нилъ"), CensusRole.HEAD, age=60), father,
+                           member(2, person("Прохоръ", patr_old="Лукин"), role, age=9, parent_member=3))
+            self.assertEqual(hh.members[2].person.patr_old, "Лукин")
+
+    def test_a_nephew_takes_the_fathers_and_never_the_uncles(self):
+        father = member(3, person("Ефим"), CensusRole.BROTHER, hidden=True)
+        self.assertEqual(self._child(CensusRole.NEPHEW, "Прохор", father, parent_member=3).patr_modern, "Ефимович")
+        self.assertEqual(self._child(CensusRole.NIECE, "Анна", father, parent_member=3).patr_modern, "Ефимовна")
+        self.assertFalse(self._child(CensusRole.NEPHEW, "Прохор", father, ref_member=1).patr_orig)
+
+    def test_a_widows_son_takes_the_hidden_husbands(self):
+        widow = member(3, person("Дарья"), CensusRole.DAUGHTER_IN_LAW, age=30)
+        husband = member(4, person("Ефим"), CensusRole.SON, hidden=True)
+        child = self._child(CensusRole.SON, "Прохор", widow, husband, ref_member=3, parent_member=4)
+        self.assertEqual(child.patr_modern, "Ефимович")
+
+    def test_a_son_whose_parent_member_is_the_mother_keeps_the_references(self):
+        mother = member(3, person("Дарья"), CensusRole.WIFE, age=50)
+        self.assertEqual(self._child(CensusRole.SON, "Прохор", mother, parent_member=3).patr_modern, "Нилович")
+
+    def test_a_written_patronymic_stays(self):
+        father = member(3, person("Ефим"), CensusRole.SON, hidden=True)
+        child = self._child(CensusRole.GRANDSON, "Прохор", father, patr="Еѳимовъ", parent_member=3)
+        self.assertEqual(child.patr_orig, "Еѳимовъ")
+
+    def test_an_unknown_parent_gives_nothing(self):
+        self.assertFalse(self._child(CensusRole.GRANDSON, "Прохор", parent_member=7).patr_orig)
+
+
 class TestCensusHouseholdSurnameDerivation(unittest.TestCase):
 
     def test_wife_derives_married_surname_from_head(self):

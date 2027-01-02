@@ -46,6 +46,8 @@ derives patronymics and surnames from the resolved parent IN PLACE, writing
 `patr_orig` as well as `patr_modern` — so the negative breadcrumb the death
 extractor reads is not available here. A member whose role makes derivation
 possible gets `Stated(basis_unknown=True)`; `verso facts --basis-census` prices it.
+The one derivation told apart is from the father `parent_member` names
+(`CensusMember.patronymic_from_parent`): that patronymic is claimed as `Derived`.
 """
 from __future__ import annotations
 
@@ -60,7 +62,8 @@ from verso.ru.dsl.records.census import (
 
 from verso.ru.facts.extract.common import Entry, RecordId, SlotIndex, fact_date, reviewed
 from verso.ru.facts.model import (
-    AgedYears, ArrivedFrom, Assertion, BornOn, Bound, Derived, DiedOn, EnumeratedIn, FactDate, FosterParentOf, KinOf, MovedTo, ParentOf, Persona, Retracted, SpouseOf, Stated, SurvivedUntil, Surety)
+    AgedYears, ArrivedFrom, Assertion, BornOn, Bound, Derived, DiedOn, EnumeratedIn, FactDate, FosterParentOf, KinOf, MovedTo, NameClaim, PATRONYMIC_FROM_FATHER, ParentOf,
+    Persona, Retracted, SpouseOf, Stated, SurvivedUntil, Surety)
 
 __all__ = ["RECORD_KIND", "facts_from_census"]
 
@@ -164,10 +167,10 @@ def _facts_from_household(records: Any, h: Any, display_id: str, village: str,
     head = next((m for m in h.members if m.role == CensusRole.HEAD), None)
     refs: dict[int, Persona] = {}
 
-    for m in h.members:
-        refs[m.number] = _claim_member(e, m, display_id, taken, prior)
-
     members = {m.number: m for m in h.members}
+    for m in h.members:
+        refs[m.number] = _claim_member(e, m, members.get(m.parent_member), display_id, taken, prior)
+
     for m in h.members:
         _relate(e, m, refs, head, members)
 
@@ -195,7 +198,7 @@ def _previous_revision(records: Any) -> int | None:
         records.year, getattr(records, "prev_revision_year", None))
 
 
-def _claim_member(e: Entry, m: Any, display_id: str, taken: Any,
+def _claim_member(e: Entry, m: Any, parent: Any, display_id: str, taken: Any,
                   prior: Any) -> Persona:
     reconstructed = bool(m.is_hidden())
     locator = f"member{m.number}"
@@ -209,6 +212,7 @@ def _claim_member(e: Entry, m: Any, display_id: str, taken: Any,
         name_basis = Stated(basis_unknown=True)
     else:
         name_basis = Stated()
+    derived_patronymic = m.patronymic_from_parent(parent)
     ref = e.claim(m.person, locator, slot=("member", m.number),
                   name_basis=name_basis,
                   # `CensusRecords.__init__` fills an empty residence with the
@@ -219,7 +223,14 @@ def _claim_member(e: Entry, m: Any, display_id: str, taken: Any,
                   # it to someone the roll does not name.
                   status_basis=(Derived("census.reconstructed-member",
                                         Surety.ASSUMED, ())
-                                if reconstructed else None))
+                                if reconstructed else None),
+                  stated_patronymic=not derived_patronymic)
+    # A patronymic made of the father our reconstruction names stands no second witness beside that
+    # father's own edge: it is restated as derived, as a newborn's is.
+    if derived_patronymic:
+        e.facts.append(NameClaim(subject=ref, cite=e.cite(locator),
+                                 basis=Derived(PATRONYMIC_FROM_FATHER, Surety.ASSUMED, ()),
+                                 given=None, patronymic=m.person.patr_modern, surname=None, gender=None))
     cite = e.cite(locator)
     base: Stated | Derived = (
         Derived("census.reconstructed-member", Surety.ASSUMED, ())

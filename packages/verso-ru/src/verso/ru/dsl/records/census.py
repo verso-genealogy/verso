@@ -10,7 +10,7 @@ from verso.ru.domain import Person, RecordDefaults
 from verso.ru.domain.refusal import called, coded
 from verso.ru.naming import derive_patronymic, derive_old_patronymic, feminize_surname
 from verso.core.records.ids import check_tag
-from verso.core.written import captures_written
+from verso.core.written import captures_written, written_of
 
 if TYPE_CHECKING:
     from verso.ru.exporters.base import RecordsExporter
@@ -83,6 +83,13 @@ _FOSTER_ROLES = {CensusRole.FOSTER_SON, CensusRole.FOSTER_DAUGHTER}
 # Subset used for patronymic derivation (roles where the parent is in the household).
 _CHILD_ROLES = {CensusRole.SON, CensusRole.DAUGHTER, CensusRole.GRANDSON, CensusRole.GRANDDAUGHTER}
 
+# Children of a child of somebody's: the reference may name the grandfather.
+_GRANDCHILD_ROLES = {CensusRole.GRANDSON, CensusRole.GRANDDAUGHTER}
+
+# Children of a brother's or a sister's: a patronymic is derived for them from `parent_member` alone, since
+# the reference names the uncle.
+_NEPHEW_ROLES = {CensusRole.NEPHEW, CensusRole.NIECE}
+
 # Roles whose surname is the husband's married surname, feminized
 # (e.g. WIFE "Индюшева" from head "Индюшев").
 _MARRIED_WOMEN_ROLES = {CensusRole.WIFE, CensusRole.DAUGHTER_IN_LAW}
@@ -112,6 +119,29 @@ def _resolve_relative_source(m, head, members_by_num):
     if m.role in _REQUIRE_REF_MEMBER:
         return None
     return head
+
+
+def _is_father(m, parent):
+    """Whether `parent`, the member `m`'s `parent_member` names (or None), is a man other than `m`."""
+    return parent is not None and parent is not m and parent.person.gender != Gender.FEMALE
+
+
+def _resolve_father(m, head, members_by_num):
+    """The member a child's patronymic is derived from, or None when the household does not name the father.
+
+    A man named by `parent_member` is the father, whoever `ref_member` names. Without one it is the relative
+    source (`_resolve_relative_source`), but never the head for a grandchild: «внук № 1» says whose grandchild
+    he is, and the grandfather's name makes no patronymic of his. Nor is it anyone for a nephew, whose
+    reference names the uncle."""
+    parent = members_by_num.get(m.parent_member) if m.parent_member is not None else None
+    if _is_father(m, parent):
+        return parent
+    if m.role in _NEPHEW_ROLES:
+        return None
+    source = _resolve_relative_source(m, head, members_by_num)
+    if m.role in _GRANDCHILD_ROLES and source is head:
+        return None
+    return source
 
 
 class CensusMember:
@@ -272,6 +302,15 @@ class CensusMember:
         signals this with `hidden=True` on `member()` / `CensusMember`."""
         return self.hidden
 
+    def patronymic_from_parent(self, parent: CensusMember | None) -> bool:
+        """Whether the patronymic is the household's, derived from `parent` — the member `parent_member` names, and a
+        man — rather than the roll's: none written — by what the `person()` call wrote (`written_of`) — and one
+        in place. A child whose `parent_member` is the mother has the patronymic of the man the reference names. The facts layer states it as derived, as a newborn's (`Birth.child_patronymic_derived`)."""
+        if not _is_father(self, parent) or not self.person.patr_modern:
+            return False
+        written = written_of(self.person)
+        return written is not None and not any(written.get(k) for k in ("patr_orig", "patr_old", "patr_modern"))
+
 
 class CensusHousehold:
     def __init__(self, family_id: str | None, members: list[CensusMember], page: str | None = None,
@@ -305,7 +344,7 @@ class CensusHousehold:
         # Deep copy to avoid mutating caller-owned Person objects
         self.members = deepcopy(list(members))
 
-        _CHILD_ROLE_GENDER = {r: ROLE_GENDER[r] for r in _CHILD_ROLES}
+        _CHILD_ROLE_GENDER = {r: ROLE_GENDER[r] for r in _CHILD_ROLES | _NEPHEW_ROLES}
 
         members_by_num = {m.number: m for m in self.members}
         head = next((m for m in self.members if m.role == CensusRole.HEAD), None)
@@ -314,7 +353,7 @@ class CensusHousehold:
             child_gender = _CHILD_ROLE_GENDER.get(m.role) if m.role is not None else None
             if child_gender is None:
                 continue                          # not a child role
-            if m.person.patr_orig:
+            if m.person.patr_orig or m.person.patr_old:
                 continue                          # patronymic already provided
             # Adopted children (роль в оригинале: приемная дочь /
             # приемный сын / приемыш): the listed `ref_member` is the
@@ -331,11 +370,10 @@ class CensusHousehold:
             # with `first_name` only. Skip patronymic derivation.
             if m.is_hidden():
                 continue
-            # GRANDSON/GRANDDAUGHTER's parent is one of HEAD's children,
-            # not HEAD himself. `_resolve_relative_source` returns None for
-            # them without an explicit `ref_member`, so we skip rather than
-            # (mis)represent the grandchild as a direct child of HEAD.
-            parent = _resolve_relative_source(m, head, members_by_num)
+            # `_resolve_father` answers None for a grandchild or a nephew whose
+            # father the household does not name, so we skip rather than
+            # (mis)represent them as a direct child of HEAD.
+            parent = _resolve_father(m, head, members_by_num)
             if parent is None:
                 continue
             # Russian patronymics derive from the FATHER's name. When

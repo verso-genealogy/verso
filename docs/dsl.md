@@ -32,7 +32,9 @@ What goes into each field, where a doubt goes, ages and dates, and when a file i
   no father named, the surname from the mother, a son's in its masculine form), a mother's surname
   from her husband, a child's сословие from a parent's status (a deceased's from a foster
   parent's too, where neither parent is named; never from a stepparent's), an unstated
-  status from the book's `RecordDefaults`. A value typed equal to its derivation is flagged by
+  status from the book's `RecordDefaults`. In a roll a child's patronymic comes from the member its
+  `parent_member` names where that is a man, else from the one its `ref_member` names (the head, where a son or a daughter names
+  none), a nephew's from `parent_member` alone, and a grandchild's never from the head. A value typed equal to its derivation is flagged by
   the linters as redundant.
 - **Ages, dates and places are the record's**: a burial age is an interval («1 год» is [1, 2)
   years), a place is a key of the corpus's places, looked up verbatim.

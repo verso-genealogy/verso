@@ -423,6 +423,29 @@ class TestNegativeMemberNumber(_Harness):
         self.assertTrue(any('лишнее отчество "Петров"' in e for e in errs), errs)
 
 
+class TestPatronymicOfTheParentMember(_Harness):
+    """A patronymic is redundant where the reference's target gives it: not the head's to his grandchild, nor the
+    reference's where `parent_member` names the father."""
+
+    HEAD = '        member(1, person("Нил", "Лукин"), CensusRole.HEAD, age=60),\n'
+    FATHER = '        member(3, person("Ефим"), CensusRole.SON, hidden=True),'
+
+    def _patronymics(self, line, *others):
+        return [e for e in self._check(_household(self.HEAD + line + "\n".join(others))) if "лишнее отчество" in e]
+
+    def test_the_heads_grandchild_is_not_flagged(self):
+        line = '        member(2, person("Прохор", "Нилов"), CensusRole.GRANDSON, ref_member=1, age=9),\n'
+        self.assertEqual(self._patronymics(line), [])
+
+    def test_a_reference_beside_the_father_is_not_flagged(self):
+        line = '        member(2, person("Прохор", "Нилов"), CensusRole.GRANDSON, ref_member=1, age=9, parent_member=3),\n'
+        self.assertEqual(self._patronymics(line, self.FATHER), [])
+
+    def test_a_son_is_flagged_as_before(self):
+        line = '        member(2, person("Прохор", "Нилов"), CensusRole.SON, age=9),\n'
+        self.assertEqual(len(self._patronymics(line)), 1)
+
+
 class TestPositionalRefMember(_Harness):
     """member(number, person, role, ref_member, age, …): a reference written in
     place is ref_member, not age, and reaches the member it names."""

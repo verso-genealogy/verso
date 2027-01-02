@@ -502,6 +502,16 @@ def test_a_grandsons_surname_chains_through_the_son_the_generator_gave_one():
     assert _agree(text, "CRD002") == 1
 
 
+def test_a_grandchild_does_not_repeat_the_heads_patronymic():
+    """«внук № 1» is not the head's child, and a father `parent_member` names gives the patronymic himself."""
+    written = 'person("Фома", "{patr}"), CensusRole.{role}, 1, age=6'
+    father = 'member(3, person("Ефим"), CensusRole.SON, hidden=True)'
+    for patr in ("Петров", "Иванов", "Ефимов"):
+        for link in ("", ", parent_member=3"):
+            text = _roll_of(f"member(2, {written.format(patr=patr, role='GRANDSON')}{link})", father)
+            assert _said_and_walked(text, "CRD005") == (0, 0), (patr, link)
+
+
 def _said_and_walked(text: str, code: str) -> tuple[int, int]:
     said, walked = _sides(text, code)
     return sum(said.values()), sum(walked.values())
