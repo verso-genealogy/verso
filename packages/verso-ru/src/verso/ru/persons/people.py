@@ -34,7 +34,8 @@ What the translator reads is what a person is, and that is what is offered.
   layer pairs him with (`SpouseOf`: a wedding, a birth's parents, a burial's
   widower, a двор) — the last he married by the day, if she is not dead by it;
   with no marriage before the day, the first after it. Namesakes, or two wives
-  seen with him across each other, give every one a row: offered, never filled.
+  seen with him across each other, give every one a row: offered, never filled. He is found by the base form of
+  his given name («Ѳедаръ» is «Ѳеодоръ»), and one woman written two ways is one row.
 * **A record not yet checked rules nobody out alone**: a person whose life
   reaches the day once the ages and burials of records still `reviewed=False`
   are set aside (`lives.checked_only`) is offered, marked `unreviewed_life`, after
@@ -62,6 +63,8 @@ from verso.ru.persons.lives import (
     Clue, Days, Life, LifeKey, after_death, apart, checked_only, clues_of, lives_of, min_age, record_days, undated)
 from verso.ru.facts.model import AssertionSet, SpouseOf
 from verso.ru.naming.matching import match_key, name_sex
+from verso.ru.naming.names_registry import matching_base
+from verso.ru.naming.orthography import canonicalize_patronymic, modernize_orthography
 
 # The record attribute holding a birth's newborn (a christening's too).
 NEWBORN = "child"
@@ -199,23 +202,24 @@ def sightings_of(namespace: Mapping[str, Any], *, village: str, year: int, file:
     place = {pid: k for k, (_, _, _, pid) in enumerate(rows)}
     spouses = spouses_of(facts, slots)
     return [Sighting(village, year, appearance, clue, None if ordinal is None else (file, ordinal),
-                     place[spouse] - k if (spouse := spouses.get(pid)) in place else None)
+                     tuple(place[spouse] - k for spouse in spouses.get(pid, ()) if spouse in place))
             for k, (appearance, clue, ordinal, pid) in enumerate(rows)]
 
 
-def spouses_of(facts: AssertionSet, slots: Any) -> dict[int, int]:
-    """`id(Person)` → `id(Person)` of the spouse its record pairs it with (`SpouseOf`, as the facts layer
-    believes it): a wedding's couple, a birth's parents, a burial's deceased and widower, a двор's."""
-    out: dict[int, int] = {}
+def spouses_of(facts: AssertionSet, slots: Any) -> dict[int, tuple[int, ...]]:
+    """`id(Person)` → `id(Person)` of every spouse its record pairs it with (`SpouseOf`, as the facts layer
+    believes it): a wedding's couple, a birth's parents, a burial's deceased and widower, a двор's — where a man
+    may have two wives."""
+    out: dict[int, tuple[int, ...]] = {}
     for a in facts.believed():
         if isinstance(a, SpouseOf):
             one, other = slots.object_of(a.subject), slots.object_of(a.other)
-            if one is not None and other is not None and one is not other:
-                out.setdefault(id(one), id(other))
+            if one is not None and other is not None and one is not other and id(other) not in out.get(id(one), ()):
+                out[id(one)] = (*out.get(id(one), ()), id(other))
     return out
 
 
-def spouse_pairs(namespace: Mapping[str, Any], *, village: str) -> dict[int, int]:
+def spouse_pairs(namespace: Mapping[str, Any], *, village: str) -> dict[int, tuple[int, ...]]:
     """`spouses_of` one loaded DSL file's records."""
     from verso.ru.dsl.kinds import KINDS
     from verso.ru.facts.extract.common import SlotIndex
@@ -289,9 +293,9 @@ class Sighting:
     seen: Seen | None            # what it offers; None for one read for the lives alone
     clue: Clue                   # what it says of a life
     record: tuple[str, int] | None = None   # (its file, the record's place in it)
-    #: Where the spouse its record pairs it with stands, from this sighting: one file's sightings are built
+    #: Where each spouse its record pairs it with stands, from this sighting: one file's sightings are built
     #: together, so the distance holds wherever they are put.
-    spouse: int | None = None
+    spouses: tuple[int, ...] = ()
 
 
 class PeopleIndex:
@@ -312,7 +316,8 @@ class PeopleIndex:
         self._checked: dict[LifeKey, tuple[list[Life], Mapping[int, list[int]], dict[int, int]]] = {}
         self._groups: dict[object, list[int]] = {}
         self._records: dict[tuple[str, int], list[int]] = {}
-        self._spouse: dict[int, int] = {i: i + r.spouse for i, r in enumerate(self._rows) if r.spouse is not None}
+        self._spouses: dict[int, tuple[int, ...]] = {
+            i: tuple(i + k for k in r.spouses) for i, r in enumerate(self._rows) if r.spouses}
         self._entry_of: dict[int, _Person] = {}           # a sighting paired with a spouse → its way of writing
         by: dict[tuple[str, str, str, str, str], _Person] = {}
         keys = _Keys()
@@ -335,7 +340,7 @@ class PeopleIndex:
             if r.year is not None:
                 entry.years[r.year] = entry.years.get(r.year, 0) + 1
             entry.seen.append(i)
-            if r.spouse is not None:
+            if r.spouses:
                 self._entry_of[i] = entry
         self._places: dict[str, set[str]] = {}
         for entry in by.values():
@@ -484,34 +489,78 @@ class PeopleIndex:
         with, the last he married by the day, if she is not dead by it — or, none married by then, the first
         after it. Every namesake of his alive on the day, and every wife seen with him after the last's wedding,
         gives a row of its own. Without a day, every wife, the latest seen first. Counted, dated and written as
-        the pairs write her; the record edited is no evidence."""
-        query = tuple(match_key(part.strip()) for part in husband)
-        if not any(query):
+        the pairs write her; the record edited is no evidence.
+
+        His given name is matched by its base form too, and his patronymic by its modern one: the books write one
+        man «Ѳедаръ Игнатьевъ» and «Ѳеодоръ Игнатіевъ». A wife the books write two ways is one row. Where the
+        context's slot names the dead (a roll's member, `lives.after_death`), a husband dead by the day has his
+        wife all the same: the roll lists him, and her, his widow."""
+        query = _Husband.of(husband)
+        if query is None:
             return []
         at = record_days(context.year, context.month, context.day)
         own = set(self._records.get(context.exclude, ())) if context.exclude is not None else set()
         places = self.places(context.village)
+        dead_days = None if after_death(context.slot) is None else after_death("father")
         wives: dict[tuple[str, str], list[int]] = {}
         for e in self._people:
-            if e.sex == "ж" or not all(not q or q in keys for q, keys in zip(query, e.keys, strict=True)):  # i18n: content — the sex as the index keys it
-                continue
-            if not self._here(e, context.village, places):
+            if e.sex == "ж" or not query.rest_is(e) or not self._here(e, context.village, places):  # i18n: content — the sex as the index keys it
                 continue
             for i in e.seen:
-                j = self._spouse.get(i)
-                wife = self._entry_of.get(j) if j is not None else None
-                if wife is None or i in own or j in own or wife.sex == "м":  # i18n: content — the sex as the index keys it
+                if i in own or not (pairs := self._spouses.get(i)) or not query.named(e, self._rows[i].clue.key):
                     continue
-                if at is not None and not self._alive([i], own, at, min_age("father"), after_death("father")):
+                if at is not None and not self._alive([i], own, at, min_age("father"), dead_days):
                     continue
-                key = (match_key(wife.written[0]), match_key(wife.written[1]))
-                wives.setdefault(key, []).append(j)   # type: ignore[arg-type]
+                for j in pairs:
+                    wife = self._entry_of.get(j)
+                    if wife is not None and wife.sex != "м":  # i18n: content — the sex as the index keys it
+                        wives.setdefault(self._her_key(j, wife), []).append(j)
         found = [_Wife.of(self, rows) for rows in wives.values()]
         if at is not None:
             found = _on_the_day(found, at)
         else:
             found.sort(key=lambda w: (-w.last, w.written))
         return [w.suggestion(context.village, self) for w in found[:max(1, min(limit, 50))]]
+
+
+    def _her_key(self, j: int, wife: _Person) -> tuple[str, str]:
+        """What one woman is told by, however her records write her: the base form of her given name and her
+        modern patronymic, as her life is keyed; her names as written where nothing keys it."""
+        key = self._rows[j].clue.key
+        return (match_key(wife.written[0]), match_key(wife.written[1])) if key is None else (
+            match_key(key[1]), match_key(key[2]))
+
+
+@dataclass(frozen=True)
+class _Husband:
+    """A husband asked for (`PeopleIndex.wives_for`), each part as it is matched, «» for one left empty."""
+    given: str
+    base: str                        # the base form of his given name, as a life is keyed
+    patr: frozenset[str]             # as typed, and the modern form of it
+    surname: str
+
+    @classmethod
+    def of(cls, husband: tuple[str, str, str]) -> _Husband | None:
+        """None where nothing is typed."""
+        name, patr, surname = (" ".join(part.split()) for part in husband)
+        if not (name or patr or surname):
+            return None
+        old = modernize_orthography(patr)
+        try:
+            modern = canonicalize_patronymic(old)
+        except ValueError:           # a patronymic no rule reads is matched as typed
+            modern = ""
+        return cls(match_key(name), match_key(matching_base(modernize_orthography(name), Gender.MALE)),
+                   frozenset(match_key(t) for t in (old, modern) if t), match_key(surname))
+
+    def rest_is(self, e: _Person) -> bool:
+        """Whether someone written as `e` has his patronymic and his surname."""
+        _, patr, surname = e.keys
+        return (not self.patr or not self.patr.isdisjoint(patr)) and (not self.surname or self.surname in surname)
+
+    def named(self, e: _Person, key: LifeKey | None) -> bool:
+        """Whether an appearance written as `e`, its life keyed `key`, has his given name."""
+        return not self.given or self.given in e.keys[0] or (key is not None and self.base == match_key(key[1]))
 
 
 @dataclass
