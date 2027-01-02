@@ -597,12 +597,22 @@ bad_row = "{path}, line {line}: a row without «Имя» or with «Пол» othe
 ignored_sex_contradicts = "{path}: the ignore list gives «{name}» a sex the names table's rows do not share"
 form_both_ways = "«{form}» is both a short and a modern patronymic of one sex: the names table cannot be read as one layer"
 
+[pairs]
+no_form = "«{said}» has neither a son's nor a daughter's short form"
+no_short = "the modern form «{modern}» has no short form beside it"
+no_modern = "the short form «{form}» has neither a father nor a modern form, and the other half has one"
+no_father = "«{form}» has the modern form «{modern}» and no father: a pair cannot keep it — give the father (verso names pin --replace) or take it out (verso names unpin)"
+no_sex = "«{form}» has a father, a modern or a short form and no sex: a pair cannot tell whose spelling it is"
+twice = "«{form}» is written twice for one sex: a pair can say one thing of it — take one out"
+
 [layer_files]
 header = "{file}: not the table's header — it must be «{columns}»"
 width = "{file}, line {line}: the wrong number of cells"
 sex = "{file}, line {line}: the sex «{sex}» is neither M, F nor empty"
 forms_sex = "{file}, line {line}: the forms of «{name}» give no sex"
 duplicate = "{file}, line {line}: the key «{key}» is written above already"
+pair = "{file}, line {line}: {error}"
+not_utf8 = "{file}: not UTF-8 text"
 bad_value = "the value {value} cannot be held by a TSV cell"
 
 [LEX001]
@@ -661,6 +671,7 @@ base_only = "{reason} — so the names answer from the base «{base}» the packa
 unknown_base = "{config}: «names.base» — no base «{base}»: one of {known}, or false"
 no_directory = "the names layer «{layer}»: no directory {path}"
 legacy_layer = "the names layer «{layer}» is the old table ({path}): it is read as a layer until 0.2 — write it as names.tsv, forms.tsv and patronymics.tsv (verso names layer-diff)"
+single_spellings = "the names layer «{layer}» keeps a row a spelling in {path}: it is read so until 0.2 — rewrite it as pairs, the son's spelling and the daughter's (verso names pairs)"
 
 [names_edit]
 no_layers = "{config}: schema ≤ 5 — the names are the old tables, there are no layers"
@@ -671,6 +682,7 @@ old_format = "the names layer «{layer}» is the old table (names.csv): write it
 exists = "«{name}» ({sex}) is in {table}.tsv of «{layer}» already — remove it first: a key has one row"
 no_such_name = "no layer holds «{name}» ({sex})"
 no_such_pin = "the layer «{layer}» pins no «{form}» ({sex}): a pin of a layer below is not removed from here"
+pairs_move = "the layer «{layer}»: as pairs its patronymics would answer otherwise — {forms}; nothing is written"
 
 [oracle]
 cannot_write = "the names oracle cannot write the answer {value} ({type}) in its notation"
@@ -2132,6 +2144,12 @@ unpin_help = "take a patronymic's pin out of the writable names layer"
 unpin_description = """Delete the key's row of patronymics.tsv from the writable layer. A pin of a layer below (the base) is not removed so: it is not this layer's."""
 unpinned = "{layer}/patronymics.tsv: {sex} {form} — deleted"
 pin_still_held = "a layer below pins «{form}» ({sex}) too: the form is read by its row"
+pairs_help = "rewrite patronymics.tsv of the writable names layer as a row a pair: the son's spelling and the daughter's"
+pairs_description = """Rewrite the writable layer's patronymics.tsv from its older form, a row a spelling, to a row a pair: old_m, old_f, father, modern_m, modern_f, source. Two spellings of one father whose forms match («Зюзеин» and «Зюзеина») become one row, a spelling with no other keeps a row of its own. Every lookup is asked before and after; when an answer would move, nothing is written. A file that keeps pairs already is left as it is."""
+pairs_left_out = "left out as known by their father already, the rows that tied them to nothing: {forms}"
+pairs_none = "{layer}: no patronymics.tsv, nothing to rewrite"
+pairs_already = "{layer}/patronymics.tsv keeps pairs already"
+paired = "{layer}/patronymics.tsv: {rows} spellings are {pairs} rows: {both} of two spellings, {sons} of a son's alone, {daughters} of a daughter's alone; every lookup answers as before"
 [cli.remove_duplicates]
 deprecated = "verso remove-duplicates is deprecated and goes in 0.2, with names.csv: a workspace of schema 6 holds its names as layers (verso names)"
 

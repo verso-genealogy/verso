@@ -5,6 +5,8 @@ holds, whose forms give the short patronymic «Зюзеев», and a scribe's sp
 """
 from __future__ import annotations
 
+import json
+import warnings
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -14,7 +16,7 @@ from verso.core import workspace
 from verso.ru.cli import names as cli
 from verso.ru.gender import Gender
 from verso.ru.linters import names_layer as edit
-from verso.ru.naming import names_registry
+from verso.ru.naming import layers, names_registry
 from verso.ru.naming.lexicon import PatronymicEntry
 from verso.ru.naming import (
     canonicalize_patronymic, derive_old_patronymic, father_name_for_patronymic)
@@ -154,3 +156,142 @@ def test_replace_is_linted_without_the_row_it_replaces(root: Path) -> None:
         assert isinstance(again, PatronymicEntry)
         assert [f.issue.code for f in edit.findings_of(at, [again], replace=True)] == []
         assert edit.reading_change(at, again) is None
+
+
+# -- the layer's file of pairs
+
+PAIRS = "old_m\told_f\tfather\tmodern_m\tmodern_f\tsource\n"
+
+
+@pytest.fixture
+def paired(root: Path) -> Path:
+    (root / "names" / "patronymics.tsv").write_text(PAIRS, encoding="utf-8")
+    return root
+
+
+def _pin_daughter(root: Path, *more: str) -> int:
+    return _run(root, "pin", "--gender", "Ж", "--form", "Зюзеина", "--father", "Зюзей", "--modern", "Зюзеевна",
+                "--source", "Маниловка МК 1900", *more)
+
+
+def test_the_second_spelling_joins_the_first_one_s_row(paired: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert _pin(paired) == 0
+    assert _pins(paired) == ["Зюзеин\t\tЗюзей\tЗюзеевич\t\tМаниловка МК 1900"]
+    assert _pin_daughter(paired) == 0
+    assert _pins(paired) == ["Зюзеин\tЗюзеина\tЗюзей\tЗюзеевич\tЗюзеевна\tМаниловка МК 1900"]
+    assert _pin_daughter(paired) == 1 and "Зюзеина" in capsys.readouterr().err         # a key the layer holds
+    with workspace.use(paired):
+        assert father_name_for_patronymic("Зюзеина") == father_name_for_patronymic("Зюзеин") == "Зюзей"
+    assert _run(paired, "unpin", "--gender", "М", "--form", "Зюзеин") == 0
+    assert _pins(paired) == ["\tЗюзеина\tЗюзей\t\tЗюзеевна\tМаниловка МК 1900"]
+
+
+def test_a_form_is_tied_or_not_never_both(paired: Path) -> None:
+    """Each pin of a key takes the place of the one before, as in a file of a row a spelling."""
+    nothing = ("pin", "--gender", "М", "--form", "Зюзеин")
+    assert _pin(paired) == 0
+    assert _run(paired, *nothing) == 1                          # a key the layer holds
+    assert _run(paired, *nothing, "--replace") == 0
+    assert _pins(paired) == ["Зюзеин\t\t\t\t\teditor"]
+    with workspace.use(paired):
+        assert father_name_for_patronymic("Зюзеин") is None
+    assert _pin(paired) == 1
+    assert _pin(paired, "--replace") == 0
+    assert _pins(paired) == ["Зюзеин\t\tЗюзей\tЗюзеевич\t\tМаниловка МК 1900"]
+    assert _run(paired, "unpin", "--gender", "М", "--form", "Зюзеин") == 0
+    assert _pins(paired) == []
+
+
+def test_a_form_pinned_with_no_sex_is_found_with_none(paired: Path) -> None:
+    assert _run(paired, "pin", "--gender", "-", "--form", "Зюзекова") == 0
+    assert _pins(paired) == ["\tЗюзекова\t\t\t\teditor"]
+    assert _run(paired, "pin", "--gender", "-", "--form", "Зюзекова") == 1
+    assert _run(paired, "unpin", "--gender", "М", "--form", "Зюзекова") == 1
+    assert _run(paired, "unpin", "--gender", "-", "--form", "Зюзекова") == 0
+    assert _pins(paired) == []
+
+
+def test_a_source_no_cell_holds_is_refused(paired: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert _run(paired, "pin", "--gender", "М", "--form", "Зюзеин", "--father", "Зюзей", "--source", "a\tb") == 1
+    assert capsys.readouterr().err.startswith("error: ") and _pins(paired) == []
+
+
+def test_a_pin_no_pair_can_hold_is_refused(paired: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert _run(paired, "pin", "--gender", "М", "--form", "Зюзеин", "--modern", "Зюзеевич") == 1
+    assert _run(paired, "pin", "--gender", "-", "--form", "Зюзеин", "--father", "Зюзей", "--modern", "Зюзеевич") == 1
+    assert _pins(paired) == [] and "Traceback" not in capsys.readouterr().err
+
+
+def test_pairs_rewrites_the_older_file(root: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert _pin(root) == 0 and _pin_daughter(root) == 0
+    assert _run(root, "pin", "--gender", "М", "--form", "Зюзеков") == 0
+    before = _pins(root)
+    capsys.readouterr()
+    assert _run(root, "pairs", "--dry-run") == 0
+    assert _pins(root) == before
+    assert _run(root, "pairs") == 0
+    assert _pins(root) == ["Зюзеин\tЗюзеина\tЗюзей\tЗюзеевич\tЗюзеевна\tМаниловка МК 1900",
+                           "Зюзеков\t\t\t\t\teditor"]
+    assert "написаний — 3, строк — 2: с двумя написаниями 1, только с мужским 1, только с женским 0" in capsys.readouterr().out
+    assert _run(root, "pairs") == 0 and "уже хранит пары" in capsys.readouterr().out
+    assert _run(root, "check") == 0
+
+
+@pytest.mark.parametrize("stack", [["other", "names"], ["names", "other"]])
+def test_pairs_writes_nothing_when_an_answer_would_move(root: Path, capsys: pytest.CaptureFixture[str], stack: list[str]) -> None:
+    """A form pinned with no sex stands in a pair as a son's or a daughter's: beside a pin of that key in another layer, one of
+    the two would hide the other."""
+    (root / "verso.toml").write_text(f'schema = 6\nvillages = []\nplugins = ["ru"]\n[names]\nlayers = {json.dumps(stack)}\n'
+                                     'writable = "names"\n[i18n]\nlocale = "ru"\n', encoding="utf-8")
+    other = root / "other"
+    other.mkdir()
+    (other / "names.tsv").write_text(NAMES, encoding="utf-8")
+    (other / "patronymics.tsv").write_text(PAIRS + "Зюзеин\t\tЗюзей\tЗюзеевич\t\tinvented\n", encoding="utf-8")
+    (root / "names" / "patronymics.tsv").write_text(PINS + "\tЗюзеин\t\t\t\tinvented\n", encoding="utf-8")
+    assert _run(root, "pairs") == 1
+    assert "Зюзеин" in capsys.readouterr().err
+    assert _pins(root) == ["\tЗюзеин\t\t\t\tinvented"]
+
+
+@pytest.mark.parametrize("row", ["M\tЗюзеин\t\tЗюзеевич\t\tinvented", "M\t\tЗюзей\tЗюзеевич\t\tinvented"])
+def test_pairs_names_the_row_it_cannot_keep(root: Path, capsys: pytest.CaptureFixture[str], row: str) -> None:
+    (root / "names" / "patronymics.tsv").write_text(PINS + row + "\n", encoding="utf-8")
+    assert _run(root, "pairs") == 1
+    assert "patronymics.tsv, строка 2: " in capsys.readouterr().err
+    assert _pins(root) == [row]
+
+
+def test_pairs_leaves_out_a_form_known_by_its_father(root: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    (root / "names" / "patronymics.tsv").write_text(
+        PINS + "\tЗюзеин\t\t\t\tignore\nM\tЗюзеин\tЗюзей\tЗюзеевич\t\tmk\n", encoding="utf-8")
+    assert _run(root, "pairs") == 0
+    assert "уже читаются обратно в отца: Зюзеин" in capsys.readouterr().out
+    assert _pins(root) == ["Зюзеин\t\tЗюзей\tЗюзеевич\t\tmk"]
+    with workspace.use(root):
+        assert validate_old_patronymic("Зюзеин") and father_name_for_patronymic("Зюзеин") == "Зюзей"
+
+
+def test_pairs_of_a_layer_without_the_file(root: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    (root / "names" / "patronymics.tsv").unlink()
+    assert _run(root, "pairs") == 0 and "переписывать нечего" in capsys.readouterr().out
+    assert not (root / "names" / "patronymics.tsv").exists()
+
+
+def test_the_older_file_is_read_with_a_warning(root: Path) -> None:
+    with pytest.warns(DeprecationWarning, match="verso names pairs"):
+        layers.layer_source(root / "names", name="names", writable=True)
+    assert _run(root, "pairs") == 0
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        layers.layer_source(root / "names", name="names", writable=True)
+
+
+@pytest.mark.parametrize("text", [b"", PINS.encode() + "M\tЗюзеин\n".encode(), b"\xff\xfe"])
+def test_a_broken_file_is_named_when_it_is_read_not_when_it_is_found(root: Path, text: bytes,
+                                                                     capsys: pytest.CaptureFixture[str]) -> None:
+    (root / "names" / "patronymics.tsv").write_bytes(text)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        layers.layer_source(root / "names", name="names", writable=True)
+    assert _run(root, "check") == 1
+    assert capsys.readouterr().err.startswith("error: patronymics.tsv")

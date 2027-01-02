@@ -94,7 +94,8 @@ writable = "corpus/names"         # the layer a name is added to (default: the t
   and the metric books' spellings, a source on every row); another name is refused at the first
   lookup, `false` sums the layers alone.
 - `layers` — each a directory of three TSV files, `names.tsv`, `forms.tsv` and `patronymics.tsv`,
-  sorted by their key; a table a directory lacks is empty, a directory that does not exist is
+  sorted by their key ([`patronymics.tsv`](#pairs-of-patronymics) holds a row a pair, the son's spelling beside the
+  daughter's); a table a directory lacks is empty, a directory that does not exist is
   refused at the first lookup. A layer leaves empty the forms the rules give (a genitive, a
   patronymic); a forms cell `-` says the name has no such form — the rules do not fill it in, and
   no reverse lookup (a short patronymic → its father) finds it. A names row whose `bases` is `-`
@@ -130,6 +131,7 @@ verso names add --gender Ж --name Евфрасиния --base Ефросини�
 verso names remove --gender Ж --name Евфрасиния [--dry-run]
 verso names pin --gender М --form Зюзеин --father Зюзей --modern Зюзеевич --source "МК 1901" [--replace] [--dry-run]
 verso names unpin --gender М --form Зюзеин [--dry-run]
+verso names pairs [--dry-run]
 verso names check [--layer DIR | --all]
 verso names explain Евфрасиния [--gender Ж]
 ```
@@ -158,17 +160,23 @@ removed one as their base (they answer as written; LEX003 in `check`), and — a
 records of the workspace's villages still write the name (`written` as a `person(…)`'s given name, the files read as
 syntax). `--gender -` is the entry of a name with no sex. Exit 1: no layer holds the key.
 
-`pin` writes one row of `patronymics.tsv` into the writable layer: a short patronymic read back to its father and its modern
+`pin` writes one spelling into `patronymics.tsv` of the writable layer: a short patronymic read back to its father and its modern
 form (`--father`, `--modern`) — a scribe's spelling, «Зюзеин» beside the «Зюзеев» the father's forms give. It is a reverse
 lookup: `validate_old_patronymic`, `canonicalize_patronymic` and `father_name_for_patronymic` know the form after it, while
 `derive_old_patronymic` of the father still answers by his forms, so no record writing the old form reads otherwise. With
-`--old` the row is a modern form's short one (what `find_old_patronymic_by_modern` gives); with none of the three, a form
+`--old` it is a modern form's short one (what `find_old_patronymic_by_modern` gives); with none of the three, a form
 the lexicon knows and ties to nothing. A pin is a man's or a woman's form (`--gender М|Ж`; `-` only for a form tied to
-nothing), so a spelling of both is two rows. The row is read by the layers' linter first: LEX001 (a key no lookup asks by, a
+nothing); the daughter's spelling pinned after the son's joins his row ([pairs](#pairs-of-patronymics)). The pin is read by the layers' linter first: LEX001 (a key no lookup asks by, a
 pin tied to a father with no sex), LEX003 (a father no layer holds as a man's name) and LEX007 refuse it; a pin of a form the
 sum already reads otherwise is written with a warning naming both readings — the records writing that form read it
 otherwise. A key the layer pins already is refused unless `--replace`. `unpin` deletes the layer's pin of a key; a pin of a
 layer below is not the layer's to remove (exit 1).
+
+`pairs` rewrites a `patronymics.tsv` of the older form, a row a spelling, as [pairs](#pairs-of-patronymics), and says how many
+rows hold two spellings, a son's alone and a daughter's alone. Every lookup is asked before and after: when one would answer
+otherwise, or a row fits no pair (a modern form of no father), the command names it and writes nothing (exit 1). A file that
+keeps pairs already is left as it is. A form the old file both reads back to a father and ties to nothing keeps its father alone,
+and the command names it.
 
 `check` reads the writable layer with the linter (LEX001–LEX007), or the layer `--layer` names, or with `--all` every layer,
 the base included, and their sum. Each finding is printed as `layer/file:line: message`; exit 1 when one is hard
@@ -185,6 +193,33 @@ note says so); `explain` reads the old tables as one layer; `remove` and `check`
 A name an ignore-list entry (source `ignore`) holds gets no form from the rules: it is known and not validated, and no
 patronymic or genitive of it is given until a forms row says one. A name whose one base no layer holds — a layer written
 over a base a later release dropped — still loads and answers as a name with no base (as written); `check` says LEX003.
+
+### Pairs of patronymics
+
+A row of `patronymics.tsv` holds the two spellings of one patronymic, the son's and the daughter's:
+
+```
+old_m<TAB>old_f<TAB>father<TAB>modern_m<TAB>modern_f<TAB>source
+Зюзеин<TAB>Зюзеина<TAB>Зюзей<TAB>Зюзеевич<TAB>Зюзеевна<TAB>МК 1901
+```
+
+`old_m` and `old_f` are the short forms, `modern_m` and `modern_f` the modern ones beside them. What a row says is told by
+the cells it fills:
+
+| Filled | What the row says |
+|---|---|
+| `father` | the short forms are read back to the father and their modern forms; a modern form may be missing |
+| a modern form, no `father` | that modern form is written by the short one beside it |
+| short forms alone | the lexicon knows them and ties them to nothing |
+
+Either spelling may be missing: «Леонов» is one father's and «Леонова» another's, and each has a row of its own. A short form of
+one sex is read back to one father or tied to nothing, never both, so one row says it; a modern form stands in one row too. A form
+tied to nothing is known for either sex, whichever column holds it. The two spellings share one `source`: the second one's is
+added to the first one's, after `; `. Rows with a daughter's spelling alone come first, then the rest, each in the order of its
+first spelling. A lookup asks for one spelling and answers the same whether the other stands beside it or not.
+
+A file of the older form — `sex`, `form`, `father`, `modern`, `old`, `source`, a row a spelling — is told by its header and read
+until 0.2, with a `DeprecationWarning`; `pin` and `unpin` leave it in that form, and `verso names pairs` rewrites it.
 
 ### From the old table to a layer
 
