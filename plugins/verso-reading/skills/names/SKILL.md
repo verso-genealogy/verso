@@ -42,7 +42,7 @@ of its own over it, the AGENTS.md проекта says.
 
 ## The three tables of a layer
 
-Each is a TSV with a header row, one row per key, **sorted by key**. The order carries nothing:
+Each is a TSV with a header row, one row per key (of `patronymics.tsv`, a row a pair of them), **sorted by key**. The order carries nothing:
 an entry of an upper layer replaces the lower layer's entry of its key **whole**, and no row
 «wins» by standing first.
 
@@ -50,10 +50,11 @@ an entry of an upper layer replaces the lower layer's entry of its key **whole**
 |---|---|---|
 | `names.tsv` | `sex`, `name` | `bases` (the base form(s), `\|`-joined; empty = the name is its own base), `canonical`, `source`, `note` |
 | `forms.tsv` | `sex`, `name` | `genitive`, `patronymic_m`, `patronymic_f`, `old_patronymic_m`, `old_patronymic_f`, `source` |
-| `patronymics.tsv` | `sex`, `form` | `father`, `modern`, `old`, `source` — a pin: a short form read back to its father and modern form, or (`old`) a modern form's short one |
+| `patronymics.tsv` | each spelling by its sex: `old_m`, `old_f` | `old_m`, `old_f`, `father`, `modern_m`, `modern_f`, `source` — a pin: a patronymic's short spellings, the son's and the daughter's in one row (either may be empty), read back to the father and the modern forms; with no father, the modern forms' own short ones |
 
-- `sex` is `M`, `F` or empty (a name of no sex; a patronymic tied to nothing). A forms row and a
-  patronymic tied to a father always have a sex.
+- `sex` is `M`, `F` or empty (a name of no sex); a forms row always has one.
+- A `patronymics.tsv` of a row a spelling (`sex`, `form`, `father`, `modern`, `old`, `source`) is the
+  older form, read until 0.2: `verso names pairs` rewrites it, and no answer moves.
 - **An empty forms cell is the rule's** (`verso.ru.naming.forms`): the layer derives the
   genitive, and a man's name its patronymics. Write a cell only where the corpus's answer is
   not the rule's.
@@ -64,7 +65,7 @@ an entry of an upper layer replaces the lower layer's entry of its key **whole**
   the corpus never writes for that sex (a saint's name of the other sex, say).
 - **`source`**: `legacy` — carried over from old tables by `verso names layer-diff`;
   `ignore` — a name the lexicon knows and **leaves out on purpose** (validation passes, gender
-  comes from the row's sex). A patronymic row with no father, modern or old is an ignored form.
+  comes from the row's sex). A patronymic row with no father and no modern form is an ignored form, known for either sex.
 
 ## How a corpus layer is made from old tables
 
@@ -94,7 +95,9 @@ the layers' linter finds hard (LEX001, LEX003, LEX007). By hand, the rows are:
   name must give no patronymic.
 - An unknown **short patronymic** (`Unknown patronymic 'Карнелов'`): give its father a forms
   cell, or pin it — `verso names pin --gender М --form Карнелов --father Корнилий --modern Корнилиевич`
-  writes the row of `patronymics.tsv` (`M<TAB>Карнелов<TAB>Корнилий<TAB>Корнилиевич<TAB><TAB>…`),
+  writes the son's half of a row of `patronymics.tsv`; pin the daughter's too
+  (`--gender Ж --form Карнелова --father Корнилий --modern Корнилиевна`), which goes into the same row
+  (`Карнелов<TAB>Карнелова<TAB>Корнилий<TAB>Корнилиевич<TAB>Корнилиевна<TAB>…`) —,
   refusing what LEX001, LEX003 or LEX007 finds, and `verso names unpin --gender М --form Карнелов`
   takes it out — or, for a dubious form, an ignored row (form and source only).
 
