@@ -56,6 +56,10 @@ The library's rules of a record, for a project with none of its own:
 - part 1 runs two series of numbers, boys and girls: `(number, Gender)` says which «№ 4»;
 - a confession list numbers men and women apart, straight through the roll: that number is `source_number=` (verso-ru
   0.1.93 and later), `member(number)` is 1 to N in the household;
+- a confession list's last columns: whoever did not come is `confession=Confession.ABSENT`, whoever confessed without
+  communion `Confession.CONFESSED_ONLY`, the reason in the roll's own words `confession_reason=` (verso-ru 0.1.108 and
+  later; an earlier one refuses them: that member's `comment=`), for every member a brace there covers; a «Вси» or a brace
+  in the first of them («кто былъ») is written nowhere; a mark you could not read is left out, with why in `comment=`;
 - a civil-registry book is `civil=True`, its second date the day of registration; a civil birth act's parents' ages
   go into `father_age=` / `mother_age=` (the first reading), not the comment — a doubt about one stays in the comment;
   a civil marriage act's earlier wedding goes into `marriage_date=`, the spouses' births it writes into
