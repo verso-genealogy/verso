@@ -69,7 +69,7 @@ from verso.ru.naming import (
 # Single source of truth: reuse the generator's role classification + gender map
 # so the linter can never drift from what CensusHousehold.__init__ actually does.
 from verso.ru.dsl.records.census import (
-    CensusRole, _CHILD_ROLES, _DAUGHTER_ROLES, _MARRIED_WOMEN_ROLES, _REQUIRE_REF_MEMBER, ROLE_GENDER, _SON_ROLES)
+    CensusRole, _CHILD_ROLES, _DAUGHTER_ROLES, _GRANDCHILD_ROLES, _MARRIED_WOMEN_ROLES, _REQUIRE_REF_MEMBER, ROLE_GENDER, _SON_ROLES)
 from verso.ru.linters.issue import as_dict, issue as finding, line_text, says, in_order
 from verso.core.i18n import Message
 from verso.ru.messages import t
@@ -81,6 +81,7 @@ _MARRIED_WOMEN = {r.name for r in _MARRIED_WOMEN_ROLES}
 SONS = {r.name for r in _SON_ROLES}
 DAUGHTERS = {r.name for r in _DAUGHTER_ROLES}
 CHILDREN = {r.name for r in _CHILD_ROLES}
+GRANDCHILDREN = {r.name for r in _GRANDCHILD_ROLES}
 REQUIRE_REF = {r.name for r in _REQUIRE_REF_MEMBER}
 SURNAME_ROLES = _MARRIED_WOMEN | SONS | DAUGHTERS
 ROLE_GENDER_BY_NAME = {r.name: g for r, g in ROLE_GENDER.items()}
@@ -181,6 +182,7 @@ class _Member:
         )
         self.role = _attr_name(_member_arg(node, 2, "role"))
         self.ref_member = _int_literal(_member_arg(node, 3, "ref_member"))
+        self.parent_member = _int_literal(_member_arg(node, 18, "parent_member"))
         mkw = _kwargs(node)
         comment_kw = mkw.get("comment")
         self.comment = _string_literal(comment_kw.value) if comment_kw is not None else None
@@ -226,6 +228,20 @@ def _resolve_source(m: _Member, head: _Member | None,
     if m.role in REQUIRE_REF:
         return None
     return head
+
+
+def _patronymic_source(m: _Member, head: _Member | None,
+                       by_num: dict[int | None, _Member]) -> _Member | None:
+    """The reference's target where census._resolve_father derives the patronymic from it, else None: a father
+    `parent_member` names is the one it is derived from, and a grandchild of the head is not the head's child.
+    The patronymic such a member writes is not called redundant."""
+    source = _resolve_source(m, head, by_num)
+    parent = by_num.get(m.parent_member) if m.parent_member is not None else None
+    if parent is not None and parent is not m and _gender(parent) != Gender.FEMALE.name:
+        return source if parent is source else None
+    if m.role in GRANDCHILDREN and (source is head or m.parent_member is not None):
+        return None
+    return source
 
 
 def _is_adopted(m: _Member) -> bool:
@@ -507,7 +523,7 @@ def _collect(tree: ast.AST, lines: list[str]) -> list[dict[str, object]]:
 
             # --- patronymic redundancy (child roles only) ---
             if m.role in CHILDREN:
-                source = _resolve_source(m, head, by_num)
+                source = _patronymic_source(m, head, by_num)
                 if source is not None and _gender(source) == Gender.MALE.name:
                     issues += _patronymic_issue(m, source, lines)
 

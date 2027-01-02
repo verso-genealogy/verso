@@ -448,6 +448,16 @@ class StatedAndReconstructedAreOnePredicate(unittest.TestCase):
         assert isinstance(link.basis, Derived)
         self.assertEqual("census.reconstructed-parent", link.basis.rationale)
 
+    def test_a_patronymic_of_the_parent_member_is_derived(self):
+        """No letters of the roll give it: the claim of what the roll shows carries none."""
+        facts = _facts(_household(
+            HEAD,
+            member(2, person("Ѳедоръ"), CensusRole.SON, age=30, hidden=True),
+            member(3, person("Семенъ"), CensusRole.GRANDSON, age=7, parent_member=2)))
+        his = [a for a in facts.of(NameClaim) if _number(a.subject) == 3]
+        self.assertEqual([("Stated", None), ("Derived", "Федорович")],
+                         [(type(a.basis).__name__, a.patronymic) for a in his])
+
     def test_a_grandson_is_not_the_head_s_child(self):
         """«внукъ» is measured against the head, so the reference is the
         GRANDfather; reading it as a parent invents a generation."""

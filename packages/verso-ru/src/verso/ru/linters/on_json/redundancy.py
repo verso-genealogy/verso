@@ -135,7 +135,7 @@ from verso.ru.domain.statuses import child_status_for
 from verso.ru.gender import Gender
 from verso.ru.linters.checks import deaths_burial_date as burial
 from verso.ru.linters.checks.census_redundancy import (
-    CHILDREN, DAUGHTERS, REQUIRE_REF, ROLE_GENDER_BY_NAME, SONS, SURNAME_ROLES, patronymic_tier)
+    CHILDREN, DAUGHTERS, GRANDCHILDREN, REQUIRE_REF, ROLE_GENDER_BY_NAME, SONS, SURNAME_ROLES, patronymic_tier)
 from verso.ru.linters.checks.reviewed_redundancy import INNER_CALLS
 from verso.ru.linters.checks.single_line_calls import (
     GENDER_AMBIGUOUS_ROLES, KNOWN_CAUSES, effective_default_status)
@@ -598,6 +598,7 @@ class _Line:
         self.number = as_int(link.get("number"))
         self.role = (as_text(link.get("role")) or "").upper() or None
         self.ref = as_int(link.get("ref_member"))
+        self.parent = as_int(link.get("parent_member"))
         self.comment = as_text(link.get("comment"))
         self.hidden = link.get("hidden") is True
 
@@ -633,6 +634,16 @@ def _source(m: _Line, head: _Line | None, by_number: Mapping[int | None, _Line])
     if m.ref is not None:
         return by_number.get(m.ref)
     return None if m.role in REQUIRE_REF else head
+
+
+def _patronymic_source(m: _Line, source: _Line, head: _Line | None, by_number: Mapping[int | None, _Line]) -> _Line | None:
+    """`census_redundancy._patronymic_source`: the reference's target where the patronymic is derived from it."""
+    parent = by_number.get(m.parent) if m.parent is not None else None
+    if parent is not None and parent is not m and parent.gender != _FEMALE:
+        return source if parent is source else None
+    if m.role in GRANDCHILDREN and (source is head or m.parent is not None):
+        return None
+    return source
 
 
 def _family_surname(m: _Line, source: _Line, head: _Line | None, by_number: Mapping[int | None, _Line]) -> str | None:
@@ -712,8 +723,8 @@ def _roll(view: FileView) -> Iterator[Finding]:
                 if (m.role in DAUGHTERS and not m.own_surname
                         and as_text(m.person.get("birth_last_name_modern_orth")) == derived):
                     yield finding("CRD004", "modern_birth_surname", record["id"], derived=derived)
-            if m.role in CHILDREN and source.gender == _MALE:
-                yield from _patronymics(record["id"], m, source)
+            if m.role in CHILDREN and (father := _patronymic_source(m, source, head, by_number)) and father.gender == _MALE:
+                yield from _patronymics(record["id"], m, father)
 
 
 def crd001(view: FileView) -> Iterator[Finding]:
