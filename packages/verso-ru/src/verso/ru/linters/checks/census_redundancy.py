@@ -239,7 +239,7 @@ def _patronymic_source(m: _Member, head: _Member | None,
     parent = by_num.get(m.parent_member) if m.parent_member is not None else None
     if parent is not None and parent is not m and _gender(parent) != Gender.FEMALE.name:
         return source if parent is source else None
-    if m.role in GRANDCHILDREN and (source is head or m.parent_member is not None):
+    if m.role in GRANDCHILDREN and source is head:
         return None
     return source
 

@@ -167,10 +167,10 @@ def _facts_from_household(records: Any, h: Any, display_id: str, village: str,
     head = next((m for m in h.members if m.role == CensusRole.HEAD), None)
     refs: dict[int, Persona] = {}
 
-    for m in h.members:
-        refs[m.number] = _claim_member(e, m, display_id, taken, prior)
-
     members = {m.number: m for m in h.members}
+    for m in h.members:
+        refs[m.number] = _claim_member(e, m, members.get(m.parent_member), display_id, taken, prior)
+
     for m in h.members:
         _relate(e, m, refs, head, members)
 
@@ -198,7 +198,7 @@ def _previous_revision(records: Any) -> int | None:
         records.year, getattr(records, "prev_revision_year", None))
 
 
-def _claim_member(e: Entry, m: Any, display_id: str, taken: Any,
+def _claim_member(e: Entry, m: Any, parent: Any, display_id: str, taken: Any,
                   prior: Any) -> Persona:
     reconstructed = bool(m.is_hidden())
     locator = f"member{m.number}"
@@ -212,7 +212,7 @@ def _claim_member(e: Entry, m: Any, display_id: str, taken: Any,
         name_basis = Stated(basis_unknown=True)
     else:
         name_basis = Stated()
-    derived_patronymic = m.patronymic_from_parent()
+    derived_patronymic = m.patronymic_from_parent(parent)
     ref = e.claim(m.person, locator, slot=("member", m.number),
                   name_basis=name_basis,
                   # `CensusRecords.__init__` fills an empty residence with the

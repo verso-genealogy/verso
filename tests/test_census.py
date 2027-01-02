@@ -231,6 +231,19 @@ class TestPatronymicOfTheParentMember(unittest.TestCase):
         child = self._child(CensusRole.GRANDSON, "Прохор", mother, ref_member=1, parent_member=3)
         self.assertFalse(child.patr_orig)
 
+    def test_a_grandchild_whose_reference_is_the_father_keeps_his_beside_the_mother(self):
+        father = member(3, person("Ефим"), CensusRole.SON, age=30)
+        mother = member(4, person("Дарья"), CensusRole.DAUGHTER_IN_LAW, 3, age=30)
+        child = self._child(CensusRole.GRANDSON, "Прохор", father, mother, ref_member=3, parent_member=4)
+        self.assertEqual(child.patr_modern, "Ефимович")
+
+    def test_a_patronymic_written_in_its_old_form_alone_stays(self):
+        father = member(3, person("Ефим"), CensusRole.SON, hidden=True)
+        for role in (CensusRole.GRANDSON, CensusRole.NEPHEW, CensusRole.SON):
+            hh = household(None, member(1, person("Нилъ"), CensusRole.HEAD, age=60), father,
+                           member(2, person("Прохоръ", patr_old="Лукин"), role, age=9, parent_member=3))
+            self.assertEqual(hh.members[2].person.patr_old, "Лукин")
+
     def test_a_nephew_takes_the_fathers_and_never_the_uncles(self):
         father = member(3, person("Ефим"), CensusRole.BROTHER, hidden=True)
         self.assertEqual(self._child(CensusRole.NEPHEW, "Прохор", father, parent_member=3).patr_modern, "Ефимович")

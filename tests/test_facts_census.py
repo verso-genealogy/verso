@@ -458,6 +458,19 @@ class StatedAndReconstructedAreOnePredicate(unittest.TestCase):
         self.assertEqual([("Stated", None), ("Derived", "Федорович")],
                          [(type(a.basis).__name__, a.patronymic) for a in his])
 
+    def test_a_patronymic_of_the_reference_stays_the_name_s_beside_the_mother(self):
+        """`parent_member` names the mother: the patronymic is the head's, claimed as any son's is."""
+        facts = _facts(_household(
+            HEAD,
+            member(2, person("Дарья"), CensusRole.WIFE, age=40),
+            member(3, person("Семенъ"), CensusRole.SON, age=7, parent_member=2),
+            member(4, person("Иванъ"), CensusRole.SON, age=5)))
+        with_mother, without = ([(type(a.basis).__name__, a.patronymic) for a in facts.of(NameClaim)
+                                 if _number(a.subject) == number] for number in (3, 4))
+        self.assertEqual(without, with_mother)
+        self.assertEqual(1, len(with_mother))
+        self.assertTrue(with_mother[0][1])
+
     def test_a_grandson_is_not_the_head_s_child(self):
         """«внукъ» is measured against the head, so the reference is the
         GRANDfather; reading it as a parent invents a generation."""

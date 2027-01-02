@@ -223,7 +223,7 @@ MALE_SUSPECT_ROLES = {"GRANDSON", "NEPHEW"}
 SIBLING_ROLES = {"BROTHER", "SISTER", "NIECE", "NEPHEW", "COUSIN"}
 # Roles where census.py's `_CHILD_ROLES` auto-derives the patronymic from the
 # ref target — a bare (no-patronymic) member of these roles treats the ref as
-# the father by construction. NEPHEW/NIECE get no derivation.
+# the father by construction. NEPHEW/NIECE take theirs from `parent_member` alone.
 DERIVES_PATR_FROM_REF = {"GRANDSON", "GRANDDAUGHTER"}
 # Ref-target roles that imply a female target — a female ref can't be the
 # patronymic father, so such refs are anchors by definition.
