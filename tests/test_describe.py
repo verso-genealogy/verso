@@ -66,5 +66,6 @@ def test_every_catalog_names_its_module_in_one_table():
     assert describe.DSL_IMPORTS == {
         "status": "verso.ru.dsl.statuses", "cause": "verso.ru.dsl.causes_of_death",
         "marital": "verso.ru.dsl.marital_status", "gender": "verso.ru.dsl", "relationship": "verso.ru.dsl",
-        "role": "verso.ru.dsl", "side": "verso.ru.dsl", "month": "verso.ru.dsl"}
+        "role": "verso.ru.dsl", "side": "verso.ru.dsl", "month": "verso.ru.dsl",
+        "confession": "verso.ru.dsl"}
     assert {c.module for c in describe.catalogs()["role"]} == {describe.DSL_IMPORTS["role"]}

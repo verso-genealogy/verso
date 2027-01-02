@@ -69,6 +69,11 @@ its AGENTS.md; an agent that finds none there writes by these. The calls and the
   roll. That number is `member(source_number=)`; `number`, the first argument, stays the member's place in the
   household, 1 to N, since `ref_member` and the record's id go by it and a man and a woman of one household may
   hold the same number of the scribe's.
+- **Who came to confession and communion** is `member(confession=)`: `Confession.ATTENDED`, `Confession.CONFESSED_ONLY` (came
+  to confession, not to communion), `Confession.ABSENT`; the reason the roll gives for not coming to one or to both goes into
+  `confession_reason=` in its own words («за малолѣтствомъ», «за отлучкою»). Leave both out where the roll marks nothing or
+  you did not read it: left out, it is «not recorded», never «did not come». Only the record says it: nothing of it goes to Geni, Familio
+  or a CSV, and the site shows it in the household's table.
 - **Why a member of a revision left is `departure_reason=`**, when is `departure_year=`. A death the roll records is «умер»
   or «умерла» alone, with nothing added (details go into `comment=`): only then does it become
   [a death on Geni](geni.md#when-a-revisions-member-died). Any other departure of a living person tells the generator until

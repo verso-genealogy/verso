@@ -100,6 +100,17 @@ def test_the_scribes_own_number_of_a_member_is_not_drawn(changed: Change, site: 
     assert _drawn(changed(numbered), ui, HOUSEHOLDS, "94") == _drawn(site, ui, HOUSEHOLDS, "94")
 
 
+def test_a_confession_list_s_mark_is_drawn_in_the_words_of_the_person_s_sex(changed: Change, ui: Ui) -> None:
+    def marked(node: dict[str, Any]) -> None:
+        persons = next(d for d in node["documents"] if "/1828/" in d["id"])["pages"][0]["records"][0]["persons"]
+        for person, mark in zip(persons, ({"mark": "attended"}, {"mark": "absent", "reason": "за отлучкою"}), strict=False):
+            person["link"]["written"] |= {"confession": mark}
+    drawn = _drawn(changed(marked), ui, HOUSEHOLDS, "94")
+    assert "исповедь и причастие" in [_text(head) for head in re.findall(r"<th>(.*?)</th>", drawn)]
+    head, wife, *_ = [_text(row) for row in re.findall(r"<tr><td>(.*?)</tr>", drawn)]
+    assert head.endswith("был") and wife.endswith("не была за отлучкою")
+
+
 def test_a_line_of_a_list_names_its_person_without_a_role(site: model.Site, ui: Ui) -> None:
     drawn = _drawn(site, ui, LISTED, "1")
     assert '<div class="role"></div>' in drawn and "возраст 40 лет" in _text(drawn)

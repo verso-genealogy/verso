@@ -1105,37 +1105,58 @@
        {
         "path": "arrival.place",
         "type": "text",
-        "label": "ui.field.arrival_place"
+        "label": "ui.field.arrival_place",
+        "offer": {
+         "with": "previous_age"
+        }
        },
        {
         "path": "departure.place",
         "type": "text",
-        "label": "ui.field.departure_place"
+        "label": "ui.field.departure_place",
+        "offer": {
+         "with": "previous_age"
+        }
        },
        {
         "path": "arrival.year",
         "type": "integer",
-        "label": "ui.field.arrival_year"
+        "label": "ui.field.arrival_year",
+        "offer": {
+         "with": "previous_age"
+        }
        },
        {
         "path": "arrival.reason",
         "type": "text",
-        "label": "ui.field.arrival_reason"
+        "label": "ui.field.arrival_reason",
+        "offer": {
+         "with": "previous_age"
+        }
        },
        {
         "path": "departure.year",
         "type": "integer",
-        "label": "ui.field.departure_year"
+        "label": "ui.field.departure_year",
+        "offer": {
+         "with": "previous_age"
+        }
        },
        {
         "path": "departure.reason",
         "type": "text",
-        "label": "ui.field.departure_reason"
+        "label": "ui.field.departure_reason",
+        "offer": {
+         "with": "previous_age"
+        }
        },
        {
         "path": "record_number",
         "type": "age",
-        "label": "ui.field.record_number"
+        "label": "ui.field.record_number",
+        "offer": {
+         "with": "previous_age"
+        }
        },
        {
         "path": "birth.day",
@@ -1177,6 +1198,7 @@
         "path": "secondary_ref_member",
         "type": "ref",
         "label": "ui.field.secondary_ref_member",
+        "row_label": "ui.row.secondary_ref_member",
         "ref": {
          "to": "item"
         }
@@ -1217,6 +1239,25 @@
         "path": "source_number",
         "type": "integer",
         "label": "ui.field.source_number"
+       },
+       {
+        "path": "confession.mark",
+        "type": "enum",
+        "label": "ui.field.confession_mark",
+        "enum": "confession",
+        "row_label": "ui.row.confession_mark",
+        "offer": {
+         "without": "previous_age"
+        }
+       },
+       {
+        "path": "confession.reason",
+        "type": "text",
+        "label": "ui.field.confession_reason",
+        "row_label": "ui.row.confession_reason",
+        "offer": {
+         "without": "previous_age"
+        }
        }
       ],
       "persons": [
@@ -1256,6 +1297,73 @@
        "departure.year",
        "departure.reason",
        "departure.place"
+      ],
+      [
+       "confession.mark",
+       "confession.reason"
+      ]
+     ],
+     "pairs": [
+      [
+       "secondary_role",
+       "secondary_ref_member"
+      ]
+     ],
+     "menu": [
+      [
+       {
+        "fields": [
+         "comment"
+        ]
+       },
+       {
+        "label": "ui.menu.confession",
+        "fields": [
+         "confession.mark",
+         "confession.reason"
+        ]
+       },
+       {
+        "label": "ui.menu.moves",
+        "fields": [
+         "arrival.place",
+         "departure.place",
+         "arrival.year",
+         "arrival.reason",
+         "departure.year",
+         "departure.reason"
+        ]
+       },
+       {
+        "label": "ui.menu.person",
+        "fields": [
+         "marital_status",
+         "occupation",
+         "birth.day",
+         "person.maiden_surname.modern",
+         "person.gender",
+         "record_number"
+        ]
+       }
+      ],
+      [
+       {
+        "label": "ui.menu.kin",
+        "fields": [
+         "spouse_member",
+         "parent_member",
+         "secondary_role",
+         "hidden"
+        ]
+       },
+       {
+        "label": "ui.menu.modern",
+        "fields": [
+         "person.given.modern",
+         "person.patronymic.old",
+         "person.surname.modern"
+        ]
+       }
       ]
      ]
     }
@@ -2264,6 +2372,38 @@
     "code": "foster_daughter",
     "label": "ui.enum.census_role.foster_daughter",
     "gender": "female"
+   }
+  ],
+  "confession": [
+   {
+    "code": "attended",
+    "label": "ui.enum.confession.attended.any",
+    "forms": {
+     "any": "ui.enum.confession.attended.any",
+     "male": "ui.enum.confession.attended.male",
+     "female": "ui.enum.confession.attended.female"
+    },
+    "gender": null
+   },
+   {
+    "code": "confessed_only",
+    "label": "ui.enum.confession.confessed_only.any",
+    "forms": {
+     "any": "ui.enum.confession.confessed_only.any",
+     "male": "ui.enum.confession.confessed_only.male",
+     "female": "ui.enum.confession.confessed_only.female"
+    },
+    "gender": null
+   },
+   {
+    "code": "absent",
+    "label": "ui.enum.confession.absent.any",
+    "forms": {
+     "any": "ui.enum.confession.absent.any",
+     "male": "ui.enum.confession.absent.male",
+     "female": "ui.enum.confession.absent.female"
+    },
+    "gender": null
    }
   ],
   "wwi_document_type|wwii_document_type": [

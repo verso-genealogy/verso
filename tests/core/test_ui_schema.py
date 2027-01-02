@@ -119,7 +119,9 @@ def test_a_person_s_field_may_say_whom_a_plus_offers_it():
     person[0] = {**person[0], "offer": {"gender": "female", "not_in": ["child"]}}
     fields = build_ui(TOY_VOCABULARY, hints)["persona"]["fields"]
     assert fields[0]["offer"] == {"gender": "female", "not_in": ["child"]} and "offer" not in fields[1]
-    for wrong in ({}, {"gender": "of_record"}, {"not_in": []}, {"not_in": "child"}, {"sex": "female"}, "female"):
+    person[0] = {**person[0], "offer": {"with": "signed"}}            # in the books whose reading says yes
+    assert build_ui(TOY_VOCABULARY, hints)["persona"]["fields"][0]["offer"] == {"with": "signed"}
+    for wrong in ({}, {"with": ""}, {"without": True}, {"gender": "of_record"}, {"not_in": []}, {"not_in": "child"}, {"sex": "female"}, "female"):
         person[0] = {**person[0], "offer": wrong}
         assert _refused(hints, "bad_offer")["path"] == person[0]["path"]
 

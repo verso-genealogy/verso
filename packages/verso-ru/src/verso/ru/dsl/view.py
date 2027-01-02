@@ -118,7 +118,7 @@ def value_at(record: Mapping[str, Any], path: str) -> object:
 # The interface schema's name of an enumeration -> the catalog of `describe.catalogs()` that holds its
 # constants (`Gender.MALE`, `Month.MAY`, `CensusRole.HEAD`). The document types of a card have none.
 _ENUM_CATALOG = {"gender": "gender", "month": "month", "relationship": "relationship", "census_role": "role",
-                 "side": "side"}
+                 "side": "side", "confession": "confession"}
 
 
 @domain_statuses.kept

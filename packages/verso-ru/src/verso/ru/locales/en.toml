@@ -793,6 +793,8 @@ parent_member = "parent no."
 father_ref = "father (reference)"
 secondary_role = "second role"
 secondary_ref_member = "second role: to member no."
+confession_mark = "confession and communion"
+confession_reason = "confession and communion: reason"
 hidden = "not in the source"
 spouse_member = "spouse no."
 previous_age_error = "previous age error"
@@ -853,6 +855,9 @@ marriage = "wedding"
 divorce = "divorce"
 
 [ui.row]
+confession_mark = "mark"
+confession_reason = "reason"
+secondary_ref_member = "to member no."
 father_age = "age"
 mother_age = "age"
 groom_age = "age"
@@ -894,6 +899,14 @@ external_record = "Catalogue entry"
 criminal_record = "Conviction"
 wwi_record = "First World War"
 wwii_record = "Second World War"
+
+# A heading in the menu of what may be added to a household's member.
+[ui.menu]
+confession = "confession and communion"
+moves = "arrival and departure"
+person = "about the person"
+kin = "kin in the household"
+modern = "modern spelling"
 
 # A rule in a card over fields of the record that are of one thing.
 [ui.section]
@@ -969,6 +982,21 @@ lodger = "lodger"
 stepbrother = "stepbrother"
 foster_son = "foster son"
 foster_daughter = "foster daughter"
+
+[ui.enum.confession.attended]
+any = "came"
+male = "came"
+female = "came"
+
+[ui.enum.confession.confessed_only]
+any = "confessed, did not take communion"
+male = "confessed, did not take communion"
+female = "confessed, did not take communion"
+
+[ui.enum.confession.absent]
+any = "did not come"
+male = "did not come"
+female = "did not come"
 
 [ui.enum.side]
 groom = "the groom's"
@@ -1287,7 +1315,7 @@ role_none = "If that is the husband or the wife, give the same person in «spous
 same_ref = "{who}: «second role: to member no.» ({sec}) and «to member no.» ({ref}) name one person."
 
 [ui.advice.CPL008]
-same_ref = "Remove the second role and its number.\nIf the role does not say how the two are related, give the same person in «spouse no.» or «parent no.».\nA son or a daughter needs neither."
+same_ref = "Clear both fields, «second role» and «second role: to member no.».\nIf the role does not say how the two are related, give the same person in «spouse no.» or «parent no.».\nA son or a daughter needs neither."
 
 [ui.finding.CPL009]
 no_such_member = "{who}: linked to number {ref}, and the household has no such number."

@@ -26,7 +26,8 @@ names its JSON key otherwise (`json_names`). Three rules make those names:
 
 1. an event's day, month and year are one object — `birth`, `baptism`, `marriage`, `death`,
    `burial`, `divorce`, `record`, a roll member's `arrival` and `departure`: `{"birth": {"day": 3,
-   "month": "january"}}`; a record's and a book's `year` stays `year`;
+   "month": "january"}}`; a record's and a book's `year` stays `year`. So are the mark and the reason of a confession list
+   (`confession`);
 2. a name's forms are one object — `given`, `patronymic` (with `old`), `surname`,
    `maiden_surname`: `{"given": {"original": "Петръ", "modern": "Петр"}}`;
 3. no abbreviation is left — `record_num` is `number`, `groom_marriage_num` is
@@ -390,7 +391,7 @@ of record its fields in order, each with its `path` (its JSON key), its `type` (
 the shorter label it may have there, where the slot says whose it is (`row_label`: «возраст» for «возраст жениха»), the one-click adder a slot or a
 record's own field offers while the record has none (`quick`, its words a label: «+ восприемник»,
 «+ причина смерти»), what the field is for where its label alone does not say (`help`, a label too, shown on hover), its lists of entities as groups
-(`relatives`, `members`) with their items' fields, its dates (`events`), and what a new record opens
+(`relatives`, `members`) with their items' fields (below), its dates (`events`), and what a new record opens
 with (`draft`); a person's fields; each enumeration's members with their labels (and, in an enumeration whose hints name some, `single`: a
 relation one person has one of — a father, a wife; RLA004 reads it); a book's fields, its
 defaults and its flags. A label is a key of the plugin's catalogs (`ui.*` of `verso.ru`), never a text:
@@ -402,6 +403,20 @@ has a source of its own, a catalogue's entry: the fields of its shelfmark (`fiel
 a book's shelfmark is its book's. `verbs` — a kind several calls make (`written.verb`): by the call, its `label`
 («Первая мировая»), the fields it does not take (`without`) and, for an enumeration of several classes, the one whose
 members are its own (`enums`). A shorter label (`row_label`) stands in a section too.
+
+A group says how its items are drawn, where its hints give it. `view: "table"` with `columns` — a table, a column per
+field. `layout` — the fields that share a line. `pairs` — two fields, the second of which says nothing without the first
+(`secondary_role` and whose it is): drawn together, and a page that opens one opens both. A field of a line or of a pair may
+have the shorter label too (`row_label`: «причина» beside «исповедь и причастие»). The first field of the line keeps its full
+label there, and its shorter one («отметка») is for the menu, under a section's title that says the rest. `menu` — what an item's «+» offers, the
+whole of it: a list of columns, each a list of sections (`{label?, fields}`), a field of the item by its path, one of its
+person as `person.<path>`, a date by its first part. A field the menu leaves out is offered nowhere and shown where a record
+writes it; the second of a pair is opened by the first.
+
+A field may say whom a «+» offers it (`offer`): a person of one sex (`gender`), not one in these roles (`not_in`), in a book
+whose reading says yes (`with`) or no (`without`) — `previous_age`, which a revision has and an исповедная роспись has not:
+so arrival and departure are a revision's, and the mark of confession a confession list's. A section none of whose fields
+is offered is not drawn.
 
 A `date` is one field, whatever the date says: `verso.ru.records.dates` writes the JSON's object as the words of a book —
 «21 марта 1915», «21–23 марта 1915», «около 1915» (`date_text`) — and reads what is typed back into it (`date_node`,

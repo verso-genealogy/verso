@@ -44,7 +44,7 @@ def _entity_list(t: object) -> bool:
 
 
 def test_every_record_field_is_placed():
-    """Each of the vocabulary's 291 data fields stands in the schema or is hidden: a value class's
+    """Each of the vocabulary's 312 data fields stands in the schema or is hidden: a value class's
     fields by the field holding it, hidden, or (a book's defaults) by `books.*.defaults`."""
     schema = _schema()
     placed: dict[str, set[str]] = {"person": {f["path"] for f in schema["persona"]["fields"]}}
@@ -69,7 +69,7 @@ def test_every_record_field_is_placed():
                     assert f.name in defaults, f"{spec.code}.{f.name}"
                 continue
             assert keys[f.name] in placed.get(spec.code, set()), f"{spec.code}: {keys[f.name]}"
-    assert count == 310
+    assert count == 312
 
 
 def test_every_label_has_both_languages():
@@ -281,6 +281,84 @@ def test_a_member_s_previous_age_stands_before_todays_as_the_roll_writes_them():
     assert ["previous_age", "age"] in members["layout"]
     paths = [f["path"] for f in members["item"]["fields"]]          # the village site's table follows the fields
     assert paths.index("previous_age") + 1 == paths.index("age")
+
+
+def _member_fields() -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+    """The household's members group, and every field its «+» could offer: the member's own and their person's."""
+    schema = _schema()
+    (members,) = schema["kinds"]["household"]["groups"]
+    own = {f["path"]: f for f in members["item"]["fields"]}
+    theirs = {f"person.{f['path']}": f for f in schema["persona"]["fields"]}
+    return members, {p: f for p, f in (own | theirs).items() if not any(f.get(k) for k in ("hidden", "checks", "auto"))}
+
+
+def test_a_member_s_menu_holds_every_field_it_may_offer_once():
+    """The menu is the whole of what a «+» offers: a field of a member that it leaves out is one the page shows already (a
+    column, the person's line), another part of a date it has, the second of a pair, a person's twin of the member's own
+    field, or a surety's side — a new field not placed in it would be offered nowhere."""
+    members, offered = _member_fields()
+    placed = [p for column in members["menu"] for section in column for p in section["fields"]]
+    assert len(placed) == len(set(placed)) and set(placed) <= set(offered)
+    shown = {p for p, f in offered.items() if p.startswith("person.") and (f.get("line") or f.get("column"))}
+    shown |= {"number", "role", "ref_member", "previous_age", "age", "source_number"}      # columns of every household's table
+    beside = {"birth.month", "birth.year", "secondary_ref_member", "person.comment", "person.occupation", "person.side"}
+    assert set(offered) - set(placed) == shown | beside
+
+
+def test_a_member_s_menu_follows_the_book():
+    """A coming and a going are a revision's, the confession a confession list's (`offer`'s `with` and `without`, by the book's
+    `previous_age`), and a section holds fields of one book alone or has others to stand on in the other."""
+    members, offered = _member_fields()
+    roll = {p for p, f in offered.items() if f.get("offer", {}).get("with") == "previous_age"}
+    listed = {p for p, f in offered.items() if f.get("offer", {}).get("without") == "previous_age"}
+    assert roll == {"arrival.year", "arrival.reason", "arrival.place", "departure.year", "departure.reason", "departure.place",
+                    "record_number"}
+    assert listed == {"confession.mark", "confession.reason"}
+    titled = {s["label"]: set(s["fields"]) for column in members["menu"] for s in column if "label" in s}
+    assert titled["ui.menu.confession"] == listed and titled["ui.menu.moves"] == roll - {"record_number"}
+    assert i18n.render(i18n.Message("verso.ru", "ui.row.confession_mark", {}), "ru") == "отметка"
+
+
+def test_a_member_s_second_role_and_its_number_are_a_pair():
+    members, offered = _member_fields()
+    assert members["pairs"] == [["secondary_role", "secondary_ref_member"]]
+    assert offered["secondary_ref_member"]["row_label"] == "ui.row.secondary_ref_member"
+    assert ["confession.mark", "confession.reason"] in members["layout"]
+
+
+def _members_refused(**edit: Any) -> tuple[str, object]:
+    """The build's refusal of verso-ru's hints with the household's members group changed: the key, the path it names."""
+    hints = copy.deepcopy(dict(plugins.ui()))
+    hints["kinds"]["household"]["groups"][0].update(edit)
+    with pytest.raises(UiError) as caught:
+        build_ui(V, hints)
+    return caught.value.key.removeprefix("records.ui."), caught.value.params.get("path")
+
+
+def test_a_menu_and_the_pairs_name_what_the_item_has():
+    for menu in ({}, [], [[]], ["comment"], [[{}]], [[{"fields": []}]], [[{"fields": "comment"}]], [[{"fields": ["comment"], "row": 1}]]):
+        assert _members_refused(menu=menu) == ("bad_menu", None), menu
+    # No field, one no «+» offers (`auto`, `checks`, a hidden one of the person), and the second of a pair.
+    for path in ("nowhere", 1, "person.nowhere", "father_ref", "source_age_error", "person.patronymic.modern", "secondary_ref_member"):
+        assert _members_refused(menu=[[{"fields": [path]}]]) == ("unknown_path", path)
+    assert _members_refused(menu=[[{"fields": ["comment"]}], [{"fields": ["comment"]}]]) == ("repeated", "comment")
+    assert _members_refused(menu=[[{"label": "ui.nowhere", "fields": ["comment"]}]]) == ("unknown_label", None)
+    for pairs in ({}, ["ab"], [["secondary_role"]]):
+        assert _members_refused(pairs=pairs) == ("bad_pairs", None), pairs
+    assert _members_refused(pairs=[["secondary_role", "nowhere"]]) == ("unknown_path", "nowhere")
+    assert _members_refused(pairs=[["secondary_role", "secondary_role"]]) == ("repeated", "secondary_role")
+    assert _members_refused(pairs=[], layout=[["confession.mark", "confession.reason"]]) == (
+        "row_label_not_here", "secondary_ref_member")     # its short label with no field beside it
+
+
+def test_a_mark_of_confession_has_a_word_for_a_man_and_a_woman():
+    marks = _schema()["enums"]["confession"]
+    assert [m["code"] for m in marks] == ["attended", "confessed_only", "absent"]
+    said = [[i18n.render(i18n.Message("verso.ru", m["forms"][form], {}), "ru") for form in ("any", "male", "female")] for m in marks]
+    assert said == [["был(а)", "был", "была"],
+                    ["исповедался(-ась), но не причащался(-ась)", "исповедался, но не причащался", "исповедалась, но не причащалась"],
+                    ["не был(а)", "не был", "не была"]]
+    assert all(m["label"] == m["forms"]["any"] for m in marks)
 
 
 def test_a_burial_s_relative_is_not_asked_whose_it_is():

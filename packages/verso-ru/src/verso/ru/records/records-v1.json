@@ -3113,6 +3113,26 @@
       "integer",
       "null"
      ]
+    },
+    "confession": {
+     "type": "object",
+     "properties": {
+      "mark": {
+       "enum": [
+        "attended",
+        "confessed_only",
+        "absent",
+        null
+       ]
+      },
+      "reason": {
+       "type": [
+        "string",
+        "null"
+       ]
+      }
+     },
+     "additionalProperties": false
     }
    },
    "additionalProperties": false
@@ -3361,6 +3381,26 @@
       "integer",
       "null"
      ]
+    },
+    "confession": {
+     "type": "object",
+     "properties": {
+      "mark": {
+       "enum": [
+        "attended",
+        "confessed_only",
+        "absent",
+        null
+       ]
+      },
+      "reason": {
+       "type": [
+        "string",
+        "null"
+       ]
+      }
+     },
+     "additionalProperties": false
     }
    },
    "additionalProperties": false

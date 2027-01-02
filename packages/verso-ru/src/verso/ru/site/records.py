@@ -338,7 +338,8 @@ def _column_label(key: str, fields: Sequence[Mapping[str, Any]], ui: Ui) -> str:
             "birth": str(t("site.col.birth"))}.get(key, ui.label(fields[0].get("label")))
 
 
-def _cell(link: Node, fields: Sequence[Mapping[str, Any]], ui: Ui) -> str:
+def _cell(link: Node, fields: Sequence[Mapping[str, Any]], ui: Ui, sex: str = "") -> str:
+    """A member's cell; `sex` («male», «female», or "" not known) picks the word's form where the enum has one of each."""
     parts: list[str] = []
     for field in fields:
         if (found := value(link, field["path"], ("written",))) is None:
@@ -348,6 +349,8 @@ def _cell(link: Node, fields: Sequence[Mapping[str, Any]], ui: Ui) -> str:
             shown = str(t("site.member_ref", number=shown))
         elif field["path"].endswith(".month"):
             shown = ui.enum("month", shown, "nom")
+        elif field.get("type") == "enum":
+            shown = ui.enum(field["enum"], shown, sex)
         else:
             shown = text(shown, field, ui)
         parts.append(_span(str(shown), "w"))
@@ -375,9 +378,10 @@ def _household(entry: Entry, book: Book, kind: Mapping[str, Any], ui: Ui, links:
         relation = text(role[0], fields["role"], ui) if role else ""
         if (ref := value(link, "ref_member")) is not None:
             relation += " " + str(t("site.member_of", number=ref[0]))
+        sex = str(gender[0]) if (gender := value(member, "gender")) else ""
         cells = [E(str(number[0])) if number else "", E(relation),
                  persona_html(member, book, ui, links),
-                 *(_cell(link, found, ui) for _, found in columns)]
+                 *(_cell(link, found, ui, sex) for _, found in columns)]
         body.append("<tr>" + "".join(f"<td>{cell}</td>" for cell in cells) + "</tr>")
     return (f'<div class="scroll"><table class="members"><thead><tr>{head}</tr></thead>'
             f'<tbody>{"".join(body)}</tbody></table></div>')

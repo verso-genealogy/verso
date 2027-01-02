@@ -11,6 +11,7 @@
 
 - `CONFESSION_LIST` = `{'document_type': 'Исповедная роспись', 'document_type_genitive': 'исповедной росписи', 'household_label': 'двор', 'household_number_label': '№ двора', 'file_prefix': 'ir', 'doc_res_prefix': 'confession_of_the_household_number', 'single_age_column': True, 'record_type': 'исповедная роспись'}`
 - `CensusRole` (перечисление): `HEAD`, `WIFE`, `HUSBAND`, `SON`, `DAUGHTER`, `BROTHER`, `UNCLE`, `GRANDSON`, `GRANDDAUGHTER`, `DAUGHTER_IN_LAW`, `SON_IN_LAW`, `BROTHER_IN_LAW`, `STEPSON`, `NEPHEW`, `NIECE`, `COUSIN`, `MOTHER`, `FATHER`, `SISTER`, `STEPDAUGHTER`, `LODGER`, `STEPBROTHER`, `FOSTER_SON`, `FOSTER_DAUGHTER`
+- `Confession` (перечисление): `ATTENDED`, `CONFESSED_ONLY`, `ABSENT`
 - `EventDate` (класс)
 - `Gender` (перечисление): `MALE`, `FEMALE`
 - `Month` (перечисление): `JANUARY`, `FEBRUARY`, `MARCH`, `APRIL`, `MAY`, `JUNE`, `JULY`, `AUGUST`, `SEPTEMBER`, `OCTOBER`, `NOVEMBER`, `DECEMBER`
@@ -43,7 +44,7 @@
 - `marriage_month(month, *records)`
 - `marriage_month_year(month, year, *records)`
 - `marriage_records(archive, fund, inventory, case, village, church, year, *records, defaults=None, reviewed=True, civil=False, tag=None)`
-- `member(number, person, role=None, ref_member=None, age=None, previous_age=None, marital_status=None, occupation=None, origin=None, destination=None, arrival_year=None, arrival_reason=None, departure_year=None, departure_reason=None, record_number=None, birth_day=None, birth_month=None, birth_year=None, parent_member=None, father_ref=None, secondary_role=None, secondary_ref_member=None, hidden=False, comment=None, spouse_member=None, source_age_error=None, previous_age_error=None, source_number=None)`
+- `member(number, person, role=None, ref_member=None, age=None, previous_age=None, marital_status=None, occupation=None, origin=None, destination=None, arrival_year=None, arrival_reason=None, departure_year=None, departure_reason=None, record_number=None, birth_day=None, birth_month=None, birth_year=None, parent_member=None, father_ref=None, secondary_role=None, secondary_ref_member=None, hidden=False, comment=None, spouse_member=None, source_age_error=None, previous_age_error=None, source_number=None, confession=None, confession_reason=None)`
 - `name_list_records(archive, fund, inventory, case, village, year, *entries, document_type, document_type_genitive=None, district=None, volost=None, record_day=None, record_month=None, scan_file=None, source_url=None, labels=None, reviewed=True, household_order=False, tag=None)`
 - `page(num, *records, archive=None, fund=None, inventory=None, case=None, church=None, year=None, day=None, month=None, reviewed=None)`
 - `person(name_orig=None, patr_orig=None, last_name_orig=None, name_modern_orth=None, patr_old=None, last_name_modern_orth=None, residence=None, status=None, gender=None, side=None, comment=None, last_name_in_book=True, birth_last_name_modern_orth=None, occupation=None, orthography_note=None)`

@@ -155,6 +155,7 @@ DSL_IMPORTS: dict[str, str] = {
     "relationship": "verso.ru.dsl",
     "role": "verso.ru.dsl",
     "side": "verso.ru.dsl",
+    "confession": "verso.ru.dsl",
     "month": "verso.ru.dsl",
 }
 
@@ -196,6 +197,7 @@ def catalogs() -> dict[str, tuple[Constant, ...]]:
                        for m in Month),
         "role": tuple(_enum_constants(census.CensusRole, DSL_IMPORTS["role"])),
         "side": tuple(_enum_constants(Side, DSL_IMPORTS["side"])),
+        "confession": tuple(_enum_constants(census.Confession, DSL_IMPORTS["confession"])),
     }
 
 
@@ -208,6 +210,7 @@ PARAM_CATALOG = {
     "b_month": "month", "k_month": "month", "d_month": "month", "w_month": "month",
     "birth_month": "month", "record_month": "month", "month": "month",
     "side": "side",
+    "confession": "confession",
     # A book's defaults take a person's status, each for some of its people.
     "status_male": "status", "status_female": "status", "status_mother": "status",
     "status_groom": "status", "status_bride": "status",

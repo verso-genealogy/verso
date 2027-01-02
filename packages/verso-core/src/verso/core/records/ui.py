@@ -120,7 +120,9 @@ REF_TO = frozenset({"item", "slot"})   # another item of the field's own group, 
 FLAGS = ("column", "line", "suggest", "checks", "auto")
 #: Whom a page's «+» offers a person's field (`offer`): a person of this sex (`gender`), and not one
 #: standing in these roles (`not_in`, a slot's or an item's role) — shown, all the same, where written.
-OFFER_KEYS = frozenset({"gender", "not_in"})
+#: And in which book: one whose reading `with` names says yes (a revision reads the previous age), or whose reading
+#: `without` names says no.
+OFFER_KEYS = frozenset({"gender", "not_in", "with", "without"})
 OFFER_GENDERS = frozenset({"male", "female"})
 
 #: The ui-v1 format's own words. Some are words a plugin's vocabulary uses too (a person, a role,
@@ -136,7 +138,8 @@ FORMAT = (
     "children", "parents", "spouse", "min_gap", "gaps", "from_role", "prior_comment", "view", "columns",
     "min_husband_age", "max_wife_older", "spouse_above", "of_role", "previous", "departure_year", "departure_reason", "comment",
     "group", "days", "when", "stand_down", "stand_down_before", "day_from", "day_to", "book", "women", "gender_of",
-    "offer", "not_in",                                               # whom a «+» offers a field
+    "offer", "not_in", "with",                                       # whom a «+» offers a field, and in which book
+    "menu", "pairs",                                                 # what an item's «+» offers, and how
     "help",                                                          # a field's words on hover
     "single",                                                        # a relation one person has one of
     "sections", "source", "link", "scans", "verbs", "without",       # what a kind has where its hints give it
@@ -214,7 +217,8 @@ class _Build:
         return None
 
     def offer(self, where: str, path: str, offer: object) -> dict[str, Any]:
-        """Whom a «+» offers the field: `{gender?, not_in?}`, a sex of `OFFER_GENDERS` and a list of roles."""
+        """Whom a «+» offers the field: `{gender?, not_in?, with?, without?}`, a sex of `OFFER_GENDERS`, a list of roles
+        and a book's reading that is to say yes, or no."""
         if not isinstance(offer, Mapping) or not offer or set(offer) - OFFER_KEYS:
             raise UiError(t("records.ui.bad_offer", kind=where, path=path))
         out: dict[str, Any] = {}
@@ -227,15 +231,53 @@ class _Build:
             if not isinstance(roles, list) or not roles or not all(isinstance(r, str) and r for r in roles):
                 raise UiError(t("records.ui.bad_offer", kind=where, path=path))
             out["not_in"] = list(roles)
+        for key in ("with", "without"):
+            if key in offer:
+                if not isinstance(offer[key], str) or not offer[key]:
+                    raise UiError(t("records.ui.bad_offer", kind=where, path=path))
+                out[key] = offer[key]
+        return out
+
+    def menu(self, where: str, menu: object, item_fields: Sequence[Mapping[str, Any]], persons: Sequence[str],
+             pairs: Sequence[Sequence[str]]) -> list[list[dict[str, Any]]]:
+        """What an item's «+» offers, the whole of it: its columns, each a list of sections `{label?, fields}` — the
+        item's own fields and its persons' (`person.<path>`), each once. Refused: a field no «+» offers (hidden, `checks`,
+        `auto`), and the second of a pair, which the first opens."""
+        bad = UiError(t("records.ui.bad_menu", kind=where))
+        if not isinstance(menu, list) or not menu:
+            raise bad
+        theirs = self.hints.get("person", {}).get("fields", ())
+        of = {**{f["path"]: f for f in item_fields}, **{f"{p}.{f['path']}": f for p in persons for f in theirs}}
+        opened = {second for _, second in pairs}
+        taken: set[str] = set()
+        out: list[list[dict[str, Any]]] = []
+        for column in menu:
+            if not isinstance(column, list) or not column:
+                raise bad
+            sections: list[dict[str, Any]] = []
+            for section in column:
+                if (not isinstance(section, Mapping) or set(section) - {"label", "fields"}
+                        or not isinstance(section.get("fields"), list) or not section["fields"]):
+                    raise bad
+                for path in section["fields"]:
+                    field = of.get(path) if isinstance(path, str) else None
+                    if field is None or path in opened or any(field.get(k) for k in ("hidden", "checks", "auto")):
+                        raise UiError(t("records.ui.unknown_path", kind=where, path=path))
+                    if path in taken:
+                        raise UiError(t("records.ui.repeated", kind=where, path=path))
+                    taken.add(path)
+                made: dict[str, Any] = {"label": self.label(section["label"])} if "label" in section else {}
+                sections.append({**made, "fields": list(section["fields"])})
+            out.append(sections)
         return out
 
     def placed(self, cls: type, where: str, hint: Mapping[str, Any], *,
                skip: Iterable[str] = (), taken: set[str] | None = None,
-               quick: bool = False) -> list[dict[str, Any]]:
+               quick: bool = False, short: bool = False) -> list[dict[str, Any]]:
         """The fields of `cls` as `hint` places them, in its order, then its hidden ones; every data
         field of `cls` but those of `skip` must be placed once. `quick`: a field may name its one-click
         adder, and the shorter label it has in a slot's row or a section (`row_label`) — a record's own field alone,
-        never a person's, an item's or a book's."""
+        never a person's or a book's. `short`: an item's field may have the shorter label too, in its line or pair."""
         spec = self.voc.specs[cls]
         keys = self.voc.json_keys[cls]
         data = {keys[f.name]: f.type for f in spec.fields
@@ -279,7 +321,7 @@ class _Build:
                     raise UiError(t("records.ui.quick_not_here", kind=where, path=path))
                 field["quick"] = self.label(item["quick"])   # the adder's words: «+ <field>»
             if "row_label" in item:
-                if not quick:
+                if not quick and not short:
                     raise UiError(t("records.ui.row_label_not_here", kind=where, path=path))
                 field["row_label"] = self.label(item["row_label"])
             if "help" in item:
@@ -308,6 +350,20 @@ class _Build:
             if path not in taken and path not in skip and path not in spare:
                 raise UiError(t("records.ui.unplaced", kind=where, path=path))
         return out
+
+    def pairs(self, where: str, pairs: object, item_fields: Sequence[Mapping[str, Any]]) -> list[list[str]]:
+        """An item's fields drawn two and two, a second one that says nothing without the first: each of one pair."""
+        shown = {f["path"] for f in item_fields if not f.get("hidden")}
+        taken: set[str] = set()
+        if not isinstance(pairs, list) or any(not isinstance(pair, list) or len(pair) != 2 for pair in pairs):
+            raise UiError(t("records.ui.bad_pairs", kind=where))
+        for path in (p for pair in pairs for p in pair):
+            if not isinstance(path, str) or path not in shown:
+                raise UiError(t("records.ui.unknown_path", kind=where, path=path))
+            if path in taken:
+                raise UiError(t("records.ui.repeated", kind=where, path=path))
+            taken.add(path)
+        return [list(pair) for pair in pairs]
 
     def ref(self, where: str, path: str, ref: Mapping[str, Any]) -> dict[str, Any]:
         to = ref.get("to")
@@ -395,7 +451,7 @@ class _Build:
             done.add(name)
             item_cls = lists[name]
             where = f"{code_}/{name}"
-            item_fields = self.placed(item_cls, where, item)
+            item_fields = self.placed(item_cls, where, item, short=True)
             persons = [f.name for f in self.voc.specs[item_cls].fields if f.type == PERSON]
             group: dict[str, Any] = {"name": name, "label": self.label(item.get("label")),
                                      # its items' persons' role in the records JSON (`item_roles`)
@@ -416,6 +472,16 @@ class _Build:
                         if p not in item_paths:
                             raise UiError(t("records.ui.unknown_path", kind=where, path=p))
                 group["layout"] = [list(line) for line in item["layout"]]
+            pairs = item.get("pairs", [])
+            if "pairs" in item:
+                group["pairs"] = pairs = self.pairs(where, pairs, item_fields)
+            if "menu" in item:
+                group["menu"] = self.menu(where, item["menu"], item_fields, persons, pairs)
+            # An item's field's shorter label stands beside the field that says the rest: in its line, in its pair.
+            lined = {p for line in (*group.get("layout", ()), *pairs) for p in line}
+            for f in item_fields:
+                if "row_label" in f and f["path"] not in lined:
+                    raise UiError(t("records.ui.row_label_not_here", kind=where, path=f["path"]))
             groups.append(group)
         for name in lists:
             if name not in done:
