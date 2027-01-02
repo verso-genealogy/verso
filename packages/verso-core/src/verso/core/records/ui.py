@@ -115,7 +115,8 @@ REF_TO = frozenset({"item", "slot"})   # another item of the field's own group, 
 #: people's table (`column`), the line every person shows (`line`), suggested (`suggest`). And a
 #: field that only answers the corpus's checks — «так в подлиннике», «имя не по святцам — верно»
 #: (`checks`): a page offers it in no «+ поле» and shows it where it is written. And a field the plugin
-#: sets itself where it can — «фамилия в книге» unticked for a surname it derived (`auto`): the same.
+#: sets itself where it can — «фамилия в книге» unticked for a surname it derived —, or that no person fills in by hand
+#: (`auto`): the same.
 FLAGS = ("column", "line", "suggest", "checks", "auto")
 #: Whom a page's «+» offers a person's field (`offer`): a person of this sex (`gender`), and not one
 #: standing in these roles (`not_in`, a slot's or an item's role) — shown, all the same, where written.
@@ -136,6 +137,7 @@ FORMAT = (
     "min_husband_age", "max_wife_older", "spouse_above", "of_role", "previous", "departure_year", "departure_reason", "comment",
     "group", "days", "when", "stand_down", "stand_down_before", "day_from", "day_to", "book", "women", "gender_of",
     "offer", "not_in",                                               # whom a «+» offers a field
+    "help",                                                          # a field's words on hover
     "single",                                                        # a relation one person has one of
     "sections", "source", "link", "scans", "verbs", "without",       # what a kind has where its hints give it
     "text", "texts", "integer", "boolean", "age", "date", *FLAGS,
@@ -280,6 +282,8 @@ class _Build:
                 if not quick:
                     raise UiError(t("records.ui.row_label_not_here", kind=where, path=path))
                 field["row_label"] = self.label(item["row_label"])
+            if "help" in item:
+                field["help"] = self.label(item["help"])     # what the field is for, where its label alone does not say
             for flag in FLAGS:
                 if flag in item:
                     if item[flag] is not True:

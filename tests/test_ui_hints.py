@@ -24,7 +24,7 @@ def _labels(node: object) -> set[str]:
     out: set[str] = set()
     if isinstance(node, dict):
         for key, value in node.items():
-            if key in ("label", "row_label", "quick", "of") and isinstance(value, str):
+            if key in ("label", "row_label", "quick", "of", "help") and isinstance(value, str):
                 out.add(value)
             else:
                 out |= _labels(value)
@@ -220,9 +220,17 @@ def test_the_birth_surname_is_offered_to_women_who_are_not_a_newborn():
 
 def test_what_the_plugin_sets_itself_is_marked_auto():
     """«фамилия в книге»: unticked by the plugin wherever it derives a surname (a mother's, a wife's), and whose a burial's
-    relative is, the deceased's always — offered in no «+»."""
+    relative is, the deceased's always — offered in no «+». Nor is a member's father outside the household, whom the field
+    names by a fold's technical name."""
     marked = [f["path"] for f in _fields(_schema()) if f.get("auto")]
-    assert sorted(marked) == ["relationship_ref", "surname.in_book"]
+    assert sorted(marked) == ["father_ref", "relationship_ref", "surname.in_book"]
+
+
+def test_a_member_the_source_does_not_name_says_what_the_mark_is_for():
+    """«нет в источнике», the label of `hidden`: with words of its own on hover (`help`), the only field that has any."""
+    helped = {f["path"]: f["help"] for f in _fields(_schema()) if "help" in f}
+    assert helped == {"hidden": "ui.help.hidden"}
+    assert i18n.render(i18n.Message("verso.ru", "ui.field.hidden", {}), "ru") == "нет в источнике"
 
 
 def _refused(kind: str, rule: str, edit: dict[str, Any]) -> tuple[str, dict[str, object]]:

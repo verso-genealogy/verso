@@ -1164,7 +1164,8 @@
        {
         "path": "father_ref",
         "type": "text",
-        "label": "ui.field.father_ref"
+        "label": "ui.field.father_ref",
+        "auto": true
        },
        {
         "path": "secondary_role",
@@ -1183,7 +1184,8 @@
        {
         "path": "hidden",
         "type": "boolean",
-        "label": "ui.field.hidden"
+        "label": "ui.field.hidden",
+        "help": "ui.help.hidden"
        },
        {
         "path": "comment",

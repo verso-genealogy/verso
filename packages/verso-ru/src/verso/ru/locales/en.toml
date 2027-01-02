@@ -702,6 +702,9 @@ no_writable_layer = "{config}: no names layer to write a rule to — [names] wri
 
 # The review page's labels — the keys of ui-hints.toml and of the page (ui-v1.json).
 
+[ui.help]
+hidden = "The source does not name this person: they were added to link the relatives"
+
 [ui.field]
 given_original = "given name"
 patronymic_original = "patronymic"
@@ -776,8 +779,8 @@ birth_year = "birth year"
 parent_member = "parent no."
 father_ref = "father (reference)"
 secondary_role = "second role"
-secondary_ref_member = "second reference no."
-hidden = "hidden"
+secondary_ref_member = "second role: to member no."
+hidden = "not in the source"
 spouse_member = "spouse no."
 previous_age_error = "previous age error"
 source_number = "roll no."
@@ -1233,13 +1236,13 @@ no_father = "{who}: no link to the father."
 hint = " (the patronymic «{patronymic}» names him)"
 
 [ui.advice.CPL002]
-no_father = "If he is written in this household, put his number in «parent no.».\nIf he is not, but can be identified{hint}, add him as a row marked «hidden» and put that row's number.\nIf he cannot, leave it as it is."
+no_father = "If he is written in this household, put his number in «parent no.».\nIf he is not, but can be identified{hint}, add him as a row marked «not in the source» and put that row's number.\nIf he cannot, leave it as it is."
 
 [ui.finding.CPL003]
 no_husband = "{who}: a daughter-in-law with no husband in the household, so her marriage is not shown."
 
 [ui.advice.CPL003]
-no_husband = "If he is written in this household, put his number in her «to member no.».\nIf he is not, add him as a row marked «hidden», with no role, and give her in his «to member no.» and «spouse no.».\nIf he is unknown, leave it as it is."
+no_husband = "If he is written in this household, put his number in her «to member no.».\nIf he is not, add him as a row marked «not in the source», with no role, and give her in his «to member no.» and «spouse no.».\nIf he is unknown, leave it as it is."
 
 [ui.finding.CPL004]
 invented_parent = "{who}: «parent no.» is {pm}, and that is {rel}."
@@ -1250,16 +1253,16 @@ husband_sibling = "a brother or a sister of her husband ({husband})"
 invented_parent = "She married into the household, and this link makes her her husband's blood relative.\nA patronymic that matches a member's name proves nothing by itself.\nRemove the number unless he is her own father."
 
 [ui.finding.CPL005]
-hidden_leaf = "{who}: a hidden member linked to nobody."
+hidden_leaf = "{who}: marked «not in the source», and linked to nobody in the household."
 
 [ui.advice.CPL005]
 hidden_leaf = "Check that other records know this person, and say whose relative they are.\nIf none does, remove them."
 
 [ui.finding.CPL006]
-ref_hidden = "{who}: «to member no.» names a hidden person ({ref}), and it should name someone the record itself names."
+ref_hidden = "{who}: «to member no.» names a person marked «not in the source» ({ref}), and it should name someone the record itself names."
 
 [ui.advice.CPL006]
-ref_hidden = "If that is the father or the mother, move this number to «parent no.».\nIf the husband or the wife, remove the number, and in the hidden row put the number of the member this remark is about in «to member no.» and «spouse no.»."
+ref_hidden = "If that is the father or the mother, move this number to «parent no.».\nIf the husband or the wife, remove the number, and in that person's row put the number of the member this remark is about in «to member no.» and «spouse no.»."
 
 [ui.finding.CPL007]
 role_none = "{who}: linked to a member ({ref}), but nothing says how."
@@ -1268,10 +1271,10 @@ role_none = "{who}: linked to a member ({ref}), but nothing says how."
 role_none = "If that is the husband or the wife, give the same person in «spouse no.» too; if the father or the mother, in «parent no.»."
 
 [ui.finding.CPL008]
-same_ref = "{who}: «second reference no.» ({sec}) and «to member no.» ({ref}) name one person."
+same_ref = "{who}: «second role: to member no.» ({sec}) and «to member no.» ({ref}) name one person."
 
 [ui.advice.CPL008]
-same_ref = "Remove the second reference and the second role.\nIf the role does not say how the two are related, give the same person in «spouse no.» or «parent no.».\nA son or a daughter needs neither."
+same_ref = "Remove the second role and its number.\nIf the role does not say how the two are related, give the same person in «spouse no.» or «parent no.».\nA son or a daughter needs neither."
 
 [ui.finding.CPL009]
 no_such_member = "{who}: linked to number {ref}, and the household has no such number."
@@ -1286,12 +1289,12 @@ number_taken = "{who}: this number is taken by {earlier}, earlier in the househo
 number_taken = "Check the numbers on the scan and correct them.\nCheck the links too: which of the two the rows with this number mean."
 
 [ui.finding.CPL011]
-hidden_partner = "{who}: a hidden parent, and the other parent of the children comes out as {partner}, {why}."
+hidden_partner = "{who}: a parent marked «not in the source», and the other parent of the children comes out as {partner}, {why}."
 head_blood = "and by the role ({role}) this is a blood relative of the head, not a spouse"
 one_sex = "and the two parents are of one sex"
 
 [ui.advice.CPL011]
-hidden_partner = "That follows from «to member no.»: the hidden parent has {ref} there.\nIf this is an absent brother, the father or the mother of the head, remove this number.\nIf it is the dead husband of a widow written here, put her number in «to member no.» and «spouse no.»."
+hidden_partner = "That follows from «to member no.»: the parent with this mark has {ref} there.\nIf this is an absent brother, the father or the mother of the head, remove this number.\nIf it is the dead husband of a widow written here, put her number in «to member no.» and «spouse no.»."
 
 [ui.finding.CPL012]
 patronymic = "{who}: the patronymic «{patronymic}» does not come from «{father}», who is given as the father."
@@ -1383,13 +1386,13 @@ mismatch = "Check the name and the field «sex»."
 string_number = "«Entry no.» must be a number."
 
 [ui.advice.HID001]
-string_number = "If the roll does not name this person, clear the field and mark them «hidden»."
+string_number = "If the roll does not name this person, clear the field and mark them «not in the source»."
 
 [ui.finding.HID002]
-absent_not_hidden = "The comment begins with «Отсутствует в РС», and the member is not marked «hidden»."
+absent_not_hidden = "The comment begins with «Отсутствует в РС», and the member is not marked «not in the source»."
 
 [ui.advice.HID002]
-absent_not_hidden = "Mark the member «hidden»."
+absent_not_hidden = "Mark the member «not in the source»."
 
 [ui.finding.MIL001]
 literal = "The military status is in the scribe's words: «{text}»."

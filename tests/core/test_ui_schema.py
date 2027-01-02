@@ -157,6 +157,16 @@ def test_a_field_in_a_person_s_row_may_have_a_shorter_label():
     assert _refused(hints, "unknown_label")["key"] == "ui.nowhere"
 
 
+def test_a_field_may_say_what_it_is_for():
+    hints = _hints()
+    note = hints["kinds"]["note"]
+    _field(note["fields"], "number")["help"] = "ui.note.page"
+    fields = build_ui(TOY_VOCABULARY, hints)["kinds"]["note"]["fields"]
+    assert _field(fields, "number")["help"] == "ui.note.page" and "help" not in _field(fields, "page")
+    _field(note["fields"], "number")["help"] = "ui.nowhere"
+    assert _refused(hints, "unknown_label")["key"] == "ui.nowhere"
+
+
 def test_a_shorter_label_out_of_a_person_s_row_is_refused():
     hints = _hints()
     _field(hints["kinds"]["note"]["fields"], "number")["row_label"] = "ui.note.page"     # no slot's row holds it

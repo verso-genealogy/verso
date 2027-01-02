@@ -319,10 +319,12 @@ fields = [
   { path = "birth.month", label = "ui.field.birth_month" },
   { path = "birth.year", label = "ui.field.birth_year" },
   { path = "parent_member", label = "ui.field.parent_member", ref = { to = "item" } },
-  { path = "father_ref", label = "ui.field.father_ref" },
+  # A father in another household, named by the technical name of his folded profile, which no page can suggest: no «+»
+  # offers it; one a record writes is shown.
+  { path = "father_ref", label = "ui.field.father_ref", auto = true },
   { path = "secondary_role", label = "ui.field.secondary_role" },
   { path = "secondary_ref_member", label = "ui.field.secondary_ref_member", ref = { to = "item" } },
-  { path = "hidden", label = "ui.field.hidden" },
+  { path = "hidden", label = "ui.field.hidden", help = "ui.help.hidden" },
   { path = "comment", label = "ui.field.comment", widget = "wide" },
   { path = "spouse_member", label = "ui.field.spouse_member", ref = { to = "item" } },
   { path = "source_age_error", label = "ui.field.source_age_error", checks = true },
